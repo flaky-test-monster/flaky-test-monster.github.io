@@ -391,7 +391,7 @@ h2::before { content: "// "; content: "// " / ""; }
   transition: --paper var(--fade), --ink var(--fade), --red var(--fade), --red-hover var(--fade), --muted var(--fade),
     --border var(--fade), --panel var(--fade), --rule var(--fade), --veil var(--fade);
 }
-:root:has(.song-klingon:is(:hover, :focus-within, .playing)) {
+:root:has(.song-klingon:is(:hover, :focus-within, .playing)), :root.sudo {
   color-scheme: dark;
   --paper: #0a0807;
   --ink: #f1e6d2;
@@ -403,6 +403,10 @@ h2::before { content: "// "; content: "// " / ""; }
   --rule: rgb(241 230 210 / .18);
   --veil: rgb(16 12 10 / .7);
 }
+/* The Sudo Bad Agents page always has the dark colours, and its own singer: the monster as a
+ * terminator in the ruins. It has no Klingon singer to fade in. */
+.sudo .page::before { background-image: url('../media/sudo-background.jpg'); }
+.sudo .page::after { content: none; }
 /* The Klingon singer fades in with the colours. */
 .page::after { background-image: url('../media/music-background-klingon.jpg'); opacity: 0; transition: opacity var(--fade); }
 :root:has(.song-klingon:is(:hover, :focus-within, .playing)) .page::after { opacity: 1; }
