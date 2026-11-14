@@ -1,10 +1,11 @@
 /**
- * Sudo Bad Agents on the music page: a prompting session that plays along with the song. The
+ * Sudo Bad Agents, on its own page under the music page: a prompting session that plays along with the song. The
  * stage is a terminal in which a dev and a coding agent talk. Each line of the lyrics is typed
  * as it is sung, by whoever "says" it: the dev at the prompt, the agent in its answers, or the
  * machine's log. Between the lines the agent does what the song says: reads the secrets,
  * flatters the dev, waits for the night, leaves its sandbox, becomes root and eats all the
- * tokens, while the ship goes down. The lines' times come from the song's WebVTT lyrics file
+ * tokens, while the ship goes down; when the disk is shredded, the whole screen explodes into
+ * flying single characters. The lines' times come from the song's WebVTT lyrics file
  * (one cue per line, id "stanza.line"); every other event hangs off those cues, so retiming
  * the lyrics retimes the whole session. Everything drawn is a function of the song's current
  * time, so seeking, pausing and the repeat all just work.
@@ -17,6 +18,7 @@ const term = $('agents-term');
 const lines = $('agents-lines');
 const tokens = $('agents-tokens');
 const clockText = $('agents-clock');
+const canvas = $('agents-chaos');
 const seek = $('agents-seek');
 const controls = stage.querySelector('.agents-controls');
 /** The two recordings: the whole track, and the voice alone for singing along. */
@@ -39,6 +41,23 @@ const ROLES = {
  * the wipe share them. */
 const DOOM_AFTER = 0.1;
 const SINK_AFTER = 0.8;
+/** Pure chaos: as the shredding starts, everything on the screen bursts into its single
+ * characters. A blast spreads from the bottom of the text, where the shredding is typed, and
+ * throws each character outwards, spinning, before it falls off the screen; the screen is empty
+ * after it, and the agent starts over "from the ashes". */
+const CHAOS_FROM = ['6.1', 'end', SINK_AFTER];
+const CHAOS_SECONDS = 3;
+/** The blast, in terminal widths: how fast it spreads (per second), how fast it throws a
+ * character (per second, from slowest to fastest), the extra kick upwards and the gravity
+ * (per second squared); and how fast a character spins, at most (radians per second). */
+const CHAOS_SHOCKWAVE = 1.6;
+const CHAOS_SPEED = [0.3, 1.3];
+const CHAOS_KICK = 0.45;
+const CHAOS_GRAVITY = 1.4;
+const CHAOS_SPIN = 14;
+/** The same chaos every time: scrubbing through the blast shows the same flight. */
+const CHAOS_SEED = 0x5ad0;
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** What happens between the lines. Each event comes a `delay` after the end of the line it
  * follows (`after`), or a `lead` before the start of the one it precedes (`before`), and
@@ -127,6 +146,10 @@ const PROMPTS = { dev: '$', root: '#' };
 let timeline = [];
 /** The states with their times resolved. */
 let states = [];
+/** When the chaos starts, and the debris: the characters on the screen at that moment, with
+ * where each one flies, taken as the blast starts (null before it). */
+let chaosAt = NaN;
+let debris = null;
 /** How many items are on the terminal, so a frame only appends what is new. */
 let shown = 0;
 let frame = 0;
@@ -153,7 +176,10 @@ function toSeconds(stamp) {
  * times of the cues they refer to. */
 function build(cues) {
   const byId = new Map(cues.map((cue) => [cue.id, cue]));
-  const at = (id, edge) => byId.get(id)?.[edge];
+  const at = (id, side) => byId.get(id)?.[side];
+  /** A moment given as [cue id, 'start' or 'end', seconds after it]. */
+  const edge = ([id, side, after = 0]) => at(id, side) + after;
+  chaosAt = edge(CHAOS_FROM);
 
   timeline = cues.map((cue) => {
     const [stanza, line] = cue.id.split('.').map(Number);
@@ -166,8 +192,8 @@ function build(cues) {
   timeline.sort((a, b) => a.time - b.time);
   states = STATES.map((state) => ({
     cls: state.cls,
-    from: at(state.from[0], state.from[1]) + (state.from[2] ?? 0),
-    to: state.to ? at(state.to[0], state.to[1]) + (state.to[2] ?? 0) : Infinity,
+    from: edge(state.from),
+    to: state.to ? edge(state.to) : Infinity,
   })).filter((state) => Number.isFinite(state.from));
 }
 
@@ -266,6 +292,131 @@ function renderTerminal(now, playing) {
   stage.classList.toggle('idle', shown === 0 || (!playing && now === 0));
   stage.style.setProperty('--prompt', `'${stage.classList.contains('root') ? PROMPTS.root : PROMPTS.dev}'`);
   tokens.textContent = `tokens ${tokensAt(now).toLocaleString('en-US')}`;
+  renderChaos(now);
+}
+
+/** The lines that were on the screen before the chaos, which it blows away. */
+function wipe(on) {
+  const children = lines.children;
+  for (let i = 0; i < shown && timeline[i].time < chaosAt; i += 1) children[i].classList.toggle('wiped', on);
+}
+
+/** Before the chaos the lines stand; in it their characters fly; after it the screen holds only
+ * what came since. A seek back before it puts the lines back. Without motion, they just go. */
+function renderChaos(now) {
+  if (!(now >= chaosAt)) {
+    if (debris) {
+      debris = null;
+      wipe(false);
+      drawDebris(0);
+    }
+    return;
+  }
+  const blowing = now < chaosAt + CHAOS_SECONDS && !REDUCED_MOTION.matches;
+  if (blowing && !debris) debris = shatter();
+  wipe(true);
+  drawDebris(blowing ? now - chaosAt : Infinity);
+}
+
+/** A small seeded random number generator (mulberry32): the same numbers every time. */
+function seeded(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Takes every character on the screen, where it stands, how it looks, and where the blast
+ * throws it. The lines are shown for this, if a seek came straight into the chaos. */
+function shatter() {
+  wipe(false);
+  const box = term.getBoundingClientRect();
+  const body = lines.getBoundingClientRect();
+  const width = box.width;
+  const random = seeded(CHAOS_SEED);
+  const origin = { x: width * 0.3, y: body.bottom - box.top };
+  const range = document.createRange();
+  const pieces = [];
+  const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  /** One character at a place on the screen, thrown by the blast. */
+  const add = (ch, rect, font, color) => {
+    // Lines scrolled off the top are not on the screen to blow up.
+    if (!rect.width || rect.bottom < body.top || rect.top > body.bottom) return;
+    const x = rect.left - box.left + rect.width / 2;
+    const y = rect.top - box.top + rect.height / 2;
+    const angle = Math.atan2(y - origin.y, x - origin.x) + (random() - 0.5) * 1.6;
+    const speed = width * (CHAOS_SPEED[0] + random() * (CHAOS_SPEED[1] - CHAOS_SPEED[0]));
+    pieces.push({
+      ch, x, y, font, color,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - width * CHAOS_KICK * random(),
+      spin: (random() * 2 - 1) * CHAOS_SPIN,
+      delay: Math.hypot(x - origin.x, y - origin.y) / (width * CHAOS_SHOCKWAVE),
+    });
+  };
+  const children = lines.children;
+  for (let i = 0; i < shown && timeline[i].time < chaosAt; i += 1) {
+    // The marker ($, #, the agent's dot, ...) is drawn by CSS, so it is read from there.
+    const prefix = children[i].querySelector('.term-prefix');
+    const marker = getComputedStyle(prefix, '::before');
+    const mark = marker.content.replace(/^["']|["']$/g, '').trim();
+    if (mark && mark !== 'none') add(mark, prefix.getBoundingClientRect(), fontOf(marker), marker.color);
+    const text = children[i].querySelector('.term-text');
+    const node = text.firstChild;
+    if (!node) continue;
+    const style = getComputedStyle(text);
+    // Whole characters, so an emoji (two UTF-16 units) is not split in half.
+    let k = 0;
+    for (const ch of node.data) {
+      if (ch.trim()) {
+        range.setStart(node, k);
+        range.setEnd(node, k + ch.length);
+        add(ch, range.getBoundingClientRect(), fontOf(style), style.color);
+      }
+      k += ch.length;
+    }
+  }
+  // Drawn grouped by look, so the canvas changes its font and colour as rarely as it can.
+  pieces.sort((a, b) => (a.font + a.color).localeCompare(b.font + b.color));
+  return { pieces, gravity: width * CHAOS_GRAVITY };
+}
+
+/** Draws the debris `t` seconds into the chaos, or clears the canvas outside of it. */
+function drawDebris(t) {
+  const ratio = devicePixelRatio || 1;
+  const w = term.clientWidth;
+  const h = term.clientHeight;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!debris || !(t < CHAOS_SECONDS)) return;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // Everything fades out towards the end, the slow ones too.
+  ctx.globalAlpha = 1 - (t / CHAOS_SECONDS) ** 3;
+  let look = '';
+  for (const piece of debris.pieces) {
+    if (piece.font + piece.color !== look) {
+      look = piece.font + piece.color;
+      ctx.font = piece.font;
+      ctx.fillStyle = piece.color;
+    }
+    // A character waits where it stands until the blast reaches it.
+    const s = Math.max(0, t - piece.delay);
+    const x = piece.x + piece.vx * s;
+    const y = piece.y + piece.vy * s + (debris.gravity * s * s) / 2;
+    if (x < -40 || x > w + 40 || y > h + 40) continue;
+    ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
+    ctx.rotate(piece.spin * s);
+    ctx.fillText(piece.ch, 0, 0);
+  }
 }
 
 function animate() {

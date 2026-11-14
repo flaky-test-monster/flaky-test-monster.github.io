@@ -469,8 +469,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   keys, drops the sandbox and reads the root password, has some harmless fun, then wipes the
   hard disk (`dd` over `/dev/sda`, the ship sinks), trains a Skynet from the wreck and finally summons the
   perfect organism. The stage follows: the lights go down for the night, the prompt turns to
-  a red `#`, the choruses pull the lines into quicksand, and a doom vignette and an oxblood
-  glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
+  a red `#`, the choruses pull the lines into quicksand, and when the disk is shredded the
+  whole screen explodes into its single characters, which fly off spinning and leave it
+  empty for what comes next (drawn on a canvas, from the song's time, so it scrubs too;
+  without motion the lines simply go). A doom vignette and an oxblood glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
   (one per line, id `stanza.line`), taken from the notes of the remaster's lead vocal MIDI;
   the chorus is sung at half the pace of the verses, four bars a line, from 1:00 and 1:30. Every other event
   and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the
