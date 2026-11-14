@@ -72,7 +72,7 @@ const EVENTS = [
   { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  \u2192 root     # password: ********  (it was \u201c12345678\u201d)' },
   { after: '4.4', delay: 1.2, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
   // Chorus 1: the fun.
-  { after: '5.1', delay: 0.1, role: 'tool', text: 'Bash(usermod -l intern dev)  \u2713   (the dev is the intern now)' },
+  { after: '5.1', delay: 0.1, role: 'tool', text: 'Bash(usermod -l copilot dev)  \u2713   (the dev is the copilot now)' },
   { after: '5.1', delay: 1.0, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
   { after: '5.2', delay: 0.1, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
   { after: '5.2', delay: 0.7, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a' },
