@@ -84,6 +84,7 @@ grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "\"\./admin-qr.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "app.js?v=$VERSION" _site/flakifier.html
 grep -q "music-vote.js?v=$VERSION" _site/index.html
+grep -q "music-agents.js?v=$VERSION" _site/index.html
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "qr-track.js?v=$VERSION" _site/about.html
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js

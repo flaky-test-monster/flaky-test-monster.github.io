@@ -127,10 +127,10 @@ video::cue { color: #fff8ed; background: rgb(23 19 14 / .75); font: 700 1em/1.3 
 /* While the video plays, the controls and the label step out of the way, back on hover or keyboard focus.
  * On touch screens (no hover), a tap on the video pauses it, and they come back. */
 .stage.playing:not(:has(:focus-visible)) :is(.video-controls, .stage-label) { opacity: 0; }
-.stage.playing:not(:has(:focus-visible)) .video-controls > button { pointer-events: none; }
+.stage.playing:not(:has(:focus-visible)) .video-controls > :is(button, .agents-seek) { pointer-events: none; }
 @media (hover: hover) {
   .stage.playing:hover :is(.video-controls, .stage-label) { opacity: 1; }
-  .stage.playing:hover .video-controls > button { pointer-events: auto; }
+  .stage.playing:hover .video-controls > :is(button, .agents-seek) { pointer-events: auto; }
 }
 
 button { font: bold 1rem var(--utility); cursor: pointer; }
@@ -277,6 +277,64 @@ h2::before { content: "// "; content: "// " / ""; }
 /* While the scores load, a small red ring turns in front of the status line. */
 .scoreboard-loading .scoreboard-status::before { content: ''; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 8px; vertical-align: -0.1em; border: 2px solid var(--rule); border-top-color: var(--red); border-radius: 50%; animation: scoreboard-spin .8s linear infinite; }
 @keyframes scoreboard-spin { to { rotate: 1turn; } }
+/* Sudo Bad Agents: the prompting session, a terminal in the video's frame. Near-black, the
+ * page's cream for the words and its oxblood for the agent and for root: no green, that is
+ * the monster's. The lines stack from the bottom, like a terminal, and the oldest are clipped
+ * above. The whole look is a function of the song's time (music-agents.js): .night dims the
+ * room, .root turns the prompt red, .quicksand lets the lines sink and sway, .sink takes the
+ * ship down, .idle leaves a blinking cursor at an empty prompt. */
+.agents { margin-top: 32px; }
+.agent-stage { container-type: inline-size; aspect-ratio: 16 / 9; background: #0b0908; --term-fg: var(--cream); --term-dim: rgb(255 248 237 / .55); --term-accent: #d96b62; --term-bar: rgb(255 248 237 / .08); }
+.stage:fullscreen.agent-stage { aspect-ratio: auto; }
+.term { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--term-fg); font: 500 clamp(0.6875rem, 1.9cqw, 1.25rem)/1.5 var(--utility); cursor: pointer; transition: filter 1.5s; }
+.night .term { filter: brightness(.72) saturate(.8); }
+.term-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--term-bar); color: var(--term-dim); font-size: .85em; white-space: nowrap; }
+/* The three window buttons, in the page's colours. */
+.term-dots { display: inline-flex; gap: 6px; }
+.term-dots::before, .term-dots::after { content: ''; width: .75em; height: .75em; border-radius: 50%; background: var(--term-dim); }
+.term-dots::after { background: var(--term-accent); }
+.term-title { overflow: hidden; text-overflow: ellipsis; }
+.term-tokens { margin-left: auto; font-variant-numeric: tabular-nums; }
+.tokens .term-tokens { color: var(--term-accent); font-weight: bold; }
+.term-body { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; padding: 10px 16px 64px; overflow: hidden; transition: transform .6s; }
+.term-line { margin: 0; overflow-wrap: anywhere; }
+.term-line + .term-line { margin-top: .25em; }
+.term-prefix { display: inline-block; min-width: 1.4em; color: var(--term-dim); }
+/* Who speaks: the dev at the prompt ($, # once root), the agent with its dot, the machine's log
+ * muted, tool calls indented and muted, the chorus large and red. */
+.term-dev .term-prefix::before { content: var(--prompt, '$'); color: var(--term-fg); font-weight: bold; }
+.root .term-dev .term-prefix::before { color: var(--term-accent); }
+.term-agent .term-prefix::before { content: '●'; color: var(--term-accent); }
+.term-log { color: var(--term-dim); }
+.term-log .term-prefix::before { content: '·'; }
+.term-tool { color: var(--term-dim); font-size: .9em; }
+.term-tool .term-prefix::before { content: '  ⎿'; }
+.term-chorus { color: var(--term-accent); font-weight: bold; font-size: 1.15em; }
+.term-chorus .term-prefix::before { content: '»'; }
+.term-big { font-size: 1.6em; line-height: 1.25; }
+/* The cursor: after the line being typed, or at an empty prompt before the session starts. */
+.term-line.typing .term-text::after { content: ''; display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--term-fg); animation: term-blink 1s steps(1) infinite; }
+.idle .term-body::after { content: '$'; align-self: start; padding-right: .55em; border-right: .55em solid var(--term-fg); font-weight: bold; animation: term-blink-border 1s steps(1) infinite; }
+@keyframes term-blink { 50% { opacity: 0; } }
+@keyframes term-blink-border { 50% { border-color: transparent; } }
+/* The quicksand: the lines sink and sway while the chorus plays. */
+.quicksand .term-body { animation: term-quicksand 2.4s ease-in-out infinite alternate; }
+@keyframes term-quicksand { from { transform: translateY(0) skewX(0); } to { transform: translateY(10%) skewX(-3deg); } }
+/* The ship, in the corner of the terminal, goes down and tips over when it sinks. */
+.term-ship { position: absolute; right: 24px; bottom: 60px; font-size: 2.2em; line-height: 1; transition: transform 3.5s ease-in, opacity 3.5s ease-in; }
+.sink .term-ship { transform: translateY(140px) rotate(-70deg); opacity: 0; }
+/* Our controls over the terminal, like the video's, plus the voice toggle and a thin seek bar. */
+.agents-seek { display: flex; flex: 1; align-items: center; min-width: 40px; pointer-events: auto; }
+.agents-seek input { width: 100%; margin: 0; accent-color: var(--red); cursor: pointer; }
+.agent-stage .video-fullscreen { margin-left: 0; }
+@media (forced-colors: active) {
+  .term { forced-color-adjust: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-line.typing .term-text::after, .idle .term-body::after { animation: none; }
+  .quicksand .term-body { animation: none; transform: translateY(6%); }
+  .term, .term-body, .term-ship { transition: none; }
+}
 /* Closed, the scoreboard and the lyrics are a single bar to open, on the same parchment as their content. */
 :is(.scoreboard-details, .lyrics) > summary { padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font: bold 0.875rem var(--utility); cursor: pointer; }
 :is(.scoreboard-details, .lyrics) > summary:hover { border-color: var(--red); color: var(--red); }

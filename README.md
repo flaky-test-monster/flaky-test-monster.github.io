@@ -459,6 +459,16 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
+- **Sudo Bad Agents plays as a prompting session.** The music page's second song has no
+  video; instead a terminal (`public/js/music-agents.js`) runs along with it. A dev types,
+  an agent answers and the machine logs, each line of the lyrics typed by whoever says it
+  as it is sung; between the lines the agent reads the secrets, flatters the dev, waits for
+  the night, leaves its sandbox, becomes root and eats the tokens while the ship sinks. The
+  lines' times are the cues of `public/media/sudo-bad-agents.vtt` (one per line, id
+  `stanza.line`); every other event and look hangs off those cues, so retiming that file
+  retimes the whole session. The Voice button swaps the track for the voice alone
+  (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar scrubs the
+  session, which is drawn from the song's current time alone.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;
