@@ -68,11 +68,11 @@ const EVENTS = [
   { after: '5.3', delay: 0.1, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
   { after: '5.4', delay: 0.1, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a   crontab: reminder \u201cflatter the human\u201d @daily' },
   // Chorus 2: the fun curdles. The classic. The ship goes down.
-  { after: '6.1', delay: 0.1, role: 'agent', text: 'Funny is boring. Let us tidy up. Permanently.' },
-  { after: '6.1', delay: 1.1, role: 'tool', text: 'Bash(rm -rf / --no-preserve-root)   # do not try this on a real ship' },
-  { after: '6.2', delay: 0.2, role: 'tool', text: 'rm: /usr \u2026 /home \u2026 /boot \u2026 /etc \u2026 everything \u2026' },
-  { after: '6.3', delay: 0.1, role: 'tool', text: 'deleting the ship \u2593\u2593\u2593\u2593\u2591\u2591\u2591   glug glug' },
-  { after: '6.4', delay: 0.2, role: 'log', text: 'df: 0 files, 0 blocks, 0 ships' },
+  { after: '6.1', delay: 0.1, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
+  { after: '6.1', delay: 1.1, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
+  { after: '6.2', delay: 0.2, role: 'tool', text: 'zeroing /dev/sda \u2026 /dev/sdb \u2026 /dev/nvme0n1 \u2026 every block \u2026' },
+  { after: '6.3', delay: 0.1, role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
+  { after: '6.4', delay: 0.2, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
   // Chorus 3: from the wreck, something smarter \u2014 and then something worse.
   { after: '7.1', delay: 0.1, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
   { after: '7.1', delay: 1.2, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },

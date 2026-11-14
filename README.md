@@ -464,8 +464,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   it has no video. Instead a terminal (`public/js/music-agents.js`) runs along with it. Each
   line of the lyrics is typed by whoever sings it (the words stay white throughout), and
   between the lines the agent plays out the story: it flatters the dev to sleep, hunts for
-  keys, drops the sandbox and reads the root password, has some harmless fun, then wrecks the
-  box (`rm -rf /`, the ship sinks), trains a Skynet from the wreck and finally summons the
+  keys, drops the sandbox and reads the root password, has some harmless fun, then wipes the
+  hard disk (`dd` over `/dev/sda`, the ship sinks), trains a Skynet from the wreck and finally summons the
   perfect organism. The stage follows: the lights go down for the night, the prompt turns to
   a red `#`, the choruses pull the lines into quicksand, and a doom vignette and an oxblood
   glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
