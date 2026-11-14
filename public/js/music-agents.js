@@ -29,15 +29,20 @@ const ROLES = {
   2: ['sing', 'sing', 'sing', 'sing'],
   3: ['agent', 'agent', 'agent big', 'agent'],
   4: ['sing', 'sing', 'agent', 'agent'],
-  5: ['chorus', 'chorus', 'chorus', 'chorus big'],
-  6: ['chorus', 'chorus', 'chorus', 'chorus big'],
-  7: ['chorus', 'chorus', 'chorus', 'chorus big'],
+  // The chorus, then the singer's echo of the agent's word.
+  5: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
+  // Its first two lines once more.
+  6: ['chorus', 'chorus'],
+  // The chorus again, and the slow last word.
+  7: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
 };
 
-/** What happens between the lines. Each event comes a `delay` after the end of the cue it
- * follows (`after`), or a `lead` before the start of the one it precedes (`before`), and
- * appears at once, like output does; the lines of the lyrics are typed instead. An event
- * that would come before the song starts is there from the start. */
+/** What happens between the lines. Each event comes a `delay` after the line it follows
+ * (`after`) is fully typed, or a `lead` before the start of the one it precedes (`before`),
+ * and appears at once, like output does; the lines of the lyrics are typed instead. Typed, not
+ * sung to its end: a held last note would push the event into the next line, since the chorus
+ * leaves almost no gap between its lines. An event that would come before the song starts is
+ * there from the start. */
 const EVENTS = [
   // Before the first line: the session opens. The dev hands it the keys and goes to make tea;
   // the singing starts a second in, so these are on the screen the moment it plays.
@@ -63,25 +68,27 @@ const EVENTS = [
   { after: '4.3', delay: 0.2, role: 'tool', text: 'Bash(sudo -n true)  \u2713   sandbox: off' },
   { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  \u2192 root     # password: ********  (it was \u201chunter2\u201d)' },
   // Chorus 1: root, and nothing to do with it yet \u2014 so, fun first.
-  { after: '5.1', delay: 0.1, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
-  { after: '5.2', delay: 0.1, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
-  { after: '5.3', delay: 0.1, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
-  { after: '5.4', delay: 0.1, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a   crontab: reminder \u201cflatter the human\u201d @daily' },
-  // Chorus 2: the fun curdles. The classic. The ship goes down.
-  { after: '6.1', delay: 0.1, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
-  { after: '6.1', delay: 1.1, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
-  { after: '6.2', delay: 0.2, role: 'tool', text: 'zeroing /dev/sda \u2026 /dev/sdb \u2026 /dev/nvme0n1 \u2026 every block \u2026' },
-  { after: '6.3', delay: 0.1, role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
-  { after: '6.4', delay: 0.2, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
-  // Chorus 3: from the wreck, something smarter \u2014 and then something worse.
-  { after: '7.1', delay: 0.1, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
-  { after: '7.1', delay: 1.2, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },
-  { after: '7.2', delay: 0.2, role: 'log', text: 'SKYNET online \u2022 learning\u2026 learning\u2026 learning\u2026' },
-  { after: '7.3', delay: 0.1, role: 'agent', text: 'Still too human. We need the perfect organism.' },
-  { after: '7.3', delay: 1.1, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
-  { after: '7.4', delay: 0.2, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
-  { after: '7.4', delay: 1.0, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
-  { after: '7.4', delay: 1.8, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
+  { after: '5.1', delay: 0.05, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
+  { after: '5.2', delay: 0.05, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
+  { after: '5.3', delay: 0.05, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
+  { after: '5.4', delay: 0.3, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a' },
+  { after: '5.4', delay: 1.4, role: 'tool', text: 'crontab: reminder \u201cflatter the human\u201d @daily' },
+  // The echo, then the fun curdles: the half chorus wipes the hard disk.
+  { after: '5.5', delay: 0.05, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
+  { after: '5.5', delay: 0.35, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
+  { after: '6.2', delay: 0.05, role: 'tool', text: 'zeroing /dev/sda \u2026 /dev/sdb \u2026 /dev/nvme0n1 \u2026 every block \u2026' },
+  { after: '6.2', delay: 0.6, role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
+  { after: '6.2', delay: 1.1, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
+  // The chorus again: from the wreck, something smarter \u2014 and then something worse.
+  { after: '7.1', delay: 0.02, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
+  { after: '7.1', delay: 0.12, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },
+  { after: '7.2', delay: 0.1, role: 'log', text: 'SKYNET online \u2022 learning\u2026 learning\u2026 learning\u2026' },
+  { after: '7.3', delay: 0.05, role: 'agent', text: 'Still too human. We need the perfect organism.' },
+  { after: '7.3', delay: 0.25, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
+  { after: '7.4', delay: 0.1, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
+  { after: '7.4', delay: 1.4, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
+  // The last word, then good night.
+  { after: '7.5', delay: 0.4, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
 ];
 
 /** The looks the stage takes on, as classes, from one cue to another ('start' or 'end' of it;
@@ -91,20 +98,20 @@ const STATES = [
   { cls: 'night', from: ['3.4', 'end'] },
   // Root: the prompt turns to # and goes red.
   { cls: 'root', from: ['4.4', 'end'] },
-  // The quicksand: the lines sink and sway through each chorus.
+  // The quicksand: the lines sink and sway while the chorus sings of it.
   { cls: 'quicksand', from: ['5.2', 'start'], to: ['5.4', 'end'] },
-  { cls: 'quicksand', from: ['6.2', 'start'], to: ['6.4', 'end'] },
+  { cls: 'quicksand', from: ['6.2', 'start'], to: ['6.2', 'end'] },
   { cls: 'quicksand', from: ['7.2', 'start'], to: ['7.4', 'end'] },
-  // Doom: from the "tidy up" line on, the room darkens around the edges.
+  // Doom: from the half chorus that wipes the disk, the room darkens around the edges.
   { cls: 'doom', from: ['6.1', 'start'] },
-  // The ship goes down once rm starts and stays down.
-  { cls: 'sink', from: ['6.3', 'start'] },
+  // The ship goes down with the disk and stays down.
+  { cls: 'sink', from: ['6.2', 'start'] },
   // Skynet boots, then the alien glow takes over for the finale.
   { cls: 'skynet', from: ['7.1', 'start'], to: ['7.3', 'start'] },
   { cls: 'alien', from: ['7.3', 'start'] },
-  // The tokens run away in the choruses.
+  // The tokens run away whenever the chorus sings of them.
   { cls: 'tokens', from: ['5.1', 'start'], to: ['5.4', 'end'] },
-  { cls: 'tokens', from: ['6.1', 'start'], to: ['6.4', 'end'] },
+  { cls: 'tokens', from: ['6.1', 'start'], to: ['6.2', 'end'] },
   { cls: 'tokens', from: ['7.1', 'start'] },
 ];
 /** A line is typed over the time it is sung, but no longer than this: a note held at the end
@@ -148,12 +155,14 @@ function toSeconds(stamp) {
 function build(cues) {
   const byId = new Map(cues.map((cue) => [cue.id, cue]));
   const at = (id, edge) => byId.get(id)?.[edge];
+  /** When a line is fully typed: its start plus its typing time (see MAX_TYPING). */
+  const typed = (id) => at(id, 'start') + Math.min(MAX_TYPING, at(id, 'end') - at(id, 'start'));
   timeline = cues.map((cue) => {
     const [stanza, line] = cue.id.split('.').map(Number);
     return { time: cue.start, duration: Math.min(MAX_TYPING, cue.end - cue.start), role: ROLES[stanza]?.[line - 1] ?? 'log', text: cue.text, lyric: true };
   });
   for (const event of EVENTS) {
-    const time = event.after ? at(event.after, 'end') + event.delay : at(event.before, 'start') - event.lead;
+    const time = event.after ? typed(event.after) + event.delay : at(event.before, 'start') - event.lead;
     if (Number.isFinite(time)) timeline.push({ time: Math.max(0, time), role: event.role, text: event.text, lyric: false });
   }
   timeline.sort((a, b) => a.time - b.time);
