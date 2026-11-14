@@ -472,8 +472,7 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   a red `#`, the choruses pull the lines into quicksand, and a doom vignette and an oxblood
   glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
   (one per line, id `stanza.line`), taken from the notes of the remaster's lead vocal MIDI;
-  only the written lyrics get a line, so the sung bars around the choruses show the agent's
-  side of the session instead. Every other event
+  the chorus is sung at half the pace of the verses, four bars a line, from 1:00 and 1:30. Every other event
   and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the
   voice alone (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar
   scrubs the session, which is drawn from the song's current time alone.

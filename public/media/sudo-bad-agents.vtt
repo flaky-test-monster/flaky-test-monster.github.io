@@ -5,11 +5,11 @@ The lyrics of Sudo Bad Agents, timed to the remastered mix for the prompting ses
 the Sudo Bad Agents page: the written lyrics, one cue per sung line; its id is the stanza
 and the line in it (3.2: third stanza, second line; 5 and 6 are the two choruses).
 The times are the notes of the remaster's lead vocal MIDI, 0.14 s earlier to sit on the
-audio, good to about a tenth of a second. Every line takes two bars of the melody; a cue
-runs from its first note to just after its last note in them starts, the stretch the words
-take, so the typing keeps up with the voice and a held last note is left out. The singing
-between the verses and the choruses, after the first chorus and at the end has no cue: it
-is not in the written lyrics, so the screen shows the session there instead.
+audio, good to about a tenth of a second. A verse line takes two bars of the melody and a
+chorus line four, the chorus sung at half the pace; the two choruses are the same sixteen
+bars, from 1:00 and from 1:30. A cue runs from its first note to just after its last note
+starts, the stretch the words take, so the typing keeps up with the voice and a held last
+note is left out.
 The session's other events hang off these cues in music-agents.js, so retiming this file
 retimes the whole session.
 
@@ -78,33 +78,33 @@ They escape the sandbox,
 And become the root
 
 5.1
-01:07.570 --> 01:09.560
+01:00.180 --> 01:05.230
 Bad agents taking all the tokens and
 
 5.2
-01:10.610 --> 01:13.480
+01:07.570 --> 01:13.480
 Lead devs’ systems onto quicksand
 
 5.3
-01:14.750 --> 01:16.950
+01:14.750 --> 01:22.030
 If you think the ship sinks during the night
 
 5.4
-01:18.210 --> 01:22.030
+01:22.600 --> 01:27.570
 You are absolutely, absolutely right!
 
 6.1
-01:37.110 --> 01:39.090
+01:29.760 --> 01:34.700
 Bad agents taking all the tokens and
 
 6.2
-01:40.130 --> 01:43.010
+01:37.110 --> 01:43.010
 Lead devs’ systems onto quicksand
 
 6.3
-01:44.270 --> 01:46.690
+01:44.270 --> 01:51.530
 If you think the ship sinks during the night
 
 6.4
-01:47.720 --> 01:51.530
+01:52.330 --> 01:59.120
 You are absolutely, absolutely right!
