@@ -462,8 +462,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 - **Sudo Bad Agents plays as a prompting session.** It is a song of its own, on its own
   page (`public/sudo-bad-agents.html`), reached from the two tabs under either page's title;
   it has no video. Instead a terminal (`public/js/music-agents.js`) runs along with it. Each
-  line of the lyrics is typed by whoever sings it (the words stay white throughout), and
-  between the lines the agent plays out the story: it flatters the dev to sleep, hunts for
+  line of the lyrics is typed by whoever sings it and stays white, since the song's words are
+  what the terminal is really typing; the agent's chatter, its tool calls and the machine log
+  between the lines are the grey session noise behind them. Between those lines the agent plays
+  out the story: it flatters the dev to sleep, hunts for
   keys, drops the sandbox and reads the root password, has some harmless fun, then wipes the
   hard disk (`dd` over `/dev/sda`, the ship sinks), trains a Skynet from the wreck and finally summons the
   perfect organism. The stage follows: the lights go down for the night, the prompt turns to

@@ -304,21 +304,26 @@ h2::before { content: "// "; content: "// " / ""; }
 .term-line { margin: 0; overflow-wrap: anywhere; }
 .term-line + .term-line { margin-top: .25em; }
 .term-prefix { display: inline-block; min-width: 1.4em; color: var(--term-dim); }
-/* Who speaks: the dev at the prompt ($, # once root), the agent with its dot, a plain sung line
- * with a note, the chorus large; all four are the song's lines, so their words stay white
- * whatever the stage is doing. The machine's log and the agent's tool calls are not lyrics, so
- * they are dim, to sit behind the words. */
-.term-dev, .term-agent, .term-sing, .term-chorus { color: var(--term-fg); }
-.term-dev .term-prefix::before { content: var(--prompt, '$'); color: var(--term-fg); font-weight: bold; }
-.root .term-dev .term-prefix::before { color: var(--term-accent); }
-.term-agent .term-prefix::before { content: '●'; color: var(--term-accent); }
+/* Only the song's own lines are white: those are what the terminal is really "typing", so they
+ * must read first. Everything else — the agent's chatter between the lines, its tool calls and
+ * the machine's log — is the grey session noise behind them (term-event). The role still picks
+ * the marker: the dev types at the prompt ($, # once root), the agent speaks with a dot, a
+ * plain sung line gets a note, the chorus is large. */
+.term-lyric { color: var(--term-fg); }
+.term-event { color: var(--term-dim); }
+.term-dev .term-prefix::before { content: var(--prompt, '$'); font-weight: bold; }
+.term-lyric.term-dev .term-prefix::before { color: var(--term-fg); }
+.root .term-lyric.term-dev .term-prefix::before { color: var(--term-accent); }
+.term-agent .term-prefix::before { content: '●'; }
+.term-lyric.term-agent .term-prefix::before { color: var(--term-accent); }
 .term-sing .term-prefix::before { content: '♪'; color: var(--term-dim); }
-.term-log { color: var(--term-dim); }
 .term-log .term-prefix::before { content: '·'; }
-.term-tool { color: var(--term-dim); font-size: .9em; }
+.term-tool { font-size: .9em; }
 .term-tool .term-prefix::before { content: '  ⎿'; }
 .term-chorus { font-weight: bold; font-size: 1.15em; }
 .term-chorus .term-prefix::before { content: '»'; color: var(--term-accent); }
+/* Event markers take the grey of their line, so only the lyric lines carry any colour. */
+.term-event .term-prefix::before { color: var(--term-dim); }
 .term-big { font-size: 1.6em; line-height: 1.25; }
 /* The cursor: after the line being typed, or at an empty prompt before the session starts. */
 .term-line.typing .term-text::after { content: ''; display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--term-fg); animation: term-blink 1s steps(1) infinite; }

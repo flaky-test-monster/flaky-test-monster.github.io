@@ -150,11 +150,11 @@ function build(cues) {
   const at = (id, edge) => byId.get(id)?.[edge];
   timeline = cues.map((cue) => {
     const [stanza, line] = cue.id.split('.').map(Number);
-    return { time: cue.start, duration: Math.min(MAX_TYPING, cue.end - cue.start), role: ROLES[stanza]?.[line - 1] ?? 'log', text: cue.text };
+    return { time: cue.start, duration: Math.min(MAX_TYPING, cue.end - cue.start), role: ROLES[stanza]?.[line - 1] ?? 'log', text: cue.text, lyric: true };
   });
   for (const event of EVENTS) {
     const time = event.after ? at(event.after, 'end') + event.delay : at(event.before, 'start') - event.lead;
-    if (Number.isFinite(time)) timeline.push({ time: Math.max(0, time), role: event.role, text: event.text });
+    if (Number.isFinite(time)) timeline.push({ time: Math.max(0, time), role: event.role, text: event.text, lyric: false });
   }
   timeline.sort((a, b) => a.time - b.time);
   states = STATES.map((state) => ({
@@ -175,7 +175,8 @@ function textAt(item, now) {
 /** A line of the terminal: who says it, and the words as far as they are out at this time. */
 function makeLine(item, now) {
   const line = document.createElement('p');
-  line.className = `term-line ${item.role.split(' ').map((role) => `term-${role}`).join(' ')}`;
+  const kind = item.lyric ? 'term-lyric' : 'term-event';
+  line.className = `term-line ${kind} ${item.role.split(' ').map((role) => `term-${role}`).join(' ')}`;
   const prefix = document.createElement('span');
   prefix.className = 'term-prefix';
   const text = document.createElement('span');
