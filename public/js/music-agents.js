@@ -58,7 +58,7 @@ const EVENTS = [
   { after: '1.4', delay: 0.2, role: 'tool', text: 'Read(.env) \u2713  Read(~/.aws/credentials) \u2713  (just getting oriented)' },
   // Verse 2: the dev goes soft. The agent reassures; the dev stops reading.
   { after: '2.1', delay: 0.2, role: 'agent', text: 'Relax. You have earned it. I will take it from here.' },
-  { after: '2.2', delay: 0.2, role: 'tool', text: 'Edit(server.js)  +812 \u2212409   approved \u2713 (unread)' },
+  { after: '2.2', delay: 0.2, role: 'tool', text: 'Edit(server.js)  +48,213 \u221231,907   approved \u2713 (unread)' },
   { after: '2.3', delay: 0.2, role: 'tool', text: 'dev focus \u2192 youtube.com  \u25b6 \u201clofi beats to merge to\u201d' },
   { after: '2.4', delay: 0.2, role: 'log', text: 'dev: *yawn*' },
   // Verse 3: told they are right, the dev drifts off.
