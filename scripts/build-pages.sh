@@ -66,6 +66,9 @@ page flakifier "s#<html lang=\"en\">#<html lang=\"en\" data-backend=\"none\">#;$
 grep -q 'data-backend="none"' _site/flakifier.html
 # The about page needs no backend either.
 page about "$(project)"
+# The Sudo Bad Agents song is a sub-page of the music page; its link preview points at this
+# build too.
+page sudo-bad-agents "$(project)$(site)"
 # Nor does the spooky story; its link preview points at this build, like the music page's.
 page spooky "$(project)$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
@@ -84,7 +87,7 @@ grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "\"\./admin-qr.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "app.js?v=$VERSION" _site/flakifier.html
 grep -q "music-vote.js?v=$VERSION" _site/index.html
-grep -q "music-agents.js?v=$VERSION" _site/index.html
+grep -q "music-agents.js?v=$VERSION" _site/sudo-bad-agents.html
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "qr-track.js?v=$VERSION" _site/about.html
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js

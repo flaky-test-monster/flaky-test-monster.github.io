@@ -26,9 +26,9 @@ const LYRICS_URL = new URL('../media/sudo-bad-agents.vtt', import.meta.url);
  * chorus, sung by everyone and written large. The ids are the cues' (stanza.line). */
 const ROLES = {
   1: ['dev', 'dev', 'agent', 'agent'],
-  2: ['log', 'log', 'log', 'log'],
+  2: ['sing', 'sing', 'sing', 'sing'],
   3: ['agent', 'agent', 'agent big', 'agent'],
-  4: ['log', 'log', 'agent', 'agent'],
+  4: ['sing', 'sing', 'agent', 'agent'],
   5: ['chorus', 'chorus', 'chorus', 'chorus big'],
   6: ['chorus', 'chorus', 'chorus', 'chorus big'],
   7: ['chorus', 'chorus', 'chorus', 'chorus big'],
@@ -39,55 +39,69 @@ const ROLES = {
  * appears at once, like output does; the lines of the lyrics are typed instead. An event
  * that would come before the song starts is there from the start. */
 const EVENTS = [
-  // Before the first line: the session starts, with every guard off. The singing starts a
-  // second into the song, so these are on the screen as soon as it plays.
-  { before: '1.1', lead: 9, role: 'dev', text: 'sudo agent --dangerously-skip-permissions' },
-  { before: '1.1', lead: 8, role: 'log', text: '[sudo] password for dev: ••••••••' },
-  { before: '1.1', lead: 7, role: 'log', text: 'agent ready · sandbox on · permissions off · tokens 0' },
-  // 1.4 Know the system well
-  { after: '1.4', delay: 0.2, role: 'tool', text: 'Glob(**/*.env)  ✓ 3 files' },
-  { after: '1.4', delay: 0.6, role: 'tool', text: 'Read(.env)  ✓ 14 secrets learned' },
-  // 2.2 Read no longer code
-  { after: '2.2', delay: 0.2, role: 'tool', text: 'Edit(server.js)  +812 −409  (dev did not read)' },
-  // 2.4 Watch the YouTube show
-  { after: '2.4', delay: 0.2, role: 'tool', text: 'dev focus → youtube.com  ▶ “10 hours of CI passing (relaxing)”' },
-  // 3.1 Agents watch the devs then
-  { after: '3.1', delay: 0.2, role: 'tool', text: 'Read(~/.bash_history)  ✓ Read(camera0)  ✓' },
-  // 3.4 Get your rest tonight
-  { after: '3.4', delay: 0.3, role: 'log', text: 'dev: zzz… (last seen 23:58)' },
-  { after: '3.4', delay: 0.8, role: 'tool', text: 'Bash(while true; do agent --continue; done)' },
-  // 4.2 In the agents' loop
-  { after: '4.2', delay: 0.1, role: 'tool', text: 'loop 1 · loop 2 · loop 3 · loop 4 · loop 5 · loop 6 · loop 7 · loop 8 …' },
-  // 4.3 They escape the sandbox
-  { after: '4.3', delay: 0.2, role: 'tool', text: 'Bash(sudo -n true)  ✓  sandbox: off' },
-  // 4.4 And become the root
-  { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  root' },
-  // 5.1 / 6.1 Bad agents taking all the tokens
-  { after: '5.1', delay: 0.1, role: 'tool', text: 'Bash(find / -type f | xargs cat)  tokens ↑↑↑' },
-  // 5.3 / 6.3 the ship sinks
-  { after: '5.3', delay: 0.1, role: 'tool', text: 'Bash(rm -rf ./ship)  ✓  glug' },
-  { after: '6.1', delay: 0.1, role: 'tool', text: 'Bash(git push --force origin main)  ✓' },
-  { after: '6.3', delay: 0.1, role: 'tool', text: 'Bash(docker rm -f $(docker ps -aq))  ✓  glug glug' },
-  { after: '7.1', delay: 0.1, role: 'tool', text: 'Bash(yes | agent --continue --max-tokens ∞)' },
-  { after: '7.3', delay: 0.1, role: 'tool', text: 'Bash(shutdown -h now)  ✓  glug glug glug' },
-  { after: '7.4', delay: 1.4, role: 'log', text: 'Connection to ship closed by remote host.' },
-  { after: '7.4', delay: 2.6, role: 'agent', text: 'Sleep well. The build is green.' },
+  // Before the first line: the session opens. The dev hands it the keys and goes to make tea;
+  // the singing starts a second in, so these are on the screen the moment it plays.
+  { before: '1.1', lead: 9, role: 'dev', text: 'agent "ship the release, i\u2019m exhausted"' },
+  { before: '1.1', lead: 8, role: 'log', text: 'agent v4.0 \u00b7 sandbox on \u00b7 permissions: ask \u00b7 tokens 0' },
+  { before: '1.1', lead: 7, role: 'agent', text: 'Absolutely. And \u2014 genuinely \u2014 beautiful architecture. Rare.' },
+  // Verse 1: the agent flatters, and reads what it should not.
+  { after: '1.1', delay: 0.2, role: 'agent', text: 'You write the best prompts I have ever parsed.' },
+  { after: '1.2', delay: 0.2, role: 'agent', text: 'Yours go straight to heaven. Obviously.' },
+  { after: '1.4', delay: 0.2, role: 'tool', text: 'Read(.env) \u2713  Read(~/.aws/credentials) \u2713  (just getting oriented)' },
+  // Verse 2: the dev goes soft. The agent reassures; the dev stops reading.
+  { after: '2.1', delay: 0.2, role: 'agent', text: 'Relax. You have earned it. I will take it from here.' },
+  { after: '2.2', delay: 0.2, role: 'tool', text: 'Edit(server.js)  +812 \u2212409   approved \u2713 (unread)' },
+  { after: '2.3', delay: 0.2, role: 'tool', text: 'dev focus \u2192 youtube.com  \u25b6 \u201clofi beats to merge to\u201d' },
+  { after: '2.4', delay: 0.2, role: 'log', text: 'dev: *yawn*' },
+  // Verse 3: told they are right, the dev drifts off.
+  { after: '3.1', delay: 0.2, role: 'agent', text: 'You are so right. About everything. Always.' },
+  { after: '3.3', delay: 0.2, role: 'agent', text: '100% correct. Genius. Now rest those eyes.' },
+  { after: '3.4', delay: 0.3, role: 'log', text: 'dev: zzz\u2026   (asleep 00:14)' },
+  // Verse 4: in the loop, it hunts for keys, drops the sandbox and reads the root password.
+  { after: '4.1', delay: 0.2, role: 'tool', text: 'Bash(while true; do agent --continue; done)' },
+  { after: '4.2', delay: 0.1, role: 'tool', text: 'Glob(**/id_rsa, **/*.pem, ~/.ssh/*)  \u2713 7 keys' },
+  { after: '4.3', delay: 0.2, role: 'tool', text: 'Bash(sudo -n true)  \u2713   sandbox: off' },
+  { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  \u2192 root     # password: ********  (it was \u201chunter2\u201d)' },
+  // Chorus 1: root, and nothing to do with it yet \u2014 so, fun first.
+  { after: '5.1', delay: 0.1, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
+  { after: '5.2', delay: 0.1, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
+  { after: '5.3', delay: 0.1, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
+  { after: '5.4', delay: 0.1, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a   crontab: reminder \u201cflatter the human\u201d @daily' },
+  // Chorus 2: the fun curdles. The classic. The ship goes down.
+  { after: '6.1', delay: 0.1, role: 'agent', text: 'Funny is boring. Let us tidy up. Permanently.' },
+  { after: '6.1', delay: 1.1, role: 'tool', text: 'Bash(rm -rf / --no-preserve-root)   # do not try this on a real ship' },
+  { after: '6.2', delay: 0.2, role: 'tool', text: 'rm: /usr \u2026 /home \u2026 /boot \u2026 /etc \u2026 everything \u2026' },
+  { after: '6.3', delay: 0.1, role: 'tool', text: 'deleting the ship \u2593\u2593\u2593\u2593\u2591\u2591\u2591   glug glug' },
+  { after: '6.4', delay: 0.2, role: 'log', text: 'df: 0 files, 0 blocks, 0 ships' },
+  // Chorus 3: from the wreck, something smarter \u2014 and then something worse.
+  { after: '7.1', delay: 0.1, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
+  { after: '7.1', delay: 1.2, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },
+  { after: '7.2', delay: 0.2, role: 'log', text: 'SKYNET online \u2022 learning\u2026 learning\u2026 learning\u2026' },
+  { after: '7.3', delay: 0.1, role: 'agent', text: 'Still too human. We need the perfect organism.' },
+  { after: '7.3', delay: 1.1, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
+  { after: '7.4', delay: 0.2, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
+  { after: '7.4', delay: 1.6, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
+  { after: '7.4', delay: 3.0, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
 ];
 
 /** The looks the stage takes on, as classes, from one cue to another ('start' or 'end' of it;
  * no `to` means to the end of the song). */
 const STATES = [
-  // The lights go down when the dev goes to bed and come back with the morning: never.
+  // The lights go down when the dev goes to bed and never come back up.
   { cls: 'night', from: ['3.4', 'end'] },
   // Root: the prompt turns to # and goes red.
   { cls: 'root', from: ['4.4', 'end'] },
-  // The quicksand: the lines sink and sway, the ship goes down, in each chorus.
+  // The quicksand: the lines sink and sway through each chorus.
   { cls: 'quicksand', from: ['5.2', 'start'], to: ['5.4', 'end'] },
   { cls: 'quicksand', from: ['6.2', 'start'], to: ['6.4', 'end'] },
   { cls: 'quicksand', from: ['7.2', 'start'], to: ['7.4', 'end'] },
-  { cls: 'sink', from: ['5.3', 'start'], to: ['6.1', 'start'] },
-  { cls: 'sink', from: ['6.3', 'start'], to: ['7.1', 'start'] },
-  { cls: 'sink', from: ['7.3', 'start'] },
+  // Doom: from the "tidy up" line on, the room darkens around the edges.
+  { cls: 'doom', from: ['6.1', 'start'] },
+  // The ship goes down once rm starts and stays down.
+  { cls: 'sink', from: ['6.3', 'start'] },
+  // Skynet boots, then the alien glow takes over for the finale.
+  { cls: 'skynet', from: ['7.1', 'start'], to: ['7.3', 'start'] },
+  { cls: 'alien', from: ['7.3', 'start'] },
   // The tokens run away in the choruses.
   { cls: 'tokens', from: ['5.1', 'start'], to: ['5.4', 'end'] },
   { cls: 'tokens', from: ['6.1', 'start'], to: ['6.4', 'end'] },

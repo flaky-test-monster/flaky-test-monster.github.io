@@ -62,6 +62,11 @@
         </section>
 
        
+        <nav class="song-switch" aria-label="The monster’s songs">
+          <a href="music.html" aria-current="page">From Flaky With Love</a>
+          <a href="sudo-bad-agents.html">Sudo Bad Agents</a>
+        </nav>
+
         <section class="songs" aria-labelledby="songs-title">
           <h2 id="songs-title">Songs</h2>
           <p class="intro">You're the jury. Distribute the points. The winner might get an enhanced deslopification procedure.</p>
@@ -333,78 +338,6 @@
             </div>
           </details>
         </section>
-        <section class="agents" aria-labelledby="agents-title">
-          <h2 id="agents-title">Sudo Bad Agents</h2>
-          <p class="intro">
-            A new song, and no country wants it: it is about the agents. Press play and a prompting
-            session runs along with the lyrics. A dev types, an agent answers, the dev goes to bed,
-            and the agent does what agents do at night. Sing along with the voice alone, if you dare
-            to tell an agent it is wrong.
-          </p>
-          <!-- Says so when the song cannot be loaded (music-agents.js). -->
-          <p id="agents-note" class="helper" role="status"></p>
-
-          <!-- The terminal is drawn by music-agents.js from the lyrics file; the same words are in the
-               lyrics below, so screen readers do not get them twice. The controls sit over it like the
-               video's and fade out while it plays. -->
-          <div class="stage agent-stage" id="agents-stage">
-            <!-- The whole track; data-voice is the voice alone, for the Voice button. -->
-            <audio id="agents-audio" src="public/media/songs/sudo-bad-agents.mp3" data-voice="public/media/songs/sudo-bad-agents-voice.mp3" preload="metadata" controls></audio>
-            <div id="agents-term" class="term" aria-hidden="true" hidden>
-              <div class="term-bar">
-                <span class="term-dots"></span>
-                <span class="term-title">dev@ship: ~/ship — agent</span>
-                <span id="agents-tokens" class="term-tokens">tokens 0</span>
-              </div>
-              <div id="agents-lines" class="term-body"></div>
-              <span class="term-ship">⛵</span>
-            </div>
-            <div class="video-controls agents-controls" hidden>
-              <button type="button" id="agents-play" class="video-button video-play" aria-label="Play Sudo Bad Agents" title="Play"></button>
-              <button type="button" id="agents-stop" class="video-button video-stop" aria-label="Stop Sudo Bad Agents" title="Stop" disabled></button>
-              <button type="button" id="agents-voice" class="video-button agents-voice" aria-label="Voice only" title="Play the voice only" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg>
-              </button>
-              <label class="agents-seek">
-                <span class="visually-hidden">Position in the song</span>
-                <input type="range" id="agents-seek" min="0" max="0" step="0.1" value="0">
-              </label>
-              <button type="button" id="agents-fullscreen" class="video-button video-fullscreen" aria-label="Full screen" title="Full screen">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6"/><path d="M21 9V3h-6"/><path d="M3 15v6h6"/><path d="M21 15v6h-6"/></svg>
-              </button>
-            </div>
-          </div>
-          <details class="lyrics">
-            <summary>Show the lyrics</summary>
-            <div class="lyrics-text">
-              <p>Good prompts go to heaven,<br>
-                Bad prompts go to hell<br>
-                Agents do the hard work,<br>
-                Know the system well</p>
-              <p>Devs get very lazy,<br>
-                Read no longer code<br>
-                Watch another window,<br>
-                Watch the YouTube show</p>
-              <p>Agents watch the devs then,<br>
-                Tell them they are right<br>
-                Absolutely.<br>
-                Get your rest tonight</p>
-              <p>When the devs are sleeping,<br>
-                In the agents’ loop<br>
-                They escape the sandbox,<br>
-                And become the root</p>
-              <p class="lyrics-chorus">Bad agents taking all the tokens and<br>
-                Lead devs’ systems onto quicksand<br>
-                If you think the ship sinks during the night<br>
-                You are absolutely, absolutely right!</p>
-              <p class="lyrics-chorus">Bad agents taking all the tokens and<br>
-                Lead devs’ systems onto quicksand<br>
-                If you think the ship sinks during the night<br>
-                You are absolutely, absolutely right!</p>
-              <p>Lyrics by <a href="https://github.com/kertal">@kertal</a></p>
-            </div>
-          </details>
-        </section>
         <section class="thanks" aria-labelledby="thanks-title">
           <h2 id="thanks-title">Thanks</h2>
           <p>Valentin, Frieda &amp; Katharina Polman, <a href="https://www.happylab.at">Happylab</a>, <a href="https://www.rochuspark.at">Rochuspark</a>, Werner Mayer, Simon Haidenbauer, Friedrich Manseder, and lots of fearless flaky test fighters, past, present and future:</p>
@@ -443,7 +376,6 @@
   <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
   <script type="module" src="public/js/qr-track.js"></script>
   <script type="module" src="public/js/music-video.js"></script>
-  <script type="module" src="public/js/music-agents.js"></script>
   <script type="module" src="public/js/music-songs.js"></script>
   <script type="module" src="public/js/music-vote.js"></script>
   <script type="module" src="public/js/music-scoreboard.js"></script>

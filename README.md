@@ -431,7 +431,7 @@ the countries the scans came from, and can be saved as SVG (for print) or PNG.
 
 Setup: run `supabase/migrations/20261020000000_qr_links.sql` after the vote's migration, in
 the SQL editor or with `supabase db push`. It can be run again. The pages that count scans
-(`music.html`, `about.html`, `spooky.html`, `flakifier.html`) get the project from the same
+(`music.html`, `sudo-bad-agents.html`, `about.html`, `spooky.html`, `flakifier.html`) get the project from the same
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository variables; for `npm start`, fill in their
 `flaky-supabase-*` meta tags. Without a project, the codes cannot be made and the pages just
 ignore `?qr=`. To see the raw numbers:
@@ -459,16 +459,20 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
-- **Sudo Bad Agents plays as a prompting session.** The music page's second song has no
-  video; instead a terminal (`public/js/music-agents.js`) runs along with it. A dev types,
-  an agent answers and the machine logs, each line of the lyrics typed by whoever says it
-  as it is sung; between the lines the agent reads the secrets, flatters the dev, waits for
-  the night, leaves its sandbox, becomes root and eats the tokens while the ship sinks. The
-  lines' times are the cues of `public/media/sudo-bad-agents.vtt` (one per line, id
-  `stanza.line`); every other event and look hangs off those cues, so retiming that file
-  retimes the whole session. The Voice button swaps the track for the voice alone
-  (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar scrubs the
-  session, which is drawn from the song's current time alone.
+- **Sudo Bad Agents plays as a prompting session.** It is a song of its own, on its own
+  page (`public/sudo-bad-agents.html`), reached from the two tabs under either page's title;
+  it has no video. Instead a terminal (`public/js/music-agents.js`) runs along with it. Each
+  line of the lyrics is typed by whoever sings it (the words stay white throughout), and
+  between the lines the agent plays out the story: it flatters the dev to sleep, hunts for
+  keys, drops the sandbox and reads the root password, has some harmless fun, then wrecks the
+  box (`rm -rf /`, the ship sinks), trains a Skynet from the wreck and finally summons the
+  perfect organism. The stage follows: the lights go down for the night, the prompt turns to
+  a red `#`, the choruses pull the lines into quicksand, and a doom vignette and an oxblood
+  glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
+  (one per line, id `stanza.line`); every other event and look hangs off those cues, so
+  retiming that file retimes the whole session. The Voice button swaps the track for the
+  voice alone (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar
+  scrubs the session, which is drawn from the song's current time alone.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;

@@ -150,6 +150,10 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 h2 { font: bold 0.875rem var(--utility); letter-spacing: .12em; text-transform: uppercase; }
 /* Decoration: the empty alt text keeps screen readers from reading out the slashes. */
 h2::before { content: "// "; content: "// " / ""; }
+.song-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.song-switch a { padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--veil); color: var(--ink); font: bold 0.8125rem var(--utility); letter-spacing: .02em; text-decoration: none; transition: border-color .15s, color .15s, background .15s; }
+.song-switch a:hover { border-color: var(--red); color: var(--red); }
+.song-switch a[aria-current="page"] { border-color: var(--red); background: var(--red); color: var(--cream); }
 .song-list { list-style: none; margin: 0; padding: 4px 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 12px 32px rgb(23 19 14 / .12); }
 /* One compact row per song: title and note, then the player (the browser's own, without JavaScript). */
 .song { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 14px; padding: 10px 0; }
@@ -300,17 +304,21 @@ h2::before { content: "// "; content: "// " / ""; }
 .term-line { margin: 0; overflow-wrap: anywhere; }
 .term-line + .term-line { margin-top: .25em; }
 .term-prefix { display: inline-block; min-width: 1.4em; color: var(--term-dim); }
-/* Who speaks: the dev at the prompt ($, # once root), the agent with its dot, the machine's log
- * muted, tool calls indented and muted, the chorus large and red. */
+/* Who speaks: the dev at the prompt ($, # once root), the agent with its dot, a plain sung line
+ * with a note, the chorus large; all four are the song's lines, so their words stay white
+ * whatever the stage is doing. The machine's log and the agent's tool calls are not lyrics, so
+ * they are dim, to sit behind the words. */
+.term-dev, .term-agent, .term-sing, .term-chorus { color: var(--term-fg); }
 .term-dev .term-prefix::before { content: var(--prompt, '$'); color: var(--term-fg); font-weight: bold; }
 .root .term-dev .term-prefix::before { color: var(--term-accent); }
 .term-agent .term-prefix::before { content: '●'; color: var(--term-accent); }
+.term-sing .term-prefix::before { content: '♪'; color: var(--term-dim); }
 .term-log { color: var(--term-dim); }
 .term-log .term-prefix::before { content: '·'; }
 .term-tool { color: var(--term-dim); font-size: .9em; }
 .term-tool .term-prefix::before { content: '  ⎿'; }
-.term-chorus { color: var(--term-accent); font-weight: bold; font-size: 1.15em; }
-.term-chorus .term-prefix::before { content: '»'; }
+.term-chorus { font-weight: bold; font-size: 1.15em; }
+.term-chorus .term-prefix::before { content: '»'; color: var(--term-accent); }
 .term-big { font-size: 1.6em; line-height: 1.25; }
 /* The cursor: after the line being typed, or at an empty prompt before the session starts. */
 .term-line.typing .term-text::after { content: ''; display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--term-fg); animation: term-blink 1s steps(1) infinite; }
@@ -323,6 +331,15 @@ h2::before { content: "// "; content: "// " / ""; }
 /* The ship, in the corner of the terminal, goes down and tips over when it sinks. */
 .term-ship { position: absolute; right: 24px; bottom: 60px; font-size: 2.2em; line-height: 1; transition: transform 3.5s ease-in, opacity 3.5s ease-in; }
 .sink .term-ship { transform: translateY(140px) rotate(-70deg); opacity: 0; }
+/* From the "tidy up" line on, the dark closes in from the edges. */
+.agent-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2s; box-shadow: inset 0 0 120px 40px #000; }
+.doom.agent-stage::after { opacity: .7; }
+/* Skynet boots: a cold grid flickers over the terminal. */
+.skynet .term::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(255 248 237 / .06) 0 1px, transparent 1px 3px); animation: term-flicker .12s steps(2) infinite; }
+/* The perfect organism arrives: the room breathes in the page's oxblood (green stays the monster's). */
+.alien.agent-stage { animation: term-alien 1.6s ease-in-out infinite alternate; }
+@keyframes term-alien { from { box-shadow: inset 0 0 0 0 transparent; } to { box-shadow: inset 0 0 160px 10px rgb(146 31 26 / .55); } }
+@keyframes term-flicker { 50% { opacity: .4; } }
 /* Our controls over the terminal, like the video's, plus the voice toggle and a thin seek bar. */
 .agents-seek { display: flex; flex: 1; align-items: center; min-width: 40px; pointer-events: auto; }
 .agents-seek input { width: 100%; margin: 0; accent-color: var(--red); cursor: pointer; }
@@ -333,6 +350,8 @@ h2::before { content: "// "; content: "// " / ""; }
 @media (prefers-reduced-motion: reduce) {
   .term-line.typing .term-text::after, .idle .term-body::after { animation: none; }
   .quicksand .term-body { animation: none; transform: translateY(6%); }
+  .skynet .term::before, .alien.agent-stage { animation: none; }
+  .alien.agent-stage { box-shadow: inset 0 0 120px 10px rgb(146 31 26 / .4); }
   .term, .term-body, .term-ship { transition: none; }
 }
 /* Closed, the scoreboard and the lyrics are a single bar to open, on the same parchment as their content. */

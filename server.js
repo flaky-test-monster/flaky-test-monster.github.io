@@ -300,6 +300,11 @@ async function redirectToAdmin(req, res) {
   res.end();
 }
 
+/** GET /sudo-bad-agents(.html): the Sudo Bad Agents song, a sub-page of the music page */
+async function serveSudoBadAgents(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'sudo-bad-agents.html'), STATIC_TYPES['.html']);
+}
+
 /** GET /about.html or /about */
 async function serveAbout(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'about.html'), STATIC_TYPES['.html']);
@@ -405,6 +410,7 @@ const ROUTES = [
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectToAdmin } },
+  { pattern: /^\/sudo-bad-agents(\.html)?$/, handlers: { GET: serveSudoBadAgents } },
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
