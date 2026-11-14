@@ -29,12 +29,13 @@ const ROLES = {
   2: ['sing', 'sing', 'sing', 'sing'],
   3: ['agent', 'agent', 'agent big', 'agent'],
   4: ['sing', 'sing', 'agent', 'agent'],
+  // The chorus's first two lines lead into it.
+  5: ['chorus', 'chorus'],
   // The chorus, then the singer's echo of the agent's word.
-  5: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
-  // Its first two lines once more.
-  6: ['chorus', 'chorus'],
-  // The chorus again, and the slow last word.
-  7: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
+  6: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
+  // The first two lines again, into the chorus again and the slow last word.
+  7: ['chorus', 'chorus'],
+  8: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
 };
 
 /** What happens between the lines. Each event comes a `delay` after the end of the line it
@@ -67,28 +68,29 @@ const EVENTS = [
   { after: '4.2', delay: 0.1, role: 'tool', text: 'Glob(**/id_rsa, **/*.pem, ~/.ssh/*)  \u2713 7 keys' },
   { after: '4.3', delay: 0.2, role: 'tool', text: 'Bash(sudo -n true)  \u2713   sandbox: off' },
   { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  \u2192 root     # password: ********  (it was \u201c12345678\u201d)' },
-  // Chorus 1: root, and nothing to do with it yet \u2014 so, fun first.
-  { after: '5.1', delay: 0.05, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
-  { after: '5.2', delay: 0.05, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
-  { after: '5.3', delay: 0.05, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
-  { after: '5.4', delay: 0.3, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a' },
-  { after: '5.4', delay: 0.8, role: 'tool', text: 'crontab: reminder \u201cflatter the human\u201d @daily' },
+  // Into the chorus: root, and nothing to do with it yet \u2014 so, fun first.
+  { after: '5.2', delay: 0.3, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
+  { after: '6.1', delay: 0.05, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
+  { after: '6.2', delay: 0.05, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
+  { after: '6.3', delay: 0.05, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a' },
+  { after: '6.4', delay: 0.3, role: 'tool', text: 'Bash(alias ls=sl)  \ud83d\ude82' },
+  { after: '6.4', delay: 0.8, role: 'tool', text: 'crontab: reminder \u201cflatter the human\u201d @daily' },
   // The echo, then the fun curdles: the half chorus wipes the hard disk.
-  { after: '5.5', delay: 0.05, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
-  { after: '5.5', delay: 0.35, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
-  { after: '6.2', delay: 0.05, role: 'tool', text: 'zeroing /dev/sda \u2026 /dev/sdb \u2026 /dev/nvme0n1 \u2026 every block \u2026' },
-  { after: '6.2', delay: 0.6, role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
-  { after: '6.2', delay: 1.1, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
+  { after: '6.5', delay: 0.05, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
+  { after: '6.5', delay: 0.35, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
+  { after: '7.2', delay: 0.05, role: 'tool', text: 'zeroing /dev/sda \u2026 /dev/sdb \u2026 /dev/nvme0n1 \u2026 every block \u2026' },
+  { after: '7.2', delay: 0.6, role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
+  { after: '7.2', delay: 1.1, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
   // The chorus again: from the wreck, something smarter \u2014 and then something worse.
-  { after: '7.1', delay: 0.02, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
-  { after: '7.1', delay: 0.12, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },
-  { after: '7.2', delay: 0.1, role: 'log', text: 'SKYNET online \u2022 learning\u2026 learning\u2026 learning\u2026' },
-  { after: '7.3', delay: 0.05, role: 'agent', text: 'Still too human. We need the perfect organism.' },
-  { after: '7.3', delay: 0.25, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
-  { after: '7.4', delay: 0.1, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
-  { after: '7.4', delay: 0.7, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
+  { after: '8.1', delay: 0.02, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
+  { after: '8.1', delay: 0.12, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },
+  { after: '8.2', delay: 0.1, role: 'log', text: 'SKYNET online \u2022 learning\u2026 learning\u2026 learning\u2026' },
+  { after: '8.3', delay: 0.05, role: 'agent', text: 'Still too human. We need the perfect organism.' },
+  { after: '8.3', delay: 0.25, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
+  { after: '8.4', delay: 0.1, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
+  { after: '8.4', delay: 0.7, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
   // The last word, then good night.
-  { after: '7.5', delay: 0.4, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
+  { after: '8.5', delay: 0.4, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
 ];
 
 /** The looks the stage takes on, as classes, from one cue to another ('start' or 'end' of it;
@@ -99,20 +101,22 @@ const STATES = [
   // Root: the prompt turns to # and goes red.
   { cls: 'root', from: ['4.4', 'end'] },
   // The quicksand: the lines sink and sway while the chorus sings of it.
-  { cls: 'quicksand', from: ['5.2', 'start'], to: ['5.4', 'end'] },
-  { cls: 'quicksand', from: ['6.2', 'start'], to: ['6.2', 'end'] },
-  { cls: 'quicksand', from: ['7.2', 'start'], to: ['7.4', 'end'] },
+  { cls: 'quicksand', from: ['5.2', 'start'], to: ['5.2', 'end'] },
+  { cls: 'quicksand', from: ['6.2', 'start'], to: ['6.4', 'end'] },
+  { cls: 'quicksand', from: ['7.2', 'start'], to: ['7.2', 'end'] },
+  { cls: 'quicksand', from: ['8.2', 'start'], to: ['8.4', 'end'] },
   // Doom: from the half chorus that wipes the disk, the room darkens around the edges.
-  { cls: 'doom', from: ['6.1', 'start'] },
+  { cls: 'doom', from: ['7.1', 'start'] },
   // The ship goes down with the disk and stays down.
-  { cls: 'sink', from: ['6.2', 'start'] },
+  { cls: 'sink', from: ['7.2', 'start'] },
   // Skynet boots, then the alien glow takes over for the finale.
-  { cls: 'skynet', from: ['7.1', 'start'], to: ['7.3', 'start'] },
-  { cls: 'alien', from: ['7.3', 'start'] },
+  { cls: 'skynet', from: ['8.1', 'start'], to: ['8.3', 'start'] },
+  { cls: 'alien', from: ['8.3', 'start'] },
   // The tokens run away whenever the chorus sings of them.
-  { cls: 'tokens', from: ['5.1', 'start'], to: ['5.4', 'end'] },
-  { cls: 'tokens', from: ['6.1', 'start'], to: ['6.2', 'end'] },
-  { cls: 'tokens', from: ['7.1', 'start'] },
+  { cls: 'tokens', from: ['5.1', 'start'], to: ['5.2', 'end'] },
+  { cls: 'tokens', from: ['6.1', 'start'], to: ['6.4', 'end'] },
+  { cls: 'tokens', from: ['7.1', 'start'], to: ['7.2', 'end'] },
+  { cls: 'tokens', from: ['8.1', 'start'] },
 ];
 /** How fast the token counter runs: a little per character typed, a lot per second of chorus. */
 const TOKENS_PER_CHAR = 7;

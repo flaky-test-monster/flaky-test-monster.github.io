@@ -472,8 +472,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   a red `#`, the choruses pull the lines into quicksand, and a doom vignette and an oxblood
   glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
   (one per line, id `stanza.line`), taken from the notes of the remaster's lead vocal MIDI;
-  they follow the recording, which sings the chorus, an echoed "Absolutely", its first two
-  lines again, the whole chorus again and a closing "Absolutely right". Every other event
+  they follow the recording, which leads into each chorus with its first two lines, echoes
+  "Absolutely" after the first chorus and closes on a slow "Absolutely right". Every other event
   and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the
   voice alone (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar
   scrubs the session, which is drawn from the song's current time alone.
