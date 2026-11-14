@@ -80,8 +80,8 @@ const EVENTS = [
   { after: '7.3', delay: 0.1, role: 'agent', text: 'Still too human. We need the perfect organism.' },
   { after: '7.3', delay: 1.1, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
   { after: '7.4', delay: 0.2, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
-  { after: '7.4', delay: 1.6, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
-  { after: '7.4', delay: 3.0, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
+  { after: '7.4', delay: 1.0, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
+  { after: '7.4', delay: 1.8, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
 ];
 
 /** The looks the stage takes on, as classes, from one cue to another ('start' or 'end' of it;

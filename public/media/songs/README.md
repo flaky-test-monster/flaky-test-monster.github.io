@@ -16,6 +16,9 @@ The music page plays these files with its own player:
 | `sudo-bad-agents.mp3`                                | Sudo Bad Agents, the whole track |
 | `sudo-bad-agents-voice.mp3`                          | Sudo Bad Agents, the voice alone |
 
-The two Sudo Bad Agents files are converted from the recordings with ffmpeg
-(`ffmpeg -i in.wav -codec:a libmp3lame -q:a 2 out.mp3`); the lyrics timed to them are
-`../sudo-bad-agents.vtt`, which the prompting session on the music page runs on.
+`sudo-bad-agents.mp3` is the remastered mix, as delivered, with its cover art removed
+(`ffmpeg -i in.mp3 -map 0:a -c copy out.mp3`). The voice track is from the earlier mix,
+which started 0.25 s later, so it is trimmed to start in step with the remaster
+(`ffmpeg -ss 0.25 -i in.mp3 -map 0:a -codec:a libmp3lame -q:a 2 out.mp3`). The lyrics
+timed to both are `../sudo-bad-agents.vtt`, which the prompting session on the Sudo Bad
+Agents page runs on.
