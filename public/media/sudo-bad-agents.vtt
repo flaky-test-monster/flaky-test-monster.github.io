@@ -4,8 +4,9 @@ NOTE
 The lyrics of Sudo Bad Agents, timed to the remastered mix for the prompting session on
 the Sudo Bad Agents page. Each cue is one sung line; its id is the stanza and the line in
 it (3.2: third stanza, second line). The recording adds echoes of the agent's word that
-are not in the written lyrics: "Absolutely" after "Get your rest tonight" (3.5) and after
-the first chorus (5.5), and a slow "Absolutely right" at the end (7.5). Between the two
+are not in the written lyrics: "Absolutely" after the first chorus (5.5) and a slow
+"Absolutely right" at the end (7.5). "Get your rest tonight" (3.4) is followed by sung
+bars that get no line of their own; the dev falls asleep in them. Between the two
 full choruses (5 and 7) it sings the chorus's first two lines once more (6).
 The times are the notes of the remaster's lead vocal MIDI, 0.14 s earlier to sit on the
 audio, good to about a tenth of a second. A cue runs from its first note to just after
@@ -63,9 +64,6 @@ Absolutely.
 00:42.030 --> 00:44.210
 Get your rest tonight
 
-3.5
-00:45.230 --> 00:47.420
-Absolutely.
 
 4.1
 00:48.900 --> 00:50.630

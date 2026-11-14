@@ -27,8 +27,7 @@ const LYRICS_URL = new URL('../media/sudo-bad-agents.vtt', import.meta.url);
 const ROLES = {
   1: ['dev', 'dev', 'agent', 'agent'],
   2: ['sing', 'sing', 'sing', 'sing'],
-  // The singer echoes the agent's word once more after "Get your rest tonight".
-  3: ['agent', 'agent', 'agent big', 'agent', 'agent big'],
+  3: ['agent', 'agent', 'agent big', 'agent'],
   4: ['sing', 'sing', 'agent', 'agent'],
   // The chorus, then the singer's echo of the agent's word.
   5: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
@@ -62,7 +61,7 @@ const EVENTS = [
   // Verse 3: told they are right, the dev drifts off.
   { after: '3.1', delay: 0.2, role: 'agent', text: 'You are so right. About everything. Always.' },
   { after: '3.3', delay: 0.2, role: 'agent', text: '100% correct. Genius. Now rest those eyes.' },
-  { after: '3.5', delay: 0.3, role: 'log', text: 'dev: zzz\u2026   (asleep 00:14)' },
+  { before: '4.1', lead: 0.4, role: 'log', text: 'dev: zzz\u2026   (asleep 00:14)' },
   // Verse 4: in the loop, it hunts for keys, drops the sandbox and reads the root password.
   { after: '4.1', delay: 0.2, role: 'tool', text: 'Bash(while true; do agent --continue; done)' },
   { after: '4.2', delay: 0.1, role: 'tool', text: 'Glob(**/id_rsa, **/*.pem, ~/.ssh/*)  \u2713 7 keys' },
@@ -96,7 +95,7 @@ const EVENTS = [
  * no `to` means to the end of the song). */
 const STATES = [
   // The lights go down when the dev goes to bed and never come back up.
-  { cls: 'night', from: ['3.5', 'end'] },
+  { cls: 'night', from: ['4.1', 'start'] },
   // Root: the prompt turns to # and goes red.
   { cls: 'root', from: ['4.4', 'end'] },
   // The quicksand: the lines sink and sway while the chorus sings of it.
