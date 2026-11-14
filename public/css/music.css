@@ -298,7 +298,8 @@ h2::before { content: "// "; content: "// " / ""; }
 .term-dots::before, .term-dots::after { content: ''; width: .75em; height: .75em; border-radius: 50%; background: var(--term-dim); }
 .term-dots::after { background: var(--term-accent); }
 .term-title { overflow: hidden; text-overflow: ellipsis; }
-.term-tokens { margin-left: auto; font-variant-numeric: tabular-nums; }
+.term-clock, .term-tokens { font-variant-numeric: tabular-nums; }
+.term-clock { margin-left: auto; }
 .tokens .term-tokens { color: var(--term-accent); font-weight: bold; }
 .term-body { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; padding: 10px 16px 64px; overflow: hidden; transition: transform .6s; }
 .term-line { margin: 0; overflow-wrap: anywhere; }

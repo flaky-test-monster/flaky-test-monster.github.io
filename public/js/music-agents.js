@@ -16,6 +16,7 @@ const audio = $('agents-audio');
 const term = $('agents-term');
 const lines = $('agents-lines');
 const tokens = $('agents-tokens');
+const clockText = $('agents-clock');
 const seek = $('agents-seek');
 const controls = stage.querySelector('.agents-controls');
 /** The two recordings: the whole track, and the voice alone for singing along. */
@@ -218,13 +219,16 @@ function render() {
   $('agents-stop').disabled = now === 0 && !playing;
   if (!seek.matches(':active')) seek.value = String(now);
   seek.setAttribute('aria-valuetext', `${clock(now)} of ${clock(audio.duration)}`);
+  clockText.textContent = `${clock(now, true)} / ${clock(audio.duration)}`;
   renderTerminal(now, playing);
 }
 
-/** mm:ss. */
-function clock(seconds) {
-  if (!Number.isFinite(seconds)) return '0:00';
-  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+/** m:ss, or m:ss.t with tenths. */
+function clock(seconds, tenths = false) {
+  if (!Number.isFinite(seconds)) return tenths ? '0:00.0' : '0:00';
+  const minutes = Math.floor(seconds / 60);
+  const rest = tenths ? (Math.floor((seconds % 60) * 10) / 10).toFixed(1).padStart(4, '0') : String(Math.floor(seconds % 60)).padStart(2, '0');
+  return `${minutes}:${rest}`;
 }
 
 /** The terminal's lines up to now, the current line of the lyrics typed as far as it is sung,

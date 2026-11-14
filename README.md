@@ -475,7 +475,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   the chorus is sung at half the pace of the verses, four bars a line, from 1:00 and 1:30. Every other event
   and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the
   voice alone (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar
-  scrubs the session, which is drawn from the song's current time alone.
+  scrubs the session, which is drawn from the song's current time alone. The terminal's title
+  bar shows that time to the tenth of a second, to check a line against the voice.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;
