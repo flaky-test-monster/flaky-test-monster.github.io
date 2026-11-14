@@ -3,123 +3,130 @@ WEBVTT
 NOTE
 The lyrics of Sudo Bad Agents, timed to the remastered mix for the prompting session on
 the Sudo Bad Agents page. Each cue is one sung line; its id is the stanza and the line in
-it (3.2: third stanza, second line). The recording sings the chorus (5), echoes
-“Absolutely” (5.5), sings its first two lines once more (6), the whole chorus again (7)
-and ends on a slow “Absolutely right” (7.5); the echoes are not in the written lyrics.
-The times are the notes of the remaster’s lead vocal MIDI, 0.14 s earlier to sit on the
-audio, so they are good to about a tenth of a second; which words the stanza 6 and the
-echo phrases carry was told apart by comparing their sound with the lines whose words are known.
-The session’s other events hang off these cues in music-agents.js, so retiming this file
+it (3.2: third stanza, second line). The recording adds echoes of the agent's word that
+are not in the written lyrics: "Absolutely" after "Get your rest tonight" (3.5) and after
+the first chorus (5.5), and a slow "Absolutely right" at the end (7.5). Between the two
+full choruses (5 and 7) it sings the chorus's first two lines once more (6).
+The times are the notes of the remaster's lead vocal MIDI, 0.14 s earlier to sit on the
+audio, good to about a tenth of a second. A cue runs from its first note to just after
+its last note starts, the stretch the words take, so the typing keeps up with the voice;
+a held last note is left out. Which words stanza 6 and the echoes carry was told apart by
+comparing their sound with the lines whose words are known.
+The session's other events hang off these cues in music-agents.js, so retiming this file
 retimes the whole session.
 
 1.1
-00:01.110 --> 00:04.150
+00:01.110 --> 00:04.030
 Good prompts go to heaven,
 
 1.2
-00:04.650 --> 00:06.990
+00:04.650 --> 00:06.410
 Bad prompts go to hell
 
 1.3
-00:08.800 --> 00:11.600
+00:08.800 --> 00:11.020
 Agents do the hard work,
 
 1.4
-00:12.530 --> 00:15.280
+00:12.530 --> 00:14.710
 Know the system well
 
 2.1
-00:15.740 --> 00:18.950
+00:15.740 --> 00:18.380
 Devs get very lazy,
 
 2.2
-00:19.410 --> 00:21.700
+00:19.410 --> 00:21.130
 Read no longer code
 
 2.3
-00:23.110 --> 00:26.320
+00:23.110 --> 00:25.760
 Watch another window,
 
 2.4
-00:27.260 --> 00:30.010
+00:27.260 --> 00:28.990
 Watch the YouTube show
 
 3.1
-00:30.930 --> 00:33.680
+00:30.930 --> 00:33.110
 Agents watch the devs then,
 
 3.2
-00:34.130 --> 00:36.430
+00:34.130 --> 00:35.860
 Tell them they are right
 
 3.3
-00:38.010 --> 00:41.570
+00:38.010 --> 00:39.960
 Absolutely.
 
 3.4
-00:42.030 --> 00:48.440
+00:42.030 --> 00:44.210
 Get your rest tonight
 
+3.5
+00:45.230 --> 00:47.420
+Absolutely.
+
 4.1
-00:48.900 --> 00:51.650
+00:48.900 --> 00:50.630
 When the devs are sleeping,
 
 4.2
-00:52.630 --> 00:55.840
+00:52.630 --> 00:54.810
 In the agents’ loop
 
 4.3
-00:56.340 --> 00:59.710
+00:56.340 --> 00:58.060
 They escape the sandbox,
 
 4.4
-01:00.180 --> 01:06.720
+01:00.180 --> 01:05.230
 And become the root
 
 5.1
-01:07.570 --> 01:10.380
+01:07.570 --> 01:09.560
 Bad agents taking all the tokens and
 
 5.2
-01:10.610 --> 01:14.290
+01:10.610 --> 01:13.480
 Lead devs’ systems onto quicksand
 
 5.3
-01:14.750 --> 01:17.760
+01:14.750 --> 01:16.950
 If you think the ship sinks during the night
 
 5.4
-01:18.210 --> 01:25.140
+01:18.210 --> 01:24.330
 You are absolutely, absolutely right!
 
 5.5
-01:25.600 --> 01:29.300
+01:25.600 --> 01:27.570
 Absolutely.
 
 6.1
-01:29.760 --> 01:31.830
+01:29.760 --> 01:31.720
 Bad agents taking all the tokens and
 
 6.2
-01:31.830 --> 01:36.660
+01:31.830 --> 01:34.700
 Lead devs’ systems onto quicksand
 
 7.1
-01:37.110 --> 01:39.900
+01:37.110 --> 01:39.090
 Bad agents taking all the tokens and
 
 7.2
-01:40.130 --> 01:43.810
+01:40.130 --> 01:43.010
 Lead devs’ systems onto quicksand
 
 7.3
-01:44.270 --> 01:47.270
+01:44.270 --> 01:46.690
 If you think the ship sinks during the night
 
 7.4
-01:47.720 --> 01:54.640
+01:47.720 --> 01:54.070
 You are absolutely, absolutely right!
 
 7.5
-01:55.100 --> 01:59.690
+01:55.100 --> 01:59.120
 Absolutely right.

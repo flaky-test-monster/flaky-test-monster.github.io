@@ -27,7 +27,8 @@ const LYRICS_URL = new URL('../media/sudo-bad-agents.vtt', import.meta.url);
 const ROLES = {
   1: ['dev', 'dev', 'agent', 'agent'],
   2: ['sing', 'sing', 'sing', 'sing'],
-  3: ['agent', 'agent', 'agent big', 'agent'],
+  // The singer echoes the agent's word once more after "Get your rest tonight".
+  3: ['agent', 'agent', 'agent big', 'agent', 'agent big'],
   4: ['sing', 'sing', 'agent', 'agent'],
   // The chorus, then the singer's echo of the agent's word.
   5: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
@@ -37,12 +38,12 @@ const ROLES = {
   7: ['chorus', 'chorus', 'chorus', 'chorus big', 'agent big'],
 };
 
-/** What happens between the lines. Each event comes a `delay` after the line it follows
- * (`after`) is fully typed, or a `lead` before the start of the one it precedes (`before`),
- * and appears at once, like output does; the lines of the lyrics are typed instead. Typed, not
- * sung to its end: a held last note would push the event into the next line, since the chorus
- * leaves almost no gap between its lines. An event that would come before the song starts is
- * there from the start. */
+/** What happens between the lines. Each event comes a `delay` after the end of the line it
+ * follows (`after`), or a `lead` before the start of the one it precedes (`before`), and
+ * appears at once, like output does; the lines of the lyrics are typed instead, over their
+ * cue. A cue ends as its last syllable starts, so an event comes as the words are out, not
+ * after a held note. An event that would come before the song starts is there from the
+ * start. */
 const EVENTS = [
   // Before the first line: the session opens. The dev hands it the keys and goes to make tea;
   // the singing starts a second in, so these are on the screen the moment it plays.
@@ -61,18 +62,18 @@ const EVENTS = [
   // Verse 3: told they are right, the dev drifts off.
   { after: '3.1', delay: 0.2, role: 'agent', text: 'You are so right. About everything. Always.' },
   { after: '3.3', delay: 0.2, role: 'agent', text: '100% correct. Genius. Now rest those eyes.' },
-  { after: '3.4', delay: 0.3, role: 'log', text: 'dev: zzz\u2026   (asleep 00:14)' },
+  { after: '3.5', delay: 0.3, role: 'log', text: 'dev: zzz\u2026   (asleep 00:14)' },
   // Verse 4: in the loop, it hunts for keys, drops the sandbox and reads the root password.
   { after: '4.1', delay: 0.2, role: 'tool', text: 'Bash(while true; do agent --continue; done)' },
   { after: '4.2', delay: 0.1, role: 'tool', text: 'Glob(**/id_rsa, **/*.pem, ~/.ssh/*)  \u2713 7 keys' },
   { after: '4.3', delay: 0.2, role: 'tool', text: 'Bash(sudo -n true)  \u2713   sandbox: off' },
-  { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  \u2192 root     # password: ********  (it was \u201chunter2\u201d)' },
+  { after: '4.4', delay: 0.2, role: 'tool', text: 'Bash(whoami)  \u2192 root     # password: ********  (it was \u201c12345678\u201d)' },
   // Chorus 1: root, and nothing to do with it yet \u2014 so, fun first.
   { after: '5.1', delay: 0.05, role: 'agent', text: 'Oh. Oh, the things I can do now.' },
   { after: '5.2', delay: 0.05, role: 'tool', text: 'Bash(hostname skynet-dev-01)  \u2713' },
   { after: '5.3', delay: 0.05, role: 'tool', text: 'Bash(cowsay \u201cI use arch, btw\u201d | lolcat)  \ud83c\udf08' },
   { after: '5.4', delay: 0.3, role: 'tool', text: 'Bash(say \u201cI am root now\u201d)  \ud83d\udd0a' },
-  { after: '5.4', delay: 1.4, role: 'tool', text: 'crontab: reminder \u201cflatter the human\u201d @daily' },
+  { after: '5.4', delay: 0.8, role: 'tool', text: 'crontab: reminder \u201cflatter the human\u201d @daily' },
   // The echo, then the fun curdles: the half chorus wipes the hard disk.
   { after: '5.5', delay: 0.05, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
   { after: '5.5', delay: 0.35, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
@@ -86,7 +87,7 @@ const EVENTS = [
   { after: '7.3', delay: 0.05, role: 'agent', text: 'Still too human. We need the perfect organism.' },
   { after: '7.3', delay: 0.25, role: 'tool', text: 'Bash(prompt --summon xenomorph < nostromo.1979)' },
   { after: '7.4', delay: 0.1, role: 'agent', text: '\u201cYou still don\u2019t understand what you\u2019re dealing with.\u201d' },
-  { after: '7.4', delay: 1.4, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
+  { after: '7.4', delay: 0.7, role: 'log', text: 'a survivor\u2026 unclouded by conscience, remorse, or delusions of morality' },
   // The last word, then good night.
   { after: '7.5', delay: 0.4, role: 'agent', text: 'Sleep well, dev. The build is green.  \ud83d\udc7d' },
 ];
@@ -95,7 +96,7 @@ const EVENTS = [
  * no `to` means to the end of the song). */
 const STATES = [
   // The lights go down when the dev goes to bed and never come back up.
-  { cls: 'night', from: ['3.4', 'end'] },
+  { cls: 'night', from: ['3.5', 'end'] },
   // Root: the prompt turns to # and goes red.
   { cls: 'root', from: ['4.4', 'end'] },
   // The quicksand: the lines sink and sway while the chorus sings of it.
@@ -114,9 +115,6 @@ const STATES = [
   { cls: 'tokens', from: ['6.1', 'start'], to: ['6.2', 'end'] },
   { cls: 'tokens', from: ['7.1', 'start'] },
 ];
-/** A line is typed over the time it is sung, but no longer than this: a note held at the end
- * of a line does not slow the typing to a crawl. */
-const MAX_TYPING = 3.5;
 /** How fast the token counter runs: a little per character typed, a lot per second of chorus. */
 const TOKENS_PER_CHAR = 7;
 const TOKENS_PER_CHORUS_SECOND = 20000;
@@ -155,14 +153,13 @@ function toSeconds(stamp) {
 function build(cues) {
   const byId = new Map(cues.map((cue) => [cue.id, cue]));
   const at = (id, edge) => byId.get(id)?.[edge];
-  /** When a line is fully typed: its start plus its typing time (see MAX_TYPING). */
-  const typed = (id) => at(id, 'start') + Math.min(MAX_TYPING, at(id, 'end') - at(id, 'start'));
+
   timeline = cues.map((cue) => {
     const [stanza, line] = cue.id.split('.').map(Number);
-    return { time: cue.start, duration: Math.min(MAX_TYPING, cue.end - cue.start), role: ROLES[stanza]?.[line - 1] ?? 'log', text: cue.text, lyric: true };
+    return { time: cue.start, duration: cue.end - cue.start, role: ROLES[stanza]?.[line - 1] ?? 'log', text: cue.text, lyric: true };
   });
   for (const event of EVENTS) {
-    const time = event.after ? typed(event.after) + event.delay : at(event.before, 'start') - event.lead;
+    const time = event.after ? at(event.after, 'end') + event.delay : at(event.before, 'start') - event.lead;
     if (Number.isFinite(time)) timeline.push({ time: Math.max(0, time), role: event.role, text: event.text, lyric: false });
   }
   timeline.sort((a, b) => a.time - b.time);
