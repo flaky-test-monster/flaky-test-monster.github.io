@@ -2,16 +2,14 @@ WEBVTT
 
 NOTE
 The lyrics of Sudo Bad Agents, timed to the remastered mix for the prompting session on
-the Sudo Bad Agents page. Each cue is one sung line; its id is the stanza and the line in
-it (3.2: third stanza, second line). The recording leads into each chorus (6 and 8) with
-its first two lines (5 and 7), and adds echoes of the agent's word that are not in the
-written lyrics: "Absolutely" after the first chorus (6.5) and a slow "Absolutely right"
-at the end (8.5).
+the Sudo Bad Agents page: the written lyrics, one cue per sung line; its id is the stanza
+and the line in it (3.2: third stanza, second line; 5 and 6 are the two choruses).
 The times are the notes of the remaster's lead vocal MIDI, 0.14 s earlier to sit on the
-audio, good to about a tenth of a second. A cue runs from its first note to just after
-its last note starts, the stretch the words take, so the typing keeps up with the voice;
-a held last note is left out. Which line each phrase sings was told apart by comparing
-its sound with the lines whose words are known.
+audio, good to about a tenth of a second. Every line takes two bars of the melody; a cue
+runs from its first note to just after its last note in them starts, the stretch the words
+take, so the typing keeps up with the voice and a held last note is left out. The singing
+between the verses and the choruses, after the first chorus and at the end has no cue: it
+is not in the written lyrics, so the screen shows the session there instead.
 The session's other events hang off these cues in music-agents.js, so retiming this file
 retimes the whole session.
 
@@ -80,57 +78,33 @@ They escape the sandbox,
 And become the root
 
 5.1
-01:00.180 --> 01:02.140
-Bad agents taking all the tokens and
-
-5.2
-01:02.240 --> 01:05.230
-Lead devs’ systems onto quicksand
-
-6.1
 01:07.570 --> 01:09.560
 Bad agents taking all the tokens and
 
-6.2
+5.2
 01:10.610 --> 01:13.480
 Lead devs’ systems onto quicksand
 
-6.3
+5.3
 01:14.750 --> 01:16.950
 If you think the ship sinks during the night
 
-6.4
-01:18.210 --> 01:24.330
+5.4
+01:18.210 --> 01:22.030
 You are absolutely, absolutely right!
 
-6.5
-01:25.600 --> 01:27.570
-Absolutely.
-
-7.1
-01:29.760 --> 01:31.720
-Bad agents taking all the tokens and
-
-7.2
-01:31.830 --> 01:34.700
-Lead devs’ systems onto quicksand
-
-8.1
+6.1
 01:37.110 --> 01:39.090
 Bad agents taking all the tokens and
 
-8.2
+6.2
 01:40.130 --> 01:43.010
 Lead devs’ systems onto quicksand
 
-8.3
+6.3
 01:44.270 --> 01:46.690
 If you think the ship sinks during the night
 
-8.4
-01:47.720 --> 01:54.070
+6.4
+01:47.720 --> 01:51.530
 You are absolutely, absolutely right!
-
-8.5
-01:55.100 --> 01:59.120
-Absolutely right.
