@@ -150,8 +150,9 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 h2 { font: bold 0.875rem var(--utility); letter-spacing: .12em; text-transform: uppercase; }
 /* Decoration: the empty alt text keeps screen readers from reading out the slashes. */
 h2::before { content: "// "; content: "// " / ""; }
-.song-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
-.song-switch a { padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--veil); color: var(--ink); font: bold 0.8125rem var(--utility); letter-spacing: .02em; text-decoration: none; transition: border-color .15s, color .15s, background .15s; }
+/* The two songs, a row under the header's links to the pages: the same pills, a level down. */
+.song-switch { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.song-switch a { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--veil); color: var(--ink); font: bold 0.8125rem/1.4 var(--utility); text-decoration: none; transition: border-color .15s, color .15s, background .15s; }
 .song-switch a:hover { border-color: var(--red); color: var(--red); }
 .song-switch a[aria-current="page"] { border-color: var(--red); background: var(--red); color: var(--cream); }
 .song-list { list-style: none; margin: 0; padding: 4px 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 12px 32px rgb(23 19 14 / .12); }
@@ -197,6 +198,10 @@ h2::before { content: "// "; content: "// " / ""; }
   .video-controls { gap: 6px; padding: 24px 8px 8px; }
   .video-lyrics { bottom: 56px; max-width: calc(100% - 16px); padding: 4px 10px; }
   .song-list, .scoreboard-list, .lyrics-text { padding: 0 16px; }
+  /* The page links move under the title, right of the mascot (header.css: 44px and a 10px gap
+   * on phones); the songs line up under them. */
+  .song-switch { justify-content: flex-start; gap: 6px; padding-left: calc(44px + 10px); }
+  .song-switch a { padding: 4px 10px; }
   .score { column-gap: 10px; }
   .song:has(.player-controls:not([hidden])) { column-gap: 10px; }
   .song h3 { font-size: 1.0625rem; }
