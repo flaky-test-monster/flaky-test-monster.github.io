@@ -19,6 +19,10 @@ const lines = $('agents-lines');
 const tokens = $('agents-tokens');
 const clockText = $('agents-clock');
 const canvas = $('agents-chaos');
+const ship = term.querySelector('.term-ship');
+/** The page's own colour in the browser's bar, light until root and dark after (music.css). */
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const THEME_COLORS = { light: '#f5ead5', root: '#0a0807' };
 const seek = $('agents-seek');
 const controls = stage.querySelector('.agents-controls');
 /** The two recordings: the whole track, and the voice alone for singing along. */
@@ -58,6 +62,16 @@ const CHAOS_SPIN = 14;
 /** The same chaos every time: scrubbing through the blast shows the same flight. */
 const CHAOS_SEED = 0x5ad0;
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+/** The looks that move, in seconds of the song, so they pause and seek with it: how long the
+ * night takes to fall, the quicksand to come and go, the ship to sink and the doom to close in;
+ * one sway of the quicksand, one flicker of Skynet's screen and one pulse of the organism. */
+const NIGHT_FALL = 1.5;
+const QUICKSAND_EASE = 0.6;
+const QUICKSAND_SWAY = 2.4;
+const SHIP_SINK = 3.5;
+const DOOM_CLOSE = 2;
+const SKYNET_FLICKER = 0.06;
+const ALIEN_PULSE = 1.6;
 
 /** What happens between the lines. Each event comes a `delay` after the end of the line it
  * follows (`after`), or a `lead` before the start of the one it precedes (`before`), and
@@ -152,6 +166,12 @@ let chaosAt = NaN;
 let debris = null;
 /** How many items are on the terminal, so a frame only appends what is new. */
 let shown = 0;
+/** How many characters of each lyric line are on the screen, so a frame only touches the lines
+ * that change, and a seek past a line that was still typing finishes it. */
+let typed = [];
+/** A switch between the whole track and the voice while the other one loads: where in the song
+ * it set out from, and the handler that takes it there. */
+let voiceSwitch = null;
 let frame = 0;
 
 /** Reads a WebVTT file: the cues as { id, start, end, text }. Only what the lyrics use. */
@@ -265,21 +285,25 @@ function renderTerminal(now, playing) {
   if (due < shown) {
     lines.replaceChildren();
     shown = 0;
+    typed = [];
   }
   while (shown < due) {
     lines.append(makeLine(timeline[shown], now));
+    typed[shown] = -1;
     shown += 1;
   }
-  // The lines of the lyrics still being sung get their next characters; the cursor sits after
-  // the one being typed.
+  // Each line of the lyrics shows as much as is sung by now: the next characters while it is
+  // sung, all of it after, even when a seek or a slow frame jumped past its end. The cursor sits
+  // after the one being typed.
   const children = lines.children;
   for (let i = 0; i < shown; i += 1) {
     const item = timeline[i];
-    if (!item.duration || item.time + item.duration < now - 1) continue;
+    if (!item.duration) continue;
     const text = textAt(item, now);
-    const line = children[i];
-    if (line.lastChild.textContent !== text) line.lastChild.textContent = text;
-    line.classList.toggle('typing', text.length < item.text.length);
+    if (typed[i] === text.length) continue;
+    typed[i] = text.length;
+    children[i].lastChild.textContent = text;
+    children[i].classList.toggle('typing', text.length < item.text.length);
   }
   for (const state of states) {
     stage.classList.toggle(state.cls, false);
@@ -290,9 +314,56 @@ function renderTerminal(now, playing) {
   // The cursor blinks at the prompt while nothing is typed, and the prompt itself is root's
   // after the escape.
   stage.classList.toggle('idle', shown === 0 || (!playing && now === 0));
-  stage.style.setProperty('--prompt', `'${stage.classList.contains('root') ? PROMPTS.root : PROMPTS.dev}'`);
+  const root = stage.classList.contains('root');
+  stage.style.setProperty('--prompt', `'${root ? PROMPTS.root : PROMPTS.dev}'`);
+  // The page is the music page's light one until the agent becomes root, then the dark one with
+  // the terminator singer; a seek back before it, or Stop, brings the light back.
+  if (document.documentElement.classList.contains('sudo-root') !== root) {
+    document.documentElement.classList.toggle('sudo-root', root);
+    themeColor.content = root ? THEME_COLORS.root : THEME_COLORS.light;
+  }
+  renderEffects(now);
   tokens.textContent = `tokens ${tokensAt(now).toLocaleString('en-US')}`;
   renderChaos(now);
+}
+
+/** How far a look has come in at a time, from 0 to 1: rising over `rise` seconds from its
+ * start, falling over `fall` seconds after its end; the strongest of its spans counts. */
+function envelope(cls, now, rise, fall) {
+  let level = 0;
+  for (const state of states) {
+    if (state.cls !== cls || now < state.from) continue;
+    const up = rise ? Math.min(1, (now - state.from) / rise) : 1;
+    const down = now < state.to ? 1 : fall ? Math.max(0, 1 - (now - state.to) / fall) : 0;
+    level = Math.max(level, Math.min(up, down));
+  }
+  return level;
+}
+
+/** A smooth swing from 0 to 1 and back, `seconds` each way, from the song's time. */
+function swing(now, seconds) {
+  const phase = (now / seconds) % 2;
+  return (1 - Math.cos(Math.PI * (phase < 1 ? phase : 2 - phase))) / 2;
+}
+
+/** The moving looks, set from the song's time: paused, they hold; after a seek, they show the
+ * moment sought, not a transition from the last one. Without motion they come at once and keep
+ * still: no sway, flicker or pulse. */
+function renderEffects(now) {
+  const still = REDUCED_MOTION.matches;
+  const night = envelope('night', now, still ? 0 : NIGHT_FALL, 0);
+  term.style.filter = night ? `brightness(${1 - 0.28 * night}) saturate(${1 - 0.2 * night})` : '';
+  const ease = still ? 0 : QUICKSAND_EASE;
+  const sand = envelope('quicksand', now, ease, ease) * (still ? 0.6 : swing(now, QUICKSAND_SWAY));
+  lines.style.transform = sand ? `translateY(${10 * sand}%) skewX(${still ? 0 : -3 * sand}deg)` : '';
+  // The ship goes down slowly at first, then faster (ease-in).
+  const sink = envelope('sink', now, still ? 0 : SHIP_SINK, 0) ** 2;
+  ship.style.transform = sink ? `translateY(${140 * sink}px) rotate(${-70 * sink}deg)` : '';
+  ship.style.opacity = sink ? String(1 - sink) : '';
+  stage.style.setProperty('--doom', String(envelope('doom', now, still ? 0 : DOOM_CLOSE, 0)));
+  const flicker = still || Math.floor(now / SKYNET_FLICKER) % 2 === 0 ? 1 : 0.4;
+  stage.style.setProperty('--skynet', String(envelope('skynet', now, 0, 0) * flicker));
+  stage.style.setProperty('--alien', String(envelope('alien', now, 0, 0) * (still ? 0.75 : swing(now, ALIEN_PULSE))));
 }
 
 /** The lines that were on the screen before the chaos, which it blows away. */
@@ -451,13 +522,18 @@ function toggleVoice() {
   const voice = button.getAttribute('aria-pressed') !== 'true';
   button.setAttribute('aria-pressed', String(voice));
   button.title = voice ? 'Play the whole track' : 'Play the voice only';
-  const time = audio.currentTime;
-  const playing = !audio.paused && !audio.ended;
-  audio.src = voice ? TRACKS.voice : TRACKS.full;
-  audio.addEventListener('loadedmetadata', () => {
+  // A second click while the other track still loads keeps the place the first one set out
+  // from: the audio stands at 0, paused, until the new track is there.
+  if (voiceSwitch) audio.removeEventListener('loadedmetadata', voiceSwitch.resume);
+  const { time, playing } = voiceSwitch ?? { time: audio.currentTime, playing: !audio.paused && !audio.ended };
+  const resume = () => {
+    voiceSwitch = null;
     audio.currentTime = time;
     if (playing) audio.play().catch(() => {});
-  }, { once: true });
+  };
+  voiceSwitch = { time, playing, resume };
+  audio.addEventListener('loadedmetadata', resume, { once: true });
+  audio.src = voice ? TRACKS.voice : TRACKS.full;
   audio.load();
 }
 
@@ -494,10 +570,13 @@ seek.addEventListener('input', () => {
   audio.currentTime = Number(seek.value);
   render();
 });
-audio.addEventListener('loadedmetadata', () => {
-  seek.max = String(audio.duration);
+/** The seek bar's length is the song's. The metadata may have loaded before this module ran. */
+function setLength() {
+  if (Number.isFinite(audio.duration)) seek.max = String(audio.duration);
   render();
-});
+}
+audio.addEventListener('loadedmetadata', setLength);
+setLength();
 audio.addEventListener('play', () => {
   announce();
   if (!frame) frame = requestAnimationFrame(animate);

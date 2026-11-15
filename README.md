@@ -472,7 +472,11 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   a red `#`, the choruses pull the lines into quicksand, and when the disk is shredded the
   whole screen explodes into its single characters, which fly off spinning and leave it
   empty for what comes next (drawn on a canvas, from the song's time, so it scrubs too;
-  without motion the lines simply go). A doom vignette and an oxblood glow close the finale. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
+  without motion the lines simply go). A doom vignette and an oxblood glow close the finale.
+  These looks follow the song's time, so they hold when it pauses and show the right moment
+  after a seek. The page itself is the music page's light one until the agent becomes root;
+  then it turns dark, with the monster as a terminator in the ruins behind it
+  (`public/media/sudo-background.jpg`), and a seek back before that brings the light back. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
   (one per line, id `stanza.line`), taken from the notes of the remaster's lead vocal MIDI;
   the chorus is sung at half the pace of the verses, four bars a line, from 1:00 and 1:30. Every other event
   and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the

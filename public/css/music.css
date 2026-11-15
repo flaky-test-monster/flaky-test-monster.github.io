@@ -284,14 +284,15 @@ h2::before { content: "// "; content: "// " / ""; }
 /* Sudo Bad Agents: the prompting session, a terminal in the video's frame. Near-black, the
  * page's cream for the words and its oxblood for the agent and for root: no green, that is
  * the monster's. The lines stack from the bottom, like a terminal, and the oldest are clipped
- * above. The whole look is a function of the song's time (music-agents.js): .night dims the
- * room, .root turns the prompt red, .quicksand lets the lines sink and sway, .sink takes the
- * ship down, .idle leaves a blinking cursor at an empty prompt. */
+ * above. The whole look is a function of the song's time (music-agents.js), paused and seeked
+ * with it: .root turns the prompt red, .tokens the counter, .idle leaves a blinking cursor at an
+ * empty prompt; the moving looks (the night, the quicksand, the sinking ship, the doom, Skynet's
+ * flicker and the organism's glow) are set from the song's time in the styles and the --doom,
+ * --skynet and --alien properties, not by animations with clocks of their own. */
 .agents { margin-top: 32px; }
-.agent-stage { container-type: inline-size; aspect-ratio: 16 / 9; background: #0b0908; --term-fg: var(--cream); --term-dim: rgb(255 248 237 / .55); --term-accent: #d96b62; --term-bar: rgb(255 248 237 / .08); }
+.agent-stage { container-type: inline-size; aspect-ratio: 16 / 9; --term-bg: #0b0908; background: var(--term-bg); --term-fg: var(--cream); --term-dim: rgb(255 248 237 / .55); --term-accent: #d96b62; --term-bar: rgb(255 248 237 / .08); }
 .stage:fullscreen.agent-stage { aspect-ratio: auto; }
-.term { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--term-fg); font: 500 clamp(0.6875rem, 1.9cqw, 1.25rem)/1.5 var(--utility); cursor: pointer; transition: filter 1.5s; }
-.night .term { filter: brightness(.72) saturate(.8); }
+.term { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--term-fg); font: 500 clamp(0.6875rem, 1.9cqw, 1.25rem)/1.5 var(--utility); cursor: pointer; }
 .term-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--term-bar); color: var(--term-dim); font-size: .85em; white-space: nowrap; }
 /* The three window buttons, in the page's colours. */
 .term-dots { display: inline-flex; gap: 6px; }
@@ -301,7 +302,7 @@ h2::before { content: "// "; content: "// " / ""; }
 .term-clock, .term-tokens { font-variant-numeric: tabular-nums; }
 .term-clock { margin-left: auto; }
 .tokens .term-tokens { color: var(--term-accent); font-weight: bold; }
-.term-body { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; padding: 10px 16px 64px; overflow: hidden; transition: transform .6s; }
+.term-body { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; padding: 10px 16px 64px; overflow: hidden; }
 .term-line { margin: 0; overflow-wrap: anywhere; }
 .term-line + .term-line { margin-top: .25em; }
 .term-prefix { display: inline-block; min-width: 1.4em; color: var(--term-dim); }
@@ -331,37 +332,28 @@ h2::before { content: "// "; content: "// " / ""; }
 .idle .term-body::after { content: '$'; align-self: start; padding-right: .55em; border-right: .55em solid var(--term-fg); font-weight: bold; animation: term-blink-border 1s steps(1) infinite; }
 @keyframes term-blink { 50% { opacity: 0; } }
 @keyframes term-blink-border { 50% { border-color: transparent; } }
-/* The quicksand: the lines sink and sway while the chorus plays. */
-.quicksand .term-body { animation: term-quicksand 2.4s ease-in-out infinite alternate; }
-@keyframes term-quicksand { from { transform: translateY(0) skewX(0); } to { transform: translateY(10%) skewX(-3deg); } }
 /* The ship, in the corner of the terminal, goes down and tips over when it sinks. */
-.term-ship { position: absolute; right: 24px; bottom: 60px; font-size: 2.2em; line-height: 1; transition: transform 3.5s ease-in, opacity 3.5s ease-in; }
-.sink .term-ship { transform: translateY(140px) rotate(-70deg); opacity: 0; }
+.term-ship { position: absolute; right: 24px; bottom: 60px; font-size: 2.2em; line-height: 1; }
 /* The chaos: the characters fly on a canvas over the text; the lines they came from are gone. */
 .term-chaos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .term-line.wiped { display: none; }
 /* From the "tidy up" line on, the dark closes in from the edges. */
-.agent-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2s; box-shadow: inset 0 0 120px 40px #000; }
-.doom.agent-stage::after { opacity: .7; }
+.agent-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--doom, 0) * .7); box-shadow: inset 0 0 120px 40px #000; }
 /* Skynet boots: a cold grid flickers over the terminal. */
-.skynet .term::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(255 248 237 / .06) 0 1px, transparent 1px 3px); animation: term-flicker .12s steps(2) infinite; }
+.term::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--skynet, 0); background: repeating-linear-gradient(0deg, rgb(255 248 237 / .06) 0 1px, transparent 1px 3px); }
 /* The perfect organism arrives: the room breathes in the page's oxblood (green stays the monster's). */
-.alien.agent-stage { animation: term-alien 1.6s ease-in-out infinite alternate; }
-@keyframes term-alien { from { box-shadow: inset 0 0 0 0 transparent; } to { box-shadow: inset 0 0 160px 10px rgb(146 31 26 / .55); } }
-@keyframes term-flicker { 50% { opacity: .4; } }
+.agent-stage { box-shadow: inset 0 0 calc(160px * var(--alien, 0)) calc(10px * var(--alien, 0)) rgb(146 31 26 / calc(.55 * var(--alien, 0))); }
 /* Our controls over the terminal, like the video's, plus the voice toggle and a thin seek bar. */
 .agents-seek { display: flex; flex: 1; align-items: center; min-width: 40px; pointer-events: auto; }
 .agents-seek input { width: 100%; margin: 0; accent-color: var(--red); cursor: pointer; }
 .agent-stage .video-fullscreen { margin-left: 0; }
 @media (forced-colors: active) {
-  .term { forced-color-adjust: none; }
+  /* The terminal keeps its colours: its cream text on its own dark background, which the stage's
+   * background would otherwise turn into the theme's (white, in a light theme). */
+  .term { forced-color-adjust: none; background: var(--term-bg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .term-line.typing .term-text::after, .idle .term-body::after { animation: none; }
-  .quicksand .term-body { animation: none; transform: translateY(6%); }
-  .skynet .term::before, .alien.agent-stage { animation: none; }
-  .alien.agent-stage { box-shadow: inset 0 0 120px 10px rgb(146 31 26 / .4); }
-  .term, .term-body, .term-ship { transition: none; }
 }
 /* Closed, the scoreboard and the lyrics are a single bar to open, on the same parchment as their content. */
 :is(.scoreboard-details, .lyrics) > summary { padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font: bold 0.875rem var(--utility); cursor: pointer; }
@@ -391,7 +383,7 @@ h2::before { content: "// "; content: "// " / ""; }
   transition: --paper var(--fade), --ink var(--fade), --red var(--fade), --red-hover var(--fade), --muted var(--fade),
     --border var(--fade), --panel var(--fade), --rule var(--fade), --veil var(--fade);
 }
-:root:has(.song-klingon:is(:hover, :focus-within, .playing)), :root.sudo {
+:root:has(.song-klingon:is(:hover, :focus-within, .playing)), :root.sudo-root {
   color-scheme: dark;
   --paper: #0a0807;
   --ink: #f1e6d2;
@@ -403,12 +395,11 @@ h2::before { content: "// "; content: "// " / ""; }
   --rule: rgb(241 230 210 / .18);
   --veil: rgb(16 12 10 / .7);
 }
-/* The Sudo Bad Agents page always has the dark colours, and its own singer: the monster as a
- * terminator in the ruins. It has no Klingon singer to fade in. */
-.sudo .page::before { background-image: url('../media/sudo-background.jpg'); }
-.sudo .page::after { content: none; }
-/* The Klingon singer fades in with the colours. */
+/* The Klingon singer fades in with the colours. On the Sudo Bad Agents page it is the monster
+ * as a terminator in the ruins instead, once the agent becomes root (sudo-root, music-agents.js). */
 .page::after { background-image: url('../media/music-background-klingon.jpg'); opacity: 0; transition: opacity var(--fade); }
+.sudo .page::after { background-image: url('../media/sudo-background.jpg'); }
+:root.sudo-root .page::after { opacity: 1; }
 :root:has(.song-klingon:is(:hover, :focus-within, .playing)) .page::after { opacity: 1; }
 /* The title and subtitle fade to their Klingon twins. Both share one grid cell, so the
  * longer of the two sets the height and nothing below jumps. */
@@ -420,8 +411,8 @@ h2::before { content: "// "; content: "// " / ""; }
 @media (width <= 960px) {
   /* Faint behind the text, like the parchment singer, which gives way to it. */
   .page::before { transition: opacity var(--fade); }
-  :root:has(.song-klingon:is(:hover, :focus-within, .playing)) .page::before { opacity: 0; }
-  :root:has(.song-klingon:is(:hover, :focus-within, .playing)) .page::after { opacity: .28; }
+  :root:has(.song-klingon:is(:hover, :focus-within, .playing)) .page::before, :root.sudo-root .page::before { opacity: 0; }
+  :root:has(.song-klingon:is(:hover, :focus-within, .playing)) .page::after, :root.sudo-root .page::after { opacity: .28; }
 }
 /* High contrast (forced colors) blanks the backgrounds the play, pause and stop icons are drawn with:
  * paint them in the button text colour, and mark Repeat when it is on. */
