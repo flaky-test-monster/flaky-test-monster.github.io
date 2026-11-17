@@ -348,6 +348,61 @@ h2::before { content: "// "; content: "// " / ""; }
 .term::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--skynet, 0); background: repeating-linear-gradient(0deg, rgb(255 248 237 / .06) 0 1px, transparent 1px 3px); }
 /* The perfect organism arrives: the room breathes in the page's oxblood (green stays the monster's). */
 .agent-stage { box-shadow: inset 0 0 calc(160px * var(--alien, 0)) calc(10px * var(--alien, 0)) rgb(146 31 26 / calc(.55 * var(--alien, 0))); }
+/* The ad: a video window over the terminal while the song sings of YouTube, playing a pre-roll
+ * ad for a new model sold like washing powder. A loud palette of its own (still no green: that
+ * is the monster's). The window is sized with the stage; everything in it with the window (cqw
+ * of its own container), so it reads the same from a phone to full screen. Set from the song's
+ * time by music-agents.js: --open pops the window in, --pop each scene, --twinkle the sparkles. */
+.ad-window {
+  --ad-blue: #1d4fd8; --ad-sky: #dff0ff; --ad-orange: #ff7a1a; --ad-red: #e8321f; --ad-yellow: #ffcc00; --ad-ink: #0d1b3e;
+  --ad-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  container-type: inline-size;
+  position: absolute; top: 9cqw; right: 3cqw; width: 46cqw; overflow: hidden;
+  border: 1px solid rgb(255 255 255 / .25); border-radius: 8px; background: #181818; box-shadow: 0 12px 40px rgb(0 0 0 / .6);
+  color: #fff; pointer-events: none;
+  opacity: var(--open, 1); transform: scale(calc(.9 + .1 * var(--open, 1))); transform-origin: top right;
+}
+.ad-bar { display: flex; align-items: center; gap: 2cqw; padding: 1.2cqw 2.2cqw; background: #2a2a2a; color: rgb(255 255 255 / .7); font: 2.4cqw/1.3 var(--utility); white-space: nowrap; overflow: hidden; }
+.ad-video { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fff, var(--ad-sky) 45%, #8ec5ff); color: var(--ad-ink); font-family: var(--ad-font); }
+.ad-scene { position: absolute; inset: 0 0 4cqw; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.4cqw; padding: 3cqw; text-align: center; }
+.ad-scene.current { display: flex; opacity: var(--pop, 1); transform: scale(calc(.85 + .15 * var(--pop, 1))); }
+.ad-scene p { margin: 0; }
+.ad-big { font: 900 5.6cqw/1.05 var(--ad-font); text-transform: uppercase; letter-spacing: -.02em; }
+.ad-emoji { font-size: 9cqw; line-height: 1; }
+/* The box of powder: orange, white rim, a little tilted, like on the supermarket shelf. */
+.ad-box { position: relative; display: grid; justify-items: center; gap: .6cqw; padding: 2.6cqw 5cqw; border-radius: 1.4cqw; background: linear-gradient(160deg, var(--ad-orange), var(--ad-red)); color: #fff; box-shadow: 0 0 0 .9cqw #fff, 0 1.8cqw 3.5cqw rgb(13 27 62 / .35); transform: rotate(-4deg); }
+.ad-box-small { padding: 1.6cqw 3.6cqw; transform: rotate(-4deg) scale(.8); }
+.ad-brand { font: 900 7.8cqw/1 var(--ad-font); letter-spacing: .02em; }
+.ad-ultra { padding: .2cqw 2.2cqw; border-radius: 99px; background: var(--ad-blue); font: 900 3.4cqw/1.3 var(--ad-font); letter-spacing: .3em; }
+.ad-sub { font: 700 2.6cqw/1.2 var(--ad-font); }
+.ad-new { position: absolute; top: -3.6cqw; right: -4.4cqw; display: grid; place-items: center; width: 9.5cqw; aspect-ratio: 1; border-radius: 50%; background: var(--ad-yellow); color: var(--ad-red); font: 900 2.6cqw var(--ad-font); transform: rotate(12deg); box-shadow: 0 .4cqw 0 rgb(13 27 62 / .25); }
+.ad-sparkle { position: absolute; font-size: 5.2cqw; line-height: 1; opacity: var(--twinkle, .6); }
+.ad-s1 { left: 12%; top: 16%; }
+.ad-s2 { right: 10%; top: 58%; font-size: 3.6cqw; }
+.ad-s3 { left: 18%; bottom: 14%; font-size: 4cqw; }
+/* Before and after: the grey, dull one, and the dazzling one. */
+.ad-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2cqw; width: 100%; }
+.ad-before, .ad-after { display: grid; gap: .6cqw; padding: 2.2cqw; border-radius: 1.4cqw; font: 800 3.3cqw/1.2 var(--ad-font); }
+.ad-before { background: #9a9a9a; color: #3a3a3a; }
+.ad-after { background: #fff; color: var(--ad-blue); box-shadow: 0 0 3cqw rgb(255 255 255 / .95); }
+.ad-before b, .ad-after b { font-size: 2.4cqw; text-transform: uppercase; letter-spacing: .1em; }
+.ad-line { font: 800 3.7cqw/1.2 var(--ad-font); }
+.ad-bubble { padding: 1.3cqw 2.6cqw; border-radius: 2.6cqw; background: #fff; color: var(--ad-blue); font: italic 800 3.9cqw var(--ad-font); box-shadow: 0 .7cqw 0 var(--ad-blue); }
+.ad-small { max-width: 90%; font: 500 2cqw/1.3 var(--ad-font); color: rgb(13 27 62 / .75); }
+/* The player's own bits: the yellow ad badge and progress, and the skip button nobody presses. */
+.ad-badge { position: absolute; left: 2.2cqw; bottom: 3cqw; padding: .4cqw 1.3cqw; border-radius: .6cqw; background: var(--ad-yellow); color: #000; font: 700 2.2cqw var(--ad-font); }
+.ad-skip { position: absolute; right: 0; bottom: 3cqw; padding: 1.3cqw 2.6cqw; border: 1px solid rgb(255 255 255 / .3); border-right: 0; background: rgb(0 0 0 / .7); color: rgb(255 255 255 / .7); font: 600 2.4cqw var(--ad-font); }
+.ad-skip.ready { color: #fff; }
+.ad-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 1.1cqw; background: rgb(255 255 255 / .3); }
+.ad-progress > span { display: block; width: 0; height: 100%; background: var(--ad-yellow); }
+.ad-title { margin: 0; padding: 1.6cqw 2.2cqw; font: 700 2.6cqw/1.3 var(--ad-font); }
+.ad-views { display: block; color: rgb(255 255 255 / .6); font-weight: 500; }
+/* On a small stage the window takes more of its width, so the ad stays readable, and drops the
+ * video's title, so it still fits its height. */
+@container (width < 600px) {
+  .ad-window { top: 9cqw; width: 58cqw; }
+  .ad-title { display: none; }
+}
 /* Our controls over the terminal, like the video's, plus the voice toggle and a thin seek bar. */
 .agents-seek { display: flex; flex: 1; align-items: center; min-width: 40px; pointer-events: auto; }
 .agents-seek input { width: 100%; margin: 0; accent-color: var(--red); cursor: pointer; }

@@ -20,6 +20,8 @@ const tokens = $('agents-tokens');
 const clockText = $('agents-clock');
 const canvas = $('agents-chaos');
 const ship = term.querySelector('.term-ship');
+const ad = $('agents-ad');
+const adScenes = [...ad.querySelectorAll('.ad-scene')];
 /** The page's own colour in the browser's bar, light until root and dark after (music.css). */
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const THEME_COLORS = { light: '#f5ead5', root: '#0a0807' };
@@ -72,6 +74,17 @@ const SHIP_SINK = 3.5;
 const DOOM_CLOSE = 2;
 const SKYNET_FLICKER = 0.06;
 const ALIEN_PULSE = 1.6;
+/** The ad the dev watches instead of the code: the window opens as the dev's focus goes to
+ * YouTube (after "Watch another window"), while the song sings of "the YouTube show", and closes
+ * after "Tell them they are right". Each scene of the ad takes AD_SCENE seconds, the last one
+ * the rest; the skip button counts down AD_SKIP seconds and is then never pressed. The window and
+ * each scene pop in over AD_POP seconds; the sparkles twinkle every AD_TWINKLE seconds. */
+const AD_FROM = ['2.3', 'end', 0.2];
+const AD_TO = ['3.2', 'end'];
+const AD_SCENE = 2;
+const AD_SKIP = 5;
+const AD_POP = 0.35;
+const AD_TWINKLE = 0.4;
 
 /** What happens between the lines. Each event comes a `delay` after the end of the line it
  * follows (`after`), or a `lead` before the start of the one it precedes (`before`), and
@@ -164,6 +177,9 @@ let states = [];
  * where each one flies, taken as the blast starts (null before it). */
 let chaosAt = NaN;
 let debris = null;
+/** When the ad's window opens and closes. */
+let adFrom = NaN;
+let adTo = NaN;
 /** How many items are on the terminal, so a frame only appends what is new. */
 let shown = 0;
 /** How many characters of each lyric line are on the screen, so a frame only touches the lines
@@ -200,6 +216,8 @@ function build(cues) {
   /** A moment given as [cue id, 'start' or 'end', seconds after it]. */
   const edge = ([id, side, after = 0]) => at(id, side) + after;
   chaosAt = edge(CHAOS_FROM);
+  adFrom = edge(AD_FROM);
+  adTo = edge(AD_TO);
 
   timeline = cues.map((cue) => {
     const [stanza, line] = cue.id.split('.').map(Number);
@@ -323,6 +341,7 @@ function renderTerminal(now, playing) {
     themeColor.content = root ? THEME_COLORS.root : THEME_COLORS.light;
   }
   renderEffects(now);
+  renderAd(now);
   tokens.textContent = `tokens ${tokensAt(now).toLocaleString('en-US')}`;
   renderChaos(now);
 }
@@ -364,6 +383,30 @@ function renderEffects(now) {
   const flicker = still || Math.floor(now / SKYNET_FLICKER) % 2 === 0 ? 1 : 0.4;
   stage.style.setProperty('--skynet', String(envelope('skynet', now, 0, 0) * flicker));
   stage.style.setProperty('--alien', String(envelope('alien', now, 0, 0) * (still ? 0.75 : swing(now, ALIEN_PULSE))));
+}
+
+/** The video window and its ad, as they stand at the song's time: the scene on show, the
+ * seconds left, the skip countdown and the progress bar. Closed outside its time. */
+function renderAd(now) {
+  const open = now >= adFrom && now < adTo;
+  if (ad.hidden === open) ad.hidden = !open;
+  if (!open) return;
+  const t = now - adFrom;
+  const length = adTo - adFrom;
+  const still = REDUCED_MOTION.matches;
+  const scene = Math.min(adScenes.length - 1, Math.floor(t / AD_SCENE));
+  adScenes.forEach((element, i) => {
+    if (element.classList.contains('current') !== (i === scene)) element.classList.toggle('current', i === scene);
+  });
+  ad.style.setProperty('--open', still ? '1' : String(Math.min(1, t / AD_POP)));
+  ad.style.setProperty('--pop', still ? '1' : String(Math.min(1, (t - scene * AD_SCENE) / AD_POP)));
+  ad.style.setProperty('--twinkle', still ? '0.8' : String(0.3 + 0.7 * swing(now, AD_TWINKLE)));
+  $('agents-ad-bar').style.width = `${Math.min(100, (100 * t) / length)}%`;
+  $('agents-ad-left').textContent = `0:${String(Math.ceil(length - t)).padStart(2, '0')}`;
+  const wait = Math.ceil(AD_SKIP - t);
+  const skip = $('agents-ad-skip');
+  skip.textContent = wait > 0 ? `Skip Ad in ${wait}` : 'Skip Ad \u25b8';
+  skip.classList.toggle('ready', wait <= 0);
 }
 
 /** The lines that were on the screen before the chaos, which it blows away. */

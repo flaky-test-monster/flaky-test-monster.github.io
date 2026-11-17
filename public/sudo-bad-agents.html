@@ -78,6 +78,51 @@
               </div>
               <div id="agents-lines" class="term-body"></div>
               <span class="term-ship">⛵</span>
+              <!-- The video the dev watches instead of the code, while the song sings of YouTube:
+                   an ad first, for a new model sold like washing powder. music-agents.js opens it,
+                   shows its scenes in turn and runs the skip button nobody presses. -->
+              <div id="agents-ad" class="ad-window" hidden>
+                <div class="ad-bar"><span class="term-dots"></span><span>youtube.com/watch?v=r1d1cul0us</span></div>
+                <div class="ad-video">
+                  <div class="ad-scene">
+                    <p class="ad-big">Grey, dull<br>pull requests?</p>
+                    <p class="ad-emoji">😩</p>
+                  </div>
+                  <div class="ad-scene">
+                    <div class="ad-box">
+                      <span class="ad-new">NEW!</span>
+                      <span class="ad-brand">RIDICULOUS</span>
+                      <span class="ad-ultra">ULTRA</span>
+                      <span class="ad-sub">the new model</span>
+                    </div>
+                    <span class="ad-sparkle ad-s1">✨</span><span class="ad-sparkle ad-s2">✨</span><span class="ad-sparkle ad-s3">✨</span>
+                  </div>
+                  <div class="ad-scene">
+                    <div class="ad-compare">
+                      <p class="ad-before"><b>Before</b>12 failing tests</p>
+                      <p class="ad-after"><b>After</b>0 tests ✨</p>
+                    </div>
+                    <p class="ad-line">Washes away bugs. And the tests.</p>
+                  </div>
+                  <div class="ad-scene">
+                    <p class="ad-big">Now with 40% more confidence!</p>
+                    <p class="ad-bubble">You’re absolutely right!</p>
+                  </div>
+                  <div class="ad-scene">
+                    <div class="ad-box ad-box-small">
+                      <span class="ad-brand">RIDICULOUS</span>
+                      <span class="ad-ultra">ULTRA</span>
+                    </div>
+                    <p class="ad-line">So ridiculous, it’s almost intelligent.</p>
+                    <p class="ad-small">Only $9.99 per million tokens.* *Per thought. Thoughts not included. May hallucinate. Keep out of reach of production.</p>
+                    <span class="ad-sparkle ad-s1">✨</span><span class="ad-sparkle ad-s3">✨</span>
+                  </div>
+                  <span class="ad-badge">Ad · <span id="agents-ad-left">0:10</span></span>
+                  <span id="agents-ad-skip" class="ad-skip">Skip Ad in 5</span>
+                  <span class="ad-progress"><span id="agents-ad-bar"></span></span>
+                </div>
+                <p class="ad-title">lofi beats to merge to 🎧<span class="ad-views">1.2M watching · 0 reviewing</span></p>
+              </div>
               <!-- The chaos: the screen's characters, blown apart when the disk is shredded (music-agents.js). -->
               <canvas id="agents-chaos" class="term-chaos"></canvas>
             </div>

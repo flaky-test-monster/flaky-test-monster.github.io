@@ -473,7 +473,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   whole screen explodes into its single characters, which fly off spinning and leave it
   empty for what comes next (drawn on a canvas, from the song's time, so it scrubs too;
   without motion the lines simply go). A doom vignette and an oxblood glow close the finale.
-  These looks follow the song's time, so they hold when it pauses and show the right moment
+  When the song sings of YouTube, a video window opens over the terminal and plays a pre-roll
+  ad for RIDICULOUS Ultra, a new model sold like washing powder, with a skip button nobody
+  presses (built from page elements, no video file). These looks follow the song's time, so they hold when it pauses and show the right moment
   after a seek. The page itself is the music page's light one until the agent becomes root;
   then it turns dark, with the monster as a terminator in the ruins behind it
   (`public/media/sudo-background.jpg`), and a seek back before that brings the light back. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
