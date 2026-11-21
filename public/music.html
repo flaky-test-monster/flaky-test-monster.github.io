@@ -61,7 +61,17 @@
           <p class="intro">3D printed at <a href="https://www.happylab.at">Happylab</a>, flaky on CI, flaky on stage. <strong>Let’s make the Eurovision <s>Slop</s> <s>Song</s> Slong Contest flaky.</strong> First the monster needs a country that’s honoured to nominate it, so here is a song for every candidate. Who will send a monster?</p>
         </section>
 
-       
+        <!-- The result of the vote: the French version won. The video plays with the browser's
+             own controls, so it needs no script; music-songs.js pauses the other players. -->
+        <section class="winner" aria-labelledby="winner-title">
+          <h2 id="winner-title">The winner</h2>
+          <p class="winner-headline" lang="fr">Et le gagnant est… <em>la France&nbsp;!</em></p>
+          <p class="intro">The juries have spoken, and the <span lang="fr">douze points</span> go to the French version: <strong lang="fr">Le Monstre des Tests Instables · Et voilà, ton flaky test&nbsp;!</strong> Grand emotion wins, the hidden tragedy is hidden no more. Here is the winning <span lang="fr">chanson</span>, performed live. <span lang="fr">Merci, et vive le monstre&nbsp;!</span></p>
+          <div class="stage">
+            <video class="winner-video" src="public/media/winner-french.mp4" poster="public/media/winner-french.jpg" width="848" height="480" controls playsinline preload="none" aria-label="The winning song, the French version, performed live"></video>
+          </div>
+        </section>
+
         <section class="songs" aria-labelledby="songs-title">
           <h2 id="songs-title">Songs</h2>
           <p class="intro">You're the jury. Distribute the points. The winner might get an enhanced deslopification procedure.</p>
@@ -148,7 +158,7 @@
               </li>
               <li class="song" data-song="french">
                 <h3 lang="fr">Le Monstre des Tests Instables · Et voilà, ton flaky test !</h3>
-                <p class="song-version">The French version</p>
+                <p class="song-version">The French version · <span class="song-winner">Winner</span></p>
                 <p>France last won in 1977. Time to go back to basics: grand emotion, a <span lang="fr">chanson</span>. After all, flaky tests aren’t funny. They are a hidden tragedy.</p>
                 <div class="player">
                   <audio src="public/media/songs/the-flaky-test-monster-with-love-french.mp3" preload="metadata" controls></audio>

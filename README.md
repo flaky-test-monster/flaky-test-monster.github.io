@@ -449,6 +449,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
   the list starts, skipping any song that cannot be loaded; after the last song it stops.
+- **The music page announces the winner of the vote.** The French version won: the section
+  under the title shows the winning song performed live (`public/media/winner-french.mp4`,
+  with `winner-french.jpg` as its poster), and the song is marked as the winner in the list.
+  The vote itself stays open.
 - **The karaoke video shows the lyrics.** They are a WebVTT file next to the video
   (`public/media/from-flaky-with-love.vtt`), one cue per line, timed to the music, with the
   stanza and line as the cue id (`3.2`). The page shows the line being sung over the video,

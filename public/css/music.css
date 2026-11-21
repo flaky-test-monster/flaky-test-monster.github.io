@@ -140,7 +140,14 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 /* Notes and live status lines, small and muted. */
 .helper { color: var(--muted); font: 0.75rem/1.6 var(--utility); }
 
-.about, .songs, .photo, .video, .thanks { margin-top: 32px; }
+.about, .winner, .songs, .photo, .video, .thanks { margin-top: 32px; }
+/* The winner of the vote: a headline in the title's type, and the winning song's video with
+ * the browser's own controls. */
+/* Like the hero, the text keeps to the left column, clear of the singer. */
+.winner .intro { width: 52%; }
+.winner-headline { margin: 0 0 8px; font: italic 900 clamp(1.75rem, 4.4vw, 2.75rem)/1 var(--display); letter-spacing: -.03em; }
+.winner-video { display: block; width: 100%; height: auto; aspect-ratio: 848 / 480; background: var(--ink); }
+.song-winner { color: var(--red); }
 /* The About text keeps to the hero's column, clear of the singer. */
 .about { width: 52%; }
 /* The lyrics, folded under the karaoke note; opened like the scoreboard, the chorus in italics. */
@@ -187,7 +194,7 @@ h2::before { content: "// "; content: "// " / ""; }
 }
 @media (width <= 640px) {
   .container { width: calc(100% - 32px); padding-top: 32px; }
-  .hero, .about { width: 100%; }
+  .hero, .about, .winner .intro { width: 100%; }
   .hero { padding-top: 32px; }
   h1 { max-width: 420px; font-size: clamp(3.625rem, 15vw, 5.625rem); }
   .video-controls { gap: 6px; padding: 24px 8px 8px; }
