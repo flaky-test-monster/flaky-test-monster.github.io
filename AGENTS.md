@@ -61,8 +61,11 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
+  spaceship.html        “DIY Spaceship”, a song about the Happylab makerspace, with its lyrics
+                        (spaceship.css; the song is media/songs/diy-spaceship.mp3)
   css/                  header.css (the header all pages share), style.css (app), music.css
-                        (music page), about.css (about page), spooky.css
+                        (music page), about.css (about page), spooky.css,
+                        spaceship.css
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)

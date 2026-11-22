@@ -1,0 +1,138 @@
+/* The DIY Spaceship page: a song about the Happylab makerspace. Deep space with a blueprint
+ * grid, lettering as if burnt by the laser cutter (orange) and printed in the monster's green
+ * filament; plywood for the rocket's fins. The outro's "make it glow" glows. */
+:root {
+  color-scheme: dark;
+  --space: #0b1026;
+  --space-deep: #060818;
+  --ink: #eef1ff;
+  --muted: #b4bbdc;
+  --laser: #ff8a3d;
+  --laser-hover: #ffb07a;
+  --filament: #5fdc7a;
+  --plywood: #d9a86c;
+  --plywood-dark: #a8763f;
+  --grid: rgb(120 150 255 / .08);
+  --border: rgb(180 190 230 / .35);
+  --panel: rgb(16 22 54 / .82);
+  --display: 'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --body: Georgia, serif;
+  --utility: 'Courier New', monospace;
+}
+@media (prefers-contrast: more) {
+  :root { --muted: var(--ink); --border: var(--ink); --grid: transparent; --panel: var(--space-deep); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--space); font: 1.0625rem/1.65 var(--body); }
+/* Stars and the blueprint grid, painted behind the page; clip keeps it from scrolling sideways. */
+.page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: clip;
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 38% 42%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 34%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 22% 66%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 78%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 92% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 5% 94%, #fff 50%, transparent 51%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(ellipse at 80% 0%, #1d2a6b, transparent 60%),
+    var(--space);
+  background-attachment: fixed;
+}
+.container { width: min(100% - 64px, 1040px); margin: auto; padding: 56px 0 40px; }
+a { color: var(--laser); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--laser-hover); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--laser); outline-offset: 4px; }
+
+/* Header: the layout is header.css, shared by all pages; these are this page's colours. */
+.site-header {
+  --nav-fg: var(--ink);
+  --nav-bg: rgb(11 16 38 / .7);
+  --nav-border: var(--border);
+  --nav-hover: var(--laser);
+  --nav-font: var(--utility);
+  --mascot-border: var(--filament);
+  --mascot-hover: var(--laser);
+  --mascot-bg: var(--space);
+}
+.masthead { color: var(--ink); }
+.wordmark em { color: var(--filament); }
+
+/* The title, with the rocket at its right. */
+.hero { display: flex; align-items: center; gap: 32px; padding: 64px 0 16px; }
+.hero-text { flex: 1; min-width: 0; }
+.kicker, .label { margin: 0; font: 0.8125rem/1.5 var(--utility); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+h1 { margin: 12px 0 20px; font: 800 clamp(3.25rem, 10vw, 7rem)/.9 var(--display); letter-spacing: -.02em; text-transform: uppercase; }
+/* DIY looks cut out of the sheet: the laser's orange, an outline like a kerf. */
+.diy { display: block; color: transparent; -webkit-text-stroke: 2px var(--laser); }
+.subtitle { max-width: 34em; margin: 0; font-size: clamp(1.0625rem, 2vw, 1.25rem); color: var(--muted); }
+h2 { margin: 0 0 12px; font: 800 clamp(1.75rem, 4vw, 2.5rem)/1.1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+section { margin-top: 40px; }
+
+/* The rocket: a printed green nose cone, a plywood body with a porthole, two fins, a flame. */
+.rocket { position: relative; flex: none; width: 140px; height: 300px; animation: hover 4s ease-in-out infinite; }
+.rocket > span { position: absolute; display: block; }
+.rocket-nose { left: 30px; top: 0; width: 80px; height: 80px; background: var(--filament); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.rocket-body { left: 30px; top: 80px; width: 80px; height: 140px; background: repeating-linear-gradient(90deg, var(--plywood) 0 9px, var(--plywood-dark) 9px 10px); border-radius: 0 0 6px 6px; }
+.rocket-window { position: absolute; left: 20px; top: 28px; width: 40px; height: 40px; border: 5px solid var(--filament); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9fd3ff, #234 70%); }
+.rocket-fin { top: 170px; width: 30px; height: 70px; background: var(--plywood-dark); }
+.rocket-fin-left { left: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.rocket-fin-right { right: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.rocket-flame { left: 48px; top: 222px; width: 44px; height: 70px; background: radial-gradient(ellipse at 50% 0, #fff6c8, var(--laser) 45%, transparent 70%); border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%; transform-origin: top; animation: flicker .3s ease-in-out infinite alternate; }
+@keyframes hover { 50% { transform: translateY(-12px); } }
+@keyframes flicker { to { transform: scaleY(.8); opacity: .8; } }
+
+/* The player: a panel like the lab's control desk. */
+.player { max-width: 640px; padding: 20px 24px; border: 1px solid var(--border); border-left: 6px solid var(--laser); border-radius: 12px; background: var(--panel); }
+.player h2 { margin-bottom: 12px; }
+audio { display: block; width: 100%; }
+.note { margin: 12px 0 0; font: 0.875rem var(--utility); color: var(--muted); }
+
+/* The lyrics: one reading column, the choruses on panels in the monster's green. */
+.lyrics { max-width: 640px; margin-top: 56px; }
+.stanza { margin-top: 28px; }
+.stanza > p:not(.label) { margin: 6px 0 0; font-size: 1.1875rem; line-height: 1.6; }
+.stanza > p + p:not(.label) { margin-top: 16px; }
+.chorus { padding: 16px 22px; border: 1px solid var(--filament); border-radius: 12px; background: rgb(95 220 122 / .08); }
+.chorus > p:not(.label) { font: 700 1.375rem/1.45 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+.chorus .label { color: var(--filament); }
+.glow { color: var(--laser); text-shadow: 0 0 6px var(--laser), 0 0 18px rgb(255 138 61 / .6); animation: glow 2.4s ease-in-out infinite; }
+@keyframes glow { 50% { text-shadow: 0 0 2px var(--laser), 0 0 6px rgb(255 138 61 / .4); } }
+
+/* The mission log: where the song comes from. */
+.mission { max-width: 640px; margin-top: 56px; padding: 24px 28px; border: 1px solid var(--border); border-top: 6px solid var(--filament); border-radius: 12px; background: var(--panel); }
+.mission > p { margin: 0 0 12px; }
+.mission > p:last-child { margin-bottom: 0; }
+.cta { margin-top: 20px; }
+.button {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 1px solid var(--laser);
+  border-radius: 999px;
+  background: var(--laser);
+  color: var(--space-deep);
+  font: bold 0.9375rem var(--utility);
+  text-decoration: none;
+}
+.button:hover { background: var(--laser-hover); border-color: var(--laser-hover); color: var(--space-deep); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rocket, .rocket-flame, .glow { animation: none; }
+}
+@media (prefers-contrast: more) {
+  .glow { text-shadow: none; text-decoration: underline; }
+}
+
+/* Narrow screens: the rocket above the title, smaller. */
+@media (width <= 720px) {
+  .container { width: calc(100% - 32px); padding-top: 32px; }
+  .hero { flex-direction: column-reverse; align-items: flex-start; padding-top: 32px; gap: 8px; }
+  /* Scaled to 60%; the negative margin gives back the space the full size would take. */
+  .rocket { align-self: center; transform-origin: top; scale: .6; margin-bottom: -120px; }
+}

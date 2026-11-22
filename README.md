@@ -412,8 +412,8 @@ keeps showing the final totals.
 
 The admin page also makes QR codes, say for a poster, a flyer or a slide. Give the code a
 description, a short name (filled in from the description; it goes into the link and cannot
-change once printed) and the page it opens: the music page, the about page, the spooky story
-or the app. The code links to that page with `?qr=<short name>`, for example
+change once printed) and the page it opens: the music page, the about page, the spooky story,
+the DIY Spaceship song or the app. The code links to that page with `?qr=<short name>`, for example
 `https://kertal.github.io/flakifier/?qr=happylab-poster`. Each code shows its link, its scans
 in all and in the last 7 days, the last scan, a bar for each of the last 30 days (UTC) and
 the countries the scans came from, and can be saved as SVG (for print) or PNG.
