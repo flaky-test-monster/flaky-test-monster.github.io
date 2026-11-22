@@ -66,6 +66,7 @@
             <button type="button" class="radio-key radio-play" data-play><span aria-hidden="true">▶</span> Play</button>
             <button type="button" class="radio-key" data-pause><span aria-hidden="true">❚❚</span> Pause</button>
             <button type="button" class="radio-key" data-stop><span aria-hidden="true">■</span> Stop</button>
+            <button type="button" class="radio-key radio-auto" data-auto aria-pressed="false">Autopilot</button>
             <button type="button" class="radio-key" data-lyrics>Lyrics</button>
             <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
           </div>
@@ -91,7 +92,7 @@
     </main>
   </div>
 
-    <audio id="song" preload="metadata" loop src="public/media/songs/diy-spaceship.mp3"></audio>
+    <audio id="song" preload="metadata" src="public/media/songs/diy-spaceship.mp3"></audio>
 
     <dialog class="lyrics" data-lyrics-dialog aria-labelledby="lyrics-title">
       <form method="dialog" class="lyrics-close"><button class="radio-key">Close</button></form>

@@ -128,6 +128,9 @@ button, .radio-key, .button, .game-pad button {
   touch-action: manipulation;
 }
 .game-pad button { font-size: 1.1rem; touch-action: none; }
+/* Autopilot, when on: pressed in, mint, like a latched key. */
+.radio-auto[aria-pressed="true"] { background: linear-gradient(#e9fff2 0%, var(--mint) 10%, #6fb39a 94%, #3d7d6a 100%); transform: translateY(3px); box-shadow: inset 0 2px 6px #2b5a4c, 0 2px 0 #09141b; }
+.radio-dial input:disabled { cursor: default; }
 /* Play stands out: the coral one. Stop, Pause and Lyrics stay cream-and-orange. */
 .radio-play { background: linear-gradient(#ffd9c4 0%, #f29a7d 8%, var(--coral) 94%, #9e3d2e 100%); }
 button:hover:not(:disabled) { filter: brightness(1.12) saturate(1.1); transform: translateY(-2px); }

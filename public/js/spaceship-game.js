@@ -37,8 +37,24 @@ const FORMATION_TOP = 72;
 const FORMATION_STEP = 10;
 const EDGE = 14;
 const DROP = 16;
-/** Marching speed of a full formation in wave 1, in px/s; it speeds up as saucers fall. */
-const MARCH_SPEED = 26;
+/** The song's tempo, measured from the track: the saucers march, dance and fire on its beat. */
+const BPM = 99.16;
+const BEAT = 60 / BPM;
+/** Where the song's first beat falls, in seconds. */
+const FIRST_BEAT = 0.42;
+const BEATS_PER_BAR = 4;
+/** The song's length, for when it does not load: a round lasts as long as the song. */
+const SONG_LENGTH = 126.76;
+/** One march step in wave 1, in px; each wave adds a little. */
+const STEP_X = 9;
+const STEP_X_PER_WAVE = 2;
+/** A step lands in this share of its beat and then holds: a snappy move, like a dance step. */
+const STEP_SNAP = 0.25;
+/** The saucers hop this high on their beat (every other column on the off-beat) and sway. */
+const BOUNCE = 4;
+const SWAY = 0.12;
+/** Points for each laser cutter left when the song ends. */
+const VICTORY_BONUS = 500;
 const ROW_POINTS = [40, 30, 20, 10];
 const RIM_COLORS = ['#ff5d73', '#ffb000', '#5fdc7a', '#6ec8ff'];
 
@@ -52,6 +68,8 @@ const MOTHER_Y = 34;
 const MOTHER_SPEED = 90;
 const MOTHER_HP = 2;
 const MOTHER_POINTS = [100, 150, 200, 300];
+/** Seconds between motherships, at random in this range; one enters at the start of a bar. */
+const MOTHER_GAP = [14, 24];
 
 const SHIELD_COUNT = 3;
 const SHIELD_COLS = 18;
@@ -279,6 +297,7 @@ function initGame(root) {
   const radioTime = root.querySelector('[data-time]');
   const radioDisplay = root.querySelector('[data-display]');
   const radio = root.querySelector('[data-radio]');
+  const autoButton = root.querySelector('[data-auto]');
   const song = document.getElementById(root.dataset.song ?? '');
 
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -300,11 +319,14 @@ function initGame(root) {
   const g = { state: 'title', t: 0 };
   /** Play was pressed and the song is still loading: the game waits for it. */
   let tuning = false;
+  /** The autopilot flies the laser cutter (and the round's score then does not count as a best). */
+  let autopilot = false;
 
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], waveTimer: 0,
+      clock: song?.currentTime ?? 0, lastBeat: null, autoUsed: autopilot, cooling: false,
     });
     makeWave();
   }
@@ -316,18 +338,35 @@ function initGame(root) {
     }
     g.fx = (W - ((COLS - 1) * CELL_X + SAUCER_W)) / 2;
     g.fy = FORMATION_TOP + Math.min(g.wave - 1, 5) * FORMATION_STEP;
+    // Each step moves the formation from (fromX, fromY) to (fx, fy), snapping in on the beat.
+    g.fromX = g.fx;
+    g.fromY = g.fy;
+    g.stepAt = g.clock;
+    g.stepLength = BEAT;
+    g.nextStep = g.clock + BEAT;
     g.dir = 1;
     g.bolts = [];
     g.mother = null;
-    g.motherTimer = rand(14, 24);
-    g.boltTimer = 1.5;
+    g.motherAt = g.clock + rand(...MOTHER_GAP);
     g.shields = makeShields();
     g.banner = `WAVE ${g.wave}`;
     g.bannerTime = WAVE_PAUSE;
   }
 
-  const saucerX = (s) => g.fx + s.col * CELL_X;
-  const saucerY = (s) => g.fy + s.row * CELL_Y + Math.sin(g.t * 3 + s.col * 0.8) * 2;
+  /** Where the song is, in beats from its first beat. */
+  const beats = () => (g.clock - FIRST_BEAT) / BEAT;
+  const fraction = (v) => v - Math.floor(v);
+  /** How far the formation's current step has come, eased: fast in, then still. */
+  const stepEase = () => {
+    const k = Math.min(1, Math.max(0, (g.clock - g.stepAt) / (g.stepLength * STEP_SNAP)));
+    return 1 - (1 - k) ** 3;
+  };
+  const formationX = () => g.fromX + (g.fx - g.fromX) * stepEase();
+  const formationY = () => g.fromY + (g.fy - g.fromY) * stepEase();
+  /** The hop of a saucer on its beat: odd columns hop on the off-beat. */
+  const hop = (col) => -BOUNCE * Math.sin(Math.PI * fraction(beats() + (col % 2) * 0.5));
+  const saucerX = (s) => formationX() + s.col * CELL_X;
+  const saucerY = (s) => formationY() + s.row * CELL_Y + hop(s.col);
   /** The underside of a saucer's body, where the beam hits it. */
   const saucerBottom = (y, h) => y + h * 0.84;
 
@@ -403,7 +442,7 @@ function initGame(root) {
         addScore(m.points, m.x + MOTHER_W / 2, MOTHER_Y);
         announce(`Mothership cut for ${m.points} points.`);
         g.mother = null;
-        g.motherTimer = rand(14, 24);
+        g.motherAt = g.clock + rand(...MOTHER_GAP);
       }
     } else if (hit.kind === 'bolt') {
       g.bolts.splice(g.bolts.indexOf(hit.b), 1);
@@ -425,9 +464,16 @@ function initGame(root) {
     }
   }
 
-  function march(dt, alive) {
-    const speed = (MARCH_SPEED + (g.wave - 1) * 6) * (1 + 1.8 * (1 - alive.length / g.saucers.length));
-    g.fx += g.dir * speed * dt;
+  /**
+   * The formation steps on the song's grid: on every beat while most saucers are there, on
+   * every half beat once half are gone, on every sixteenth for the last few. At an edge, the
+   * step goes down instead and the direction turns.
+   */
+  function march(alive) {
+    if (g.clock < g.nextStep) return;
+    const share = alive.length / g.saucers.length;
+    const division = share > 0.5 ? 1 : share > 0.15 ? 2 : 4;
+    const length = BEAT / division;
     let minCol = COLS;
     let maxCol = -1;
     let maxRow = -1;
@@ -436,17 +482,21 @@ function initGame(root) {
       maxCol = Math.max(maxCol, s.col);
       maxRow = Math.max(maxRow, s.row);
     }
-    const left = g.fx + minCol * CELL_X;
-    const right = g.fx + maxCol * CELL_X + SAUCER_W;
-    if (g.dir > 0 && right > W - EDGE) {
-      g.fx -= right - (W - EDGE);
-      g.dir = -1;
+    g.fromX = formationX();
+    g.fromY = formationY();
+    const step = STEP_X + (g.wave - 1) * STEP_X_PER_WAVE;
+    const left = g.fx + minCol * CELL_X + g.dir * step;
+    const right = g.fx + maxCol * CELL_X + SAUCER_W + g.dir * step;
+    if (right > W - EDGE || left < EDGE) {
+      g.dir = -g.dir;
       g.fy += DROP;
-    } else if (g.dir < 0 && left < EDGE) {
-      g.fx += EDGE - left;
-      g.dir = 1;
-      g.fy += DROP;
+    } else {
+      g.fx += g.dir * step;
     }
+    g.stepAt = g.clock;
+    g.stepLength = length;
+    // The next step falls on the grid, wherever the clock is now (after a pause, say).
+    g.nextStep = FIRST_BEAT + (Math.floor((g.clock - FIRST_BEAT) / length) + 1) * length;
     // Saucers flying through the plywood crush it.
     for (const s of alive) {
       const x = saucerX(s);
@@ -463,14 +513,22 @@ function initGame(root) {
     if (g.fy + maxRow * CELL_Y + SAUCER_H >= RAIL_Y - HEAD_H) gameOver('The saucers landed in the makerspace.');
   }
 
-  function alienFire(dt, alive) {
-    g.boltTimer -= dt;
-    if (g.boltTimer > 0 || g.bolts.length >= 3 + g.wave) return;
+  /** On each beat: a saucer may fire, and at the start of a bar the mothership may come. */
+  function onBeat(beat, alive) {
+    if (!alive.length) return;
+    if (beat % BEATS_PER_BAR === 0) g.pulse = 1;
+    if (g.bolts.length < 2 + g.wave && Math.random() < Math.min(0.9, 0.4 + g.wave * 0.1)) alienFire(alive);
+    if (beat % BEATS_PER_BAR === 0 && !g.mother && g.clock >= g.motherAt) {
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      g.mother = { x: dir > 0 ? -MOTHER_W : W, dir, hp: MOTHER_HP, points: MOTHER_POINTS[Math.floor(Math.random() * MOTHER_POINTS.length)] };
+    }
+  }
+
+  function alienFire(alive) {
     const columns = [...new Set(alive.map((s) => s.col))];
     const col = columns[Math.floor(Math.random() * columns.length)];
     const shooter = alive.filter((s) => s.col === col).reduce((a, b) => (b.row > a.row ? b : a));
     g.bolts.push({ x: saucerX(shooter) + SAUCER_W / 2, y: saucerY(shooter) + SAUCER_H });
-    g.boltTimer = Math.max(0.3, 1.25 - g.wave * 0.1) * rand(0.6, 1.4);
   }
 
   function moveBolts(dt) {
@@ -514,19 +572,12 @@ function initGame(root) {
     else announce(`Hit! ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} left.`);
   }
 
-  function moveMother(dt, alive) {
-    if (!g.mother) {
-      g.motherTimer -= dt;
-      if (g.motherTimer <= 0 && alive.length) {
-        const dir = Math.random() < 0.5 ? 1 : -1;
-        g.mother = { x: dir > 0 ? -MOTHER_W : W, dir, hp: MOTHER_HP, points: MOTHER_POINTS[Math.floor(Math.random() * MOTHER_POINTS.length)] };
-      }
-      return;
-    }
+  function moveMother(dt) {
+    if (!g.mother) return;
     g.mother.x += g.mother.dir * MOTHER_SPEED * dt;
     if (g.mother.x > W + 4 || g.mother.x < -MOTHER_W - 4) {
       g.mother = null;
-      g.motherTimer = rand(14, 24);
+      g.motherAt = g.clock + rand(...MOTHER_GAP);
     }
   }
 
@@ -553,19 +604,104 @@ function initGame(root) {
     g.pops = g.pops.filter((p) => p.life > 0);
   }
 
+  /** Whether plywood stands in the column at x, at or below the height y. */
+  function plywoodBelow(x, y) {
+    for (const sh of g.shields) {
+      const col = Math.floor((x - sh.x) / SHIELD_CELL);
+      if (col < 0 || col >= SHIELD_COLS) continue;
+      for (let row = SHIELD_ROWS - 1; row >= 0; row--) {
+        if (sh.cells[row * SHIELD_COLS + col] && SHIELD_Y + (row + 1) * SHIELD_CELL > y) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Seconds until a ray reaches the cutter at x, or Infinity if it misses it or hits plywood. */
+  function rayEta(b, x) {
+    if (Math.abs(b.x - x) > HEAD_W / 2 + BOLT_W + 6 || plywoodBelow(b.x, b.y + BOLT_H)) return Infinity;
+    return (BEAM_Y - (b.y + BOLT_H)) / (BOLT_SPEED + g.wave * 10);
+  }
+
+  /** How soon a ray would hit the cutter if it stood at x. */
+  const danger = (x) => Math.min(...g.bolts.map((b) => rayEta(b, x)).filter((t) => t > -0.3), Infinity);
+
+  /**
+   * The autopilot: it steps out of the way of rays, picks the lowest saucer it can reach
+   * without cutting its own plywood, and fires in bursts, so the laser tube never overheats.
+   * @returns {{left: boolean, right: boolean, fire: boolean}} the keys it presses
+   */
+  function pilot() {
+    const out = { left: false, right: false, fire: false };
+    if (g.heat > 0.85) g.cooling = true;
+    else if (g.heat < 0.3) g.cooling = false;
+    const canFire = !g.overheated && !g.cooling;
+    const min = HEAD_W / 2 + 4;
+    const max = W - HEAD_W / 2 - 4;
+    const clampX = (x) => Math.min(max, Math.max(min, x));
+
+    let goal = W / 2;
+    let aimed = false;
+    const alive = g.saucers.filter((s) => s.alive);
+    const lowest = new Map();
+    for (const s of alive) if (!lowest.has(s.col) || lowest.get(s.col).row < s.row) lowest.set(s.col, s);
+    let bestScore = -Infinity;
+    for (const s of lowest.values()) {
+      const cx = saucerX(s) + SAUCER_W / 2;
+      const score = saucerY(s) * 1.5 - Math.abs(cx - g.x) * 0.5 - (plywoodBelow(cx, 0) ? 150 : 0);
+      if (score > bestScore) { bestScore = score; goal = cx; }
+    }
+    if (g.mother) {
+      const cx = g.mother.x + MOTHER_W / 2;
+      if (Math.abs(cx - g.x) < 70 && cx > min && cx < max && !plywoodBelow(cx, 0)) goal = cx;
+    }
+    aimed = alive.length > 0 && Math.abs(goal - g.x) < SAUCER_W / 2 - 8;
+
+    // A ray on its way: step aside, to whichever side is safe and nearer.
+    if (danger(g.x) < 0.9) {
+      let bestX = g.x;
+      let bestSafety = danger(g.x);
+      for (let d = 8; d <= 160; d += 8) {
+        for (const x of [clampX(g.x - d), clampX(g.x + d)]) {
+          const safety = danger(x);
+          const reachable = Math.abs(x - g.x) / HEAD_SPEED < Math.min(safety, 0.9);
+          if (safety > bestSafety + 0.05 && reachable) { bestX = x; bestSafety = safety; }
+        }
+        if (bestSafety === Infinity) break;
+      }
+      goal = bestX;
+      aimed = false;
+    }
+    const dx = goal - g.x;
+    // Never walk into a ray on the way to the goal.
+    const next = clampX(g.x + Math.sign(dx) * 24);
+    if (Math.abs(dx) > 3 && (danger(next) > 0.6 || danger(next) >= danger(g.x))) {
+      out.left = dx < 0;
+      out.right = dx > 0;
+    }
+    // Fire at a saucer above, or burn away a ray right overhead.
+    const rayAbove = g.bolts.some((b) => Math.abs(b.x - g.x) < BOLT_W && !plywoodBelow(b.x, b.y + BOLT_H));
+    out.fire = canFire && (aimed || rayAbove) && !plywoodBelow(g.x, 0);
+    return out;
+  }
+
   function update(dt) {
     g.t += dt;
+    // The song is the clock; without it (not loaded, or ended) the game keeps the same time.
+    g.clock = song && !song.paused ? song.currentTime : g.clock + dt;
     g.invulnerable = Math.max(0, g.invulnerable - dt);
     g.bannerTime = Math.max(0, g.bannerTime - dt);
+    g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
+    if (autopilot) g.autoUsed = true;
+    const input = autopilot ? pilot() : keys;
 
-    const move = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     g.x = Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, g.x + move * HEAD_SPEED * dt));
 
     let firing = false;
     if (g.overheated) {
       g.heat -= HEAT_DOWN * dt;
       if (g.heat <= HEAT_RESUME) g.overheated = false;
-    } else if (keys.fire) {
+    } else if (input.fire) {
       g.heat += HEAT_UP * dt;
       firing = true;
       if (g.heat >= 1) {
@@ -593,15 +729,23 @@ function initGame(root) {
         g.bannerTime = WAVE_PAUSE;
         announce(`Wave cleared. Wave ${g.wave} is coming.`);
       } else {
-        march(dt, alive);
+        const beat = Math.floor(beats());
+        if (beat !== g.lastBeat) {
+          g.lastBeat = beat;
+          onBeat(beat, alive);
+        }
+        march(alive);
         if (g.state !== 'playing') return;
-        alienFire(dt, alive);
-        moveMother(dt, alive);
+        moveMother(dt);
       }
     }
     moveBolts(dt);
     moveEffects(dt);
+    if (g.state === 'playing' && g.clock >= songEnd()) victory();
   }
+
+  /** When the round ends: with the song, or after the song's length without it. */
+  const songEnd = () => (song && Number.isFinite(song.duration) && song.readyState > 0 ? song.duration - 0.05 : SONG_LENGTH);
 
   function drawShields() {
     for (const sh of g.shields) {
@@ -662,7 +806,8 @@ function initGame(root) {
     }
     if (!g.saucers || (g.invulnerable > 0 && Math.floor(g.t * 10) % 2)) return;
     const x = g.x;
-    const top = RAIL_Y - HEAD_H;
+    // The head nods to the beat on its carriage.
+    const top = RAIL_Y - HEAD_H - (g.state === 'playing' ? 2 * Math.sin(Math.PI * fraction(beats())) : 0);
     ctx.fillStyle = '#2b3138';
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -718,8 +863,13 @@ function initGame(root) {
     ctx.textAlign = 'left';
     ctx.fillText(`SCORE ${String(g.score ?? 0).padStart(6, '0')}`, 16, 20);
     ctx.textAlign = 'right';
-    ctx.fillText(`BEST ${String(Math.max(best, g.score ?? 0)).padStart(6, '0')}`, W - 16, 20);
+    ctx.fillText(`BEST ${String(Math.max(best, g.autoUsed ? 0 : g.score ?? 0)).padStart(6, '0')}`, W - 16, 20);
     if (!g.saucers) return;
+    if (autopilot) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = fraction(beats()) < 0.5 ? LASER : CREAM;
+      ctx.fillText('AUTOPILOT', W / 2, 20);
+    }
 
     const y = RAIL_Y + 24;
     ctx.fillStyle = LASER;
@@ -744,14 +894,29 @@ function initGame(root) {
     ctx.strokeRect(barX + 0.5, y - 4.5, 119, 9);
   }
 
+  /** A saucer that dances: it sways from side to side over two beats, its lights in time. */
+  function drawDancer(x, y, w, h, rim, offset) {
+    const b = beats();
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.rotate(SWAY * Math.sin(Math.PI * (b + offset)));
+    drawSaucer(ctx, -w / 2, -h / 2, w, h, rim, b / 2 + offset);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.drawImage(bg, 0, 0, W, H);
     if (g.saucers) {
+      // Each bar starts with a warm flash over the sky.
+      if (g.pulse > 0) {
+        ctx.fillStyle = `rgb(255 138 61 / ${0.08 * g.pulse})`;
+        ctx.fillRect(0, 0, W, RAIL_Y);
+      }
       drawShields();
       for (const s of g.saucers) {
-        if (s.alive) drawSaucer(ctx, saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, RIM_COLORS[s.row], g.t + s.col * 0.13);
+        if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, RIM_COLORS[s.row], (s.col % 2) * 0.5);
       }
-      if (g.mother) drawSaucer(ctx, g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, LASER, g.t * 2);
+      if (g.mother) drawDancer(g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, LASER, 0.25);
       drawBolts();
       drawBeam();
     }
@@ -773,7 +938,9 @@ function initGame(root) {
       }
       ctx.globalAlpha = 1;
       if (g.bannerTime > 0 && g.state === 'playing') {
-        ctx.font = `italic bold 34px ${FONT}`;
+        // The banner pumps on the beat.
+        const pump = 34 + 4 * (1 - fraction(beats()));
+        ctx.font = `italic bold ${pump.toFixed(1)}px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.fillStyle = LASER;
         ctx.fillText(g.banner, W / 2 + 2, H / 2 - 38);
@@ -810,7 +977,7 @@ function initGame(root) {
   }
 
   function showTitle() {
-    showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not. Press Play on the radio.', 'Play');
+    showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not. Press Play on the radio, or Autopilot and watch.', 'Play');
   }
 
   const clock = (seconds) => {
@@ -826,7 +993,10 @@ function initGame(root) {
     pauseButton.disabled = !running && !songOn;
     stopButton.disabled = g.state === 'title' && !songOn && !tuning && !(song?.currentTime > 0);
     radio.dataset.on = tuning ? 'tuning' : songOn || g.state === 'playing' ? 'on' : 'off';
-    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? 'DIY Spaceship' : g.state === 'paused' ? 'Paused' : 'DIY Radio';
+    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? (autopilot ? 'DIY Spaceship · Autopilot' : 'DIY Spaceship') : g.state === 'paused' ? 'Paused' : 'DIY Radio';
+    // During a round the dial only shows the song's progress: the round is the song.
+    dial.disabled = running || g.state === 'paused';
+    autoButton.setAttribute('aria-pressed', String(autopilot));
     updateDial();
   }
 
@@ -864,6 +1034,8 @@ function initGame(root) {
   function play() {
     if (lyricsDialog.open) lyricsDialog.close();
     if (!song) { startGame(); return; }
+    // A new round starts the song from the top: the round lasts exactly as long as the song.
+    if (g.state !== 'paused') song.currentTime = 0;
     const playing = song.play();
     if (song.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
       playing.catch(() => {});
@@ -918,10 +1090,29 @@ function initGame(root) {
     updateRadio();
   }
 
+  /** The song is over and the cutter still stands: the human race is saved. */
+  function victory() {
+    g.state = 'over';
+    releaseKeys();
+    const bonus = g.lives * VICTORY_BONUS;
+    g.score += bonus;
+    const record = !g.autoUsed && g.score > best;
+    if (record) {
+      best = g.score;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ }
+    }
+    const who = g.autoUsed ? 'The autopilot saved the world with DIY' : 'You saved the world with DIY';
+    const result = `${who}: ${g.score} points, ${bonus} of them for ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} still standing.${record ? ' A new best!' : ''}`;
+    showScreen('The song is over', 'Human race saved!', result, 'Play again');
+    announce(`You won. ${result}`);
+    updateRadio();
+    startButton.focus();
+  }
+
   function gameOver(reason) {
     g.state = 'over';
     releaseKeys();
-    const record = g.score > best;
+    const record = !g.autoUsed && g.score > best;
     if (record) {
       best = g.score;
       try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ }
@@ -935,6 +1126,14 @@ function initGame(root) {
 
   startButton.addEventListener('click', play);
   playButton.addEventListener('click', play);
+  // Autopilot: on, it flies the cutter (and starts a round if none runs); off, you fly again.
+  autoButton.addEventListener('click', () => {
+    autopilot = !autopilot;
+    releaseKeys();
+    announce(autopilot ? 'Autopilot on.' : 'Autopilot off. You fly the laser cutter.');
+    if (autopilot && g.state !== 'playing' && !tuning) play();
+    else updateRadio();
+  });
   pauseButton.addEventListener('click', pause);
   stopButton.addEventListener('click', stop);
 

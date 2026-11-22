@@ -462,16 +462,27 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 - **The DIY Spaceship page is a game with a radio.** `spaceship.html` has the site's header,
   then a 1960s transistor radio over *Saucers over the makerspace*, a flying saucer shooter
   with the song as its soundtrack. Nothing starts by itself. The radio's **Play** starts the
-  song and the game together; while the song is still loading, the radio's lamp blinks,
-  its display says *Tuning in…* and the game shows a loading screen, and the game starts
-  when the song does (or after 10 seconds without it). **Pause** holds both, **Stop** ends
-  the game and sends the song back to its start, **Lyrics** pauses the saucers and shows the
-  lyrics while the song plays on. The tuning dial's needle is the song's position (with the
-  time next to the display), and dragging it moves through the song; there is a volume
-  slider too. The laser cutter on its gantry rail cuts the saucers in two with its beam (and
-  the plywood sheets it hides behind), and the laser tube overheats if the beam stays on
-  too long. Arrow keys or A/D move, Space cuts, P or Escape pauses; touch screens get
-  buttons under the game. The best score is kept in the browser's local storage.
+  song (from the top) and a round together; while the song is still loading, the radio's
+  lamp blinks, its display says *Tuning in…* and the game shows a loading screen, and the
+  round starts when the song does (or after 10 seconds without it). **Pause** holds both,
+  **Stop** ends the round and sends the song back to its start, **Lyrics** pauses the saucers
+  and shows the lyrics while the song plays on. The tuning dial's needle is the song's
+  position (with the time next to the display); between rounds, dragging it moves through
+  the song. There is a volume slider too.
+  **The game grooves with the song.** It runs on the song's tempo, 99.16 BPM (measured from
+  the track; first beat at 0.42 s), with the song as its clock: the saucers march in steps
+  on the beat (on half beats once half of them are gone, on sixteenths for the last few),
+  hop and sway on it and blink in time, fire on beats, and the mothership comes in at the
+  start of a bar, when the sky flashes. **A round lasts as long as the song:** whoever still
+  has a laser cutter when it ends has saved the human race, with 500 points for each cutter
+  left. **Autopilot** flies the cutter (and starts a round if none runs): it steps out of the
+  way of rays, cuts the lowest saucers it can reach without cutting its own plywood, and
+  fires in bursts so the tube never overheats; it wins the round. Press it again to fly
+  yourself. A round flown by the autopilot does not count for the best score.
+  The laser cutter on its gantry rail cuts the saucers in two with its beam (and the plywood
+  sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
+  keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
+  game. The best score is kept in the browser's local storage.
   The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
   `public/css/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
   Space Mono, SIL Open Font License) are served from `public/media/fonts/`, so the page asks
