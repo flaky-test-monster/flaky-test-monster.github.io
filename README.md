@@ -459,18 +459,19 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
-- **The DIY Spaceship page is a game.** `spaceship.html` is all game: *Saucers over the
-  makerspace*, a 1960s-style flying saucer shooter, with the song as its soundtrack. The page
-  shows a loading screen while the song loads (at most 6 seconds; some phones load nothing
-  before a tap), then starts the game and the song by itself. Browsers hold sound back until
-  the visitor has touched the page; then a hint asks for a tap or a key, and the song starts
-  with it. **Stop** stops the game and the song (P or Escape too), **Sound** mutes the song,
-  **Lyrics** stops the saucers and shows the lyrics while the song plays on. With reduced
-  motion asked for, or in a background tab, the game waits for a click instead of starting.
-  The laser cutter on its gantry rail cuts the saucers in two with its beam (and the plywood
-  sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
-  keys or A/D move, Space cuts; touch screens get buttons under the game. The best score is
-  kept in the browser's local storage.
+- **The DIY Spaceship page is a game with a radio.** `spaceship.html` has the site's header,
+  then a 1960s transistor radio over *Saucers over the makerspace*, a flying saucer shooter
+  with the song as its soundtrack. Nothing starts by itself. The radio's **Play** starts the
+  song and the game together; while the song is still loading, the radio's lamp blinks,
+  its display says *Tuning in…* and the game shows a loading screen, and the game starts
+  when the song does (or after 10 seconds without it). **Pause** holds both, **Stop** ends
+  the game and sends the song back to its start, **Lyrics** pauses the saucers and shows the
+  lyrics while the song plays on. The tuning dial's needle is the song's position (with the
+  time next to the display), and dragging it moves through the song; there is a volume
+  slider too. The laser cutter on its gantry rail cuts the saucers in two with its beam (and
+  the plywood sheets it hides behind), and the laser tube overheats if the beam stays on
+  too long. Arrow keys or A/D move, Space cuts, P or Escape pauses; touch screens get
+  buttons under the game. The best score is kept in the browser's local storage.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;

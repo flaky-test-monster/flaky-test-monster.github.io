@@ -11,6 +11,7 @@
   <meta property="og:description" content="Makerspace, Happylab! Flying saucers attack, and the laser cutter is the last defense. A song and a game.">
   <meta property="og:url" content="https://kertal.github.io/flakifier/spaceship.html">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <link rel="stylesheet" href="public/css/header.css">
   <link rel="stylesheet" href="public/css/spaceship.css">
   <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
   <script data-goatcounter="https://kertal.goatcounter.com/count"
@@ -23,44 +24,75 @@
   <script type="module" src="public/js/spaceship-game.js"></script>
 </head>
 <body>
-  <!-- The whole page is the game: a bar with its controls, the screen, and on touch screens a pad. -->
   <div class="page" data-game-root data-song="song">
-    <header class="game-bar">
-      <a class="home" href="./" aria-label="The Flaky Test Monster: back to the start">
-        <img class="mascot" src="public/monster.jpg" width="40" height="40" alt="">
-      </a>
-      <h1><span class="diy">DIY</span> Spaceship</h1>
-      <div class="controls">
-        <button type="button" class="control control-main" data-stop disabled>Play</button>
-        <button type="button" class="control" data-sound aria-pressed="true">Sound</button>
-        <button type="button" class="control" data-lyrics>Lyrics</button>
+  <div class="container">
+    <header class="site-header">
+      <div class="site-bar">
+        <a class="masthead" href="./" aria-label="The Flaky Test Monster: back to the start">
+          <img class="mascot" src="public/monster.jpg" width="56" height="56" alt="">
+          <span class="wordmark">The <em>Flaky</em> Test <em>Monster</em></span>
+        </a>
+        <nav class="site-nav" aria-label="Pages">
+          <a href="music.html">music</a>
+          <a href="flakifier.html">flakifier</a>
+          <a href="about.html">about</a>
+        </nav>
       </div>
     </header>
 
     <main class="stage">
+      <h1 class="visually-hidden">DIY Spaceship: the song and the game</h1>
+      <!-- The radio: Play starts the song and the game together, Pause holds both, Stop ends
+           both. The dial shows how far the song is, and dragging it moves through the song. -->
+      <section class="radio" data-radio data-on="off" aria-label="Radio">
+        <div class="radio-grille" aria-hidden="true">
+          <span class="radio-lamp"></span>
+        </div>
+        <div class="radio-face">
+          <div class="radio-top">
+            <span class="radio-brand">Happylab <em>DIY-63</em></span>
+            <span class="radio-display" data-display>Radio Happylab</span>
+            <span class="radio-time" data-time>0:00 / –:––</span>
+          </div>
+          <div class="radio-dial">
+            <div class="radio-scale" aria-hidden="true">
+              <span>53</span><span>60</span><span>70</span><span>80</span><span>100</span><span>120</span><span>140</span><span>160</span>
+            </div>
+            <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position">
+          </div>
+          <div class="radio-keys">
+            <button type="button" class="radio-key radio-play" data-play><span aria-hidden="true">▶</span> Play</button>
+            <button type="button" class="radio-key" data-pause><span aria-hidden="true">❚❚</span> Pause</button>
+            <button type="button" class="radio-key" data-stop><span aria-hidden="true">■</span> Stop</button>
+            <button type="button" class="radio-key" data-lyrics>Lyrics</button>
+            <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
+          </div>
+        </div>
+      </section>
+
       <div class="game-frame">
-        <canvas width="640" height="480" role="img" aria-label="Saucers over the makerspace: a laser cutter on a rail at the bottom cuts the flying saucers above it with its beam. Arrow keys move it, Space cuts, P stops."></canvas>
+        <canvas width="640" height="480" role="img" aria-label="Saucers over the makerspace: a laser cutter on a rail at the bottom cuts the flying saucers above it with its beam. Arrow keys move it, Space cuts, P pauses."></canvas>
         <div class="game-screen" data-screen>
-          <p class="game-kicker" data-screen-kicker>Loading</p>
-          <p class="game-title" data-screen-title>Warming up the laser tube</p>
-          <p class="game-text" data-screen-text>Loading the song…</p>
-          <progress class="game-loading" data-loading max="1" aria-label="Loading the song"></progress>
+          <p class="game-kicker" data-screen-kicker></p>
+          <p class="game-title" data-screen-title>Attack of the flying saucers</p>
+          <p class="game-text" data-screen-text></p>
+          <progress class="game-loading" data-loading aria-label="Loading the song" hidden></progress>
           <button type="button" class="button" data-start hidden></button>
         </div>
-        <button type="button" class="sound-hint" data-sound-hint hidden>Tap or press a key for the song</button>
       </div>
       <div class="game-pad">
         <button type="button" data-hold="left" aria-label="Move left">◀</button>
         <button type="button" data-hold="fire" class="game-fire">Cut</button>
         <button type="button" data-hold="right" aria-label="Move right">▶</button>
       </div>
-      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> stops · the beam cuts your plywood too, and the laser tube overheats</p>
+      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> pauses · the beam cuts your plywood too, and the laser tube overheats</p>
     </main>
+  </div>
 
-    <audio id="song" preload="auto" loop src="public/media/songs/diy-spaceship.mp3"></audio>
+    <audio id="song" preload="metadata" loop src="public/media/songs/diy-spaceship.mp3"></audio>
 
     <dialog class="lyrics" data-lyrics-dialog aria-labelledby="lyrics-title">
-      <form method="dialog" class="lyrics-close"><button class="control">Close</button></form>
+      <form method="dialog" class="lyrics-close"><button class="radio-key">Close</button></form>
       <h2 id="lyrics-title">Makerspace Happylab</h2>
       <section class="stanza" aria-label="Verse 1">
         <p class="label">Verse 1</p>

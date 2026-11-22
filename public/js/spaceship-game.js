@@ -1,6 +1,7 @@
-/* DIY Spaceship, the game, and the whole of its page: flying saucers out of a 1960s sky
- * attack the makerspace, and its one defense is the laser cutter on its gantry rail. The page
- * loads the song, then starts the game and the song by itself; Stop stops both. Hold fire for a beam that cuts saucers in
+/* DIY Spaceship, the game, and the radio on top of it: flying saucers out of a 1960s sky
+ * attack the makerspace, and its one defense is the laser cutter on its gantry rail. The
+ * radio's Play starts the song and the game together, Pause holds both, Stop ends both; its
+ * dial shows how far the song is and moves through it. Hold fire for a beam that cuts saucers in
  * two, and the plywood sheets you hide behind as well, so mind the aim. The beam heats the laser
  * tube; an overheated tube needs a moment to cool down. Plain canvas 2D, no libraries. */
 
@@ -64,9 +65,8 @@ const LIVES = 3;
 const INVULNERABLE = 2;
 const WAVE_PAUSE = 1.6;
 const BEST_KEY = 'flaky-spaceship-best';
-/** How long the loading screen waits for the song before the game starts without it. */
-const LOAD_TIMEOUT = 6000;
-const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+/** How long Play waits for the song to start before the game starts without it. */
+const LOAD_TIMEOUT = 10000;
 
 const FONT = '"Futura", "Century Gothic", "Trebuchet MS", sans-serif';
 const CREAM = '#f4e9c8';
@@ -256,7 +256,7 @@ function drawSaucer(c, x, y, w, h, rim, t) {
 
 /**
  * Sets up the game in its section of the page.
- * @param {HTMLElement} root the element with data-game-root: canvas, screen, controls, pad,
+ * @param {HTMLElement} root the element with data-game-root: radio, canvas, screen, pad,
  *   lyrics dialog and status; data-song names the audio element
  */
 function initGame(root) {
@@ -268,11 +268,16 @@ function initGame(root) {
   const startButton = root.querySelector('[data-start]');
   const status = root.querySelector('[data-status]');
   const loadingBar = root.querySelector('[data-loading]');
+  const playButton = root.querySelector('[data-play]');
+  const pauseButton = root.querySelector('[data-pause]');
   const stopButton = root.querySelector('[data-stop]');
-  const soundButton = root.querySelector('[data-sound]');
-  const soundHint = root.querySelector('[data-sound-hint]');
   const lyricsButton = root.querySelector('[data-lyrics]');
   const lyricsDialog = root.querySelector('[data-lyrics-dialog]');
+  const dial = root.querySelector('[data-dial]');
+  const volume = root.querySelector('[data-volume]');
+  const radioTime = root.querySelector('[data-time]');
+  const radioDisplay = root.querySelector('[data-display]');
+  const radio = root.querySelector('[data-radio]');
   const song = document.getElementById(root.dataset.song ?? '');
 
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -291,8 +296,9 @@ function initGame(root) {
   let best = 0;
   try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
 
-  const g = { state: 'loading', t: 0 };
-  let soundOn = true;
+  const g = { state: 'title', t: 0 };
+  /** Play was pressed and the song is still loading: the game waits for it. */
+  let tuning = false;
 
   function newGame() {
     Object.assign(g, {
@@ -798,64 +804,117 @@ function initGame(root) {
     screenText.textContent = text;
     startButton.hidden = !button;
     startButton.textContent = button ?? '';
-    loadingBar.hidden = g.state !== 'loading';
+    loadingBar.hidden = !tuning;
     screen.hidden = false;
   }
 
-  /** The Stop button says what it will do: stop a running game, or play otherwise. */
-  function updateStop() {
-    stopButton.textContent = g.state === 'playing' ? 'Stop' : 'Play';
-    stopButton.disabled = g.state === 'loading';
+  function showTitle() {
+    showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not. Press Play on the radio.', 'Play');
   }
 
-  function hideSoundHint() {
-    soundHint.hidden = true;
+  const clock = (seconds) => {
+    const s = Math.max(0, Math.floor(seconds || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+  /** The radio shows what plays: the buttons that make sense now, the lamp, the dial, the time. */
+  function updateRadio() {
+    const songOn = song && !song.paused;
+    const running = g.state === 'playing' || tuning;
+    playButton.disabled = running && (songOn || !song);
+    pauseButton.disabled = !running && !songOn;
+    stopButton.disabled = g.state === 'title' && !songOn && !tuning && !(song?.currentTime > 0);
+    radio.dataset.on = tuning ? 'tuning' : songOn || g.state === 'playing' ? 'on' : 'off';
+    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? 'DIY Spaceship' : g.state === 'paused' ? 'Paused' : 'Radio Happylab';
+    updateDial();
   }
 
-  /** Starts the song. Browsers refuse sound before the visitor has touched the page; then the
-   * hint asks for a tap, and the first tap or key anywhere starts the song. */
-  function music(on) {
-    if (!song) return;
-    if (!on || !soundOn) { song.pause(); return; }
-    song.play().then(hideSoundHint).catch((error) => {
-      if (error?.name !== 'NotAllowedError') return;
-      soundHint.hidden = false;
-      const unlock = () => {
-        window.removeEventListener('pointerdown', unlock, true);
-        window.removeEventListener('keydown', unlock, true);
-        if (g.state === 'playing' && soundOn) song.play().then(hideSoundHint).catch(() => {});
-      };
-      window.addEventListener('pointerdown', unlock, true);
-      window.addEventListener('keydown', unlock, true);
-    });
+  function updateDial() {
+    const duration = song?.duration;
+    if (!Number.isFinite(duration)) {
+      radioTime.textContent = '0:00 / –:––';
+      return;
+    }
+    if (document.activeElement !== dial) dial.value = String((song.currentTime / duration) * 1000);
+    const text = `${clock(song.currentTime)} / ${clock(duration)}`;
+    radioTime.textContent = text;
+    dial.setAttribute('aria-valuetext', text);
   }
 
   function releaseKeys() {
     keys.left = keys.right = keys.fire = false;
   }
 
-  function play() {
+  function startGame() {
+    tuning = false;
     if (g.state !== 'paused') newGame();
     g.state = 'playing';
     screen.hidden = true;
     announce(g.wave === 1 && g.score === 0 ? 'Wave 1. The saucers are coming.' : 'Back to cutting.');
-    updateStop();
-    music(true);
+    updateRadio();
     run();
   }
 
   /**
-   * Stops the game where it is, until Play.
-   * @param {boolean} [keepMusic] leave the song playing, as while the lyrics are open
+   * Play: the song and the game start together. A song still loading shows the loading state
+   * on the radio and the screen; the game starts when the song does (or without it, if it
+   * does not come).
    */
-  function pause(keepMusic = false) {
-    if (g.state !== 'playing') return;
-    g.state = 'paused';
+  function play() {
+    if (lyricsDialog.open) lyricsDialog.close();
+    if (!song) { startGame(); return; }
+    const playing = song.play();
+    if (song.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      playing.catch(() => {});
+      startGame();
+      return;
+    }
+    tuning = true;
+    showScreen('Loading', 'Warming up the laser tube', 'Tuning in the song…', null);
+    announce('Loading the song.');
+    updateRadio();
+    let done = false;
+    const go = () => {
+      if (done || !tuning) return;
+      done = true;
+      startGame();
+    };
+    song.addEventListener('playing', go, { once: true });
+    playing.catch(go);
+    setTimeout(go, LOAD_TIMEOUT);
+  }
+
+  /** Pause: the song and the saucers wait, right where they are. */
+  function pause() {
+    song?.pause();
+    if (tuning) {
+      tuning = false;
+      if (g.state === 'paused') showScreen('Intermission', 'Paused', 'The saucers wait for you. They are polite like that.', 'Play');
+      else showTitle();
+    }
+    if (g.state === 'playing') {
+      g.state = 'paused';
+      releaseKeys();
+      showScreen('Intermission', 'Paused', 'The saucers wait for you. They are polite like that.', 'Play');
+      announce('Paused.');
+    }
+    updateRadio();
+  }
+
+  /** Stop: the song goes back to its start, and the game ends. */
+  function stop() {
+    tuning = false;
+    if (song) {
+      song.pause();
+      song.currentTime = 0;
+    }
     releaseKeys();
-    if (!keepMusic) music(false);
-    showScreen('Intermission', 'Stopped', 'The saucers wait for you. They are polite like that.', 'Back to cutting');
-    announce('Stopped.');
-    updateStop();
+    if (g.state === 'playing' || g.state === 'paused') announce('Stopped.');
+    g.state = 'title';
+    g.saucers = null;
+    showTitle();
+    draw();
+    updateRadio();
   }
 
   function gameOver(reason) {
@@ -869,65 +928,43 @@ function initGame(root) {
     const result = `${reason} You scored ${g.score} points and reached wave ${g.wave}.${record ? ' A new best!' : ''}`;
     showScreen('The end?', 'Game over', result, 'Cut again');
     announce(`Game over. ${result}`);
-    updateStop();
+    updateRadio();
     startButton.focus();
   }
 
-  /** Waits for the song (or gives up after a while: some phones load nothing before a tap),
-   * then starts the game, unless the visitor prefers less motion or the tab is in the back. */
-  function load() {
-    g.state = 'loading';
-    showScreen('Loading', 'Warming up the laser tube', 'Loading the song…', null);
-    updateStop();
-    let finished = false;
-    const ready = () => {
-      if (finished) return;
-      finished = true;
-      if (REDUCED_MOTION.matches || document.hidden) {
-        g.state = 'title';
-        showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not.', 'Fire up the laser');
-        updateStop();
-      } else {
-        play();
-      }
-    };
-    if (!song) { ready(); return; }
-    const progress = () => {
-      if (!song.duration || !song.buffered.length) return;
-      const share = Math.min(1, song.buffered.end(song.buffered.length - 1) / song.duration);
-      loadingBar.value = share;
-      screenText.textContent = `Loading the song: ${Math.round(share * 100)}%`;
-    };
-    song.addEventListener('progress', progress);
-    song.addEventListener('canplaythrough', ready, { once: true });
-    song.addEventListener('error', ready, { once: true });
-    setTimeout(ready, LOAD_TIMEOUT);
-    if (song.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) ready();
-  }
-
   startButton.addEventListener('click', play);
-  stopButton.addEventListener('click', () => {
-    if (g.state === 'playing') pause();
-    else if (g.state !== 'loading') play();
-  });
-  soundButton.addEventListener('click', () => {
-    soundOn = !soundOn;
-    soundButton.setAttribute('aria-pressed', String(soundOn));
-    if (!soundOn) hideSoundHint();
-    music(soundOn && g.state === 'playing');
-  });
-  soundHint.addEventListener('click', () => music(true));
+  playButton.addEventListener('click', play);
+  pauseButton.addEventListener('click', pause);
+  stopButton.addEventListener('click', stop);
 
-  // The lyrics: opening them stops the saucers, the song plays on.
+  // The lyrics: opening them pauses the saucers, the song plays on.
   lyricsButton.addEventListener('click', () => {
-    pause(true);
+    if (g.state === 'playing') {
+      g.state = 'paused';
+      releaseKeys();
+      showScreen('Intermission', 'Paused', 'Reading the lyrics. The song plays on; Play brings the saucers back.', 'Play');
+      updateRadio();
+    }
     lyricsDialog.showModal();
   });
 
-  // The whole page is the game, so keys work anywhere on it, except in the lyrics. While the
-  // game runs, Space fires even on a focused button; P or Escape stops it.
+  // The dial: the song's progress, and dragging it moves through the song.
+  dial.addEventListener('input', () => {
+    if (Number.isFinite(song?.duration)) song.currentTime = (Number(dial.value) / 1000) * song.duration;
+  });
+  volume.addEventListener('input', () => {
+    if (song) song.volume = Number(volume.value);
+  });
+  if (song) {
+    for (const type of ['timeupdate', 'loadedmetadata', 'durationchange', 'seeked']) song.addEventListener(type, updateDial);
+    for (const type of ['play', 'pause']) song.addEventListener(type, updateRadio);
+    song.volume = Number(volume.value);
+  }
+
+  // Keys work anywhere on the page while the game runs, except in the lyrics. Space fires even
+  // on a focused button; P or Escape pauses.
   window.addEventListener('keydown', (event) => {
-    if (event.target.closest?.('dialog') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest?.('dialog, input') || event.altKey || event.ctrlKey || event.metaKey) return;
     if (PAUSE_KEYS.has(event.key) && g.state === 'playing') {
       event.preventDefault();
       pause();
@@ -946,7 +983,7 @@ function initGame(root) {
   });
   window.addEventListener('blur', releaseKeys);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden && (g.state === 'playing' || tuning)) pause();
   });
 
   // The touch pad: hold a button to move or fire. preventDefault keeps the focus where it is.
@@ -964,7 +1001,9 @@ function initGame(root) {
     button.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
-  load();
+  showTitle();
+  updateRadio();
+  draw();
 }
 
 const root = document.querySelector('[data-game-root]');

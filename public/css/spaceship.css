@@ -1,6 +1,7 @@
-/* The DIY Spaceship page, which is all game: a bar with the controls, then the game in a 1960s
- * TV set, as big as the window allows. Deep space with a blueprint grid behind it; the laser
- * cutter's orange for actions, the monster's green filament for the choruses of the lyrics. */
+/* The DIY Spaceship page: the site's header, then a 1960s transistor radio that plays the song
+ * and runs the game, and the game in a TV set under it. Deep space with a blueprint grid
+ * behind; the laser cutter's orange for actions, the monster's green filament for the
+ * choruses of the lyrics; the radio in teal, chrome and cream. */
 :root {
   color-scheme: dark;
   --space: #0b1026;
@@ -16,15 +17,19 @@
   --panel: rgb(16 22 54 / .82);
   --cream: #f4e9c8;
   --cabinet: #2a211b;
+  --radio-body: #2f7f7b;
+  --radio-face: #f3e7c9;
+  --radio-ink: #2a211b;
+  --chrome: #c9ced4;
+  --needle: #c62828;
   --display: 'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --retro: Futura, 'Century Gothic', 'Trebuchet MS', sans-serif;
   --body: Georgia, serif;
   --utility: 'Courier New', monospace;
-  /* The height around the game (bar, key hints, gaps), so the screen fits the window. */
-  --chrome: 128px;
+  --stage: 880px;
 }
 @media (prefers-contrast: more) {
-  :root { --muted: var(--ink); --border: var(--ink); --grid: transparent; --panel: var(--space-deep); }
+  :root { --muted: var(--ink); --border: var(--ink); --grid: transparent; --panel: var(--space-deep); --radio-body: var(--radio-face); }
 }
 * { box-sizing: border-box; }
 body {
@@ -42,43 +47,124 @@ a { color: var(--laser); text-underline-offset: 3px; }
 a:hover { color: var(--laser-hover); }
 :focus-visible { outline: 3px solid var(--laser); outline-offset: 3px; }
 
-.page { display: flex; flex-direction: column; min-height: 100svh; }
+.container { width: min(100% - 32px, 1040px); margin: auto; padding: 32px 0 32px; }
 
-/* The bar: home, the title, and the controls. */
-.game-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-.home { flex: none; border-radius: 50%; }
-.mascot { display: block; width: 40px; height: 40px; border: 2px solid var(--filament); border-radius: 50%; object-fit: cover; }
-.home:hover .mascot { border-color: var(--laser); }
-h1 { flex: 1; min-width: 0; margin: 0; font: 800 clamp(1.25rem, 3vw, 1.75rem)/1 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* DIY looks cut out of the sheet: the laser's orange, an outline like a kerf. */
-.diy { color: transparent; -webkit-text-stroke: 1.5px var(--laser); }
-@media (prefers-contrast: more) {
-  .diy { color: var(--laser); -webkit-text-stroke: 0; }
+/* Header: the layout is header.css, shared by all pages; these are this page's colours. */
+.site-header {
+  --nav-fg: var(--ink);
+  --nav-bg: rgb(11 16 38 / .7);
+  --nav-border: var(--border);
+  --nav-hover: var(--laser);
+  --nav-font: var(--utility);
+  --mascot-border: var(--filament);
+  --mascot-hover: var(--laser);
+  --mascot-bg: var(--space);
 }
-.controls { display: flex; flex: none; gap: 8px; }
-.control {
-  min-height: 36px;
+.masthead { color: var(--ink); }
+.wordmark { font-family: var(--display); }
+.wordmark em { color: var(--filament); }
+
+/* The stage: the radio, then the game, one column. */
+.stage { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 28px; }
+
+/* The radio: a teal cabinet with chrome trim, a perforated speaker with the on-air lamp, and a
+ * cream face with the display, the tuning dial and piano-key buttons. */
+.radio {
+  display: flex;
+  gap: 16px;
+  width: min(100%, var(--stage));
+  padding: 14px;
+  border: 3px solid var(--chrome);
+  border-radius: 24px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--radio-body) 80%, #fff), var(--radio-body) 40%, color-mix(in srgb, var(--radio-body) 70%, #000));
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), 0 14px 30px rgb(0 0 0 / .45);
+  color: var(--radio-ink);
+}
+.radio-grille {
+  position: relative;
+  flex: 0 0 132px;
+  border: 2px solid var(--chrome);
+  border-radius: 14px;
+  background: radial-gradient(circle, #183c3a 1.6px, transparent 2.2px) 0 0 / 8px 8px, linear-gradient(#e3e7eb, #a3abb3);
+}
+/* The lamp: dark when off, glowing while the song plays, blinking while it tunes in. */
+.radio-lamp {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--chrome);
+  border-radius: 50%;
+  background: #5b3427;
+}
+.radio[data-on="on"] .radio-lamp { background: var(--laser); box-shadow: 0 0 10px 3px rgb(255 138 61 / .75); }
+.radio[data-on="tuning"] .radio-lamp { background: var(--laser); animation: lamp .6s steps(2) infinite; }
+@keyframes lamp { 50% { background: #5b3427; } }
+.radio-face { flex: 1; min-width: 0; display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--radio-face); box-shadow: inset 0 0 0 2px rgb(42 33 27 / .25); }
+.radio-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.radio-brand { font: italic 800 1.125rem/1 var(--retro); letter-spacing: .02em; }
+.radio-brand em { color: #b3471c; }
+/* The display: orange letters in a dark window, like the glow of a valve set's tuning eye. */
+.radio-display {
+  flex: 1;
+  min-width: 10ch;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #1a1410;
+  color: var(--laser);
+  font: bold 0.875rem/1.5 var(--utility);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.radio-time { font: bold 0.875rem var(--utility); font-variant-numeric: tabular-nums; }
+/* The dial: a scale of frequencies (decoration) with a red needle that is the song's position. */
+.radio-dial {
+  position: relative;
+  height: 52px;
+  border: 2px solid var(--radio-ink);
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, var(--radio-ink) 0 1px, transparent 1px 2.5%) 0 100% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--radio-ink) 0 2px, transparent 2px 12.5%) 0 100% / 100% 18px no-repeat,
+    linear-gradient(#fffaf0, #efe2c2);
+}
+.radio-dial:focus-within { outline: 3px solid var(--laser); outline-offset: 3px; }
+.radio-scale { display: flex; justify-content: space-between; padding: 4px 10px 0; font: bold 0.6875rem var(--retro); }
+.radio-dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+.radio-dial input:focus-visible { outline: none; }
+.radio-dial input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.radio-dial input::-moz-range-track { height: 100%; background: transparent; }
+.radio-dial input::-webkit-slider-thumb { appearance: none; width: 4px; height: 48px; border-radius: 2px; background: var(--needle); box-shadow: 0 0 0 1px rgb(255 255 255 / .6), 0 2px 4px rgb(0 0 0 / .4); }
+.radio-dial input::-moz-range-thumb { width: 4px; height: 48px; border: 0; border-radius: 2px; background: var(--needle); }
+.radio-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Piano keys: thick at the bottom, they sink when pressed. */
+.radio-key {
+  min-height: 40px;
   padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--ink);
+  border: 1px solid #8a7a5a;
+  border-bottom-width: 4px;
+  border-radius: 6px;
+  background: linear-gradient(#fffdf6, #e3d6b6);
+  color: var(--radio-ink);
   font: bold 0.875rem var(--utility);
   cursor: pointer;
 }
-.control:hover { border-color: var(--laser); color: var(--laser); }
-.control:disabled { opacity: .5; cursor: default; }
-.control-main { min-width: 72px; border-color: var(--laser); background: var(--laser); color: var(--space-deep); }
-.control-main:hover { background: var(--laser-hover); color: var(--space-deep); }
-/* Sound off: struck through, so the state shows without colour. */
-.control[aria-pressed="false"] { text-decoration: line-through; color: var(--muted); }
+.radio-key:hover:not(:disabled) { background: linear-gradient(#fff, #ecdfbf); }
+.radio-key:active:not(:disabled) { translate: 0 2px; border-bottom-width: 2px; }
+.radio-key:disabled { opacity: .45; cursor: default; }
+.radio-play { border-color: #9a4a17; background: linear-gradient(#ffb07a, var(--laser)); }
+.radio-play:hover:not(:disabled) { background: linear-gradient(#ffc69e, #ff9a55); }
+.radio-volume { display: flex; align-items: center; gap: 6px; margin-left: auto; font: bold 0.8125rem var(--utility); }
+.radio-volume input { width: 96px; accent-color: #b3471c; }
 
-/* The stage: the game as big as fits, 4:3, centred. */
-.stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 16px 12px; }
+/* The game in a 1960s TV set. */
 .game-frame {
   position: relative;
-  width: min(100%, calc((100svh - var(--chrome)) * 4 / 3));
-  min-width: min(100%, 320px);
+  width: min(100%, var(--stage));
   overflow: hidden;
   border: 12px solid var(--cabinet);
   border-radius: 28px;
@@ -134,26 +220,6 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   cursor: pointer;
 }
 .button:hover { background: var(--laser-hover); }
-/* When the browser held the song back: a chip at the top of the screen. */
-.sound-hint {
-  position: absolute;
-  z-index: 2;
-  top: 12%;
-  left: 50%;
-  translate: -50% 0;
-  padding: 6px 14px;
-  border: 1px solid var(--laser);
-  border-radius: 999px;
-  background: rgb(6 10 20 / .85);
-  color: var(--cream);
-  font: bold 0.8125rem var(--utility);
-  white-space: nowrap;
-  cursor: pointer;
-  animation: blink 1.4s ease-in-out infinite;
-}
-.sound-hint[hidden] { display: none; }
-@keyframes blink { 50% { border-color: transparent; } }
-
 .game-keys { margin: 0; font: 0.8125rem/2 var(--utility); color: var(--muted); text-align: center; }
 kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; font: inherit; color: var(--ink); }
 
@@ -175,16 +241,9 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
 .game-pad .game-fire { flex: 1.6; background: var(--laser); border-color: var(--laser); color: var(--space-deep); text-transform: uppercase; }
 .game-pad button:active { filter: brightness(1.25); }
 @media (pointer: coarse) {
-  :root { --chrome: 200px; }
   .game-pad { display: flex; }
   .game-keys { display: none; }
 }
-/* A phone held upright: the game at the top, the pad at the bottom, where the thumbs are. */
-@media (pointer: coarse) and (orientation: portrait) {
-  .stage { justify-content: flex-start; padding-top: 8px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .game-pad { margin-top: auto; }
-}
-
 /* The lyrics, over the game. */
 .lyrics {
   width: min(100% - 32px, 560px);
@@ -212,7 +271,7 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sound-hint, .game-loading:indeterminate { animation: none; }
+  .radio[data-on="tuning"] .radio-lamp, .game-loading:indeterminate { animation: none; }
 }
 @media (prefers-contrast: more) {
   .glow { text-shadow: none; text-decoration: underline; }
@@ -220,16 +279,16 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
   .game-screen { background: var(--space-deep); }
 }
 
-/* Narrow screens: a slimmer cabinet, smaller controls, the title only as wide as it fits. */
-@media (width <= 560px) {
-  .game-bar { gap: 8px; padding: 8px 10px; }
-  /* Two lines rather than an ellipsis: DIY above Spaceship. */
-  h1 { font-size: 0.9375rem; white-space: normal; }
-  .diy { display: block; }
-  .sound-hint { font-size: 0.6875rem; padding: 4px 10px; }
-  .controls { gap: 6px; }
-  .control { padding: 6px 10px; font-size: 0.8125rem; }
-  .stage { padding: 0 10px 10px; }
+/* Narrow screens: the speaker becomes a strip over the face, the cabinet slims down. */
+@media (width <= 600px) {
+  .container { width: calc(100% - 20px); padding-top: 20px; }
+  .stage { margin-top: 18px; gap: 10px; }
+  .radio { flex-direction: column; gap: 10px; padding: 10px; border-radius: 18px; }
+  .radio-grille { flex-basis: 28px; }
+  .radio-lamp { top: 5px; }
+  .radio-face { padding: 10px; }
+  .radio-key { padding: 6px 10px; }
+  .radio-volume { margin-left: 0; }
   .game-frame { border-width: 8px; border-radius: 20px; }
   .game-screen { gap: 6px; padding: 12px; }
   .game-kicker { font-size: 0.6875rem; }
