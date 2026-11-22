@@ -460,8 +460,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
 - **The DIY Spaceship page is a game with a radio.** `spaceship.html` has the site's header,
-  then a 1960s transistor radio over *Saucers over the makerspace*, a flying saucer shooter
-  with the song as its soundtrack. Nothing starts by itself. The radio's **Play** starts the
+  then a 1960s console: one teal cabinet with the screen of *Saucers over the makerspace*, a
+  flying saucer shooter with the song as its soundtrack, and under it, set into the cabinet,
+  the controls as a transistor radio's deck (speaker, display, tuning dial, piano keys). Nothing starts by itself. The radio's **Play** starts the
   song (from the top) and a round together; while the song is still loading, the radio's
   lamp blinks, its display says *Tuning in…* and the game shows a loading screen, and the
   round starts when the song does (or after 10 seconds without it). **Pause** holds both,
@@ -473,8 +474,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   clock, the march, the part's wave, the line in the sky). A round with a jump does not count
   for the best score. **Full screen** (or F) puts the radio and the game on the whole screen,
   the radio slimmed to a strip and the game as big as fits, drawn at the screen's
-  resolution; on phones without the browser's full screen the page fills the screen itself,
-  and on a phone on its side the touch pad sits at the bottom corners. Escape leaves. There is a volume slider too.
+  resolution; on phones without the browser's full screen the page fills the screen itself.
+  A phone on its side becomes a handheld: the console turns sideways (the screen, the
+  controls in a column beside it), the arrows at the left thumb and Cut at the right one.
+  Escape leaves. There is a volume slider too.
   **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
   and the plywood, its words filling with orange as they are sung, the next line dim under
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a

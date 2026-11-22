@@ -1507,19 +1507,42 @@ function initGame(root) {
   const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
   const isFull = () => stage.classList.contains('is-fullscreen');
 
-  /** The game as big as fits under the radio, 4:3. */
+  const consoleBox = root.querySelector('.console');
+
+  /** The console as big as fits: its screen 4:3, as tall as the screen allows over the radio. */
   function fitFrame() {
-    if (!isFull()) {
-      tv.style.width = '';
+    consoleBox.style.width = '';
+    tv.style.width = '';
+    if (!isFull()) return;
+    // The console on its side (a phone held sideways): the screen as tall as the console.
+    if (getComputedStyle(consoleBox).flexDirection === 'row') {
+      const box = getComputedStyle(consoleBox);
+      const border = tv.offsetWidth - tv.clientWidth;
+      const height = consoleBox.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom);
+      const width = ((height - border) * W) / H + border;
+      tv.style.width = `${Math.floor(width)}px`;
+      // Too wide with the pad and the controls beside it: narrower, by what spills over (the
+      // row is centred, so it can spill on both sides; measure from its first to last item).
+      const st = getComputedStyle(stage);
+      const room = stage.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+      const items = [consoleBox, ...root.querySelectorAll('.game-pad button')].map((el) => el.getBoundingClientRect());
+      const used = Math.max(...items.map((r) => r.right)) - Math.min(...items.map((r) => r.left));
+      if (used > room) tv.style.width = `${Math.floor(width - (used - room))}px`;
       return;
     }
-    const pad = getComputedStyle(root.querySelector('.game-pad')).position === 'fixed' ? 0 : root.querySelector('.game-pad').offsetHeight;
+    const padEl = root.querySelector('.game-pad');
+    const pad = getComputedStyle(padEl).position === 'fixed' || getComputedStyle(padEl).display === 'none' ? 0 : padEl.offsetHeight;
     const styles = getComputedStyle(stage);
-    const gaps = parseFloat(styles.rowGap || '0') * 2 + parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
-    const border = tv.offsetWidth - tv.clientWidth;
-    const height = window.innerHeight - root.querySelector('.radio').offsetHeight - pad - gaps - border;
-    const width = Math.min(stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight), (height * W) / H + border);
-    tv.style.width = `${Math.max(240, Math.floor(width))}px`;
+    const gaps = (pad ? parseFloat(styles.rowGap || '0') : 0) + parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+    const roomW = stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+    // Twice: the radio wraps (and grows taller) as the console gets narrower.
+    for (let pass = 0; pass < 2; pass++) {
+      const sideW = consoleBox.offsetWidth - tv.clientWidth;
+      const restH = consoleBox.offsetHeight - tv.clientHeight;
+      const height = window.innerHeight - gaps - pad - restH;
+      const width = Math.min(roomW, (height * W) / H + sideW);
+      consoleBox.style.width = `${Math.max(260, Math.floor(width))}px`;
+    }
   }
 
   function setFull(on) {

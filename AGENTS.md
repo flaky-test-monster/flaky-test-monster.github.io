@@ -61,8 +61,9 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
-  spaceship.html        “DIY Spaceship”: a retro radio (play, pause, stop, autopilot, progress
-                        dial, lyrics) over a saucer shooter that runs on the song's beat, the song as its soundtrack
+  spaceship.html        “DIY Spaceship”: a console, the screen of a saucer shooter that runs on
+                        the song's beat over a retro radio deck (play, pause, stop, autopilot,
+                        vocals, progress dial with the song's parts, lyrics, full screen)
                         (spaceship.css plus spaceship-1963.css, its 1963 look, over it;
                         js/spaceship-game.js; media/songs/diy-spaceship-*.mp3, media/fonts/)
   css/                  header.css (the header all pages share), style.css (app), music.css

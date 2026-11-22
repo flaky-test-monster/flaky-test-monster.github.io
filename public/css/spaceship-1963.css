@@ -159,8 +159,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .radio-volume input[type='range']::-moz-range-thumb { height: 21px; width: 15px; border: 2px solid #301b14; border-radius: 4px; background: #efb172; }
 
-/* The radio in the vintage palette: tan trim, an illuminated frequency scale. */
-.radio { border-color: #caa56c; box-shadow: var(--heavy-shadow); }
+/* The console and its radio in the vintage palette: tan trim, an illuminated frequency scale. */
+.console { border-color: #caa56c; box-shadow: var(--heavy-shadow); }
 .radio-grille { border-color: #caa56c; }
 .radio-dial { border-color: #caa56c; background: repeating-linear-gradient(90deg, var(--print-ink) 0 1px, transparent 1px 2.5%) 0 100% / 100% 10px no-repeat, repeating-linear-gradient(90deg, var(--print-ink) 0 2px, transparent 2px 12.5%) 0 100% / 100% 18px no-repeat, linear-gradient(#fff6dc, #f3d79a); }
 .radio-brand em { color: var(--rust); }

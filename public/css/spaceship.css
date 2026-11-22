@@ -67,17 +67,23 @@ a:hover { color: var(--laser-hover); }
 /* The stage: the radio, then the game, one column. */
 .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 28px; }
 
-/* The radio: a teal cabinet with chrome trim, a perforated speaker with the on-air lamp, and a
- * cream face with the display, the tuning dial and piano-key buttons. */
-.radio {
+/* The console: one teal cabinet with chrome trim, the screen on top and, set into it below,
+ * the radio's control deck: a perforated speaker with the on-air lamp, and a cream face with
+ * the display, the tuning dial and piano-key buttons. */
+.console {
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 14px;
   width: min(100%, var(--stage));
-  padding: 14px;
+  padding: 16px 16px 14px;
   border: 3px solid var(--chrome);
-  border-radius: 24px;
+  border-radius: 30px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--radio-body) 80%, #fff), var(--radio-body) 40%, color-mix(in srgb, var(--radio-body) 70%, #000));
   box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), 0 14px 30px rgb(0 0 0 / .45);
+}
+.radio {
+  display: flex;
+  gap: 14px;
   color: var(--radio-ink);
 }
 .radio-grille {
@@ -189,7 +195,7 @@ a:hover { color: var(--laser-hover); }
 /* The game in a 1960s TV set. */
 .game-frame {
   position: relative;
-  width: min(100%, var(--stage));
+  width: 100%;
   overflow: hidden;
   border: 12px solid var(--cabinet);
   border-radius: 28px;
@@ -283,7 +289,8 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
   background: var(--space);
 }
 .game-fullscreen, .game-fullscreen body { overflow: hidden; }
-.is-fullscreen .radio { width: min(100%, 1200px); padding: 6px; gap: 8px; border-radius: 16px; }
+.is-fullscreen .console { width: auto; max-width: 100%; padding: 8px; gap: 8px; border-radius: 20px; }
+.is-fullscreen .radio { gap: 8px; }
 .is-fullscreen .radio-grille { display: none; }
 .is-fullscreen .radio-face { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; }
 .is-fullscreen .radio-top { flex: 1 1 260px; }
@@ -297,7 +304,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
 /* A short screen (a phone on its side): the radio in one strip, without the volume (phones
  * have their own buttons for it), the keys small, the parts by their short names. */
 @media (height <= 520px) {
-  .is-fullscreen .radio { padding: 4px; border-width: 2px; }
+  .is-fullscreen .console { padding: 5px; gap: 5px; border-width: 2px; border-radius: 14px; }
   .is-fullscreen .radio-face { flex-wrap: nowrap; gap: 6px; padding: 4px 6px; }
   .is-fullscreen .radio-top { flex: 0 0 auto; }
   .is-fullscreen .radio-display { display: none; }
@@ -310,18 +317,23 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
   .is-fullscreen .radio-part { width: 12px; height: 26px; top: 0; padding: 0; }
   .is-fullscreen .radio-part > span { display: none; }
 }
-/* A phone on its side: the touch pad over the bottom of the screen, at the thumbs. */
+/* A phone on its side, in full screen: a handheld. The console turns sideways, the screen on
+ * the left and the controls in a column at its right; the pad goes around it, the arrows at
+ * the left thumb, Cut at the right one. */
 @media (pointer: coarse) and (orientation: landscape) {
-  .is-fullscreen .game-pad {
-    position: fixed;
-    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-    width: auto;
-    justify-content: flex-start;
-    gap: 12px;
-    pointer-events: none;
-  }
-  .is-fullscreen .game-pad button { flex: 0 0 72px; min-height: 72px; opacity: .75; pointer-events: auto; }
-  .is-fullscreen .game-pad .game-fire { flex: 0 0 96px; order: 3; margin-left: auto; }
+  .stage.is-fullscreen { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+  .is-fullscreen .game-pad { display: contents; }
+  .is-fullscreen .game-pad button { flex: 0 0 60px; min-height: 64px; }
+  .is-fullscreen .game-pad .game-fire { flex-basis: 84px; order: 3; }
+  /* Not squeezed: if it is too wide, the script narrows the screen instead. */
+  .is-fullscreen .console { order: 2; flex: none; flex-direction: row; align-items: center; height: 100%; width: auto; }
+  .is-fullscreen .game-frame { flex: none; }
+  .is-fullscreen .radio { flex-direction: column; flex: 0 0 150px; align-self: stretch; }
+  .is-fullscreen .radio-face { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; height: 100%; padding: 6px; }
+  .is-fullscreen .radio-top { flex: none; justify-content: center; }
+  .is-fullscreen .radio-dial { flex: none; min-width: 0; }
+  .is-fullscreen .radio-keys { display: grid; grid-template-columns: 1fr 1fr; flex: none; }
+  .is-fullscreen .radio-key { padding: 0.3em 0.2em; }
 }
 
 /* The lyrics, over the game. */
@@ -363,7 +375,8 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
 @media (width <= 600px) {
   .container { width: calc(100% - 20px); padding-top: 20px; }
   .stage { margin-top: 18px; gap: 10px; }
-  .radio { flex-direction: column; gap: 10px; padding: 10px; border-radius: 18px; }
+  .console { padding: 8px; gap: 10px; border-radius: 20px; }
+  .radio { flex-direction: column; gap: 10px; }
   .radio-grille { flex-basis: 28px; }
   .radio-lamp { top: 5px; }
   .radio-face { padding: 10px; }

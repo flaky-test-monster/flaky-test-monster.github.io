@@ -45,45 +45,50 @@
 
     <main class="stage">
       <h1 class="visually-hidden">DIY Spaceship: the song and the game</h1>
-      <!-- The radio: Play starts the song and the game together, Pause holds both, Stop ends
-           both. The dial shows how far the song is, and dragging it moves through the song. -->
-      <section class="radio" data-radio data-on="off" aria-label="Radio">
-        <div class="radio-grille" aria-hidden="true">
-          <span class="radio-lamp"></span>
-        </div>
-        <div class="radio-face">
-          <div class="radio-top">
-            <span class="radio-brand">Homebrew <em>DIY-63</em></span>
-            <span class="radio-display" data-display>DIY Radio</span>
-            <span class="radio-time" data-time>0:00 / –:––</span>
-          </div>
-          <div class="radio-dial">
-            <!-- The song's parts, like preset stations: the script places them where they start. -->
-            <div class="radio-scale" data-parts></div>
-            <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position">
-          </div>
-          <div class="radio-keys">
-            <button type="button" class="radio-key radio-play" data-play><span aria-hidden="true">▶</span> Play</button>
-            <button type="button" class="radio-key" data-pause><span aria-hidden="true">❚❚</span> Pause</button>
-            <button type="button" class="radio-key" data-stop><span aria-hidden="true">■</span> Stop</button>
-            <button type="button" class="radio-key radio-auto" data-auto aria-pressed="true">Autopilot</button>
-            <button type="button" class="radio-key radio-latch" data-vocals-key aria-pressed="true">Vocals</button>
-            <button type="button" class="radio-key" data-lyrics>Lyrics</button>
-            <button type="button" class="radio-key radio-latch" data-fullscreen aria-pressed="false" aria-keyshortcuts="F">Full screen</button>
-            <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
-          </div>
-        </div>
-      </section>
 
-      <div class="game-frame">
-        <canvas width="640" height="480" role="img" aria-label="Saucers over the makerspace: a laser cutter on a rail at the bottom cuts the flying saucers above it with its beam. Arrow keys move it, Space cuts, P pauses. The sung line hangs in the sky, and its words can be cut."></canvas>
-        <div class="game-screen" data-screen>
-          <p class="game-kicker" data-screen-kicker></p>
-          <p class="game-title" data-screen-title>Attack of the flying saucers</p>
-          <p class="game-text" data-screen-text></p>
-          <progress class="game-loading" data-loading aria-label="Loading the song" hidden></progress>
-          <button type="button" class="button" data-start hidden></button>
+      <!-- The console: one cabinet, the screen on top and the radio's controls under it. -->
+      <div class="console">
+        <div class="game-frame">
+          <canvas width="640" height="480" role="img" aria-label="Saucers over the makerspace: a laser cutter on a rail at the bottom cuts the flying saucers above it with its beam. Arrow keys move it, Space cuts, P pauses. The sung line hangs in the sky, and its words can be cut."></canvas>
+          <div class="game-screen" data-screen>
+            <p class="game-kicker" data-screen-kicker></p>
+            <p class="game-title" data-screen-title>Attack of the flying saucers</p>
+            <p class="game-text" data-screen-text></p>
+            <progress class="game-loading" data-loading aria-label="Loading the song" hidden></progress>
+            <button type="button" class="button" data-start hidden></button>
+          </div>
         </div>
+
+        <!-- The control deck, a radio set into the console under the screen: Play starts the
+             song and the game together, Pause holds both, Stop ends both. The dial shows how
+             far the song is; its parts and the needle move through it. -->
+        <section class="radio" data-radio data-on="off" aria-label="Radio">
+          <div class="radio-grille" aria-hidden="true">
+            <span class="radio-lamp"></span>
+          </div>
+          <div class="radio-face">
+            <div class="radio-top">
+              <span class="radio-brand">Homebrew <em>DIY-63</em></span>
+              <span class="radio-display" data-display>DIY Radio</span>
+              <span class="radio-time" data-time>0:00 / –:––</span>
+            </div>
+            <div class="radio-dial">
+              <!-- The song's parts, like preset stations: the script places them where they start. -->
+              <div class="radio-scale" data-parts></div>
+              <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position">
+            </div>
+            <div class="radio-keys">
+              <button type="button" class="radio-key radio-play" data-play><span aria-hidden="true">▶</span> Play</button>
+              <button type="button" class="radio-key" data-pause><span aria-hidden="true">❚❚</span> Pause</button>
+              <button type="button" class="radio-key" data-stop><span aria-hidden="true">■</span> Stop</button>
+              <button type="button" class="radio-key radio-auto" data-auto aria-pressed="true">Autopilot</button>
+              <button type="button" class="radio-key radio-latch" data-vocals-key aria-pressed="true">Vocals</button>
+              <button type="button" class="radio-key" data-lyrics>Lyrics</button>
+              <button type="button" class="radio-key radio-latch" data-fullscreen aria-pressed="false" aria-keyshortcuts="F">Full screen</button>
+              <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
+            </div>
+          </div>
+        </section>
       </div>
       <div class="game-pad">
         <button type="button" data-hold="left" aria-label="Move left">◀</button>
