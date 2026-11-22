@@ -87,7 +87,7 @@ h1, h2, h3, .game-title, .wordmark {
   line-height: 1.08;
 }
 h2 { color: var(--yellow); }
-.label, .game-kicker, .radio-time, .radio-display {
+.label, .game-kicker {
   font-family: var(--utility);
   text-transform: uppercase;
   letter-spacing: .12em;
@@ -112,8 +112,8 @@ h2 { color: var(--yellow); }
 .wordmark { font-size: clamp(1rem, .8rem + 1.2vw, 1.6rem); color: var(--cream); }
 .wordmark em { color: var(--orange); font-style: normal; }
 
-/* Painted bakelite pushbuttons: the radio's keys, the screen's button, the touch pad. */
-button, .radio-key, .button, .game-pad button {
+/* Painted bakelite pushbuttons: the deck's keys, the screen's button, the touch pad. */
+button, .deck-key, .button, .game-pad button {
   font: 700 .82rem/1.2 var(--body);
   text-transform: uppercase;
   letter-spacing: .07em;
@@ -128,18 +128,17 @@ button, .radio-key, .button, .game-pad button {
   touch-action: manipulation;
 }
 .game-pad button { font-size: 1.1rem; touch-action: none; }
-/* Autopilot, when on: pressed in, mint, like a latched key. */
-.radio-latch[aria-pressed="true"], .radio-auto[aria-pressed="true"] { background: linear-gradient(#e9fff2 0%, var(--mint) 10%, #6fb39a 94%, #3d7d6a 100%); transform: translateY(3px); box-shadow: inset 0 2px 6px #2b5a4c, 0 2px 0 #09141b; }
-.radio-dial input:disabled { cursor: default; }
-/* Play stands out: the coral one. Stop, Pause and Lyrics stay cream-and-orange. */
-.radio-play { background: linear-gradient(#ffd9c4 0%, #f29a7d 8%, var(--coral) 94%, #9e3d2e 100%); }
+/* The deck's transport keys: Play the orange one, Pause and Stop cream; icons, no words. */
+.deck-key { padding: 0; background: linear-gradient(#fffbea 0%, #f6e6bd 10%, #e3c88f 94%, #b89558 100%); box-shadow: inset 0 2px 0 #fffae0a8, inset 0 -4px 0 #a07c3f7d, 0 5px 0 #09141b; }
+.deck-play { background: linear-gradient(#fff0c8 0%, #f4c27a 8%, #e99458 94%, #bb593e 100%); box-shadow: inset 0 2px 0 #fffae0a8, inset 0 -4px 0 #9f4a327d, 0 5px 0 #09141b; }
+.lyrics-close-key { width: auto; height: auto; padding: .5em .9em; }
 button:hover:not(:disabled) { filter: brightness(1.12) saturate(1.1); transform: translateY(-2px); }
 button:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 2px 6px #6b3428, 0 1px 0 #09141b; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px dashed var(--yellow); outline-offset: 5px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 
-/* The volume knob: a dashboard slider. (The tuning dial keeps its needle from spaceship.css.) */
-.radio-volume input[type='range'] {
+/* The volume: a dashboard slider. */
+.deck-volume input[type='range'] {
   appearance: none;
   height: 10px;
   border-radius: 12px;
@@ -148,24 +147,21 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   box-shadow: inset 0 3px 5px #07181a;
   cursor: pointer;
 }
-.radio-volume input[type='range']::-webkit-slider-thumb {
+.deck-volume input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  height: 24px;
-  width: 17px;
-  border-radius: 4px;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
   border: 2px solid #301b14;
-  background: linear-gradient(90deg, #cf6b4a, #ffe3a4 40%, #e1834b 75%);
-  box-shadow: 2px 3px 0 #07121a;
+  background: radial-gradient(circle at 35% 35%, #ffd2a1, var(--orange) 60%, #b4562d);
+  box-shadow: 1px 2px 0 #07121a;
 }
-.radio-volume input[type='range']::-moz-range-thumb { height: 21px; width: 15px; border: 2px solid #301b14; border-radius: 4px; background: #efb172; }
+.deck-volume input[type='range']::-moz-range-thumb { height: 18px; width: 18px; border: 2px solid #301b14; border-radius: 50%; background: var(--orange); }
 
-/* The console and its radio in the vintage palette: tan trim, an illuminated frequency scale. */
+/* The console in the vintage palette: tan trim; the progress tube cream and orange. */
 .console { border-color: #caa56c; box-shadow: var(--heavy-shadow); }
-.radio-grille { border-color: #caa56c; }
-.radio-dial { border-color: #caa56c; background: repeating-linear-gradient(90deg, var(--print-ink) 0 1px, transparent 1px 2.5%) 0 100% / 100% 10px no-repeat, repeating-linear-gradient(90deg, var(--print-ink) 0 2px, transparent 2px 12.5%) 0 100% / 100% 18px no-repeat, linear-gradient(#fff6dc, #f3d79a); }
-.radio-brand em { color: var(--rust); }
-.radio-display { color: var(--orange); }
-.radio-dial:focus-within { outline: 3px dashed var(--yellow); outline-offset: 5px; }
+.deck-icon[aria-pressed="true"] { color: var(--orange); }
+.deck-seek:focus-within { outline: 3px dashed var(--yellow); outline-offset: 5px; }
 
 /* The arcade's playable area is framed like a curved CRT. */
 .game-frame {
@@ -178,10 +174,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     0 26px 45px #0008;
   background-color: #091923;
 }
+/* In the console the screen sits in the cabinet: its rings, but no shadow over the deck. */
+.console .game-frame { box-shadow: 0 0 0 3px #e7bb78, 0 0 0 7px #0b1a20; }
 .game-frame::after { background: repeating-linear-gradient(rgb(0 0 0 / .14) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, #020d14d0); }
 .game-screen { background: rgb(8 22 30 / .74); }
-.game-keys, kbd { font-family: var(--utility); }
-kbd { border-color: #caa56c; }
 
 /* The lyrics: an art-deco ticket, cream paper and rust print. */
 .lyrics {
@@ -200,15 +196,16 @@ kbd { border-color: #caa56c; }
 .lyrics-note { color: #4a4036; }
 .lyrics a { color: var(--rust); }
 .lyrics a:hover { color: var(--print-ink); }
-.lyrics-close button { padding: .5em .9em; }
+
 
 /* Big-room arcade viewing while respecting the existing container layout. */
 main { padding-block: clamp(.5rem, 2vw, 1.5rem); }
 
 @media (max-width: 700px) {
   .game-title { text-shadow: 2px 2px 0 var(--coral), 4px 4px 0 #081923; }
-  button, .radio-key { padding: .7em .85em; font-size: .75rem; }
-  .game-frame { border-width: 6px; border-radius: 16px; box-shadow: 0 0 0 2px #e7bb78, 0 0 0 5px #0b1a20, 0 9px 20px #0009; }
+  button, .button { padding: .7em .85em; font-size: .75rem; }
+  .deck-key { padding: 0; }
+  .game-frame, .console .game-frame { border-width: 6px; border-radius: 16px; box-shadow: 0 0 0 2px #e7bb78, 0 0 0 5px #0b1a20; }
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }

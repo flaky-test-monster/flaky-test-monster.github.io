@@ -459,25 +459,29 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
-- **The DIY Spaceship page is a game with a radio.** `spaceship.html` has the site's header,
+- **The DIY Spaceship page is a game console.** `spaceship.html` has the site's header,
   then a 1960s console: one teal cabinet with the screen of *Saucers over the makerspace*, a
-  flying saucer shooter with the song as its soundtrack, and under it, set into the cabinet,
-  the controls as a transistor radio's deck (speaker, display, tuning dial, piano keys). Nothing starts by itself. The radio's **Play** starts the
-  song (from the top) and a round together; while the song is still loading, the radio's
-  lamp blinks, its display says *Tuning in…* and the game shows a loading screen, and the
-  round starts when the song does (or after 10 seconds without it). **Pause** holds both,
-  **Stop** ends the round and sends the song back to its start, **Lyrics** pauses the saucers
-  and shows the lyrics while the song plays on. The tuning dial's needle is the song's
-  position (with the time next to the display), and the song's parts are marked on it like
-  preset stations: click one (or press [ and ] for the previous and next part), or drag the
-  needle, to go anywhere in the song, also in the middle of a round; the game follows (its
-  clock, the march, the part's wave, the line in the sky). A round with a jump does not count
-  for the best score. **Full screen** (or F) puts the radio and the game on the whole screen,
-  the radio slimmed to a strip and the game as big as fits, drawn at the screen's
-  resolution; on phones without the browser's full screen the page fills the screen itself.
-  A phone on its side becomes a handheld: the console turns sideways (the screen, the
-  controls in a column beside it), the arrows at the left thumb and Cut at the right one.
-  Escape leaves. There is a volume slider too.
+  flying saucer shooter with the song as its soundtrack, and under it a deck of controls in
+  icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
+  the vocals (note), the lyrics (lines) and full screen (corners), the song's progress as an
+  orange bar with a notch for each part, and the volume (not on touch screens, which have
+  their own buttons). Each control has its name for screen readers and as a tooltip. The
+  screen keeps words to a minimum too: the score and best score in pills, a rocket badge
+  while the autopilot flies, and under the rail the laser cutters left, the laser tube's
+  heat and a dot for each part of the song. Nothing starts by itself. **▶ (Play)** starts the
+  song (from the top) and a round together; while the song is still loading, ▶ blinks, the
+  game shows *Tuning in…* and how much has come, and the round starts when the song does
+  (or after 10 seconds without it). **❚❚ (Pause)** holds both, **■ (Stop)** ends the round and
+  sends the song back to its start, **Lyrics** pauses the saucers and shows the lyrics while
+  the song plays on. The progress bar is the song's position (its tooltip tells the time and
+  the part), with a notch for each part: click one (or press [ and ] for the previous and
+  next part), or click or drag the bar, to go anywhere in the song, also in the middle of a
+  round; the game follows (its clock, the march, the part's wave, the line in the sky). A
+  round with a jump does not count for the best score. **Full screen** (or F) puts the
+  console on the whole screen, the game as big as fits over the deck and drawn at the
+  screen's resolution; on phones without the browser's full screen the page fills the
+  screen itself. A phone on its side becomes a handheld: the arrows at the left thumb, Cut
+  at the right one, the console between them. Escape leaves.
   **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
   and the plywood, its words filling with orange as they are sung, the next line dim under
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a
@@ -492,7 +496,7 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   as one by `public/js/spaceship-player.js`: both are downloaded when the page opens, decoded
   with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
   where it does in the original song. That clock, less the delay to the speakers, is also the
-  game's clock. The radio's **Vocals** key mutes the singer: karaoke, sung along to the words
+  game's clock. The **Vocals** toggle (the note) mutes the singer: karaoke, sung along to the words
   in the sky.
   **The game grooves with the song.** It runs on the song's real beat grid
   (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead

@@ -407,7 +407,7 @@ function initGame(root) {
     g.mother = null;
     g.motherAt = g.clock + rand(...MOTHER_GAP);
     g.shields = makeShields();
-    g.banner = `WAVE ${g.wave}: ${section().name.toUpperCase()}`;
+    g.banner = section().name.toUpperCase();
     g.bannerTime = BANNER_TIME;
   }
 
@@ -884,7 +884,7 @@ function initGame(root) {
           g.bolts = [];
           g.mother = null;
           const next = SECTIONS[g.wave];
-          g.banner = `WAVE CLEARED +${bonus}`;
+          g.banner = `+${bonus}`;
           g.bannerTime = BANNER_TIME;
           announce(`Wave ${g.wave} cleared, ${bonus} points.${next ? ` Next: ${next.name}.` : ''}`);
         }
@@ -1067,44 +1067,115 @@ function initGame(root) {
     }
   }
 
-  function drawHud() {
-    ctx.font = `bold 14px ${FONT}`;
+  /** A pill with a number in it, like the console's counters. */
+  function counter(x, y, w, value) {
+    ctx.fillStyle = 'rgb(6 14 20 / .6)';
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 26, 13);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = CREAM;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText(`SCORE ${String(g.score ?? 0).padStart(6, '0')}`, 16, 20);
-    ctx.textAlign = 'right';
-    ctx.fillText(`BEST ${String(Math.max(best, g.autoUsed ? 0 : g.score ?? 0)).padStart(6, '0')}`, W - 16, 20);
-    if (!g.saucers) return;
-    if (autopilot) {
-      ctx.textAlign = 'center';
-      ctx.fillStyle = fraction(beats()) < 0.5 ? LASER : CREAM;
-      ctx.fillText('AUTOPILOT', W / 2, 20);
+    ctx.textAlign = 'center';
+    ctx.fillText(String(value).padStart(6, '0'), x + w / 2, y + 14);
+  }
+
+  /** A four-pointed star, for the autopilot's sparkles. */
+  function sparkle(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const d = i % 2 ? r * 0.28 : r;
+      ctx.lineTo(x + Math.sin(a) * d, y - Math.cos(a) * d);
     }
+    ctx.fill();
+  }
+
+  /** The autopilot's badge: an orange pill with a rocket, sparkles pulsing on the beat. */
+  function autopilotBadge() {
+    const x = W / 2;
+    const y = 21;
+    const pulse = 1 + 0.35 * (1 - fraction(beats())) ** 2;
+    ctx.fillStyle = '#ffd27a';
+    sparkle(x - 66, y, 9 * pulse);
+    sparkle(x + 66, y, 9 * pulse);
+    ctx.fillStyle = '#c9541a';
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x - 40, y - 13, 80, 26, 13);
+    ctx.fill();
+    ctx.stroke();
+    // The rocket, flying up and to the right.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.quadraticCurveTo(6, -4, 4, 6);
+    ctx.lineTo(-4, 6);
+    ctx.quadraticCurveTo(-6, -4, 0, -11);
+    ctx.fill();
+    ctx.fillRect(-7, 3, 3, 5);
+    ctx.fillRect(4, 3, 3, 5);
+    ctx.fillStyle = '#c9541a';
+    ctx.beginPath();
+    ctx.arc(0, -3, 2, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath();
+    ctx.moveTo(-3, 7);
+    ctx.lineTo(0, 13 + 3 * (1 - fraction(beats() * 2)));
+    ctx.lineTo(3, 7);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** The counters on top (score, best), and under the rail, without words: the laser cutters
+   * left, the laser tube's heat, and a dot for each part of the song, the one playing lit. */
+  function drawHud() {
+    ctx.font = `17px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    counter(14, 8, 104, g.score ?? 0);
+    counter(W - 118, 8, 104, Math.max(best, g.autoUsed ? 0 : g.score ?? 0));
+    if (!g.saucers) return;
+    if (autopilot) autopilotBadge();
 
     const y = RAIL_Y + 24;
-    ctx.fillStyle = LASER;
+    // The laser cutters left: small heads.
     for (let i = 0; i < g.lives; i++) {
+      const x = 22 + i * 26;
+      ctx.fillStyle = LASER;
       ctx.beginPath();
-      ctx.roundRect(16 + i * 24, y - 6, 18, 12, 3);
+      ctx.roundRect(x - 9, y - 4, 18, 11, 3);
+      ctx.fill();
+      ctx.fillStyle = '#c9d3dc';
+      ctx.fillRect(x - 2, y - 8, 4, 4);
+    }
+    // The tube's heat: a slim bar, red and blinking when it is cooling down.
+    const barX = W / 2 - 70;
+    ctx.fillStyle = '#1b2329';
+    ctx.beginPath();
+    ctx.roundRect(barX, y - 4, 140, 8, 4);
+    ctx.fill();
+    const cooling = g.overheated && Math.floor(g.t * 8) % 2;
+    ctx.fillStyle = g.overheated ? (cooling ? '#ff5d73' : '#7a2a33') : g.heat > 0.7 ? '#ffb000' : '#5fdc7a';
+    if (g.heat > 0.01) {
+      ctx.beginPath();
+      ctx.roundRect(barX, y - 4, Math.max(8, 140 * g.heat), 8, 4);
       ctx.fill();
     }
-    ctx.textAlign = 'right';
-    ctx.fillStyle = LASER;
-    ctx.fillText(`WAVE ${g.wave} · ${section().name.toUpperCase()}`, W - 16, y);
-
-    const barX = W / 2 - 60;
-    ctx.textAlign = 'right';
-    ctx.font = `bold 11px ${FONT}`;
-    ctx.fillStyle = g.overheated ? '#ff5d73' : CREAM;
-    ctx.fillText(g.overheated ? 'COOLING' : 'LASER TUBE', barX - 10, y);
-    ctx.fillStyle = '#1b2329';
-    ctx.fillRect(barX, y - 5, 120, 10);
-    ctx.fillStyle = g.overheated ? '#ff5d73' : g.heat > 0.7 ? '#ffb000' : '#5fdc7a';
-    ctx.fillRect(barX, y - 5, 120 * g.heat, 10);
-    ctx.strokeStyle = CREAM;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(barX + 0.5, y - 4.5, 119, 9);
+    // The song's parts: passed cream, playing orange (and bigger), to come dim.
+    const part = g.wave - 1;
+    for (let i = 0; i < SECTIONS.length; i++) {
+      const x = W - 22 - (SECTIONS.length - 1 - i) * 16;
+      ctx.fillStyle = i === part ? LASER : i < part ? CREAM : 'rgb(244 233 200 / .25)';
+      ctx.beginPath();
+      ctx.arc(x, y, i === part ? 5 : 3.5, 0, TAU);
+      ctx.fill();
+    }
   }
 
   /** A saucer that dances: it sways from side to side over two beats, its lights in time. */
@@ -1182,18 +1253,28 @@ function initGame(root) {
     raf = requestAnimationFrame(frame);
   }
 
-  function showScreen(kicker, title, text, button) {
+  /**
+   * The screen over the game: a title, a short line, and a key (an icon, with its name).
+   * @param {string} kicker small line over the title ('' for none)
+   * @param {string} title
+   * @param {string} text the line under it ('' for none)
+   * @param {string|null} button the key's icon, or null for no key
+   * @param {string} [label] the key's name
+   */
+  function showScreen(kicker, title, text, button, label = 'Play') {
     screenKicker.textContent = kicker;
     screenTitle.textContent = title;
     screenText.textContent = text;
     startButton.hidden = !button;
     startButton.textContent = button ?? '';
+    startButton.setAttribute('aria-label', label);
+    startButton.title = label;
     loadingBar.hidden = !tuning;
     screen.hidden = false;
   }
 
   function showTitle() {
-    showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not. Press Play: the autopilot flies, the arrow keys take over. Cut the words as they are sung for double points.', 'Play');
+    showScreen('', 'Attack of the flying saucers', '← → move · Space cuts', '▶');
   }
 
   const clock = (seconds) => {
@@ -1222,8 +1303,10 @@ function initGame(root) {
       return;
     }
     if (document.activeElement !== dial) dial.value = String((song.currentTime / duration) * 1000);
+    dial.style.setProperty('--progress', `${(Number(dial.value) / 10).toFixed(2)}%`);
     const text = `${clock(song.currentTime)} / ${clock(duration)}`;
     radioTime.textContent = text;
+    dial.title = `${text} · ${SECTIONS[partNow()].name}`;
     dial.setAttribute('aria-valuetext', `${text}, ${SECTIONS[partNow()].name}`);
   }
 
@@ -1266,7 +1349,7 @@ function initGame(root) {
       return;
     }
     tuning = true;
-    showScreen('Loading', 'Warming up the laser tube', 'Tuning in the song…', null);
+    showScreen('', 'Tuning in…', '', null);
     announce('Loading the song.');
     updateRadio();
     let done = false;
@@ -1285,13 +1368,13 @@ function initGame(root) {
     song?.pause();
     if (tuning) {
       tuning = false;
-      if (g.state === 'paused') showScreen('Intermission', 'Paused', 'The saucers wait for you. They are polite like that.', 'Play');
+      if (g.state === 'paused') showScreen('', 'Paused', '', '▶');
       else showTitle();
     }
     if (g.state === 'playing') {
       g.state = 'paused';
       releaseKeys();
-      showScreen('Intermission', 'Paused', 'The saucers wait for you. They are polite like that.', 'Play');
+      showScreen('', 'Paused', '', '▶');
       announce('Paused.');
     }
     updateRadio();
@@ -1327,7 +1410,7 @@ function initGame(root) {
     const who = g.autoUsed ? 'The autopilot saved the world with DIY' : 'You saved the world with DIY';
     const note = g.skipped && !g.autoUsed ? ' (With a jump in the song, so it does not count as a best.)' : '';
     const result = `${who}: ${g.score} points, ${bonus} of them for ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} still standing.${record ? ' A new best!' : ''}${note}`;
-    showScreen('The song is over', 'Human race saved!', result, 'Play again');
+    showScreen('', 'Human race saved!', `${g.score}${record ? ' · best!' : ''}`, '↻', 'Play again');
     announce(`You won. ${result}`);
     updateRadio();
     startButton.focus();
@@ -1342,7 +1425,7 @@ function initGame(root) {
       try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ }
     }
     const result = `${reason} You scored ${g.score} points and reached wave ${g.wave}, the ${section().name.toLowerCase()}.${record ? ' A new best!' : ''}`;
-    showScreen('The end?', 'Game over', result, 'Cut again');
+    showScreen('', 'Game over', `${g.score}${record ? ' · best!' : ''}`, '↻', 'Play again');
     announce(`Game over. ${result}`);
     updateRadio();
     startButton.focus();
@@ -1366,7 +1449,7 @@ function initGame(root) {
     if (g.state === 'playing') {
       g.state = 'paused';
       releaseKeys();
-      showScreen('Intermission', 'Paused', 'Reading the lyrics. The song plays on; Play brings the saucers back.', 'Play');
+      showScreen('', 'Paused', '', '▶');
       updateRadio();
     }
     lyricsDialog.showModal();
@@ -1416,9 +1499,8 @@ function initGame(root) {
     for (const section of SECTIONS) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'radio-part';
+      button.className = 'deck-part';
       button.style.left = `${(section.start / song.duration) * 100}%`;
-      button.innerHTML = `<span class="part-long">${section.name}</span><span class="part-short" aria-hidden="true">${section.short}</span>`;
       button.setAttribute('aria-label', `Jump to ${section.name}, ${clock(section.start)}`);
       button.title = `${section.name}, ${clock(section.start)}`;
       button.addEventListener('click', () => {
@@ -1451,7 +1533,7 @@ function initGame(root) {
     song.addEventListener('progress', () => {
       if (!tuning) return;
       loadingBar.value = song.loaded;
-      screenText.textContent = `Tuning in the song: ${Math.round(song.loaded * 100)}%`;
+      screenText.textContent = `${Math.round(song.loaded * 100)}%`;
     });
     // Fetch the song as soon as the page is there, so Play can start it at once.
     song.load().catch(() => {});
@@ -1509,38 +1591,29 @@ function initGame(root) {
 
   const consoleBox = root.querySelector('.console');
 
-  /** The console as big as fits: its screen 4:3, as tall as the screen allows over the radio. */
+  /**
+   * The console as big as fits the screen, its screen 4:3 over the deck. With the touch pad
+   * beside it (a phone on its side) the pad's keys take their width; under it, their height.
+   */
   function fitFrame() {
     consoleBox.style.width = '';
-    tv.style.width = '';
     if (!isFull()) return;
-    // The console on its side (a phone held sideways): the screen as tall as the console.
-    if (getComputedStyle(consoleBox).flexDirection === 'row') {
-      const box = getComputedStyle(consoleBox);
-      const border = tv.offsetWidth - tv.clientWidth;
-      const height = consoleBox.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom);
-      const width = ((height - border) * W) / H + border;
-      tv.style.width = `${Math.floor(width)}px`;
-      // Too wide with the pad and the controls beside it: narrower, by what spills over (the
-      // row is centred, so it can spill on both sides; measure from its first to last item).
-      const st = getComputedStyle(stage);
-      const room = stage.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
-      const items = [consoleBox, ...root.querySelectorAll('.game-pad button')].map((el) => el.getBoundingClientRect());
-      const used = Math.max(...items.map((r) => r.right)) - Math.min(...items.map((r) => r.left));
-      if (used > room) tv.style.width = `${Math.floor(width - (used - room))}px`;
-      return;
-    }
+    const st = getComputedStyle(stage);
+    const gap = parseFloat(st.columnGap) || parseFloat(st.rowGap) || 0;
+    let roomW = stage.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    let roomH = stage.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
     const padEl = root.querySelector('.game-pad');
-    const pad = getComputedStyle(padEl).position === 'fixed' || getComputedStyle(padEl).display === 'none' ? 0 : padEl.offsetHeight;
-    const styles = getComputedStyle(stage);
-    const gaps = (pad ? parseFloat(styles.rowGap || '0') : 0) + parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
-    const roomW = stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
-    // Twice: the radio wraps (and grows taller) as the console gets narrower.
+    const padDisplay = getComputedStyle(padEl).display;
+    if (st.flexDirection === 'row') {
+      for (const key of padEl.querySelectorAll('button')) roomW -= key.offsetWidth + gap;
+    } else if (padDisplay !== 'none') {
+      roomH -= padEl.offsetHeight + gap;
+    }
+    // Twice: the deck can wrap (and grow taller) as the console gets narrower.
     for (let pass = 0; pass < 2; pass++) {
       const sideW = consoleBox.offsetWidth - tv.clientWidth;
       const restH = consoleBox.offsetHeight - tv.clientHeight;
-      const height = window.innerHeight - gaps - pad - restH;
-      const width = Math.min(roomW, (height * W) / H + sideW);
+      const width = Math.min(roomW, ((roomH - restH) * W) / H + sideW);
       consoleBox.style.width = `${Math.max(260, Math.floor(width))}px`;
     }
   }

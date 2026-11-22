@@ -1,7 +1,7 @@
-/* The DIY Spaceship page: the site's header, then a 1960s transistor radio that plays the song
- * and runs the game, and the game in a TV set under it. Deep space with a blueprint grid
+/* The DIY Spaceship page: the site's header, then a 1960s console: the game's screen in a TV
+ * set, and under it a deck of icon keys that plays the song and runs the game. Deep space with a blueprint grid
  * behind; the laser cutter's orange for actions, the monster's green filament for the
- * choruses of the lyrics; the radio in teal, chrome and cream. */
+ * choruses of the lyrics; the console in teal, chrome and cream. */
 :root {
   color-scheme: dark;
   --space: #0b1026;
@@ -29,7 +29,7 @@
   --stage: 880px;
 }
 @media (prefers-contrast: more) {
-  :root { --muted: var(--ink); --border: var(--ink); --grid: transparent; --panel: var(--space-deep); --radio-body: var(--radio-face); }
+  :root { --muted: var(--ink); --border: var(--ink); --grid: transparent; --panel: var(--space-deep); --radio-body: var(--space-deep); }
 }
 * { box-sizing: border-box; }
 body {
@@ -64,133 +64,101 @@ a:hover { color: var(--laser-hover); }
 .wordmark { font-family: var(--display); }
 .wordmark em { color: var(--filament); }
 
-/* The stage: the radio, then the game, one column. */
+/* The stage: the console, under it the touch pad on touch screens. */
 .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 28px; }
 
-/* The console: one teal cabinet with chrome trim, the screen on top and, set into it below,
- * the radio's control deck: a perforated speaker with the on-air lamp, and a cream face with
- * the display, the tuning dial and piano-key buttons. */
+/* The console: one teal cabinet with chrome trim, the screen on top and the deck under it. */
 .console {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   width: min(100%, var(--stage));
-  padding: 16px 16px 14px;
+  padding: 14px 14px 12px;
   border: 3px solid var(--chrome);
   border-radius: 30px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--radio-body) 80%, #fff), var(--radio-body) 40%, color-mix(in srgb, var(--radio-body) 70%, #000));
   box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), 0 14px 30px rgb(0 0 0 / .45);
 }
-.radio {
-  display: flex;
-  gap: 14px;
-  color: var(--radio-ink);
-}
-.radio-grille {
-  position: relative;
-  flex: 0 0 132px;
-  border: 2px solid var(--chrome);
-  border-radius: 14px;
-  background: radial-gradient(circle, #183c3a 1.6px, transparent 2.2px) 0 0 / 8px 8px, linear-gradient(#e3e7eb, #a3abb3);
-}
-/* The lamp: dark when off, glowing while the song plays, blinking while it tunes in. */
-.radio-lamp {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--chrome);
-  border-radius: 50%;
-  background: #5b3427;
-}
-.radio[data-on="on"] .radio-lamp { background: var(--laser); box-shadow: 0 0 10px 3px rgb(255 138 61 / .75); }
-.radio[data-on="tuning"] .radio-lamp { background: var(--laser); animation: lamp .6s steps(2) infinite; }
-@keyframes lamp { 50% { background: #5b3427; } }
-.radio-face { flex: 1; min-width: 0; display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--radio-face); box-shadow: inset 0 0 0 2px rgb(42 33 27 / .25); }
-.radio-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.radio-brand { font: italic 800 1.125rem/1 var(--retro); letter-spacing: .02em; }
-.radio-brand em { color: #b3471c; }
-/* The display: orange letters in a dark window, like the glow of a valve set's tuning eye. */
-.radio-display {
-  flex: 1;
-  min-width: 10ch;
-  padding: 3px 10px;
-  border-radius: 6px;
-  background: #1a1410;
-  color: var(--laser);
-  font: bold 0.875rem/1.5 var(--utility);
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.radio-time { font: bold 0.875rem var(--utility); font-variant-numeric: tabular-nums; }
-/* The dial: a scale of frequencies (decoration) with a red needle that is the song's position. */
-.radio-dial {
-  position: relative;
-  height: 52px;
-  border: 2px solid var(--radio-ink);
-  border-radius: 8px;
-  background:
-    repeating-linear-gradient(90deg, var(--radio-ink) 0 1px, transparent 1px 2.5%) 0 100% / 100% 10px no-repeat,
-    repeating-linear-gradient(90deg, var(--radio-ink) 0 2px, transparent 2px 12.5%) 0 100% / 100% 18px no-repeat,
-    linear-gradient(#fffaf0, #efe2c2);
-}
-.radio-dial:focus-within { outline: 3px solid var(--laser); outline-offset: 3px; }
-/* The song's parts along the top of the dial, placed by the script at their start (left: %).
- * Above the needle's input, so they can be clicked; the rest of the dial drags the needle. */
-.radio-scale { position: absolute; inset: 0 0 auto; z-index: 2; height: 22px; pointer-events: none; }
-.radio-dial input { z-index: 1; }
-.radio-dial .radio-part {
-  position: absolute;
-  top: 2px;
-  padding: 1px 3px;
+
+/* The deck: one row of controls, icons only. Transport keys, a rule, the toggles, the song's
+ * progress (growing), the volume. */
+.deck { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--cream); }
+.deck svg { display: block; width: 22px; height: 22px; fill: currentColor; }
+.deck-transport { display: flex; gap: 8px; padding-right: 12px; border-right: 2px solid rgb(0 0 0 / .25); box-shadow: 2px 0 0 rgb(255 255 255 / .12); }
+.deck-key { display: grid; place-items: center; width: 52px; height: 40px; padding: 0; }
+.deck-icons { display: flex; gap: 4px; }
+.deck-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: 0;
-  border-left: 2px solid var(--radio-ink);
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--cream);
+  cursor: pointer;
+}
+.deck-icon[aria-pressed="false"] { opacity: .5; }
+.deck-icon[aria-pressed="true"] { color: var(--laser); }
+.deck-icon .icon-window { fill: var(--radio-body); }
+.deck-icon:hover { background: rgb(255 255 255 / .1); }
+/* The progress: an orange fill in a cream tube (the script sets --progress), the parts as
+ * notches above it; the whole bar takes a click or a drag. */
+.deck-seek { position: relative; flex: 1 1 120px; min-width: 80px; height: 32px; }
+.deck-seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.deck-seek input::-webkit-slider-runnable-track {
+  height: 14px;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--laser) var(--progress, 0%), rgb(244 233 200 / .85) var(--progress, 0%));
+}
+.deck-seek input::-moz-range-track {
+  height: 10px;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--laser) var(--progress, 0%), rgb(244 233 200 / .85) var(--progress, 0%));
+}
+.deck-seek input::-webkit-slider-thumb { appearance: none; width: 6px; height: 22px; margin-top: -6px; border-radius: 3px; background: var(--cream); box-shadow: 0 0 0 2px var(--laser); }
+.deck-seek input::-moz-range-thumb { width: 6px; height: 22px; border: 0; border-radius: 3px; background: var(--cream); box-shadow: 0 0 0 2px var(--laser); }
+.deck-seek:focus-within { outline: 3px solid var(--laser); outline-offset: 4px; border-radius: 999px; }
+.deck-seek input:focus-visible { outline: none; }
+.deck-parts { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* A part: a notch on the tube; its name is its tooltip (and, for screen readers, its label). */
+.deck-seek .deck-part {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 9px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: var(--radio-ink);
-  font: bold 0.625rem/1.3 var(--utility);
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
 }
-.radio-dial .radio-part:hover:not(:disabled) { transform: none; filter: none; text-decoration: underline; }
-.radio-dial .radio-part:active:not(:disabled) { transform: none; box-shadow: none; }
-.part-short { display: none; }
-/* Too narrow for the names: the short ones (In, V1, Ch, ...). */
-@media (width <= 760px) {
-  .part-long { display: none; }
-  .part-short { display: inline; }
-}
-.radio-dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent; cursor: pointer; }
-.radio-dial input:focus-visible { outline: none; }
-.radio-dial input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
-.radio-dial input::-moz-range-track { height: 100%; background: transparent; }
-.radio-dial input::-webkit-slider-thumb { appearance: none; width: 4px; height: 48px; border-radius: 2px; background: var(--needle); box-shadow: 0 0 0 1px rgb(255 255 255 / .6), 0 2px 4px rgb(0 0 0 / .4); }
-.radio-dial input::-moz-range-thumb { width: 4px; height: 48px; border: 0; border-radius: 2px; background: var(--needle); }
-.radio-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-/* Piano keys: thick at the bottom, they sink when pressed. */
-.radio-key {
-  min-height: 40px;
-  padding: 6px 14px;
-  border: 1px solid #8a7a5a;
-  border-bottom-width: 4px;
-  border-radius: 6px;
-  background: linear-gradient(#fffdf6, #e3d6b6);
-  color: var(--radio-ink);
-  font: bold 0.875rem var(--utility);
-  cursor: pointer;
-}
-.radio-key:disabled { opacity: .45; cursor: default; }
-.radio-play { border-color: #9a4a17; background: linear-gradient(#ffb07a, var(--laser)); }
-.radio-volume { display: flex; align-items: center; gap: 6px; margin-left: auto; font: bold 0.8125rem var(--utility); }
-.radio-volume input { width: 96px; accent-color: #b3471c; }
+.deck-seek .deck-part::after { content: ''; position: absolute; left: 5px; top: 0; width: 2px; height: 9px; border-radius: 1px; background: var(--cream); }
+.deck-seek .deck-part:hover:not(:disabled) { transform: none; filter: none; }
+.deck-seek .deck-part:hover::after { background: var(--laser); }
+.deck-volume { display: flex; align-items: center; gap: 6px; flex: 0 1 130px; min-width: 70px; }
+.deck-volume svg { flex: none; }
+.deck-volume input { width: 100%; min-width: 0; accent-color: var(--laser); }
+/* Playing: Play glows. */
+.deck[data-on="on"] .deck-play { box-shadow: 0 0 14px rgb(255 156 67 / .7); }
+.deck[data-on="tuning"] .deck-play { animation: tuning 0.6s steps(2) infinite; }
+@keyframes tuning { 50% { opacity: .55; } }
 
 /* The game in a 1960s TV set. */
 .game-frame {
@@ -227,6 +195,9 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
 }
 .game-screen[hidden], .game-screen [hidden] { display: none; }
 .game-screen > p { margin: 0; }
+.game-screen > p:empty { display: none; }
+/* The screen's key: an icon (named for screen readers), big enough to hit. */
+.game-screen .button { min-width: 64px; font-size: 1.25rem; }
 .game-kicker { font: 0.8125rem var(--utility); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
 /* Atomic-age lettering: italic, cream, with an offset orange shadow like a printed poster. */
 .game-title { font: italic 800 clamp(1.5rem, 5vw, 3rem)/1 var(--retro); color: var(--cream); text-shadow: 3px 3px 0 var(--laser); text-transform: uppercase; }
@@ -250,8 +221,6 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   font: bold 0.9375rem var(--utility);
   cursor: pointer;
 }
-.game-keys { margin: 0; font: 0.8125rem/2 var(--utility); color: var(--muted); text-align: center; }
-kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; font: inherit; color: var(--ink); }
 
 /* Touch pad: only where there is no fine pointer (and so, most likely, no keyboard). */
 .game-pad { display: none; gap: 10px; width: min(100%, 640px); }
@@ -272,16 +241,17 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
 .game-pad button:active { filter: brightness(1.25); }
 @media (pointer: coarse) {
   .game-pad { display: flex; }
-  .game-keys { display: none; }
+  /* Phones and tablets have their own buttons for the volume. */
+  .deck-volume { display: none; }
 }
-/* Full screen: the radio and the game fill the screen, the radio slimmed down to one strip
- * on top (no speaker, a thinner dial), the game as big as fits under it (the script sets its
- * width). Phones without the browser's full screen get the same, fixed over the page. */
+/* Full screen: the console fills the screen (the script sets its width, the screen as big as
+ * fits over the deck). Phones without the browser's full screen get the same, fixed over the
+ * page. */
 .stage.is-fullscreen {
   position: fixed;
   inset: 0;
   z-index: 50;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 8px;
   margin: 0;
   padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
@@ -289,51 +259,26 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
   background: var(--space);
 }
 .game-fullscreen, .game-fullscreen body { overflow: hidden; }
-.is-fullscreen .console { width: auto; max-width: 100%; padding: 8px; gap: 8px; border-radius: 20px; }
-.is-fullscreen .radio { gap: 8px; }
-.is-fullscreen .radio-grille { display: none; }
-.is-fullscreen .radio-face { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; }
-.is-fullscreen .radio-top { flex: 1 1 260px; }
-.is-fullscreen .radio-brand { display: none; }
-.is-fullscreen .radio-dial { flex: 1 1 200px; height: 34px; }
-.is-fullscreen .radio-dial input::-webkit-slider-thumb { height: 30px; }
-.is-fullscreen .radio-dial input::-moz-range-thumb { height: 30px; }
-.is-fullscreen .radio-keys { flex: 2 1 auto; }
-.is-fullscreen .radio-key { min-height: 34px; }
-.is-fullscreen .game-keys { display: none; }
-/* A short screen (a phone on its side): the radio in one strip, without the volume (phones
- * have their own buttons for it), the keys small, the parts by their short names. */
+.is-fullscreen .console { width: auto; max-width: 100%; padding: 10px; gap: 14px; border-radius: 20px; }
+/* A short screen (a phone on its side): a slimmer deck, without the volume (phones have their
+ * own buttons for it). */
 @media (height <= 520px) {
-  .is-fullscreen .console { padding: 5px; gap: 5px; border-width: 2px; border-radius: 14px; }
-  .is-fullscreen .radio-face { flex-wrap: nowrap; gap: 6px; padding: 4px 6px; }
-  .is-fullscreen .radio-top { flex: 0 0 auto; }
-  .is-fullscreen .radio-display { display: none; }
-  .is-fullscreen .radio-time { font-size: 0.75rem; }
-  .is-fullscreen .radio-dial { flex: 1 1 120px; min-width: 100px; height: 30px; }
-  .is-fullscreen .radio-keys { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; }
-  .is-fullscreen .radio-key { min-height: 28px; padding: 0.35em 0.55em; font-size: 0.625rem; letter-spacing: .03em; }
-  .is-fullscreen .radio-volume { display: none; }
-  /* No room for names on so small a dial: the parts are notches (named in their tooltip). */
-  .is-fullscreen .radio-part { width: 12px; height: 26px; top: 0; padding: 0; }
-  .is-fullscreen .radio-part > span { display: none; }
+  .is-fullscreen .console { padding: 6px; gap: 10px; border-width: 2px; border-radius: 14px; }
+  .is-fullscreen .deck { gap: 6px; }
+  .is-fullscreen .deck-transport { gap: 4px; padding-right: 6px; }
+  .is-fullscreen .deck-key { width: 40px; height: 32px; }
+  .is-fullscreen .deck-icon { width: 30px; height: 30px; }
+  .is-fullscreen .deck svg { width: 18px; height: 18px; }
+  .is-fullscreen .deck-volume { display: none; }
 }
-/* A phone on its side, in full screen: a handheld. The console turns sideways, the screen on
- * the left and the controls in a column at its right; the pad goes around it, the arrows at
- * the left thumb, Cut at the right one. */
+/* A phone on its side, in full screen: a handheld, the arrows at the left thumb, Cut at the
+ * right one, the console between them. */
 @media (pointer: coarse) and (orientation: landscape) {
-  .stage.is-fullscreen { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+  .stage.is-fullscreen { flex-direction: row; align-items: center; }
   .is-fullscreen .game-pad { display: contents; }
   .is-fullscreen .game-pad button { flex: 0 0 60px; min-height: 64px; }
   .is-fullscreen .game-pad .game-fire { flex-basis: 84px; order: 3; }
-  /* Not squeezed: if it is too wide, the script narrows the screen instead. */
-  .is-fullscreen .console { order: 2; flex: none; flex-direction: row; align-items: center; height: 100%; width: auto; }
-  .is-fullscreen .game-frame { flex: none; }
-  .is-fullscreen .radio { flex-direction: column; flex: 0 0 150px; align-self: stretch; }
-  .is-fullscreen .radio-face { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; height: 100%; padding: 6px; }
-  .is-fullscreen .radio-top { flex: none; justify-content: center; }
-  .is-fullscreen .radio-dial { flex: none; min-width: 0; }
-  .is-fullscreen .radio-keys { display: grid; grid-template-columns: 1fr 1fr; flex: none; }
-  .is-fullscreen .radio-key { padding: 0.3em 0.2em; }
+  .is-fullscreen .console { order: 2; flex: none; }
 }
 
 /* The lyrics, over the game. */
@@ -363,7 +308,7 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .radio[data-on="tuning"] .radio-lamp, .game-loading:indeterminate { animation: none; }
+  .deck[data-on="tuning"] .deck-play, .game-loading:indeterminate { animation: none; }
 }
 @media (prefers-contrast: more) {
   .glow { text-shadow: none; text-decoration: underline; }
@@ -371,17 +316,19 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
   .game-screen { background: var(--space-deep); }
 }
 
-/* Narrow screens: the speaker becomes a strip over the face, the cabinet slims down. */
+/* Narrow screens: the deck wraps, the progress on a row of its own; the cabinet slims down. */
 @media (width <= 600px) {
   .container { width: calc(100% - 20px); padding-top: 20px; }
   .stage { margin-top: 18px; gap: 10px; }
-  .console { padding: 8px; gap: 10px; border-radius: 20px; }
-  .radio { flex-direction: column; gap: 10px; }
-  .radio-grille { flex-basis: 28px; }
-  .radio-lamp { top: 5px; }
-  .radio-face { padding: 10px; }
-  .radio-key { padding: 6px 10px; }
-  .radio-volume { margin-left: 0; }
+  .console { padding: 8px; gap: 14px; border-radius: 20px; }
+  /* Two rows: the keys and the toggles, then the progress (with the volume, if any). */
+  .deck { flex-wrap: wrap; gap: 8px 6px; }
+  .deck-transport { gap: 6px; padding-right: 8px; }
+  .deck-key { width: 44px; height: 36px; }
+  .deck-icon { width: 34px; height: 34px; }
+  .deck svg { width: 20px; height: 20px; }
+  .deck-seek { order: 3; flex: 1 1 200px; }
+  .deck-volume { order: 4; flex: 0 1 110px; }
   .game-frame { border-width: 8px; border-radius: 20px; }
   .game-screen { gap: 6px; padding: 12px; }
   .game-kicker { font-size: 0.6875rem; }

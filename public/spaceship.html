@@ -59,49 +59,42 @@
           </div>
         </div>
 
-        <!-- The control deck, a radio set into the console under the screen: Play starts the
-             song and the game together, Pause holds both, Stop ends both. The dial shows how
-             far the song is; its parts and the needle move through it. -->
-        <section class="radio" data-radio data-on="off" aria-label="Radio">
-          <div class="radio-grille" aria-hidden="true">
-            <span class="radio-lamp"></span>
+        <!-- The deck under the screen: transport keys, toggles, the song's progress (its parts
+             marked, a click or drag goes there), the volume. Icons only; each control is named
+             for screen readers and in its tooltip. -->
+        <div class="deck" data-radio data-on="off" role="group" aria-label="Player">
+          <div class="deck-transport">
+            <button type="button" class="deck-key deck-play" data-play aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+            <button type="button" class="deck-key" data-pause aria-label="Pause" title="Pause (P)" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/></svg></button>
+            <button type="button" class="deck-key" data-stop aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg></button>
           </div>
-          <div class="radio-face">
-            <div class="radio-top">
-              <span class="radio-brand">Homebrew <em>DIY-63</em></span>
-              <span class="radio-display" data-display>DIY Radio</span>
-              <span class="radio-time" data-time>0:00 / –:––</span>
-            </div>
-            <div class="radio-dial">
-              <!-- The song's parts, like preset stations: the script places them where they start. -->
-              <div class="radio-scale" data-parts></div>
-              <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position">
-            </div>
-            <div class="radio-keys">
-              <button type="button" class="radio-key radio-play" data-play><span aria-hidden="true">▶</span> Play</button>
-              <button type="button" class="radio-key" data-pause><span aria-hidden="true">❚❚</span> Pause</button>
-              <button type="button" class="radio-key" data-stop><span aria-hidden="true">■</span> Stop</button>
-              <button type="button" class="radio-key radio-auto" data-auto aria-pressed="true">Autopilot</button>
-              <button type="button" class="radio-key radio-latch" data-vocals-key aria-pressed="true">Vocals</button>
-              <button type="button" class="radio-key" data-lyrics>Lyrics</button>
-              <button type="button" class="radio-key radio-latch" data-fullscreen aria-pressed="false" aria-keyshortcuts="F">Full screen</button>
-              <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
-            </div>
+          <div class="deck-icons">
+            <button type="button" class="deck-icon" data-auto aria-pressed="true" aria-label="Autopilot" title="Autopilot (a key takes over)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 3.5c3 0 5.5 1 6 1.5.5.5 1.5 3 1.5 6-2.6 4.6-6.4 7.3-9.4 8.6L8.4 15.4c1.3-3 4-6.8 8.6-9.4z"/><circle class="icon-window" cx="16" cy="8" r="1.8"/><path d="M8.4 15.4 4 14l3.2-4.2 3.7.4zM8.6 15.6 10 20l4.2-3.2-.4-3.7zM6.6 17.4c-1.6.2-2.7 1.4-3.1 3.1 1.7-.4 2.9-1.5 3.1-3.1z"/></svg></button>
+            <button type="button" class="deck-icon" data-vocals-key aria-pressed="true" aria-label="Vocals" title="Vocals (off for karaoke)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 17.5V5l11-2v12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.5" rx="3" ry="2.4"/><ellipse cx="17.5" cy="15.5" rx="3" ry="2.4"/></svg></button>
+            <button type="button" class="deck-icon" data-lyrics aria-label="Lyrics" title="Lyrics"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 10.5h16M4 15h10M4 19.5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+            <button type="button" class="deck-icon" data-fullscreen aria-pressed="false" aria-label="Full screen" title="Full screen (F)" aria-keyshortcuts="F"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
-        </section>
+          <div class="deck-seek">
+            <div class="deck-parts" data-parts></div>
+            <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position" aria-keyshortcuts="[ ]">
+          </div>
+          <label class="deck-volume" title="Volume"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="visually-hidden">Volume</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
+          <!-- What plays and the time, for screen readers (the progress bar shows both). -->
+          <span class="visually-hidden" data-display>DIY Radio</span>
+          <span class="visually-hidden" data-time></span>
+        </div>
       </div>
       <div class="game-pad">
         <button type="button" data-hold="left" aria-label="Move left">◀</button>
         <button type="button" data-hold="fire" class="game-fire">Cut</button>
         <button type="button" data-hold="right" aria-label="Move right">▶</button>
       </div>
-      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> pauses · <kbd>F</kbd> full screen · <kbd>[</kbd> <kbd>]</kbd> previous, next part · <b>Vocals</b> off for karaoke · the autopilot flies until you press a key · cut the words while they are sung for double points</p>
     </main>
   </div>
 
 
     <dialog class="lyrics" data-lyrics-dialog aria-labelledby="lyrics-title">
-      <form method="dialog" class="lyrics-close"><button class="radio-key">Close</button></form>
+      <form method="dialog" class="lyrics-close"><button class="deck-key lyrics-close-key">Close</button></form>
       <h2 id="lyrics-title">DIY Spaceship</h2>
       <section class="stanza" aria-label="Verse 1">
         <p class="label">Verse 1</p>
