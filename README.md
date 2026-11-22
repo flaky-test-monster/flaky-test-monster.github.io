@@ -465,7 +465,7 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   Monster's pixel head, `public/media/flaky-test-monster-pixel.svg`, in cream white, turning
   on the beat; the mothership is a bigger one), and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
-  the vocals (note), the lyrics (lines) and full screen (corners), the song's progress as an
+  the vocals (note), Lyrics invade (A↓), the lyrics (lines) and full screen (corners), the song's progress as an
   orange bar with a notch for each part, and the volume (not on touch screens, which have
   their own buttons). Each control has its name for screen readers and as a tooltip. The
   screen keeps words to a minimum too: the score and best score in pills, a rocket badge
@@ -484,6 +484,14 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   screen's resolution; on phones without the browser's full screen the page fills the
   screen itself. A phone on its side becomes a handheld: the arrows at the left thumb, Cut
   at the right one, the console between them. Escape leaves.
+  **Lyrics invade** is the other mode, switched with the A↓ toggle on the deck (or M) and
+  remembered in the browser: in the sung parts there are no monster waves, the words are the
+  aliens. Each line comes in at the top three seconds before it is sung and marches down in
+  steps on the beat (faster in the choruses and the outro), its words swaying, hopping and
+  lighting up as they are sung, the lowest line firing on the beat. Cut them like monsters (5
+  points a letter, double while sung); a line that reaches the plywood costs a laser cutter.
+  The intro and the instrumental keep their monster waves. The autopilot plays it too, and
+  cuts through its own plywood for a line about to land.
   **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
   and the plywood, its words filling with orange as they are sung, the next line dim under
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a

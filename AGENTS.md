@@ -62,8 +62,9 @@ public/
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
   spaceship.html        “DIY Spaceship”: a console, the screen of a saucer shooter that runs on
-                        the song's beat over a deck of icon keys (play, pause, stop, autopilot,
-                        vocals, lyrics, full screen, progress with the song's parts, volume)
+                        the song's beat (or, in Lyrics invade, with the sung words as the aliens)
+                        over a deck of icon keys (play, pause, stop, autopilot, vocals, lyrics
+                        mode, lyrics, full screen, progress with the song's parts, volume)
                         (spaceship.css plus spaceship-1963.css, its 1963 look, over it;
                         js/spaceship-game.js; media/songs/diy-spaceship-*.mp3, media/fonts/)
   css/                  header.css (the header all pages share), style.css (app), music.css

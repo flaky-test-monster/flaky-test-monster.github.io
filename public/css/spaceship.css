@@ -267,7 +267,9 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   .is-fullscreen .deck { gap: 6px; }
   .is-fullscreen .deck-transport { gap: 4px; padding-right: 6px; }
   .is-fullscreen .deck-key { width: 40px; height: 32px; }
-  .is-fullscreen .deck-icon { width: 30px; height: 30px; }
+  .is-fullscreen .deck-icon { width: 27px; height: 30px; }
+  .is-fullscreen .deck-icons { gap: 2px; }
+  .is-fullscreen .deck-seek { min-width: 36px; }
   .is-fullscreen .deck svg { width: 18px; height: 18px; }
   .is-fullscreen .deck-volume { display: none; }
 }

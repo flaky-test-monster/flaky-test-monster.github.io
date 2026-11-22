@@ -56,17 +56,31 @@ const SWAY = 0.12;
  */
 const SECTIONS = [
   { name: 'Intro', short: 'In', beat: 0, rows: 2, step: 8, fire: 0.35 },
-  { name: 'Verse 1', short: 'V1', beat: 35, rows: 3, step: 9, fire: 0.45 },
-  { name: 'Chorus', short: 'Ch', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
-  { name: 'Verse 2', short: 'V2', beat: 83, rows: 4, step: 10, fire: 0.55 },
-  { name: 'Chorus', short: 'Ch', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
+  { name: 'Verse 1', sung: true, short: 'V1', beat: 35, rows: 3, step: 9, fire: 0.45 },
+  { name: 'Chorus', sung: true, short: 'Ch', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
+  { name: 'Verse 2', sung: true, short: 'V2', beat: 83, rows: 4, step: 10, fire: 0.55 },
+  { name: 'Chorus', sung: true, short: 'Ch', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
   { name: 'Instrumental', short: 'Inst', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
-  { name: 'Outro', short: 'Out', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
+  { name: 'Outro', sung: true, short: 'Out', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
 ].map((section) => ({ ...section, start: section.beat ? timeOfBeat(section.beat) : 0 }));
 /** Off-beat shots are rarer than on-beat ones by this factor. */
 const OFFBEAT_SHARE = 0.5;
 /** The autopilot starts a burst of fire in this first share of an eighth note. */
 const BURST_WINDOW = 0.25;
+/**
+ * Lyrics invade (the other mode): in the sung parts the words are the invaders. A line comes
+ * in at the top this many seconds before it is sung and marches down on the beat, this many
+ * px a beat (per part, faster in the loud ones); a line that reaches the plywood costs a
+ * laser cutter.
+ */
+const RAIN_AHEAD = 3;
+const RAIN_TOP = 58;
+const RAIN_STEP = { 'Verse 1': 9, Chorus: 11, 'Verse 2': 10, Outro: 12 };
+/** The autopilot cuts through its plywood for a line this close (px) to landing. */
+const RAIN_URGENT = 140;
+/** The share of a part's fire chance the words fire with. */
+const RAIN_FIRE = 0.6;
+const WORDS_KEY = 'flaky-spaceship-words';
 /** The title cards shown in the pause after the first wave, one after the other. */
 const INTRO_CARDS = ['The Flaky Test Monster', 'Presents', 'Save the world with DIY'];
 /** Each card's time, in bars: at most this long, at least one bar. */
@@ -95,6 +109,8 @@ const SHIELD_COLS = 18;
 const SHIELD_ROWS = 6;
 const SHIELD_CELL = 4;
 const SHIELD_Y = 352;
+/** Lyrics invade: a falling line that gets this low has landed. */
+const RAIN_LAND_Y = SHIELD_Y - 6;
 /** Seconds of beam it takes to cut through one cell of plywood. */
 const CELL_BURN = 0.06;
 
@@ -328,6 +344,7 @@ function initGame(root) {
   const radioDisplay = root.querySelector('[data-display]');
   const radio = root.querySelector('[data-radio]');
   const autoButton = root.querySelector('[data-auto]');
+  const wordsButton = root.querySelector('[data-words]');
   // The song: its two stems, the music and the lead vocal, played as one (spaceship-player.js).
   const song = root.dataset.music && root.dataset.vocals
     ? new StemPlayer({ music: root.dataset.music, vocals: root.dataset.vocals })
@@ -366,11 +383,14 @@ function initGame(root) {
   /** The song's lines with their times; empty until loaded, or if they do not load. */
   let lyrics = [];
   loadLyrics().then((cues) => { lyrics = cues; });
+  /** Lyrics invade: the sung words are the invaders (the switch on the deck, or M). */
+  let wordsMode = false;
+  try { wordsMode = localStorage.getItem(WORDS_KEY) === '1'; } catch { /* private mode */ }
 
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
-      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, intro: null,
+      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, intro: null, rain: [], rainNext: 0, rainBeat: null,
       clock: song?.currentTime ?? 0, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
@@ -395,7 +415,9 @@ function initGame(root) {
   function makeWave() {
     g.saucers = [];
     g.cleared = false;
-    for (let row = 0; row < section().rows; row++) {
+    // Lyrics invade: a sung part has no monster wave, its words come instead.
+    const rows = wordsMode && section().sung ? 0 : section().rows;
+    for (let row = 0; row < rows; row++) {
       for (let col = 0; col < COLS; col++) g.saucers.push({ row, col, hp: row === 0 ? 1.5 : 1, alive: true });
     }
     g.fx = (W - ((COLS - 1) * CELL_X + SAUCER_W)) / 2;
@@ -500,21 +522,82 @@ function initGame(root) {
       word.hp -= dt;
       if (Math.random() < 0.5) sparks(bx, wordBottom, 1, '#fff2c4', 70);
       if (word.hp > 0) continue;
-      word.cut = true;
-      // Cut while it is being sung: on the beat, double.
-      const sung = sungLetters(line);
-      const onBeat = sung >= word.from && sung < word.to + 1;
-      const points = word.text.replace(/[^A-Z0-9]/g, '').length * WORD_POINTS * (onBeat ? 2 : 1);
-      g.score += points;
-      g.pops.push({ x: word.x + word.w / 2, y: wordTop - 4, text: onBeat ? `${points} ON BEAT` : String(points), life: 1 });
-      ctx.font = lyricFont(line.size);
-      let x = word.x;
-      for (const ch of word.text) {
-        const w = ctx.measureText(ch).width;
-        g.letters.push({ ch, x: x + w / 2, y: LYRIC_Y, size: line.size, vx: rand(-60, 60), vy: rand(-140, -40), rot: 0, vr: rand(-6, 6), life: 1, lit: onBeat });
-        x += w;
+      shatter(word, line, word.x, LYRIC_Y);
+    }
+  }
+
+  /**
+   * A word cut: its points (double while it is being sung: on the beat), and its letters
+   * tumbling down.
+   * @param {number} left the word's left edge, as drawn
+   * @param {number} y its middle
+   */
+  function shatter(word, line, left, y) {
+    word.cut = true;
+    const sung = sungLetters(line);
+    const onBeat = sung >= word.from && sung < word.to + 1;
+    const points = word.text.replace(/[^A-Z0-9]/g, '').length * WORD_POINTS * (onBeat ? 2 : 1);
+    g.score += points;
+    g.pops.push({ x: left + word.w / 2, y: y - line.size / 2 - 4, text: onBeat ? `${points} ON BEAT` : String(points), life: 1 });
+    ctx.font = lyricFont(line.size);
+    let x = left;
+    for (const ch of word.text) {
+      const w = ctx.measureText(ch).width;
+      g.letters.push({ ch, x: x + w / 2, y, size: line.size, vx: rand(-60, 60), vy: rand(-140, -40), rot: 0, vr: rand(-6, 6), life: 1, lit: onBeat });
+      x += w;
+    }
+    sparks(left + word.w / 2, y, 10, LASER, 110);
+  }
+
+  /** Where a falling line is: stepping down on the beat from where it came in. */
+  function rainY(line) {
+    const b = beats() - line.spawnBeat;
+    const steps = Math.max(0, Math.floor(b)) + (b > 0 ? 1 - (1 - Math.min(1, fraction(b) / STEP_SNAP)) ** 3 : 0);
+    return RAIN_TOP + line.step * steps;
+  }
+  /** A falling line sways, and each word hops on its beat (every other on the off-beat). */
+  const rainSway = () => 4 * Math.sin(Math.PI * beats());
+  const rainHop = (i) => -2 * Math.sin(Math.PI * fraction(beats() + (i % 2) * 0.5));
+
+  /** The next line to come in, from a time of the song on (after a jump, say). */
+  function resetRain() {
+    g.rain = [];
+    g.rainNext = lyrics.findIndex((cue) => cue.start - RAIN_AHEAD > g.clock);
+    if (g.rainNext < 0) g.rainNext = lyrics.length;
+  }
+
+  /** Lyrics invade: lines come in, march down and fire on the beat, and land. */
+  function updateRain() {
+    if (wordsMode) {
+      while (g.rainNext < lyrics.length && lyrics[g.rainNext].start - RAIN_AHEAD <= g.clock) {
+        const cue = lyrics[g.rainNext++];
+        if (cue.end <= g.clock) continue;
+        const line = layoutLine(cue);
+        line.spawnBeat = Math.ceil(beats());
+        line.step = RAIN_STEP[SECTIONS[sectionAt(cue.start)].name] ?? 10;
+        g.rain.push(line);
       }
-      sparks(word.x + word.w / 2, LYRIC_Y, 10, LASER, 110);
+    }
+    g.rain = g.rain.filter((line) => line.words.some((w) => !w.cut));
+    for (const line of [...g.rain]) {
+      if (rainY(line) + line.size / 2 < RAIN_LAND_Y) continue;
+      // Landed: the words still there blow up the plywood under them, and cost a cutter.
+      g.rain.splice(g.rain.indexOf(line), 1);
+      for (const word of line.words) if (!word.cut) sparks(word.x + word.w / 2, RAIN_LAND_Y, 8, CREAM, 120);
+      loseLife('The words landed in the makerspace.', 'A line landed!');
+      if (g.state !== 'playing') return;
+    }
+    if (!g.rain.length) return;
+    const beat = Math.floor(beats());
+    if (beat === g.rainBeat) return;
+    g.rainBeat = beat;
+    if (downbeat(beat)) g.pulse = 1;
+    // On the beat, a word of the lowest line may fire.
+    const low = g.rain.reduce((a, b) => (rainY(b) > rainY(a) ? b : a));
+    const words = low.words.filter((w) => !w.cut);
+    if (words.length && g.bolts.length < 2 + Math.ceil(g.wave / 2) && Math.random() < section().fire * RAIN_FIRE) {
+      const word = words[Math.floor(Math.random() * words.length)];
+      g.bolts.push({ x: word.x + word.w / 2 + rainSway(), y: rainY(low) + low.size / 2 });
     }
   }
 
@@ -535,6 +618,13 @@ function initGame(root) {
     for (const b of g.bolts) {
       if (Math.abs(b.x - bx) < BOLT_W) consider(b.y + BOLT_H, { kind: 'bolt', b });
     }
+    for (const line of g.rain) {
+      const y = rainY(line);
+      const sway = rainSway();
+      line.words.forEach((word, i) => {
+        if (!word.cut && bx >= word.x + sway && bx <= word.x + sway + word.w) consider(y + rainHop(i) + line.size / 2, { kind: 'word', line, word, y: y + rainHop(i), left: word.x + sway });
+      });
+    }
     for (const sh of g.shields) {
       const col = Math.floor((bx - sh.x) / SHIELD_CELL);
       if (col < 0 || col >= SHIELD_COLS) continue;
@@ -548,7 +638,10 @@ function initGame(root) {
     if (!hit) return;
     if (Math.random() < 0.6) sparks(bx, hitY, 1, Math.random() < 0.5 ? LASER : '#fff2c4', 90);
 
-    if (hit.kind === 'saucer') {
+    if (hit.kind === 'word') {
+      hit.word.hp -= dt;
+      if (hit.word.hp <= 0) shatter(hit.word, hit.line, hit.left, hit.y);
+    } else if (hit.kind === 'saucer') {
       const { s } = hit;
       s.hp -= BEAM_DAMAGE * dt;
       if (s.hp <= 0) {
@@ -695,13 +788,22 @@ function initGame(root) {
   }
 
   function hitCutter() {
+    loseLife('A monster ray hit the laser cutter.', 'Hit!');
+  }
+
+  /**
+   * A laser cutter lost.
+   * @param {string} reason why, if it was the last
+   * @param {string} cry what to announce otherwise
+   */
+  function loseLife(reason, cry) {
     g.lives--;
     sparks(g.x, RAIL_Y - HEAD_H / 2, 40, LASER, 180);
     sparks(g.x, RAIL_Y - HEAD_H / 2, 20, '#c6ff4d', 140);
     g.bolts = [];
     g.invulnerable = INVULNERABLE;
-    if (g.lives <= 0) gameOver('A monster ray hit the laser cutter.');
-    else announce(`Hit! ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} left.`);
+    if (g.lives <= 0) gameOver(reason);
+    else announce(`${cry} ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} left.`);
   }
 
   function moveMother(dt) {
@@ -791,18 +893,33 @@ function initGame(root) {
     const lowest = new Map();
     for (const s of alive) if (!lowest.has(s.col) || lowest.get(s.col).row < s.row) lowest.set(s.col, s);
     let bestScore = -Infinity;
+    let reach = SAUCER_W / 2 - 8;
     for (const s of lowest.values()) {
       const cx = saucerX(s) + SAUCER_W / 2;
       const score = saucerY(s) * 1.5 - Math.abs(cx - g.x) * 0.5 - (plywoodBelow(cx, 0) ? 150 : 0);
-      if (score > bestScore) { bestScore = score; goal = cx; }
+      if (score > bestScore) { bestScore = score; goal = cx; reach = SAUCER_W / 2 - 8; }
+    }
+    // The falling words too: the lowest first. One close to landing is worth cutting through
+    // the plywood for.
+    let through = false;
+    for (const line of g.rain) {
+      const y = rainY(line);
+      const urgent = y > RAIN_LAND_Y - RAIN_URGENT;
+      for (const word of line.words) {
+        if (word.cut) continue;
+        const cx = word.x + rainSway() + word.w / 2;
+        const blocked = plywoodBelow(cx, 0);
+        const score = y * 1.5 + 40 - Math.abs(cx - g.x) * 0.5 - (blocked && !urgent ? 150 : 0);
+        if (score > bestScore) { bestScore = score; goal = cx; reach = Math.max(4, word.w / 2 - 4); through = blocked && urgent; }
+      }
     }
     if (g.mother) {
       const cx = g.mother.x + MOTHER_W / 2;
       if (Math.abs(cx - g.x) < 70 && cx > min && cx < max && !plywoodBelow(cx, 0)) goal = cx;
     }
-    aimed = alive.length > 0 && Math.abs(goal - g.x) < SAUCER_W / 2 - 8;
+    aimed = bestScore > -Infinity && Math.abs(goal - g.x) < reach;
     // No saucers (between waves): it cuts the words in the sky instead.
-    const word = !alive.length && g.line?.words.filter((w) => !w.cut).sort((a, b) => Math.abs(a.x + a.w / 2 - g.x) - Math.abs(b.x + b.w / 2 - g.x))[0];
+    const word = bestScore === -Infinity && g.line?.words.filter((w) => !w.cut).sort((a, b) => Math.abs(a.x + a.w / 2 - g.x) - Math.abs(b.x + b.w / 2 - g.x))[0];
     if (word) {
       goal = word.x + word.w / 2;
       aimed = Math.abs(goal - g.x) < word.w / 2 - 2;
@@ -832,7 +949,7 @@ function initGame(root) {
     }
     // Fire at a saucer above, or burn away a ray right overhead.
     const rayAbove = g.bolts.some((b) => Math.abs(b.x - g.x) < BOLT_W && !plywoodBelow(b.x, b.y + BOLT_H));
-    const wants = canFire && (aimed || rayAbove) && !plywoodBelow(g.x, 0);
+    const wants = canFire && (aimed || rayAbove) && (through || !plywoodBelow(g.x, 0));
     // A burst starts on an eighth note, in time with the music (a ray overhead cannot wait).
     if (!wants) g.burst = false;
     else if (!g.burst && (rayAbove || fraction(beats() * 2) < BURST_WINDOW)) g.burst = true;
@@ -849,7 +966,7 @@ function initGame(root) {
     g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
     if (autopilot) g.autoUsed = true;
     // The sung line in the sky: a new one when the song gets to it.
-    const cue = lineAt(lyrics, g.clock);
+    const cue = wordsMode ? null : lineAt(lyrics, g.clock);
     if (cue !== g.line?.cue) g.line = cue ? layoutLine(cue) : null;
     const input = autopilot ? pilot() : keys;
 
@@ -877,7 +994,9 @@ function initGame(root) {
     // The waves follow the song: a new part brings its wave, cleared or not.
     const part = sectionAt(g.clock);
     if (part + 1 !== g.wave) nextSection(part);
-    {
+    updateRain();
+    if (g.state !== 'playing') return;
+    if (g.saucers.length) {
       const alive = g.saucers.filter((s) => s.alive);
       if (!alive.length) {
         if (!g.cleared) {
@@ -1028,6 +1147,38 @@ function initGame(root) {
       title('WITH DIY', 22, 38, CREAM);
     }
     ctx.restore();
+  }
+
+  /** Lyrics invade: the falling lines, their words lit as they are sung. */
+  function drawRain() {
+    for (const line of g.rain) {
+      const y = rainY(line);
+      const sway = rainSway();
+      const sung = sungLetters(line);
+      ctx.font = lyricFont(line.size);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      line.words.forEach((word, i) => {
+        if (word.cut) return;
+        const x = word.x + sway;
+        const wy = y + rainHop(i);
+        const flicker = word.hp < WORD_HP && Math.floor(g.t * 20) % 2;
+        ctx.fillStyle = 'rgb(6 14 20 / .6)';
+        ctx.fillText(word.text, x + 2, wy + 2);
+        ctx.fillStyle = flicker ? '#ffffff' : MONSTER_FACE;
+        ctx.fillText(word.text, x, wy);
+        const share = Math.min(1, Math.max(0, (sung - word.from) / word.text.length));
+        if (share > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, wy - line.size, word.w * share, line.size * 2);
+          ctx.clip();
+          ctx.fillStyle = LASER;
+          ctx.fillText(word.text, x, wy);
+          ctx.restore();
+        }
+      });
+    }
   }
 
   function drawBolts() {
@@ -1236,6 +1387,7 @@ function initGame(root) {
       drawShields();
       drawIntro();
       drawLyrics();
+      drawRain();
       for (const s of g.saucers) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, MONSTER_FACE, (s.col % 2) * 0.5);
       }
@@ -1331,6 +1483,7 @@ function initGame(root) {
     const karaoke = song?.vocalsMuted ? ' · Karaoke' : '';
     radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? `DIY Spaceship${autopilot ? ' · Autopilot' : ''}${karaoke}` : g.state === 'paused' ? 'Paused' : 'DIY Radio';
     autoButton.setAttribute('aria-pressed', String(autopilot));
+    wordsButton.setAttribute('aria-pressed', String(wordsMode));
     updateDial();
   }
 
@@ -1471,6 +1624,17 @@ function initGame(root) {
 
   startButton.addEventListener('click', play);
   playButton.addEventListener('click', play);
+  /** Lyrics invade, on or off: from now on in the song (the next sung part, for the monsters). */
+  function toggleWords() {
+    wordsMode = !wordsMode;
+    try { localStorage.setItem(WORDS_KEY, wordsMode ? '1' : '0'); } catch { /* private mode */ }
+    if (wordsMode && g.saucers) resetRain();
+    announce(wordsMode ? 'Lyrics invade: in the sung parts the words are the aliens.' : 'The monsters invade again.');
+    updateRadio();
+    if (g.state !== 'playing') draw();
+  }
+  wordsButton.addEventListener('click', toggleWords);
+
   // Autopilot: on, it flies the cutter (and starts a round if none runs); off, you fly again.
   autoButton.addEventListener('click', () => {
     autopilot = !autopilot;
@@ -1511,6 +1675,7 @@ function initGame(root) {
     g.motherAt = Math.min(g.motherAt, g.clock + MOTHER_GAP[1]);
     const part = sectionAt(g.clock);
     if (part + 1 !== g.wave) nextSection(part);
+    resetRain();
     if (g.state === 'paused') draw();
   }
 
@@ -1690,7 +1855,10 @@ function initGame(root) {
   // F toggles full screen; Escape leaves the page's own (the browser's leaves by itself).
   window.addEventListener('keydown', (event) => {
     if (event.target.closest?.('dialog, input') || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === '[' || event.key === ']') {
+    if (event.key === 'm' || event.key === 'M') {
+      event.preventDefault();
+      toggleWords();
+    } else if (event.key === '[' || event.key === ']') {
       event.preventDefault();
       jumpPart(event.key === ']' ? 1 : -1);
     } else if (event.key === 'f' || event.key === 'F') {
