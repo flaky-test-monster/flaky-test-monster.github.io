@@ -76,6 +76,7 @@ public/
     monster-*.js        live face tracking and the monster score
     music-*.js          music page modules
     spaceship-game.js   the spaceship page: the radio (song + game together) and the game
+    spaceship-karaoke.js  its karaoke: the sung line from media/diy-spaceship.vtt
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
   media/                videos, songs, photos, the video's lyrics (WebVTT), self-hosted fonts

@@ -469,6 +469,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   and shows the lyrics while the song plays on. The tuning dial's needle is the song's
   position (with the time next to the display); between rounds, dragging it moves through
   the song. There is a volume slider too.
+  **Karaoke:** between the radio and the game, the line being sung fills with orange from
+  left to right as it is sung, with the next line dim under it; it follows the song through
+  Play, Pause and Stop. The times are `public/media/diy-spaceship.vtt`, one cue per line, the
+  words as the song sings them (the lyrics dialog has the same). There were no vocal stems:
+  the times come from the vocals separated out of the song with the UVR MDX-Net model, its
+  sections and breaths, so they are good to about half a second. Fix a line there if it is
+  off, or retime the file from the song's Suno stems.
   **The game grooves with the song.** It runs on the song's tempo, 99.16 BPM (measured from
   the track; first beat at 0.42 s), with the song as its clock: the saucers march in steps
   on the beat (on half beats once half of them are gone, on sixteenths for the last few),
