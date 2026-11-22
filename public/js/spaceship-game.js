@@ -36,8 +36,8 @@ const COLS = 8;
 const CELL_X = 56;
 const CELL_Y = 40;
 const SAUCER_W = 40;
-const SAUCER_H = 22;
-const FORMATION_TOP = 72;
+const SAUCER_H = 32;
+const FORMATION_TOP = 86;
 const FORMATION_STEP = 10;
 const EDGE = 14;
 const DROP = 16;
@@ -72,15 +72,14 @@ const CLEAR_BONUS = 100;
 /** Points for each laser cutter left when the song ends. */
 const VICTORY_BONUS = 500;
 const ROW_POINTS = [40, 30, 20, 10];
-const RIM_COLORS = ['#ff5d73', '#ffb000', '#5fdc7a', '#6ec8ff'];
 
 const BOLT_SPEED = 150;
 const BOLT_W = 6;
 const BOLT_H = 14;
 
-const MOTHER_W = 68;
-const MOTHER_H = 30;
-const MOTHER_Y = 34;
+const MOTHER_W = 52;
+const MOTHER_H = 40;
+const MOTHER_Y = 38;
 const MOTHER_SPEED = 90;
 const MOTHER_HP = 2;
 const MOTHER_POINTS = [100, 150, 200, 300];
@@ -234,68 +233,62 @@ function paintBackground(c) {
   c.fillRect(0, RAIL_Y + 8, W, H - RAIL_Y - 8);
 }
 
-/** A flying saucer: a silver body, a blinking rim, a glass dome with a green alien in it. */
-function drawSaucer(c, x, y, w, h, rim, t) {
-  const cx = x + w / 2;
-  const bodyY = y + h * 0.62;
-  const domeR = w * 0.22;
+/** The invaders' colours: white monsters with dark eyes and mouths. */
+const MONSTER_WHITE = '#f4efe2';
+const MONSTER_DARK = '#0b1a20';
+/**
+ * The Flaky Test Monster as an invader, pixel art in two frames (its hair and legs switch on
+ * the beat): # white, o dark (eyes, mouth), . empty. 15 x 12 pixels.
+ */
+const MONSTER_FRAMES = [
+  [
+    '#..#...#...#..#',
+    '.#.#..###..#.#.',
+    '..###########..',
+    '.#############.',
+    '###############',
+    '###oo#####oo###',
+    '###oo#####oo###',
+    '###############',
+    '##ooooooooooo##',
+    '##o#o#o#o#o#o##',
+    '.#############.',
+    '.##.##...##.##.',
+  ],
+  [
+    '.#..#..#..#..#.',
+    '#..#..###..#..#',
+    '..###########..',
+    '.#############.',
+    '###############',
+    '###oo#####oo###',
+    '###oo#####oo###',
+    '###############',
+    '##ooooooooooo##',
+    '##o#o#o#o#o#o##',
+    '.#############.',
+    '##..##...##..##',
+  ],
+];
 
-  c.strokeStyle = '#c9d3dc';
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.moveTo(cx, bodyY - domeR);
-  c.lineTo(cx, bodyY - domeR - 6);
-  c.stroke();
-  c.fillStyle = rim;
-  c.beginPath();
-  c.arc(cx, bodyY - domeR - 7, 2, 0, TAU);
-  c.fill();
-
-  c.fillStyle = 'rgb(150 230 255 / .3)';
-  c.beginPath();
-  c.arc(cx, bodyY - 1, domeR, Math.PI, 0);
-  c.fill();
-  const head = domeR * 0.48;
-  c.fillStyle = '#5fdc7a';
-  c.beginPath();
-  c.arc(cx, bodyY - domeR * 0.45, head, 0, TAU);
-  c.fill();
-  c.fillStyle = '#ffffff';
-  for (const side of [-1, 1]) {
-    c.beginPath();
-    c.arc(cx + side * head * 0.42, bodyY - domeR * 0.5, head * 0.32, 0, TAU);
-    c.fill();
-  }
-  c.fillStyle = '#17130e';
-  for (const side of [-1, 1]) {
-    c.beginPath();
-    c.arc(cx + side * head * 0.42, bodyY - domeR * 0.5, head * 0.14, 0, TAU);
-    c.fill();
-  }
-  c.strokeStyle = 'rgb(255 255 255 / .6)';
-  c.lineWidth = 1;
-  c.beginPath();
-  c.arc(cx, bodyY - 1, domeR - 1.5, Math.PI * 1.15, Math.PI * 1.45);
-  c.stroke();
-
-  const metal = c.createLinearGradient(0, bodyY - h * 0.22, 0, bodyY + h * 0.22);
-  metal.addColorStop(0, '#f2f5f7');
-  metal.addColorStop(0.5, '#9aa6b0');
-  metal.addColorStop(1, '#4d5862');
-  c.fillStyle = metal;
-  c.beginPath();
-  c.ellipse(cx, bodyY, w / 2, h * 0.22, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = rim;
-  c.beginPath();
-  c.ellipse(cx, bodyY + h * 0.03, w * 0.42, h * 0.07, 0, 0, TAU);
-  c.fill();
-  const blink = Math.floor(t * 4);
-  for (let i = 0; i < 5; i++) {
-    c.fillStyle = (blink + i) % 2 ? '#fff6a8' : '#30363c';
-    c.beginPath();
-    c.arc(cx + (i - 2) * w * 0.17, bodyY + h * 0.03, 1.6, 0, TAU);
-    c.fill();
+/**
+ * A Flaky Test Monster, drawn as pixels into the box (x, y, w, h).
+ * @param {CanvasRenderingContext2D} c
+ * @param {string} color its body: white for the invaders, orange for the mothership
+ * @param {number} t the beat count: the frame changes with it
+ */
+function drawMonster(c, x, y, w, h, color, t) {
+  const frame = MONSTER_FRAMES[Math.floor(t) & 1];
+  const px = w / frame[0].length;
+  const py = h / frame.length;
+  for (let row = 0; row < frame.length; row++) {
+    for (let col = 0; col < frame[row].length; col++) {
+      const cell = frame[row][col];
+      if (cell === '.') continue;
+      c.fillStyle = cell === '#' ? color : MONSTER_DARK;
+      // A hair wider than a pixel, so no seams show between them.
+      c.fillRect(x + col * px, y + row * py, px + 0.4, py + 0.4);
+    }
   }
 }
 
@@ -428,7 +421,7 @@ function initGame(root) {
   const saucerX = (s) => formationX() + s.col * CELL_X;
   const saucerY = (s) => formationY() + s.row * CELL_Y + hop(s.col);
   /** The underside of a saucer's body, where the beam hits it. */
-  const saucerBottom = (y, h) => y + h * 0.84;
+  const saucerBottom = (y, h) => y + h * 0.92;
 
   function announce(message) { status.textContent = message; }
 
@@ -441,10 +434,10 @@ function initGame(root) {
   }
 
   /** Cuts a saucer in two along the beam: the halves tumble apart, the cut edge glowing. */
-  function cutInTwo(kind, x, y, w, h, rim, cut) {
+  function cutInTwo(kind, x, y, w, h, color, cut) {
     for (const side of [-1, 1]) {
       g.pieces.push({
-        kind, x, y, w, h, rim, cut: cut - x, side, dx: 0, dy: 0, rot: 0, life: 1,
+        kind, x, y, w, h, color, cut: cut - x, side, dx: 0, dy: 0, rot: 0, life: 1,
         vx: side * rand(30, 70), vy: rand(-50, -10), vr: side * rand(1, 3),
       });
     }
@@ -551,7 +544,7 @@ function initGame(root) {
         s.alive = false;
         const x = saucerX(s);
         const y = saucerY(s);
-        cutInTwo('saucer', x, y, SAUCER_W, SAUCER_H, RIM_COLORS[s.row], bx);
+        cutInTwo('saucer', x, y, SAUCER_W, SAUCER_H, MONSTER_WHITE, bx);
         addScore(ROW_POINTS[s.row], x + SAUCER_W / 2, y);
       }
     } else if (hit.kind === 'mother') {
@@ -630,7 +623,7 @@ function initGame(root) {
         }
       }
     }
-    if (g.fy + maxRow * CELL_Y + SAUCER_H >= RAIL_Y - HEAD_H) gameOver('The saucers landed in the makerspace.');
+    if (g.fy + maxRow * CELL_Y + SAUCER_H >= RAIL_Y - HEAD_H) gameOver('The monsters landed in the makerspace.');
   }
 
   /**
@@ -696,7 +689,7 @@ function initGame(root) {
     sparks(g.x, RAIL_Y - HEAD_H / 2, 20, '#c6ff4d', 140);
     g.bolts = [];
     g.invulnerable = INVULNERABLE;
-    if (g.lives <= 0) gameOver('A saucer ray hit the laser cutter.');
+    if (g.lives <= 0) gameOver('A monster ray hit the laser cutter.');
     else announce(`Hit! ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} left.`);
   }
 
@@ -1055,7 +1048,7 @@ function initGame(root) {
       if (p.side < 0) ctx.rect(-4, -12, p.cut + 4, p.h + 24);
       else ctx.rect(p.cut, -12, p.w - p.cut + 4, p.h + 24);
       ctx.clip();
-      drawSaucer(ctx, 0, 0, p.w, p.h, p.rim, g.t);
+      drawMonster(ctx, 0, 0, p.w, p.h, p.color, 0);
       // The cut edge, still glowing from the laser.
       ctx.strokeStyle = `rgb(255 138 61 / ${p.life})`;
       ctx.lineWidth = 2;
@@ -1092,8 +1085,8 @@ function initGame(root) {
     ctx.fill();
   }
 
-  /** The autopilot's badge: an orange pill with a rocket, sparkles pulsing on the beat. */
-  function autopilotBadge() {
+  /** The badge between the counters: a monster in an orange pill, sparkles on the beat. */
+  function monsterBadge() {
     const x = W / 2;
     const y = 21;
     const pulse = 1 + 0.35 * (1 - fraction(beats())) ** 2;
@@ -1107,30 +1100,7 @@ function initGame(root) {
     ctx.roundRect(x - 40, y - 13, 80, 26, 13);
     ctx.fill();
     ctx.stroke();
-    // The rocket, flying up and to the right.
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = CREAM;
-    ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.quadraticCurveTo(6, -4, 4, 6);
-    ctx.lineTo(-4, 6);
-    ctx.quadraticCurveTo(-6, -4, 0, -11);
-    ctx.fill();
-    ctx.fillRect(-7, 3, 3, 5);
-    ctx.fillRect(4, 3, 3, 5);
-    ctx.fillStyle = '#c9541a';
-    ctx.beginPath();
-    ctx.arc(0, -3, 2, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#ffd27a';
-    ctx.beginPath();
-    ctx.moveTo(-3, 7);
-    ctx.lineTo(0, 13 + 3 * (1 - fraction(beats() * 2)));
-    ctx.lineTo(3, 7);
-    ctx.fill();
-    ctx.restore();
+    drawMonster(ctx, x - 11, y - 9, 22, 18, MONSTER_WHITE, beats());
   }
 
   /** The counters on top (score, best), and under the rail, without words: the laser cutters
@@ -1141,7 +1111,7 @@ function initGame(root) {
     counter(14, 8, 104, g.score ?? 0);
     counter(W - 118, 8, 104, Math.max(best, g.autoUsed ? 0 : g.score ?? 0));
     if (!g.saucers) return;
-    if (autopilot) autopilotBadge();
+    monsterBadge();
 
     const y = RAIL_Y + 24;
     // The laser cutters left: small heads.
@@ -1179,12 +1149,12 @@ function initGame(root) {
   }
 
   /** A saucer that dances: it sways from side to side over two beats, its lights in time. */
-  function drawDancer(x, y, w, h, rim, offset) {
+  function drawDancer(x, y, w, h, color, offset) {
     const b = beats();
     ctx.save();
     ctx.translate(x + w / 2, y + h / 2);
     ctx.rotate(SWAY * Math.sin(Math.PI * (b + offset)));
-    drawSaucer(ctx, -w / 2, -h / 2, w, h, rim, b / 2 + offset);
+    drawMonster(ctx, -w / 2, -h / 2, w, h, color, b + offset * 2);
     ctx.restore();
   }
 
@@ -1199,11 +1169,11 @@ function initGame(root) {
       drawShields();
       drawLyrics();
       for (const s of g.saucers) {
-        if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, RIM_COLORS[s.row], (s.col % 2) * 0.5);
+        if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, MONSTER_WHITE, (s.col % 2) * 0.5);
       }
       if (g.mother) drawDancer(g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, LASER, 0.25);
       // Saucers of a part that is over, off into the sky.
-      for (const p of g.leaving) drawSaucer(ctx, p.x, p.y, SAUCER_W, SAUCER_H, RIM_COLORS[p.row], beats() / 2);
+      for (const p of g.leaving) drawMonster(ctx, p.x, p.y, SAUCER_W, SAUCER_H, MONSTER_WHITE, beats());
       drawBolts();
       drawBeam();
     }
@@ -1274,7 +1244,7 @@ function initGame(root) {
   }
 
   function showTitle() {
-    showScreen('', 'Attack of the flying saucers', '← → move · Space cuts', '▶');
+    showScreen('', 'Attack of the flaky monsters', '← → move · Space cuts', '▶');
   }
 
   const clock = (seconds) => {
@@ -1327,7 +1297,7 @@ function initGame(root) {
     if (g.state !== 'paused') newGame();
     g.state = 'playing';
     screen.hidden = true;
-    announce(g.wave === 1 && g.score === 0 ? 'Wave 1. The saucers are coming.' : 'Back to cutting.');
+    announce(g.wave === 1 && g.score === 0 ? 'Wave 1. The flaky monsters are coming.' : 'Back to cutting.');
     updateRadio();
     run();
   }

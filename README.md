@@ -460,8 +460,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
 - **The DIY Spaceship page is a game console.** `spaceship.html` has the site's header,
-  then a 1960s console: one teal cabinet with the screen of *Saucers over the makerspace*, a
-  flying saucer shooter with the song as its soundtrack, and under it a deck of controls in
+  then a 1960s console: one teal cabinet with the screen of *Flaky monsters over the makerspace*,
+  an invaders shooter with the song as its soundtrack (the invaders are white pixel-art
+  Flaky Test Monsters, the mothership an orange one), and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
   the vocals (note), the lyrics (lines) and full screen (corners), the song's progress as an
   orange bar with a notch for each part, and the volume (not on touch screens, which have
