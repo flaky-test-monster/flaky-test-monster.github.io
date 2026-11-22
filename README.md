@@ -483,7 +483,12 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   the track; first beat at 0.42 s), with the song as its clock: the saucers march in steps
   on the beat (on half beats once half of them are gone, on sixteenths for the last few),
   hop and sway on it and blink in time, fire on beats, and the mothership comes in at the
-  start of a bar, when the sky flashes. **A round lasts as long as the song:** whoever still
+  start of a bar, when the sky flashes. **The waves are the song's parts:** wave 1 is the
+  Intro, then Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each coming in when
+  its part starts (the parts were found in the track's vocals, on its bar grid). Saucers
+  left when a part ends fly off; a wave cleared before its part is over scores 100 points
+  times its number and leaves a clear sky until the next part. Later parts are harder: more
+  rows, bigger steps, more fire. **A round lasts as long as the song:** whoever still
   has a laser cutter when it ends has saved the human race, with 500 points for each cutter
   left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
   steps out of the way of rays, cuts the lowest saucers it can reach without cutting its own

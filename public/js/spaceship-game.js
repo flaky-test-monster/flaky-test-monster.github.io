@@ -30,7 +30,6 @@ const HEAT_DOWN = 0.55;
 const HEAT_RESUME = 0.35;
 
 const COLS = 8;
-const ROWS = 4;
 const CELL_X = 56;
 const CELL_Y = 40;
 const SAUCER_W = 40;
@@ -47,14 +46,28 @@ const FIRST_BEAT = 0.42;
 const BEATS_PER_BAR = 4;
 /** The song's length, for when it does not load: a round lasts as long as the song. */
 const SONG_LENGTH = 126.76;
-/** One march step in wave 1, in px; each wave adds a little. */
-const STEP_X = 9;
-const STEP_X_PER_WAVE = 2;
 /** A step lands in this share of its beat and then holds: a snappy move, like a dance step. */
 const STEP_SNAP = 0.25;
 /** The saucers hop this high on their beat (every other column on the off-beat) and sway. */
 const BOUNCE = 4;
 const SWAY = 0.12;
+const BAR = BEATS_PER_BAR * BEAT;
+/**
+ * The song's parts, one wave each, from where the vocals start and stop in the track (on the
+ * bar grid): a part's wave comes in when the part starts. Later parts are harder: more rows,
+ * bigger march steps (px), a higher chance to fire on a beat.
+ */
+const SECTIONS = [
+  { name: 'Intro', bar: 0, rows: 2, step: 8, fire: 0.35 },
+  { name: 'Verse 1', bar: 9, rows: 3, step: 9, fire: 0.45 },
+  { name: 'Chorus', bar: 14.5, rows: 4, step: 11, fire: 0.6 },
+  { name: 'Verse 2', bar: 21, rows: 4, step: 10, fire: 0.55 },
+  { name: 'Chorus', bar: 30.5, rows: 4, step: 12, fire: 0.7 },
+  { name: 'Instrumental', bar: 38, rows: 4, step: 13, fire: 0.75 },
+  { name: 'Outro', bar: 45, rows: 4, step: 14, fire: 0.8 },
+].map((section) => ({ ...section, start: section.bar ? FIRST_BEAT + section.bar * BAR : 0 }));
+/** Points for clearing a wave before its part of the song is over, per wave number. */
+const CLEAR_BONUS = 100;
 /** Points for each laser cutter left when the song ends. */
 const VICTORY_BONUS = 500;
 const ROW_POINTS = [40, 30, 20, 10];
@@ -92,7 +105,8 @@ const WORD_POINTS = 5;
 
 const LIVES = 3;
 const INVULNERABLE = 2;
-const WAVE_PAUSE = 1.6;
+/** How long a wave's banner shows. */
+const BANNER_TIME = 1.6;
 const BEST_KEY = 'flaky-spaceship-best';
 /** How long Play waits for the song to start before the game starts without it. */
 const LOAD_TIMEOUT = 10000;
@@ -340,16 +354,32 @@ function initGame(root) {
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
-      invulnerable: 0, sparks: [], pieces: [], pops: [], waveTimer: 0,
+      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false,
       clock: song?.currentTime ?? 0, lastBeat: null, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
+    g.wave = sectionAt(g.clock) + 1;
     makeWave();
+  }
+
+  /** The index of the part of the song at a time. */
+  const sectionAt = (time) => SECTIONS.findLastIndex((section) => section.start <= time);
+  const section = () => SECTIONS[g.wave - 1];
+
+  /** A new part of the song: the saucers still there fly off, and its wave comes in. */
+  function nextSection(index) {
+    for (const s of g.saucers.filter((x) => x.alive)) {
+      g.leaving.push({ x: saucerX(s), y: saucerY(s), row: s.row, vx: rand(-40, 40), vy: -rand(160, 260) });
+    }
+    g.wave = index + 1;
+    makeWave();
+    announce(`Wave ${g.wave}: ${section().name}.`);
   }
 
   function makeWave() {
     g.saucers = [];
-    for (let row = 0; row < ROWS; row++) {
+    g.cleared = false;
+    for (let row = 0; row < section().rows; row++) {
       for (let col = 0; col < COLS; col++) g.saucers.push({ row, col, hp: row === 0 ? 1.5 : 1, alive: true });
     }
     g.fx = (W - ((COLS - 1) * CELL_X + SAUCER_W)) / 2;
@@ -365,8 +395,8 @@ function initGame(root) {
     g.mother = null;
     g.motherAt = g.clock + rand(...MOTHER_GAP);
     g.shields = makeShields();
-    g.banner = `WAVE ${g.wave}`;
-    g.bannerTime = WAVE_PAUSE;
+    g.banner = `WAVE ${g.wave}: ${section().name.toUpperCase()}`;
+    g.bannerTime = BANNER_TIME;
   }
 
   /** Where the song is, in beats from its first beat. */
@@ -559,7 +589,7 @@ function initGame(root) {
     }
     g.fromX = formationX();
     g.fromY = formationY();
-    const step = STEP_X + (g.wave - 1) * STEP_X_PER_WAVE;
+    const step = section().step;
     const left = g.fx + minCol * CELL_X + g.dir * step;
     const right = g.fx + maxCol * CELL_X + SAUCER_W + g.dir * step;
     if (right > W - EDGE || left < EDGE) {
@@ -592,7 +622,7 @@ function initGame(root) {
   function onBeat(beat, alive) {
     if (!alive.length) return;
     if (beat % BEATS_PER_BAR === 0) g.pulse = 1;
-    if (g.bolts.length < 2 + g.wave && Math.random() < Math.min(0.9, 0.4 + g.wave * 0.1)) alienFire(alive);
+    if (g.bolts.length < 2 + Math.ceil(g.wave / 2) && Math.random() < section().fire) alienFire(alive);
     if (beat % BEATS_PER_BAR === 0 && !g.mother && g.clock >= g.motherAt) {
       const dir = Math.random() < 0.5 ? 1 : -1;
       g.mother = { x: dir > 0 ? -MOTHER_W : W, dir, hp: MOTHER_HP, points: MOTHER_POINTS[Math.floor(Math.random() * MOTHER_POINTS.length)] };
@@ -677,6 +707,12 @@ function initGame(root) {
       p.life -= dt;
     }
     g.pops = g.pops.filter((p) => p.life > 0);
+    for (const p of g.leaving) {
+      p.vy -= 200 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    g.leaving = g.leaving.filter((p) => p.y > -60);
     for (const p of g.letters) {
       p.vy += 260 * dt;
       p.x += p.vx * dt;
@@ -807,19 +843,24 @@ function initGame(root) {
     if (firing) fireBeam(dt);
     else g.beamEnd = null;
 
-    if (g.waveTimer > 0) {
-      g.waveTimer -= dt;
-      if (g.waveTimer <= 0) makeWave();
-    } else {
+    // The waves follow the song: a new part brings its wave, cleared or not.
+    const part = sectionAt(g.clock);
+    if (part + 1 > g.wave) nextSection(part);
+    {
       const alive = g.saucers.filter((s) => s.alive);
       if (!alive.length) {
-        g.wave++;
-        g.waveTimer = WAVE_PAUSE;
-        g.bolts = [];
-        g.mother = null;
-        g.banner = 'WAVE CLEARED';
-        g.bannerTime = WAVE_PAUSE;
-        announce(`Wave cleared. Wave ${g.wave} is coming.`);
+        if (!g.cleared) {
+          // Cleared before the part is over: a bonus, and a clear sky until the next part.
+          g.cleared = true;
+          const bonus = CLEAR_BONUS * g.wave;
+          g.score += bonus;
+          g.bolts = [];
+          g.mother = null;
+          const next = SECTIONS[g.wave];
+          g.banner = `WAVE CLEARED +${bonus}`;
+          g.bannerTime = BANNER_TIME;
+          announce(`Wave ${g.wave} cleared, ${bonus} points.${next ? ` Next: ${next.name}.` : ''}`);
+        }
       } else {
         const beat = Math.floor(beats());
         if (beat !== g.lastBeat) {
@@ -1019,7 +1060,9 @@ function initGame(root) {
       ctx.roundRect(16 + i * 24, y - 6, 18, 12, 3);
       ctx.fill();
     }
-    ctx.fillText(`WAVE ${g.wave}`, W - 16, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = LASER;
+    ctx.fillText(`WAVE ${g.wave} · ${section().name.toUpperCase()}`, W - 16, y);
 
     const barX = W / 2 - 60;
     ctx.textAlign = 'right';
@@ -1059,6 +1102,8 @@ function initGame(root) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, RIM_COLORS[s.row], (s.col % 2) * 0.5);
       }
       if (g.mother) drawDancer(g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, LASER, 0.25);
+      // Saucers of a part that is over, off into the sky.
+      for (const p of g.leaving) drawSaucer(ctx, p.x, p.y, SAUCER_W, SAUCER_H, RIM_COLORS[p.row], beats() / 2);
       drawBolts();
       drawBeam();
     }
@@ -1267,7 +1312,7 @@ function initGame(root) {
       best = g.score;
       try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ }
     }
-    const result = `${reason} You scored ${g.score} points and reached wave ${g.wave}.${record ? ' A new best!' : ''}`;
+    const result = `${reason} You scored ${g.score} points and reached wave ${g.wave}, the ${section().name.toLowerCase()}.${record ? ' A new best!' : ''}`;
     showScreen('The end?', 'Game over', result, 'Cut again');
     announce(`Game over. ${result}`);
     updateRadio();
