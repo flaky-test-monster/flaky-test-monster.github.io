@@ -158,42 +158,6 @@ a:hover { color: var(--laser-hover); }
 .radio-volume { display: flex; align-items: center; gap: 6px; margin-left: auto; font: bold 0.8125rem var(--utility); }
 .radio-volume input { width: 96px; accent-color: #b3471c; }
 
-/* Karaoke: the line being sung fills with the laser's orange from left to right (the
- * script sets --sung), the next line waits under it, dim. Fixed height, so nothing jumps. */
-.karaoke {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  width: min(100%, var(--stage));
-  min-height: 5.25rem;
-  padding: 8px 16px;
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  background: rgb(6 14 20 / .6);
-  text-align: center;
-}
-.karaoke > p { margin: 0; }
-.karaoke-line {
-  min-height: 1.2em;
-  font: clamp(1.125rem, 3.4vw, 2rem)/1.2 var(--display);
-  text-transform: uppercase;
-  color: transparent;
-  background: linear-gradient(90deg, var(--laser) var(--sung, 0%), var(--cream) var(--sung, 0%));
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-.karaoke-line.roll { animation: karaoke-in .25s ease-out; }
-@keyframes karaoke-in { from { opacity: 0; translate: 0 .35em; } }
-.karaoke-next { min-height: 1.5em; font: 0.9375rem/1.5 var(--utility); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-.karaoke[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .karaoke-line.roll { animation: none; }
-}
-/* Forced colours drop the gradient: plain text then, readable. */
-@media (forced-colors: active) {
-  .karaoke-line { color: CanvasText; background: none; }
-}
-
 /* The game in a 1960s TV set. */
 .game-frame {
   position: relative;

@@ -469,23 +469,27 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   and shows the lyrics while the song plays on. The tuning dial's needle is the song's
   position (with the time next to the display); between rounds, dragging it moves through
   the song. There is a volume slider too.
-  **Karaoke:** between the radio and the game, the line being sung fills with orange from
-  left to right as it is sung, with the next line dim under it; it follows the song through
-  Play, Pause and Stop. The times are `public/media/diy-spaceship.vtt`, one cue per line, the
-  words as the song sings them (the lyrics dialog has the same). There were no vocal stems:
-  the times come from the vocals separated out of the song with the UVR MDX-Net model, its
-  sections and breaths, so they are good to about half a second. Fix a line there if it is
-  off, or retime the file from the song's Suno stems.
+  **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
+  and the plywood, its words filling with orange as they are sung, the next line dim under
+  it. The beam passes through the words and cuts them on its way: a word scores 5 points a
+  letter, double when it is cut while it is being sung, and falls apart letter by letter.
+  The times are `public/media/diy-spaceship.vtt`, one cue per line, the words as the song
+  sings them (the lyrics dialog has the same). There were no vocal stems: the times come
+  from the vocals separated out of the song with the UVR MDX-Net model, its sections and
+  breaths, moved 0.4 s earlier so a line lights up just before it is sung; they are good to
+  about half a second. Fix a line there if it is off, or retime the file from the song's
+  Suno stems.
   **The game grooves with the song.** It runs on the song's tempo, 99.16 BPM (measured from
   the track; first beat at 0.42 s), with the song as its clock: the saucers march in steps
   on the beat (on half beats once half of them are gone, on sixteenths for the last few),
   hop and sway on it and blink in time, fire on beats, and the mothership comes in at the
   start of a bar, when the sky flashes. **A round lasts as long as the song:** whoever still
   has a laser cutter when it ends has saved the human race, with 500 points for each cutter
-  left. **Autopilot** flies the cutter (and starts a round if none runs): it steps out of the
-  way of rays, cuts the lowest saucers it can reach without cutting its own plywood, and
-  fires in bursts so the tube never overheats; it wins the round. Press it again to fly
-  yourself. A round flown by the autopilot does not count for the best score.
+  left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
+  steps out of the way of rays, cuts the lowest saucers it can reach without cutting its own
+  plywood (and the words in the sky between waves), and fires in bursts so the tube never
+  overheats; it wins the round. Any game key (or the touch pad) takes over, and the
+  Autopilot key switches it off and on. A round flown by the autopilot does not count for the best score.
   The laser cutter on its gantry rail cuts the saucers in two with its beam (and the plywood
   sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
   keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the

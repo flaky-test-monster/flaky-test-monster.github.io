@@ -5,6 +5,8 @@
  * two, and the plywood sheets you hide behind as well, so mind the aim. The beam heats the laser
  * tube; an overheated tube needs a moment to cool down. Plain canvas 2D, no libraries. */
 
+import { lineAt, loadLyrics } from './spaceship-lyrics.js';
+
 const W = 640;
 const H = 480;
 const MAX_DPR = 2;
@@ -78,6 +80,15 @@ const SHIELD_CELL = 4;
 const SHIELD_Y = 352;
 /** Seconds of beam it takes to cut through one cell of plywood. */
 const CELL_BURN = 0.06;
+
+/** The sung line hangs in the sky here (the middle of its letters), the next one under it. */
+const LYRIC_Y = 292;
+const LYRIC_SIZE = 22;
+const LYRIC_MIN_SIZE = 14;
+const LYRIC_MARGIN = 24;
+/** Seconds of beam a word takes, and its points per letter (double while it is being sung). */
+const WORD_HP = 0.12;
+const WORD_POINTS = 5;
 
 const LIVES = 3;
 const INVULNERABLE = 2;
@@ -319,14 +330,19 @@ function initGame(root) {
   const g = { state: 'title', t: 0 };
   /** Play was pressed and the song is still loading: the game waits for it. */
   let tuning = false;
-  /** The autopilot flies the laser cutter (and the round's score then does not count as a best). */
-  let autopilot = false;
+  /** The autopilot flies the laser cutter, from the start; a game key takes over. A round it
+   * flew any part of does not count as a best. */
+  let autopilot = true;
+  /** The song's lines with their times; empty until loaded, or if they do not load. */
+  let lyrics = [];
+  loadLyrics().then((cues) => { lyrics = cues; });
 
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], waveTimer: 0,
       clock: song?.currentTime ?? 0, lastBeat: null, autoUsed: autopilot, cooling: false,
+      line: null, letters: [],
     });
     makeWave();
   }
@@ -396,6 +412,64 @@ function initGame(root) {
     g.pops.push({ x, y, text: String(points), life: 1 });
   }
 
+  const lyricFont = (size) => `${size}px ${FONT}`;
+
+  /** Lays a line out as words across the sky, shrunk to fit; each word can be cut. */
+  function layoutLine(cue) {
+    const text = cue.text.toUpperCase();
+    let size = LYRIC_SIZE;
+    ctx.font = lyricFont(size);
+    while (size > LYRIC_MIN_SIZE && ctx.measureText(text).width > W - 2 * LYRIC_MARGIN) {
+      size--;
+      ctx.font = lyricFont(size);
+    }
+    const space = ctx.measureText(' ').width;
+    let x = (W - ctx.measureText(text).width) / 2;
+    let at = 0;
+    const words = text.split(' ').map((word) => {
+      const w = ctx.measureText(word).width;
+      const item = { text: word, x, w, from: at, to: at + word.length, hp: WORD_HP, cut: false };
+      x += w + space;
+      at += word.length + 1;
+      return item;
+    });
+    const next = lyrics[lyrics.indexOf(cue) + 1];
+    return { cue, words, size, length: text.length, next: next ? next.text.toUpperCase() : '' };
+  }
+
+  /** How many letters of the line have been sung by now. */
+  const sungLetters = (line) => line.length * Math.min(1, Math.max(0, (g.clock - line.cue.start) / (line.cue.end - line.cue.start)));
+
+  /** The beam passes through the words in the sky and cuts them on its way up. */
+  function cutWords(bx, top, dt) {
+    const line = g.line;
+    if (!line) return;
+    const wordTop = LYRIC_Y - line.size / 2;
+    const wordBottom = LYRIC_Y + line.size / 2;
+    if (wordBottom > BEAM_Y || wordTop < top) return;
+    for (const word of line.words) {
+      if (word.cut || bx < word.x || bx > word.x + word.w) continue;
+      word.hp -= dt;
+      if (Math.random() < 0.5) sparks(bx, wordBottom, 1, '#fff2c4', 70);
+      if (word.hp > 0) continue;
+      word.cut = true;
+      // Cut while it is being sung: on the beat, double.
+      const sung = sungLetters(line);
+      const onBeat = sung >= word.from && sung < word.to + 1;
+      const points = word.text.replace(/[^A-Z0-9]/g, '').length * WORD_POINTS * (onBeat ? 2 : 1);
+      g.score += points;
+      g.pops.push({ x: word.x + word.w / 2, y: wordTop - 4, text: onBeat ? `${points} ON BEAT` : String(points), life: 1 });
+      ctx.font = lyricFont(line.size);
+      let x = word.x;
+      for (const ch of word.text) {
+        const w = ctx.measureText(ch).width;
+        g.letters.push({ ch, x: x + w / 2, y: LYRIC_Y, size: line.size, vx: rand(-60, 60), vy: rand(-140, -40), rot: 0, vr: rand(-6, 6), life: 1, lit: onBeat });
+        x += w;
+      }
+      sparks(word.x + word.w / 2, LYRIC_Y, 10, LASER, 110);
+    }
+  }
+
   function fireBeam(dt) {
     const bx = g.x;
     let hit = null;
@@ -422,6 +496,7 @@ function initGame(root) {
       }
     }
     g.beamEnd = hit ? hitY : 0;
+    cutWords(bx, g.beamEnd, dt);
     if (!hit) return;
     if (Math.random() < 0.6) sparks(bx, hitY, 1, Math.random() < 0.5 ? LASER : '#fff2c4', 90);
 
@@ -602,6 +677,14 @@ function initGame(root) {
       p.life -= dt;
     }
     g.pops = g.pops.filter((p) => p.life > 0);
+    for (const p of g.letters) {
+      p.vy += 260 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      p.life -= dt * 0.8;
+    }
+    g.letters = g.letters.filter((p) => p.life > 0);
   }
 
   /** Whether plywood stands in the column at x, at or below the height y. */
@@ -655,6 +738,12 @@ function initGame(root) {
       if (Math.abs(cx - g.x) < 70 && cx > min && cx < max && !plywoodBelow(cx, 0)) goal = cx;
     }
     aimed = alive.length > 0 && Math.abs(goal - g.x) < SAUCER_W / 2 - 8;
+    // No saucers (between waves): it cuts the words in the sky instead.
+    const word = !alive.length && g.line?.words.filter((w) => !w.cut).sort((a, b) => Math.abs(a.x + a.w / 2 - g.x) - Math.abs(b.x + b.w / 2 - g.x))[0];
+    if (word) {
+      goal = word.x + word.w / 2;
+      aimed = Math.abs(goal - g.x) < word.w / 2 - 2;
+    }
 
     // A ray on its way: step aside, to whichever side is safe and nearer.
     if (danger(g.x) < 0.9) {
@@ -692,6 +781,9 @@ function initGame(root) {
     g.bannerTime = Math.max(0, g.bannerTime - dt);
     g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
     if (autopilot) g.autoUsed = true;
+    // The sung line in the sky: a new one when the song gets to it.
+    const cue = lineAt(lyrics, g.clock);
+    if (cue !== g.line?.cue) g.line = cue ? layoutLine(cue) : null;
     const input = autopilot ? pilot() : keys;
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -759,6 +851,55 @@ function initGame(root) {
         ctx.fillRect(sh.x + col * SHIELD_CELL, SHIELD_Y + row * SHIELD_CELL, SHIELD_CELL, SHIELD_CELL);
       }
     }
+  }
+
+  /** The sung line in the sky: words fill with orange as they are sung; cut ones are gone. The
+   * next line waits under it, dim. The saucers fly in front. */
+  function drawLyrics() {
+    const line = g.line;
+    if (line) {
+      const sung = sungLetters(line);
+      ctx.font = lyricFont(line.size);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (const word of line.words) {
+        if (word.cut) continue;
+        const flicker = word.hp < WORD_HP && Math.floor(g.t * 20) % 2;
+        ctx.fillStyle = 'rgb(6 14 20 / .55)';
+        ctx.fillText(word.text, word.x + 2, LYRIC_Y + 2);
+        ctx.fillStyle = flicker ? '#ffffff' : CREAM;
+        ctx.fillText(word.text, word.x, LYRIC_Y);
+        const share = Math.min(1, Math.max(0, (sung - word.from) / word.text.length));
+        if (share > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(word.x, LYRIC_Y - line.size, word.w * share, line.size * 2);
+          ctx.clip();
+          ctx.fillStyle = LASER;
+          ctx.fillText(word.text, word.x, LYRIC_Y);
+          ctx.restore();
+        }
+      }
+      if (line.next) {
+        ctx.font = lyricFont(12);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgb(244 233 200 / .45)';
+        ctx.fillText(line.next, W / 2, LYRIC_Y + line.size / 2 + 14);
+      }
+    }
+    for (const p of g.letters) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.font = lyricFont(p.size);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = p.lit ? LASER : CREAM;
+      ctx.fillText(p.ch, 0, 0);
+      ctx.restore();
+    }
+    ctx.textBaseline = 'middle';
   }
 
   function drawBolts() {
@@ -913,6 +1054,7 @@ function initGame(root) {
         ctx.fillRect(0, 0, W, RAIL_Y);
       }
       drawShields();
+      drawLyrics();
       for (const s of g.saucers) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, RIM_COLORS[s.row], (s.col % 2) * 0.5);
       }
@@ -977,7 +1119,7 @@ function initGame(root) {
   }
 
   function showTitle() {
-    showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not. Press Play on the radio, or Autopilot and watch.', 'Play');
+    showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not. Press Play: the autopilot flies, the arrow keys take over. Cut the words as they are sung for double points.', 'Play');
   }
 
   const clock = (seconds) => {
@@ -1010,6 +1152,14 @@ function initGame(root) {
     const text = `${clock(song.currentTime)} / ${clock(duration)}`;
     radioTime.textContent = text;
     dial.setAttribute('aria-valuetext', text);
+  }
+
+  /** A game key while the autopilot flies: you take over. */
+  function takeOver() {
+    if (!autopilot || g.state !== 'playing') return;
+    autopilot = false;
+    announce('You fly the laser cutter now.');
+    updateRadio();
   }
 
   function releaseKeys() {
@@ -1174,6 +1324,7 @@ function initGame(root) {
     const key = KEYS[event.key];
     if (key && g.state === 'playing') {
       event.preventDefault();
+      takeOver();
       keys[key] = true;
     }
   });
@@ -1192,6 +1343,7 @@ function initGame(root) {
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       if (g.state !== 'playing') return;
+      takeOver();
       keys[key] = true;
       button.setPointerCapture(event.pointerId);
     });
