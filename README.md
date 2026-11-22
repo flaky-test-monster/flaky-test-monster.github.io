@@ -472,6 +472,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   the plywood sheets it hides behind), and the laser tube overheats if the beam stays on
   too long. Arrow keys or A/D move, Space cuts, P or Escape pauses; touch screens get
   buttons under the game. The best score is kept in the browser's local storage.
+  The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
+  `public/css/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
+  Space Mono, SIL Open Font License) are served from `public/media/fonts/`, so the page asks
+  no font service.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;

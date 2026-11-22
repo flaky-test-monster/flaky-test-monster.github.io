@@ -68,7 +68,8 @@ const BEST_KEY = 'flaky-spaceship-best';
 /** How long Play waits for the song to start before the game starts without it. */
 const LOAD_TIMEOUT = 10000;
 
-const FONT = '"Futura", "Century Gothic", "Trebuchet MS", sans-serif';
+/** The canvas's lettering: the page's headline font (spaceship-1963.css loads it). */
+const FONT = '"Archivo Black", Impact, "Arial Black", sans-serif';
 const CREAM = '#f4e9c8';
 const LASER = '#ff8a3d';
 
@@ -1004,6 +1005,8 @@ function initGame(root) {
   showTitle();
   updateRadio();
   draw();
+  // The canvas only uses the headline font once it has loaded: draw again then.
+  document.fonts?.ready.then(() => { if (g.state !== 'playing') draw(); });
 }
 
 const root = document.querySelector('[data-game-root]');

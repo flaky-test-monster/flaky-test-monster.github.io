@@ -153,11 +153,8 @@ a:hover { color: var(--laser-hover); }
   font: bold 0.875rem var(--utility);
   cursor: pointer;
 }
-.radio-key:hover:not(:disabled) { background: linear-gradient(#fff, #ecdfbf); }
-.radio-key:active:not(:disabled) { translate: 0 2px; border-bottom-width: 2px; }
 .radio-key:disabled { opacity: .45; cursor: default; }
 .radio-play { border-color: #9a4a17; background: linear-gradient(#ffb07a, var(--laser)); }
-.radio-play:hover:not(:disabled) { background: linear-gradient(#ffc69e, #ff9a55); }
 .radio-volume { display: flex; align-items: center; gap: 6px; margin-left: auto; font: bold 0.8125rem var(--utility); }
 .radio-volume input { width: 96px; accent-color: #b3471c; }
 
@@ -219,7 +216,6 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   font: bold 0.9375rem var(--utility);
   cursor: pointer;
 }
-.button:hover { background: var(--laser-hover); }
 .game-keys { margin: 0; font: 0.8125rem/2 var(--utility); color: var(--muted); text-align: center; }
 kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; font: inherit; color: var(--ink); }
 

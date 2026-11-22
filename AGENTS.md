@@ -63,10 +63,11 @@ public/
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
   spaceship.html        “DIY Spaceship”: a retro radio (play, pause, stop, progress dial,
                         lyrics) over a saucer shooter game, the song as its soundtrack
-                        (spaceship.css, js/spaceship-game.js; media/songs/diy-spaceship.mp3)
+                        (spaceship.css plus spaceship-1963.css, its 1963 look, over it;
+                        js/spaceship-game.js; media/songs/diy-spaceship.mp3, media/fonts/)
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css,
-                        spaceship.css
+                        spaceship.css, spaceship-1963.css
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
@@ -77,7 +78,8 @@ public/
     spaceship-game.js   the spaceship page: the radio (song + game together) and the game
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
-  media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into the Pages build
+  media/                videos, songs, photos, the video's lyrics (WebVTT), self-hosted fonts
+                        (fonts/, see its README); copied as is into the Pages build
 supabase/migrations/    music vote schema: tables, RLS, cast_ballot / my_ballot / scoreboard,
                         and the admin_* functions, open to the users in public.admins only;
                         QR codes and their scans (track_qr_scan, admin_*_qr_link*)
