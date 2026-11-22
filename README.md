@@ -488,12 +488,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   remembered in the browser: in the sung parts there are no monster waves, the words are the
   aliens. Each line comes in at the top three seconds before it is sung and marches down in
   steps on the beat (faster in the choruses and the outro), its words swaying, hopping and
-  lighting up as they are sung, the lowest line firing on the beat. Cut them like monsters (5
-  points a letter, double while sung); a line that reaches the plywood costs a laser cutter.
+  turning orange, whole, as each is sung, the lowest line firing on the beat. Cut them like
+  monsters (5 points a letter, double while sung); a line that reaches the plywood smashes
+  into it (only the rays cost laser cutters).
   The intro and the instrumental keep their monster waves. The autopilot plays it too, and
   cuts through its own plywood for a line about to land.
   **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
-  and the plywood, its words filling with orange as they are sung, the next line dim under
+  and the plywood, each word turning orange, whole, as it is sung, the next line dim under
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a
   letter, double when it is cut while it is being sung, and falls apart letter by letter.
   The times are `public/media/diy-spaceship.vtt`, one cue per line, the words as the song

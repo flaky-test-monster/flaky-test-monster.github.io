@@ -70,12 +70,14 @@ const BURST_WINDOW = 0.25;
 /**
  * Lyrics invade (the other mode): in the sung parts the words are the invaders. A line comes
  * in at the top this many seconds before it is sung and marches down on the beat, this many
- * px a beat (per part, faster in the loud ones); a line that reaches the plywood costs a
- * laser cutter.
+ * px a beat (per part, faster in the loud ones); a line that reaches the plywood smashes
+ * into it.
  */
 const RAIN_AHEAD = 3;
 const RAIN_TOP = 58;
-const RAIN_STEP = { 'Verse 1': 9, Chorus: 11, 'Verse 2': 10, Outro: 12 };
+const RAIN_STEP = { 'Verse 1': 8, Chorus: 9, 'Verse 2': 8, Outro: 10 };
+/** A landed line knocks out this many rows of the plywood under it. */
+const RAIN_SMASH_ROWS = 3;
 /** The autopilot cuts through its plywood for a line this close (px) to landing. */
 const RAIN_URGENT = 140;
 /** The share of a part's fire chance the words fire with. */
@@ -549,6 +551,17 @@ function initGame(root) {
     sparks(left + word.w / 2, y, 10, LASER, 110);
   }
 
+  /** Knocks out the plywood between two x positions, top rows first, like a landing. */
+  function smashPlywood(left, right) {
+    for (const sh of g.shields) {
+      for (let i = 0; i < sh.cells.length; i++) {
+        const cx = sh.x + (i % SHIELD_COLS) * SHIELD_CELL;
+        const row = Math.floor(i / SHIELD_COLS);
+        if (cx + SHIELD_CELL > left && cx < right && row < RAIN_SMASH_ROWS) sh.cells[i] = 0;
+      }
+    }
+  }
+
   /** Where a falling line is: stepping down on the beat from where it came in. */
   function rainY(line) {
     const b = beats() - line.spawnBeat;
@@ -581,11 +594,15 @@ function initGame(root) {
     g.rain = g.rain.filter((line) => line.words.some((w) => !w.cut));
     for (const line of [...g.rain]) {
       if (rainY(line) + line.size / 2 < RAIN_LAND_Y) continue;
-      // Landed: the words still there blow up the plywood under them, and cost a cutter.
+      // Landed: the words still there smash into the plywood under them (the rays are what
+      // costs a laser cutter).
       g.rain.splice(g.rain.indexOf(line), 1);
-      for (const word of line.words) if (!word.cut) sparks(word.x + word.w / 2, RAIN_LAND_Y, 8, CREAM, 120);
-      loseLife('The words landed in the makerspace.', 'A line landed!');
-      if (g.state !== 'playing') return;
+      for (const word of line.words) {
+        if (word.cut) continue;
+        sparks(word.x + word.w / 2, RAIN_LAND_Y, 8, CREAM, 120);
+        smashPlywood(word.x + rainSway(), word.x + rainSway() + word.w);
+      }
+      announce('A line landed on the plywood.');
     }
     if (!g.rain.length) return;
     const beat = Math.floor(beats());
@@ -1072,15 +1089,10 @@ function initGame(root) {
         ctx.fillText(word.text, word.x + 2, LYRIC_Y + 2);
         ctx.fillStyle = flicker ? '#ffffff' : CREAM;
         ctx.fillText(word.text, word.x, LYRIC_Y);
-        const share = Math.min(1, Math.max(0, (sung - word.from) / word.text.length));
-        if (share > 0) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(word.x, LYRIC_Y - line.size, word.w * share, line.size * 2);
-          ctx.clip();
+        // A word turns orange, all of it, when its singing starts.
+        if (sung > word.from) {
           ctx.fillStyle = LASER;
           ctx.fillText(word.text, word.x, LYRIC_Y);
-          ctx.restore();
         }
       }
       if (line.next) {
@@ -1167,15 +1179,10 @@ function initGame(root) {
         ctx.fillText(word.text, x + 2, wy + 2);
         ctx.fillStyle = flicker ? '#ffffff' : MONSTER_FACE;
         ctx.fillText(word.text, x, wy);
-        const share = Math.min(1, Math.max(0, (sung - word.from) / word.text.length));
-        if (share > 0) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x, wy - line.size, word.w * share, line.size * 2);
-          ctx.clip();
+        // A word turns orange, all of it, when its singing starts.
+        if (sung > word.from) {
           ctx.fillStyle = LASER;
           ctx.fillText(word.text, x, wy);
-          ctx.restore();
         }
       });
     }
