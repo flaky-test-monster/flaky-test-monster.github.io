@@ -34,9 +34,9 @@ const HEAT_RESUME = 0.35;
 
 const COLS = 8;
 const CELL_X = 56;
-const CELL_Y = 46;
-const SAUCER_W = 40;
-const SAUCER_H = 38;
+const CELL_Y = 44;
+const SAUCER_W = 32;
+const SAUCER_H = 32;
 const FORMATION_TOP = 86;
 const FORMATION_STEP = 10;
 const EDGE = 14;
@@ -77,8 +77,8 @@ const BOLT_SPEED = 150;
 const BOLT_W = 6;
 const BOLT_H = 14;
 
-const MOTHER_W = 44;
-const MOTHER_H = 42;
+const MOTHER_W = 38;
+const MOTHER_H = 38;
 const MOTHER_Y = 38;
 const MOTHER_SPEED = 90;
 const MOTHER_HP = 2;
@@ -238,23 +238,24 @@ const MONSTER_FACE = '#f4efe2';
 const MONSTER_DARK = '#0b1a20';
 /**
  * The Flaky Test Monster's head as an invader, white pixel art after the 3D-printed monster
- * (public/media/about/first-print.jpg): the mop of hair wider than the head, its strands
- * hanging down at the sides; two big round eyes in front of it, ringed, with googly pupils
+ * (public/media/about/first-print.jpg): the mop of hair wider than the head and jagged, a
+ * crown of spikes and zig-zag strands down the sides (the spikes shift on the beat); two big round eyes in front of it, ringed, with googly pupils
  * (crossed in one frame, looking out in the other, switching on the beat); the huge mouth
  * with three teeth on top and three below; the fringe under it. # body, o dark, . empty.
- * 20 x 19 pixels.
+ * 20 x 20 pixels.
  */
 const MONSTER_FRAMES = [
   [
-    '....###...###...##..',
-    '..#######.########..',
+    '..#...#...#...#...#.',
+    '.###.###.###.###.###',
+    '#######.#####.######',
     '.####ooo####ooo####.',
     '####o###o##o###o####',
-    '###o#####oo#####o###',
+    '#.#o#####oo#####o#.#',
     '##.o##oo#oo#oo##o.##',
     '#..o##oo#oo#oo##o..#',
-    '#..#o###o##o###o#..#',
-    '...##ooo####ooo##...',
+    '.#.#o###o##o###o#.#.',
+    '#..##ooo####ooo##..#',
     '..################..',
     '..###oooooooooo###..',
     '..###o##o##o##o###..',
@@ -267,15 +268,16 @@ const MONSTER_FRAMES = [
     '..#.#.#.#.#.#.#.#...',
   ],
   [
-    '...###..###....###..',
-    '..########.#######..',
+    '.#...#...#...#...#..',
+    '###.###.###.###.###.',
+    '######.#####.#######',
     '.####ooo####ooo####.',
     '####o###o##o###o####',
-    '###o#####oo#####o###',
+    '.##o#####oo#####o##.',
+    '#.#o#oo##oo##oo#o#.#',
     '##.o#oo##oo##oo#o.##',
-    '#..o#oo##oo##oo#o..#',
     '#..#o###o##o###o#..#',
-    '...##ooo####ooo##...',
+    '.#.##ooo####ooo##.#.',
     '..################..',
     '..###oooooooooo###..',
     '..###o##o##o##o###..',
@@ -289,7 +291,7 @@ const MONSTER_FRAMES = [
   ],
 ];
 const SPRITE_COLS = 20;
-const SPRITE_ROWS = 19;
+const SPRITE_ROWS = 20;
 /** Sprite pixels per monster pixel in the cached images: sharp when the canvas is scaled up. */
 const SPRITE_ZOOM = 8;
 const sprites = new Map();
@@ -1139,7 +1141,7 @@ function initGame(root) {
     ctx.roundRect(x - 40, y - 13, 80, 26, 13);
     ctx.fill();
     ctx.stroke();
-    drawMonster(ctx, x - 10, y - 9.5, 20, 19, MONSTER_FACE, beats());
+    drawMonster(ctx, x - 10, y - 10, 20, 20, MONSTER_FACE, beats());
   }
 
   /** The counters on top (score, best), and under the rail, without words: the laser cutters
