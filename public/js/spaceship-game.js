@@ -825,7 +825,7 @@ function initGame(root) {
     pauseButton.disabled = !running && !songOn;
     stopButton.disabled = g.state === 'title' && !songOn && !tuning && !(song?.currentTime > 0);
     radio.dataset.on = tuning ? 'tuning' : songOn || g.state === 'playing' ? 'on' : 'off';
-    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? 'DIY Spaceship' : g.state === 'paused' ? 'Paused' : 'Radio Happylab';
+    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? 'DIY Spaceship' : g.state === 'paused' ? 'Paused' : 'DIY Radio';
     updateDial();
   }
 
