@@ -1283,7 +1283,7 @@ function initGame(root) {
   }
 
   function showTitle() {
-    showScreen('', 'Attack of the flaky monsters', '← → move · Space cuts', '▶');
+    showScreen('', 'Save the world with DIY', '← → move · Space cuts', '▶');
   }
 
   const clock = (seconds) => {
