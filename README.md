@@ -462,8 +462,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 - **The DIY Spaceship page is a game console.** `spaceship.html` has the site's header,
   then a 1960s console: one teal cabinet with the screen of *Flaky monsters over the makerspace*,
   an invaders shooter with the song as its soundtrack (the invaders are the Flaky Test
-  Monster's head in pixel art: black hair, green face, googly eyes, a toothy mouth, outlined
-  in cream; the mothership's face is orange), and under it a deck of controls in
+  Monster's head in white pixel art: spiky hair, googly eyes, a toothy mouth; the mothership
+  is a bigger one), and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
   the vocals (note), the lyrics (lines) and full screen (corners), the song's progress as an
   orange bar with a notch for each part, and the volume (not on touch screens, which have

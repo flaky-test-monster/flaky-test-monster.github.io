@@ -36,7 +36,7 @@ const COLS = 8;
 const CELL_X = 56;
 const CELL_Y = 46;
 const SAUCER_W = 40;
-const SAUCER_H = 37;
+const SAUCER_H = 38;
 const FORMATION_TOP = 86;
 const FORMATION_STEP = 10;
 const EDGE = 14;
@@ -77,8 +77,8 @@ const BOLT_SPEED = 150;
 const BOLT_W = 6;
 const BOLT_H = 14;
 
-const MOTHER_W = 42;
-const MOTHER_H = 39;
+const MOTHER_W = 44;
+const MOTHER_H = 42;
 const MOTHER_Y = 38;
 const MOTHER_SPEED = 90;
 const MOTHER_HP = 2;
@@ -233,82 +233,84 @@ function paintBackground(c) {
   c.fillRect(0, RAIL_Y + 8, W, H - RAIL_Y - 8);
 }
 
-/** The monster's colours: black hair, green face, white eyes and teeth, a red tongue. */
-const MONSTER_FACE = '#5fbf4b';
-const MONSTER_HAIR = '#141414';
-const MONSTER_DARK = '#2a0d0d';
-const MONSTER_OUTLINE = '#f4efe2';
+/** The monsters are white, no colour: white hair, face, pupils and teeth; dark eyes and mouth. */
+const MONSTER_FACE = '#f4efe2';
+const MONSTER_DARK = '#0b1a20';
 /**
- * The Flaky Test Monster's head as an invader, pixel art in two frames: the hair spikes and the
- * googly pupils switch on the beat. H hair, F face, W eye, P pupil, D mouth, T tooth, R tongue,
- * . empty. 16 x 15 pixels, after the 3D-printed monster (public/monster.jpg).
+ * The Flaky Test Monster's head as an invader, white pixel art after the 3D-printed monster
+ * (public/media/about/first-print.jpg): the mop of hair wider than the head, its strands
+ * hanging down at the sides; two big round eyes in front of it, ringed, with googly pupils
+ * (crossed in one frame, looking out in the other, switching on the beat); the huge mouth
+ * with three teeth on top and three below; the fringe under it. # body, o dark, . empty.
+ * 20 x 19 pixels.
  */
 const MONSTER_FRAMES = [
   [
-    '..H..H.HH.H..H..',
-    '.HHH.HHHHHH.HHH.',
-    'HHHHHHHHHHHHHHHH',
-    '.HFFHHFFFFHHFFH.',
-    '.FWWWWFFFFWWWWF.',
-    '.FWWPWFFFFWPWWF.',
-    '.FWWPWFFFFWPWWF.',
-    '.FFWWFFFFFFWWFF.',
-    '.FDDDDDDDDDDDDF.',
-    '.FDTTDTTDDTTDDF.',
-    '.FDTTDTTDDTTDDF.',
-    '.FDDDRRRRRDDDDF.',
-    '.FDDTTDRRDTTDDF.',
-    '.FFFFFFFFFFFFFF.',
-    '..FF........FF..',
+    '....###...###...##..',
+    '..#######.########..',
+    '.####ooo####ooo####.',
+    '####o###o##o###o####',
+    '###o#####oo#####o###',
+    '##.o##oo#oo#oo##o.##',
+    '#..o##oo#oo#oo##o..#',
+    '#..#o###o##o###o#..#',
+    '...##ooo####ooo##...',
+    '..################..',
+    '..###oooooooooo###..',
+    '..###o##o##o##o###..',
+    '..###o##o##o##o###..',
+    '..###oooooooooo###..',
+    '..###o##oooo##o###..',
+    '..###o##o##o##o###..',
+    '..###oooooooooo###..',
+    '..################..',
+    '..#.#.#.#.#.#.#.#...',
   ],
   [
-    '.H..H..HH..H..H.',
-    'HHH.HHHHHHH.HHHH',
-    'HHHHHHHHHHHHHHHH',
-    '.HFFHHFFFFHHFFH.',
-    '.FWWWWFFFFWWWWF.',
-    '.FWPWWFFFFWWWPF.',
-    '.FWPWWFFFFWWWPF.',
-    '.FFWWFFFFFFWWFF.',
-    '.FDDDDDDDDDDDDF.',
-    '.FDTTDTTDDTTDDF.',
-    '.FDTTDTTDDTTDDF.',
-    '.FDDDRRRRRDDDDF.',
-    '.FDDTTDRRDTTDDF.',
-    '.FFFFFFFFFFFFFF.',
-    '.FF..........FF.',
+    '...###..###....###..',
+    '..########.#######..',
+    '.####ooo####ooo####.',
+    '####o###o##o###o####',
+    '###o#####oo#####o###',
+    '##.o#oo##oo##oo#o.##',
+    '#..o#oo##oo##oo#o..#',
+    '#..#o###o##o###o#..#',
+    '...##ooo####ooo##...',
+    '..################..',
+    '..###oooooooooo###..',
+    '..###o##o##o##o###..',
+    '..###o##o##o##o###..',
+    '..###oooooooooo###..',
+    '..###o##oooo##o###..',
+    '..###o##o##o##o###..',
+    '..###oooooooooo###..',
+    '..################..',
+    '...#.#.#.#.#.#.#.#..',
   ],
 ];
-const SPRITE_COLS = 16;
-const SPRITE_ROWS = 15;
+const SPRITE_COLS = 20;
+const SPRITE_ROWS = 19;
 /** Sprite pixels per monster pixel in the cached images: sharp when the canvas is scaled up. */
 const SPRITE_ZOOM = 8;
 const sprites = new Map();
 
-/** A monster frame as an image, made once per face colour and frame, with a cream outline. */
+/** A monster frame as an image, made once per face colour and frame. */
 function monsterSprite(face, frameIndex) {
   const key = `${face}|${frameIndex}`;
   if (sprites.has(key)) return sprites.get(key);
   const frame = MONSTER_FRAMES[frameIndex];
   const z = SPRITE_ZOOM;
   const canvas = document.createElement('canvas');
-  canvas.width = (SPRITE_COLS + 2) * z;
-  canvas.height = (SPRITE_ROWS + 2) * z;
+  canvas.width = SPRITE_COLS * z;
+  canvas.height = SPRITE_ROWS * z;
   const c = canvas.getContext('2d');
-  const colors = { H: MONSTER_HAIR, F: face, W: '#ffffff', P: MONSTER_HAIR, D: MONSTER_DARK, T: '#ffffff', R: '#e0533f' };
-  // The outline first: every pixel, a little bigger, in cream; then the pixels over it.
-  c.fillStyle = MONSTER_OUTLINE;
-  for (let row = 0; row < SPRITE_ROWS; row++) {
-    for (let col = 0; col < SPRITE_COLS; col++) {
-      if (frame[row][col] !== '.') c.fillRect((col + 1) * z - z / 3, (row + 1) * z - z / 3, z * 5 / 3, z * 5 / 3);
-    }
-  }
+  const colors = { '#': face, o: MONSTER_DARK };
   for (let row = 0; row < SPRITE_ROWS; row++) {
     for (let col = 0; col < SPRITE_COLS; col++) {
       const cell = frame[row][col];
       if (cell === '.') continue;
       c.fillStyle = colors[cell];
-      c.fillRect((col + 1) * z, (row + 1) * z, z, z);
+      c.fillRect(col * z, row * z, z, z);
     }
   }
   sprites.set(key, canvas);
@@ -316,18 +318,16 @@ function monsterSprite(face, frameIndex) {
 }
 
 /**
- * The Flaky Test Monster's head, in the box (x, y, w, h) (its outline a little outside).
+ * The Flaky Test Monster's head, in the box (x, y, w, h).
  * @param {CanvasRenderingContext2D} c
- * @param {string} face its face colour: green for the invaders, orange for the mothership
+ * @param {string} face its colour (white)
  * @param {number} t the beat count: the frame changes with it
  */
 function drawMonster(c, x, y, w, h, face, t) {
   const sprite = monsterSprite(face, Math.floor(t) & 1);
-  const px = w / SPRITE_COLS;
-  const py = h / SPRITE_ROWS;
   const smooth = c.imageSmoothingEnabled;
   c.imageSmoothingEnabled = false;
-  c.drawImage(sprite, x - px, y - py, w + 2 * px, h + 2 * py);
+  c.drawImage(sprite, x, y, w, h);
   c.imageSmoothingEnabled = smooth;
 }
 
@@ -589,7 +589,7 @@ function initGame(root) {
     } else if (hit.kind === 'mother') {
       m.hp -= BEAM_DAMAGE * dt;
       if (m.hp <= 0) {
-        cutInTwo('mother', m.x, MOTHER_Y, MOTHER_W, MOTHER_H, LASER, bx);
+        cutInTwo('mother', m.x, MOTHER_Y, MOTHER_W, MOTHER_H, MONSTER_FACE, bx);
         addScore(m.points, m.x + MOTHER_W / 2, MOTHER_Y);
         announce(`Mothership cut for ${m.points} points.`);
         g.mother = null;
@@ -1139,7 +1139,7 @@ function initGame(root) {
     ctx.roundRect(x - 40, y - 13, 80, 26, 13);
     ctx.fill();
     ctx.stroke();
-    drawMonster(ctx, x - 10, y - 9, 20, 18, MONSTER_FACE, beats());
+    drawMonster(ctx, x - 10, y - 9.5, 20, 19, MONSTER_FACE, beats());
   }
 
   /** The counters on top (score, best), and under the rail, without words: the laser cutters
@@ -1210,7 +1210,7 @@ function initGame(root) {
       for (const s of g.saucers) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, MONSTER_FACE, (s.col % 2) * 0.5);
       }
-      if (g.mother) drawDancer(g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, LASER, 0.25);
+      if (g.mother) drawDancer(g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, MONSTER_FACE, 0.25);
       // Saucers of a part that is over, off into the sky.
       for (const p of g.leaving) drawMonster(ctx, p.x, p.y, SAUCER_W, SAUCER_H, MONSTER_FACE, beats());
       drawBolts();
