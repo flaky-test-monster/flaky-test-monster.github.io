@@ -479,10 +479,12 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   0.1 s early. The outro is not in the lead vocal; its times come from vocals separated out
   of the full song, good to about half a second.
   **Vocals on and off.** The song plays as its two Suno stems, the music
-  (`diy-spaceship-instrumental.mp3`, the clock of the game and the radio) and the lead vocal
-  (`diy-spaceship-vocals.mp3`), which follows the music: it starts, pauses and jumps with it,
-  and small drift is evened out by a touch of speed. The radio's **Vocals** key mutes the
-  singer: karaoke, sung along to the words in the sky.
+  (`diy-spaceship-instrumental.mp3`) and the lead vocal (`diy-spaceship-vocals.mp3`), played
+  as one by `public/js/spaceship-player.js`: both are downloaded when the page opens, decoded
+  with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
+  where it does in the original song. That clock, less the delay to the speakers, is also the
+  game's clock. The radio's **Vocals** key mutes the singer: karaoke, sung along to the words
+  in the sky.
   **The game grooves with the song.** It runs on the song's real beat grid
   (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
   vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts

@@ -78,6 +78,7 @@ public/
     spaceship-game.js   the spaceship page: the radio (song + game together) and the game
     spaceship-lyrics.js its lyrics (media/diy-spaceship.vtt): the line sung at a time (no DOM)
     spaceship-beats.js  its beat grid, from the song's MIDI tempo map (no DOM)
+    spaceship-player.js its song: the two stems played as one with Web Audio, like an <audio>
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
   media/                videos, songs, photos, the video's lyrics (WebVTT), self-hosted fonts

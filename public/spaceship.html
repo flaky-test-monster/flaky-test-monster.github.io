@@ -26,7 +26,8 @@
   <script type="module" src="public/js/spaceship-game.js"></script>
 </head>
 <body>
-  <div class="page" data-game-root data-song="song" data-vocals="vocals">
+  <!-- The song is two stems, the music and the lead vocal; spaceship-player.js plays them as one. -->
+  <div class="page" data-game-root data-music="public/media/songs/diy-spaceship-instrumental.mp3" data-vocals="public/media/songs/diy-spaceship-vocals.mp3">
   <div class="container">
     <header class="site-header">
       <div class="site-bar">
@@ -93,10 +94,6 @@
     </main>
   </div>
 
-    <!-- The song as two tracks: the music (the clock of the game and the radio) and the lead
-         vocal, which follows it and can be muted for karaoke. -->
-    <audio id="song" preload="metadata" src="public/media/songs/diy-spaceship-instrumental.mp3"></audio>
-    <audio id="vocals" preload="metadata" src="public/media/songs/diy-spaceship-vocals.mp3"></audio>
 
     <dialog class="lyrics" data-lyrics-dialog aria-labelledby="lyrics-title">
       <form method="dialog" class="lyrics-close"><button class="radio-key">Close</button></form>

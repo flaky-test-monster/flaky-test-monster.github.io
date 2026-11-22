@@ -1,0 +1,233 @@
+/* The DIY Spaceship song as two stems, the music and the lead vocal, played as one: both are
+ * decoded into one Web Audio context and started on the same sample, so the vocal can never
+ * drift off the music (two <audio> elements do: each starts with its own delay). The vocal has
+ * its own gain, for karaoke. The player looks like an <audio> element to the game: play(),
+ * pause(), currentTime, duration, paused, readyState, volume, and the media events it uses. */
+
+const HAVE_NOTHING = 0;
+const HAVE_ENOUGH_DATA = 4;
+/** How often 'timeupdate' fires while playing, in ms (as an <audio> element does, about). */
+const TIMEUPDATE_MS = 250;
+/** The stems' sample rate: they are decoded at it, before any click, without a live context. */
+const DECODE_RATE = 48000;
+/** Both stems start this far ahead on the context's clock, so they surely start together. */
+const START_AHEAD = 0.05;
+
+/**
+ * Downloads a file, telling how much has come.
+ * @param {string} url
+ * @param {(received: number, total: number) => void} onProgress
+ */
+async function download(url, onProgress) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  const total = Number(response.headers.get('content-length')) || 0;
+  if (!response.body || !total) return response.arrayBuffer();
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    onProgress(received, total);
+  }
+  const bytes = new Uint8Array(received);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  return bytes.buffer;
+}
+
+/**
+ * The two stems as one player.
+ * @param {{music: string, vocals: string}} urls
+ */
+export class StemPlayer extends EventTarget {
+  constructor(urls) {
+    super();
+    this.urls = urls;
+    this.context = null;
+    this.buffers = null;
+    this.sources = [];
+    this.offset = 0;
+    this.startedAt = 0;
+    this.paused = true;
+    this.readyState = HAVE_NOTHING;
+    /** Share of the download done, 0 to 1. */
+    this.loaded = 0;
+    this.loading = null;
+    this.timer = 0;
+    this.wantsToPlay = null;
+  }
+
+  get duration() {
+    return this.buffers ? this.buffers.music.duration : NaN;
+  }
+
+  /** Where the song is, as heard: the context's clock, less the time to the speakers. */
+  get currentTime() {
+    if (this.paused || !this.context) return this.offset;
+    const latency = this.context.outputLatency || this.context.baseLatency || 0;
+    const time = this.context.currentTime - this.startedAt - latency;
+    return Math.min(this.duration, Math.max(this.offset, time));
+  }
+
+  set currentTime(time) {
+    const playing = !this.paused;
+    if (playing) this.stopSources();
+    this.offset = Math.max(0, Math.min(Number.isFinite(this.duration) ? this.duration : time, time));
+    if (playing) this.startSources();
+    this.emit('seeked');
+    this.emit('timeupdate');
+  }
+
+  get volume() {
+    return this.master ? this.master.gain.value : 1;
+  }
+
+  set volume(value) {
+    this.volumeValue = value;
+    if (this.master) this.master.gain.value = value;
+  }
+
+  /** Whether the lead vocal is silent (karaoke). */
+  get vocalsMuted() {
+    return Boolean(this.mutedValue);
+  }
+
+  set vocalsMuted(muted) {
+    this.mutedValue = muted;
+    if (this.vocalGain) this.vocalGain.gain.value = muted ? 0 : 1;
+  }
+
+  emit(type) {
+    this.dispatchEvent(new Event(type));
+  }
+
+  /** The audio context, made (or woken) in a click: browsers only start sound from one. */
+  ensureContext() {
+    if (!this.context) {
+      const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (!Context) throw new Error('No Web Audio');
+      this.context = new Context();
+      this.master = this.context.createGain();
+      this.master.gain.value = this.volumeValue ?? 1;
+      this.master.connect(this.context.destination);
+      this.vocalGain = this.context.createGain();
+      this.vocalGain.gain.value = this.mutedValue ? 0 : 1;
+      this.vocalGain.connect(this.master);
+    }
+    if (this.context.state === 'suspended') this.context.resume();
+    return this.context;
+  }
+
+  /** Downloads and decodes both stems, once. */
+  load() {
+    if (this.loading) return this.loading;
+    const received = { music: 0, vocals: 0 };
+    const totals = { music: 0, vocals: 0 };
+    const progress = (name) => (got, total) => {
+      received[name] = got;
+      totals[name] = total;
+      const all = totals.music + totals.vocals;
+      this.loaded = all ? (received.music + received.vocals) / all : 0;
+      this.emit('progress');
+    };
+    this.loading = (async () => {
+      const [music, vocals] = await Promise.all([
+        download(this.urls.music, progress('music')),
+        download(this.urls.vocals, progress('vocals')),
+      ]);
+      // An offline context decodes without a click (a live one would wait for one).
+      const decoder = new OfflineAudioContext(2, 1, DECODE_RATE);
+      const [musicBuffer, vocalsBuffer] = await Promise.all([
+        decoder.decodeAudioData(music),
+        decoder.decodeAudioData(vocals),
+      ]);
+      this.buffers = { music: musicBuffer, vocals: vocalsBuffer };
+      this.readyState = HAVE_ENOUGH_DATA;
+      this.loaded = 1;
+      for (const type of ['loadedmetadata', 'durationchange', 'canplay', 'canplaythrough']) this.emit(type);
+    })();
+    this.loading.catch(() => this.emit('error'));
+    return this.loading;
+  }
+
+  startSources() {
+    const context = this.context;
+    // Both stems start at the same moment of the context's clock: sample-accurate together.
+    const when = context.currentTime + START_AHEAD;
+    this.sources = [['music', this.master], ['vocals', this.vocalGain]].map(([name, out]) => {
+      const source = context.createBufferSource();
+      source.buffer = this.buffers[name];
+      source.connect(out);
+      source.start(when, this.offset);
+      return source;
+    });
+    this.startedAt = when - this.offset;
+    // The music ran out (a stop() clears this first, so it only fires at the song's end).
+    this.sources[0].onended = () => {
+      if (this.paused) return;
+      this.stopSources();
+      this.offset = this.duration;
+      this.paused = true;
+      clearInterval(this.timer);
+      this.emit('timeupdate');
+      this.emit('pause');
+      this.emit('ended');
+    };
+  }
+
+  stopSources() {
+    for (const source of this.sources) {
+      source.onended = null;
+      try { source.stop(); } catch { /* not started */ }
+      source.disconnect();
+    }
+    this.sources = [];
+  }
+
+  /** Plays from where it is; resolves when the sound starts (after loading, if need be). */
+  play() {
+    try {
+      this.ensureContext();
+    } catch (error) {
+      this.emit('error');
+      return Promise.reject(error);
+    }
+    if (!this.paused) return Promise.resolve();
+    this.paused = false;
+    this.emit('play');
+    const start = () => {
+      if (this.paused) return;
+      if (this.offset >= this.duration) this.offset = 0;
+      this.startSources();
+      clearInterval(this.timer);
+      this.timer = setInterval(() => this.emit('timeupdate'), TIMEUPDATE_MS);
+      this.emit('playing');
+    };
+    if (this.buffers) {
+      start();
+      return Promise.resolve();
+    }
+    return this.load().then(start, (error) => {
+      this.paused = true;
+      this.emit('pause');
+      throw error;
+    });
+  }
+
+  pause() {
+    if (this.paused) return;
+    this.offset = this.currentTime;
+    this.stopSources();
+    this.paused = true;
+    clearInterval(this.timer);
+    this.emit('timeupdate');
+    this.emit('pause');
+  }
+}

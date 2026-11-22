@@ -7,6 +7,7 @@
 
 import { BEATS_PER_BAR, DOWNBEAT_PHASE, beatAt, timeOfBeat } from './spaceship-beats.js';
 import { lineAt, loadLyrics } from './spaceship-lyrics.js';
+import { StemPlayer } from './spaceship-player.js';
 
 const W = 640;
 const H = 480;
@@ -107,10 +108,6 @@ const INVULNERABLE = 2;
 /** How long a wave's banner shows. */
 const BANNER_TIME = 1.6;
 const BEST_KEY = 'flaky-spaceship-best';
-/** The vocal track follows the music: drift past this (s) is eased out by its speed... */
-const DRIFT_EASE = 0.02;
-/** ...and past this it jumps to where the music is. */
-const DRIFT_JUMP = 0.25;
 /** How long Play waits for the song to start before the game starts without it. */
 const LOAD_TIMEOUT = 10000;
 
@@ -326,8 +323,10 @@ function initGame(root) {
   const radioDisplay = root.querySelector('[data-display]');
   const radio = root.querySelector('[data-radio]');
   const autoButton = root.querySelector('[data-auto]');
-  const song = document.getElementById(root.dataset.song ?? '');
-  const vocals = document.getElementById(root.dataset.vocals ?? '');
+  // The song: its two stems, the music and the lead vocal, played as one (spaceship-player.js).
+  const song = root.dataset.music && root.dataset.vocals
+    ? new StemPlayer({ music: root.dataset.music, vocals: root.dataset.vocals })
+    : null;
   const vocalsKey = root.querySelector('[data-vocals-key]');
 
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -1202,7 +1201,7 @@ function initGame(root) {
     pauseButton.disabled = !running && !songOn;
     stopButton.disabled = g.state === 'title' && !songOn && !tuning && !(song?.currentTime > 0);
     radio.dataset.on = tuning ? 'tuning' : songOn || g.state === 'playing' ? 'on' : 'off';
-    const karaoke = vocals?.muted ? ' · Karaoke' : '';
+    const karaoke = song?.vocalsMuted ? ' · Karaoke' : '';
     radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? `DIY Spaceship${autopilot ? ' · Autopilot' : ''}${karaoke}` : g.state === 'paused' ? 'Paused' : 'DIY Radio';
     // During a round the dial only shows the song's progress: the round is the song.
     dial.disabled = running || g.state === 'paused';
@@ -1255,11 +1254,6 @@ function initGame(root) {
     // A new round starts the song from the top: the round lasts exactly as long as the song.
     if (g.state !== 'paused') song.currentTime = 0;
     const playing = song.play();
-    // The vocal track too, in the same click: phones only start sound from one.
-    if (vocals) {
-      vocals.currentTime = song.currentTime;
-      vocals.play().catch(() => {});
-    }
     if (song.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
       playing.catch(() => {});
       startGame();
@@ -1377,46 +1371,29 @@ function initGame(root) {
   });
   volume.addEventListener('input', () => {
     if (song) song.volume = Number(volume.value);
-    if (vocals) vocals.volume = Number(volume.value);
   });
 
-  /** Keeps the vocal track with the music: playing or not, and at the same moment. */
-  function followSong() {
-    if (!vocals || !song) return;
-    if (song.paused) {
-      if (!vocals.paused) vocals.pause();
-      return;
-    }
-    if (vocals.paused) vocals.play().catch(() => {});
-    if (vocals.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
-    const drift = vocals.currentTime - song.currentTime;
-    if (Math.abs(drift) > DRIFT_JUMP) {
-      vocals.currentTime = song.currentTime;
-      vocals.playbackRate = 1;
-    } else {
-      // A touch slower when ahead, faster when behind: no jump to hear.
-      vocals.playbackRate = Math.abs(drift) > DRIFT_EASE ? 1 - Math.max(-0.05, Math.min(0.05, drift)) : 1;
-    }
-  }
-  if (song && vocals) {
-    for (const type of ['play', 'playing', 'pause', 'timeupdate', 'ended']) song.addEventListener(type, followSong);
-    song.addEventListener('seeked', () => { vocals.currentTime = song.currentTime; });
-    vocals.addEventListener('canplay', followSong);
-  }
   // Vocals: on, the song as it is; off, the music alone, for singing along to the sky.
-  vocalsKey.hidden = !vocals;
+  vocalsKey.hidden = !song;
   vocalsKey.addEventListener('click', () => {
-    if (!vocals) return;
-    vocals.muted = !vocals.muted;
-    vocalsKey.setAttribute('aria-pressed', String(!vocals.muted));
-    announce(vocals.muted ? 'Vocals off: karaoke. Sing along to the words in the sky.' : 'Vocals on.');
+    if (!song) return;
+    song.vocalsMuted = !song.vocalsMuted;
+    vocalsKey.setAttribute('aria-pressed', String(!song.vocalsMuted));
+    announce(song.vocalsMuted ? 'Vocals off: karaoke. Sing along to the words in the sky.' : 'Vocals on.');
     updateRadio();
   });
   if (song) {
     for (const type of ['timeupdate', 'loadedmetadata', 'durationchange', 'seeked']) song.addEventListener(type, updateDial);
     for (const type of ['play', 'pause']) song.addEventListener(type, updateRadio);
     song.volume = Number(volume.value);
-    if (vocals) vocals.volume = Number(volume.value);
+    // While Play waits for the song, the loading screen counts the download.
+    song.addEventListener('progress', () => {
+      if (!tuning) return;
+      loadingBar.value = song.loaded;
+      screenText.textContent = `Tuning in the song: ${Math.round(song.loaded * 100)}%`;
+    });
+    // Fetch the song as soon as the page is there, so Play can start it at once.
+    song.load().catch(() => {});
   }
 
   // Keys work anywhere on the page while the game runs, except in the lyrics. Space fires even
