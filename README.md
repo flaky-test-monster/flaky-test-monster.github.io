@@ -512,7 +512,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   song's parts:** wave 1 is the Intro, then Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each coming in when
   its part starts, on a downbeat shortly before the part's singing. Saucers
   left when a part ends fly off; a wave cleared before its part is over scores 100 points
-  times its number and leaves a clear sky until the next part. Later parts are harder: more
+  times its number and leaves a clear sky until the next part. The pause after the first wave shows
+  three title cards in time with the music: the monster and *The Flaky Test Monster*, then
+  *Presents*, then *Save the world with DIY*. Later parts are harder: more
   rows, bigger steps, more fire. **A round lasts as long as the song:** whoever still
   has a laser cutter when it ends has saved the human race, with 500 points for each cutter
   left. **Autopilot** is on from the start, so Play starts a round that flies itself: it

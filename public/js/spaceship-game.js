@@ -67,6 +67,10 @@ const SECTIONS = [
 const OFFBEAT_SHARE = 0.5;
 /** The autopilot starts a burst of fire in this first share of an eighth note. */
 const BURST_WINDOW = 0.25;
+/** The title cards shown in the pause after the first wave, one after the other. */
+const INTRO_CARDS = ['The Flaky Test Monster', 'Presents', 'Save the world with DIY'];
+/** Each card's time, in bars: at most this long, at least one bar. */
+const INTRO_CARD_BARS = 2;
 /** Points for clearing a wave before its part of the song is over, per wave number. */
 const CLEAR_BONUS = 100;
 /** Points for each laser cutter left when the song ends. */
@@ -400,7 +404,7 @@ function initGame(root) {
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
-      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false,
+      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, intro: null,
       clock: song?.currentTime ?? 0, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
@@ -921,6 +925,18 @@ function initGame(root) {
           g.banner = `+${bonus}`;
           g.bannerTime = BANNER_TIME;
           announce(`Wave ${g.wave} cleared, ${bonus} points.${next ? ` Next: ${next.name}.` : ''}`);
+          // The pause after the first wave: the title cards, from the next beat after the
+          // banner until shortly before the singing.
+          if (g.wave === 1 && next) {
+            const start = timeOfBeat(Math.ceil(beatAt(g.clock + BANNER_TIME)));
+            const end = next.start - 0.3;
+            const bar = timeOfBeat(beats() + BEATS_PER_BAR) - g.clock;
+            const each = Math.min(INTRO_CARD_BARS * bar, (end - start) / INTRO_CARDS.length);
+            if (each >= bar * 0.75) {
+              g.intro = { start, each };
+              announce(`${INTRO_CARDS.join(', ')}.`);
+            }
+          }
         }
       } else {
         const eighth = Math.floor(beats() * 2);
@@ -1002,6 +1018,50 @@ function initGame(root) {
       ctx.restore();
     }
     ctx.textBaseline = 'middle';
+  }
+
+  /**
+   * The title cards in the pause after the first wave: the monster and its name, then
+   * "Presents", then the game's title. Each fades in and out and pulses on the beat.
+   */
+  function drawIntro() {
+    const intro = g.intro;
+    if (!intro) return;
+    const into = g.clock - intro.start;
+    const card = Math.floor(into / intro.each);
+    if (into < 0 || card >= INTRO_CARDS.length) return;
+    const local = (into - card * intro.each) / intro.each;
+    const fade = Math.min(1, local / 0.12, (1 - local) / 0.12);
+    const pulse = 1 + 0.04 * (1 - fraction(beats())) ** 2;
+    const cx = W / 2;
+    const cy = 190;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const title = (text, y, size, color) => {
+      ctx.font = `${size}px ${FONT}`;
+      ctx.fillStyle = color === LASER ? '#081923' : '#c9541a';
+      ctx.fillText(text, 3, y + 3);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, y);
+    };
+    if (card === 0) {
+      drawMonster(ctx, -36, -78, 72, 72, MONSTER_FACE, beats());
+      title('THE FLAKY TEST MONSTER', 24, 30, CREAM);
+    } else if (card === 1) {
+      ctx.fillStyle = '#ffd27a';
+      const spark = 12 * (1 + 0.4 * (1 - fraction(beats())) ** 2);
+      sparkle(-120, 0, spark);
+      sparkle(120, 0, spark);
+      title('PRESENTS', 0, 26, CREAM);
+    } else {
+      title('SAVE THE WORLD', -22, 38, LASER);
+      title('WITH DIY', 22, 38, CREAM);
+    }
+    ctx.restore();
   }
 
   function drawBolts() {
@@ -1208,6 +1268,7 @@ function initGame(root) {
         ctx.fillRect(0, 0, W, RAIL_Y);
       }
       drawShields();
+      drawIntro();
       drawLyrics();
       for (const s of g.saucers) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, MONSTER_FACE, (s.col % 2) * 0.5);
