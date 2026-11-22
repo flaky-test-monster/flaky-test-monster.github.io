@@ -62,7 +62,8 @@ public/
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
   spaceship.html        “DIY Spaceship”, a song about the Happylab makerspace, with its lyrics
-                        (spaceship.css; the song is media/songs/diy-spaceship.mp3)
+                        and a saucer shooter game (spaceship.css, js/spaceship-game.js;
+                        the song is media/songs/diy-spaceship.mp3)
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css,
                         spaceship.css
@@ -73,6 +74,7 @@ public/
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
     music-*.js          music page modules
+    spaceship-game.js   the spaceship page's game: canvas 2D, keyboard and touch pad
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
   media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into the Pages build

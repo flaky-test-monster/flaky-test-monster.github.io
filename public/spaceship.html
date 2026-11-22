@@ -21,6 +21,7 @@
   <meta name="flaky-supabase-key" content="">
   <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
   <script type="module" src="public/js/qr-track.js"></script>
+  <script type="module" src="public/js/spaceship-game.js"></script>
 </head>
 <body>
   <div class="page">
@@ -58,10 +59,32 @@
 
       <section class="player" aria-labelledby="player-title">
         <h2 id="player-title" class="label">Launch the song</h2>
-        <audio controls preload="metadata" src="public/media/songs/diy-spaceship.mp3">
+        <audio id="song" controls preload="metadata" src="public/media/songs/diy-spaceship.mp3">
           Your browser cannot play this audio. <a href="public/media/songs/diy-spaceship.mp3">Download the MP3</a> instead.
         </audio>
         <p class="note">Laser cutting, print 3D: will it save us? Press play and see.</p>
+      </section>
+
+      <section class="game" aria-labelledby="game-title" data-game-root data-song="song">
+        <h2 id="game-title">Saucers over the makerspace</h2>
+        <p class="game-intro">The saucers are coming, and the makerspace has one defense left: the laser cutter. Cut them in two before they land. Mind the plywood you hide behind, because the beam cuts that too, and don’t hold the beam too long: an overheated laser tube needs a moment to cool down.</p>
+        <div class="game-frame">
+          <canvas width="640" height="480" tabindex="0" role="application" aria-roledescription="game" aria-label="Saucers over the makerspace. Left and right arrow keys move the laser cutter, space fires the beam, P pauses."></canvas>
+          <div class="game-screen" data-screen>
+            <p class="game-kicker" data-screen-kicker>1960-something, somewhere above Vienna</p>
+            <p class="game-title" data-screen-title>Attack of the flying saucers</p>
+            <p class="game-text" data-screen-text>Earth’s defense is a big wreck. Your laser cutter is not.</p>
+            <button type="button" class="button" data-start>Fire up the laser</button>
+          </div>
+        </div>
+        <div class="game-pad">
+          <button type="button" data-hold="left" aria-label="Move left">◀</button>
+          <button type="button" data-hold="fire" class="game-fire">Cut</button>
+          <button type="button" data-hold="right" aria-label="Move right">▶</button>
+        </div>
+        <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move, hold <kbd>Space</kbd> to cut, <kbd>P</kbd> pauses. On a touch screen, use the buttons under the game.</p>
+        <label class="game-music"><input type="checkbox" data-music checked> Play the song while I play</label>
+        <p class="visually-hidden" aria-live="polite" data-status></p>
       </section>
 
       <article class="lyrics" aria-labelledby="lyrics-title">

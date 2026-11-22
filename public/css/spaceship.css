@@ -15,6 +15,9 @@
   --grid: rgb(120 150 255 / .08);
   --border: rgb(180 190 230 / .35);
   --panel: rgb(16 22 54 / .82);
+  --cream: #f4e9c8;
+  --cabinet: #2a211b;
+  --retro: Futura, 'Century Gothic', 'Trebuchet MS', sans-serif;
   --display: 'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --body: Georgia, serif;
   --utility: 'Courier New', monospace;
@@ -94,6 +97,74 @@ section { margin-top: 40px; }
 audio { display: block; width: 100%; }
 .note { margin: 12px 0 0; font: 0.875rem var(--utility); color: var(--muted); }
 
+/* The game, in a 1960s TV set: a dark cabinet, a rounded screen, faint scanlines. */
+.game { max-width: 720px; margin-top: 56px; }
+.game-intro { max-width: 640px; margin: 0 0 20px; }
+.game-frame {
+  position: relative;
+  overflow: hidden;
+  border: 12px solid var(--cabinet);
+  border-radius: 28px;
+  background: #000;
+  box-shadow: 0 0 0 2px var(--plywood-dark), 0 18px 40px rgb(0 0 0 / .5);
+}
+.game-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(rgb(0 0 0 / .14) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / .45));
+}
+.game-frame:focus-within { outline: 3px solid var(--laser); outline-offset: 4px; }
+.game canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; outline: none; touch-action: none; }
+.game-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgb(6 10 20 / .72);
+}
+.game-screen[hidden] { display: none; }
+.game-screen > p { margin: 0; }
+.game-kicker { font: 0.8125rem var(--utility); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+/* Atomic-age lettering: italic, cream, with an offset orange shadow like a printed poster. */
+.game-title { font: italic 800 clamp(1.75rem, 6vw, 3rem)/1 var(--retro); color: var(--cream); text-shadow: 3px 3px 0 var(--laser); text-transform: uppercase; }
+.game-text { max-width: 28em; color: var(--ink); }
+.game-screen .button { margin-top: 8px; }
+.game-keys, .game-music { font: 0.875rem var(--utility); color: var(--muted); }
+.game-keys { margin: 14px 0 6px; line-height: 2; }
+kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; font: inherit; color: var(--ink); }
+.game-music { display: inline-flex; align-items: center; gap: 8px; }
+.game-music input { accent-color: var(--laser); width: 18px; height: 18px; }
+/* Touch pad: only where there is no fine pointer (and so, most likely, no keyboard). */
+.game-pad { display: none; gap: 10px; margin-top: 14px; }
+.game-pad button {
+  flex: 1;
+  min-height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font: bold 1.25rem var(--retro);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.game-pad .game-fire { flex: 1.6; background: var(--laser); border-color: var(--laser); color: var(--space-deep); text-transform: uppercase; }
+.game-pad button:active { filter: brightness(1.25); }
+@media (pointer: coarse) {
+  .game-pad { display: flex; }
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* The lyrics: one reading column, the choruses on panels in the monster's green. */
 .lyrics { max-width: 640px; margin-top: 56px; }
 .stanza { margin-top: 28px; }
@@ -127,6 +198,8 @@ audio { display: block; width: 100%; }
 }
 @media (prefers-contrast: more) {
   .glow { text-shadow: none; text-decoration: underline; }
+  .game-frame::after { display: none; }
+  .game-screen { background: var(--space-deep); }
 }
 
 /* Narrow screens: the rocket above the title, smaller. */
@@ -134,5 +207,9 @@ audio { display: block; width: 100%; }
   .container { width: calc(100% - 32px); padding-top: 32px; }
   .hero { flex-direction: column-reverse; align-items: flex-start; padding-top: 32px; gap: 8px; }
   /* Scaled to 60%; the negative margin gives back the space the full size would take. */
+  .game-frame { border-width: 8px; border-radius: 20px; }
+  .game-screen { gap: 6px; padding: 12px; }
+  .game-kicker { font-size: 0.6875rem; }
+  .game-text { font-size: 0.875rem; line-height: 1.4; }
   .rocket { align-self: center; transform-origin: top; scale: .6; margin-bottom: -120px; }
 }

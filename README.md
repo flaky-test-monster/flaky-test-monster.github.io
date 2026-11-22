@@ -459,6 +459,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
+- **The DIY Spaceship page has a game.** `spaceship.html` plays the song, shows its lyrics
+  and has *Saucers over the makerspace*, a 1960s-style flying saucer shooter: the laser
+  cutter on its gantry rail cuts the saucers in two with its beam (and the plywood sheets it
+  hides behind), and the laser tube overheats if the beam stays on too long. Arrow keys or
+  A/D move, Space cuts, P pauses; touch screens get buttons under the game. The game pauses
+  when it loses focus, plays the song while it runs (a checkbox turns that off) and keeps the
+  best score in the browser's local storage.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;
