@@ -133,7 +133,35 @@ a:hover { color: var(--laser-hover); }
     linear-gradient(#fffaf0, #efe2c2);
 }
 .radio-dial:focus-within { outline: 3px solid var(--laser); outline-offset: 3px; }
-.radio-scale { display: flex; justify-content: space-between; padding: 4px 10px 0; font: bold 0.6875rem var(--retro); }
+/* The song's parts along the top of the dial, placed by the script at their start (left: %).
+ * Above the needle's input, so they can be clicked; the rest of the dial drags the needle. */
+.radio-scale { position: absolute; inset: 0 0 auto; z-index: 2; height: 22px; pointer-events: none; }
+.radio-dial input { z-index: 1; }
+.radio-dial .radio-part {
+  position: absolute;
+  top: 2px;
+  padding: 1px 3px;
+  border: 0;
+  border-left: 2px solid var(--radio-ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--radio-ink);
+  font: bold 0.625rem/1.3 var(--utility);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.radio-dial .radio-part:hover:not(:disabled) { transform: none; filter: none; text-decoration: underline; }
+.radio-dial .radio-part:active:not(:disabled) { transform: none; box-shadow: none; }
+.part-short { display: none; }
+/* Too narrow for the names: the short ones (In, V1, Ch, ...). */
+@media (width <= 760px) {
+  .part-long { display: none; }
+  .part-short { display: inline; }
+}
 .radio-dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent; cursor: pointer; }
 .radio-dial input:focus-visible { outline: none; }
 .radio-dial input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
@@ -240,6 +268,62 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; fon
   .game-pad { display: flex; }
   .game-keys { display: none; }
 }
+/* Full screen: the radio and the game fill the screen, the radio slimmed down to one strip
+ * on top (no speaker, a thinner dial), the game as big as fits under it (the script sets its
+ * width). Phones without the browser's full screen get the same, fixed over the page. */
+.stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  overflow: hidden;
+  background: var(--space);
+}
+.game-fullscreen, .game-fullscreen body { overflow: hidden; }
+.is-fullscreen .radio { width: min(100%, 1200px); padding: 6px; gap: 8px; border-radius: 16px; }
+.is-fullscreen .radio-grille { display: none; }
+.is-fullscreen .radio-face { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; }
+.is-fullscreen .radio-top { flex: 1 1 260px; }
+.is-fullscreen .radio-brand { display: none; }
+.is-fullscreen .radio-dial { flex: 1 1 200px; height: 34px; }
+.is-fullscreen .radio-dial input::-webkit-slider-thumb { height: 30px; }
+.is-fullscreen .radio-dial input::-moz-range-thumb { height: 30px; }
+.is-fullscreen .radio-keys { flex: 2 1 auto; }
+.is-fullscreen .radio-key { min-height: 34px; }
+.is-fullscreen .game-keys { display: none; }
+/* A short screen (a phone on its side): the radio in one strip, without the volume (phones
+ * have their own buttons for it), the keys small, the parts by their short names. */
+@media (height <= 520px) {
+  .is-fullscreen .radio { padding: 4px; border-width: 2px; }
+  .is-fullscreen .radio-face { flex-wrap: nowrap; gap: 6px; padding: 4px 6px; }
+  .is-fullscreen .radio-top { flex: 0 0 auto; }
+  .is-fullscreen .radio-display { display: none; }
+  .is-fullscreen .radio-time { font-size: 0.75rem; }
+  .is-fullscreen .radio-dial { flex: 1 1 120px; min-width: 100px; height: 30px; }
+  .is-fullscreen .radio-keys { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; }
+  .is-fullscreen .radio-key { min-height: 28px; padding: 0.35em 0.55em; font-size: 0.625rem; letter-spacing: .03em; }
+  .is-fullscreen .radio-volume { display: none; }
+  /* No room for names on so small a dial: the parts are notches (named in their tooltip). */
+  .is-fullscreen .radio-part { width: 12px; height: 26px; top: 0; padding: 0; }
+  .is-fullscreen .radio-part > span { display: none; }
+}
+/* A phone on its side: the touch pad over the bottom of the screen, at the thumbs. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .is-fullscreen .game-pad {
+    position: fixed;
+    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    width: auto;
+    justify-content: flex-start;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .is-fullscreen .game-pad button { flex: 0 0 72px; min-height: 72px; opacity: .75; pointer-events: auto; }
+  .is-fullscreen .game-pad .game-fire { flex: 0 0 96px; order: 3; margin-left: auto; }
+}
+
 /* The lyrics, over the game. */
 .lyrics {
   width: min(100% - 32px, 560px);

@@ -58,9 +58,8 @@
             <span class="radio-time" data-time>0:00 / –:––</span>
           </div>
           <div class="radio-dial">
-            <div class="radio-scale" aria-hidden="true">
-              <span>53</span><span>60</span><span>70</span><span>80</span><span>100</span><span>120</span><span>140</span><span>160</span>
-            </div>
+            <!-- The song's parts, like preset stations: the script places them where they start. -->
+            <div class="radio-scale" data-parts></div>
             <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position">
           </div>
           <div class="radio-keys">
@@ -70,6 +69,7 @@
             <button type="button" class="radio-key radio-auto" data-auto aria-pressed="true">Autopilot</button>
             <button type="button" class="radio-key radio-latch" data-vocals-key aria-pressed="true">Vocals</button>
             <button type="button" class="radio-key" data-lyrics>Lyrics</button>
+            <button type="button" class="radio-key radio-latch" data-fullscreen aria-pressed="false" aria-keyshortcuts="F">Full screen</button>
             <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
           </div>
         </div>
@@ -90,7 +90,7 @@
         <button type="button" data-hold="fire" class="game-fire">Cut</button>
         <button type="button" data-hold="right" aria-label="Move right">▶</button>
       </div>
-      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> pauses · <b>Vocals</b> off for karaoke · the autopilot flies until you press a key · cut the words while they are sung for double points</p>
+      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> pauses · <kbd>F</kbd> full screen · <kbd>[</kbd> <kbd>]</kbd> previous, next part · <b>Vocals</b> off for karaoke · the autopilot flies until you press a key · cut the words while they are sung for double points</p>
     </main>
   </div>
 

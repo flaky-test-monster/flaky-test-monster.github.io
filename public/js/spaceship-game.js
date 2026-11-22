@@ -11,7 +11,8 @@ import { StemPlayer } from './spaceship-player.js';
 
 const W = 640;
 const H = 480;
-const MAX_DPR = 2;
+/** The canvas draws at most this many pixels per game pixel (3 = 1920 wide), however big. */
+const MAX_SCALE = 3;
 /** Longest step of one frame, in seconds, so a stalled tab does not teleport the saucers. */
 const MAX_STEP = 0.05;
 const TAU = Math.PI * 2;
@@ -51,16 +52,16 @@ const SWAY = 0.12;
  * The song's parts, one wave each: a part's wave comes in on its downbeat (a beat of the grid
  * in spaceship-beats.js), shortly before its singing starts. Later parts are harder: more
  * rows, bigger march steps (px), a higher chance to fire on a beat; in the loud parts the
- * saucers also fire on the off-beat eighths.
+ * saucers also fire on the off-beat eighths. The short names label the dial on small screens.
  */
 const SECTIONS = [
-  { name: 'Intro', beat: 0, rows: 2, step: 8, fire: 0.35 },
-  { name: 'Verse 1', beat: 35, rows: 3, step: 9, fire: 0.45 },
-  { name: 'Chorus', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
-  { name: 'Verse 2', beat: 83, rows: 4, step: 10, fire: 0.55 },
-  { name: 'Chorus', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
-  { name: 'Instrumental', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
-  { name: 'Outro', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
+  { name: 'Intro', short: 'In', beat: 0, rows: 2, step: 8, fire: 0.35 },
+  { name: 'Verse 1', short: 'V1', beat: 35, rows: 3, step: 9, fire: 0.45 },
+  { name: 'Chorus', short: 'Ch', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
+  { name: 'Verse 2', short: 'V2', beat: 83, rows: 4, step: 10, fire: 0.55 },
+  { name: 'Chorus', short: 'Ch', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
+  { name: 'Instrumental', short: 'Inst', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
+  { name: 'Outro', short: 'Out', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
 ].map((section) => ({ ...section, start: section.beat ? timeOfBeat(section.beat) : 0 }));
 /** Off-beat shots are rarer than on-beat ones by this factor. */
 const OFFBEAT_SHARE = 0.5;
@@ -329,17 +330,24 @@ function initGame(root) {
     : null;
   const vocalsKey = root.querySelector('[data-vocals-key]');
 
-  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
   const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const bg = document.createElement('canvas');
-  bg.width = W * dpr;
-  bg.height = H * dpr;
   const bgCtx = bg.getContext('2d');
-  bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  paintBackground(bgCtx);
+  let scale = 0;
+  /** Draws as many pixels as the canvas shows (sharp in full screen too), up to MAX_SCALE. */
+  function fitCanvas() {
+    const shown = canvas.clientWidth || W;
+    const next = Math.max(1, Math.min(MAX_SCALE, Math.round(((shown * (window.devicePixelRatio || 1)) / W) * 4) / 4));
+    if (next === scale) return;
+    scale = next;
+    for (const [c, context] of [[canvas, ctx], [bg, bgCtx]]) {
+      c.width = W * scale;
+      c.height = H * scale;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+    paintBackground(bgCtx);
+    if (raf === 0 && typeof draw === 'function') draw();
+  }
 
   const keys = { left: false, right: false, fire: false };
   let best = 0;
@@ -359,7 +367,7 @@ function initGame(root) {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false,
-      clock: song?.currentTime ?? 0, lastEighth: null, burst: false, autoUsed: autopilot, cooling: false,
+      clock: song?.currentTime ?? 0, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
     g.wave = sectionAt(g.clock) + 1;
@@ -864,7 +872,7 @@ function initGame(root) {
 
     // The waves follow the song: a new part brings its wave, cleared or not.
     const part = sectionAt(g.clock);
-    if (part + 1 > g.wave) nextSection(part);
+    if (part + 1 !== g.wave) nextSection(part);
     {
       const alive = g.saucers.filter((s) => s.alive);
       if (!alive.length) {
@@ -1203,8 +1211,6 @@ function initGame(root) {
     radio.dataset.on = tuning ? 'tuning' : songOn || g.state === 'playing' ? 'on' : 'off';
     const karaoke = song?.vocalsMuted ? ' · Karaoke' : '';
     radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? `DIY Spaceship${autopilot ? ' · Autopilot' : ''}${karaoke}` : g.state === 'paused' ? 'Paused' : 'DIY Radio';
-    // During a round the dial only shows the song's progress: the round is the song.
-    dial.disabled = running || g.state === 'paused';
     autoButton.setAttribute('aria-pressed', String(autopilot));
     updateDial();
   }
@@ -1218,7 +1224,7 @@ function initGame(root) {
     if (document.activeElement !== dial) dial.value = String((song.currentTime / duration) * 1000);
     const text = `${clock(song.currentTime)} / ${clock(duration)}`;
     radioTime.textContent = text;
-    dial.setAttribute('aria-valuetext', text);
+    dial.setAttribute('aria-valuetext', `${text}, ${SECTIONS[partNow()].name}`);
   }
 
   /** A game key while the autopilot flies: you take over. */
@@ -1313,13 +1319,14 @@ function initGame(root) {
     releaseKeys();
     const bonus = g.lives * VICTORY_BONUS;
     g.score += bonus;
-    const record = !g.autoUsed && g.score > best;
+    const record = !g.autoUsed && !g.skipped && g.score > best;
     if (record) {
       best = g.score;
       try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ }
     }
     const who = g.autoUsed ? 'The autopilot saved the world with DIY' : 'You saved the world with DIY';
-    const result = `${who}: ${g.score} points, ${bonus} of them for ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} still standing.${record ? ' A new best!' : ''}`;
+    const note = g.skipped && !g.autoUsed ? ' (With a jump in the song, so it does not count as a best.)' : '';
+    const result = `${who}: ${g.score} points, ${bonus} of them for ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} still standing.${record ? ' A new best!' : ''}${note}`;
     showScreen('The song is over', 'Human race saved!', result, 'Play again');
     announce(`You won. ${result}`);
     updateRadio();
@@ -1329,7 +1336,7 @@ function initGame(root) {
   function gameOver(reason) {
     g.state = 'over';
     releaseKeys();
-    const record = !g.autoUsed && g.score > best;
+    const record = !g.autoUsed && !g.skipped && g.score > best;
     if (record) {
       best = g.score;
       try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ }
@@ -1366,9 +1373,63 @@ function initGame(root) {
   });
 
   // The dial: the song's progress, and dragging it moves through the song.
+  /**
+   * Moves the song to a time; a round follows it: the clock, the march, the part's wave and the
+   * line in the sky. A round with a jump does not count for the best score.
+   * @param {number} time seconds into the song
+   */
+  function seekTo(time) {
+    if (!song || !Number.isFinite(song.duration)) return;
+    song.currentTime = Math.max(0, Math.min(song.duration - 0.5, time));
+    if (g.state !== 'playing' && g.state !== 'paused') return;
+    g.skipped = true;
+    g.clock = song.currentTime;
+    g.lastEighth = null;
+    g.stepAt = g.clock;
+    g.nextStep = timeOfBeat(Math.floor(beats()) + 1);
+    g.motherAt = Math.min(g.motherAt, g.clock + MOTHER_GAP[1]);
+    const part = sectionAt(g.clock);
+    if (part + 1 !== g.wave) nextSection(part);
+    if (g.state === 'paused') draw();
+  }
+
+  /** The part the song is in now, and a jump to the start of the one before or after it. */
+  const partNow = () => sectionAt(song?.currentTime ?? 0);
+  function jumpPart(step) {
+    const now = song?.currentTime ?? 0;
+    let index = partNow() + step;
+    // Back from well into a part goes to its own start first, as a CD player does.
+    if (step < 0 && now - SECTIONS[partNow()].start > 2) index = partNow();
+    index = Math.max(0, Math.min(SECTIONS.length - 1, index));
+    seekTo(SECTIONS[index].start);
+    announce(`${SECTIONS[index].name}, ${clock(SECTIONS[index].start)}.`);
+  }
+
   dial.addEventListener('input', () => {
-    if (Number.isFinite(song?.duration)) song.currentTime = (Number(dial.value) / 1000) * song.duration;
+    if (Number.isFinite(song?.duration)) seekTo((Number(dial.value) / 1000) * song.duration);
   });
+
+  // The song's parts on the dial, like a radio's preset stations: a click goes there.
+  const parts = root.querySelector('[data-parts]');
+  const placeParts = () => {
+    if (!Number.isFinite(song?.duration) || parts.childElementCount) return;
+    for (const section of SECTIONS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'radio-part';
+      button.style.left = `${(section.start / song.duration) * 100}%`;
+      button.innerHTML = `<span class="part-long">${section.name}</span><span class="part-short" aria-hidden="true">${section.short}</span>`;
+      button.setAttribute('aria-label', `Jump to ${section.name}, ${clock(section.start)}`);
+      button.title = `${section.name}, ${clock(section.start)}`;
+      button.addEventListener('click', () => {
+        seekTo(section.start);
+        announce(`${section.name}, ${clock(section.start)}.`);
+      });
+      parts.append(button);
+    }
+  };
+  song?.addEventListener('durationchange', placeParts);
+  placeParts();
   volume.addEventListener('input', () => {
     if (song) song.volume = Number(volume.value);
   });
@@ -1438,8 +1499,77 @@ function initGame(root) {
     button.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
+  // Full screen: the radio and the game together (the stage), as big as the screen.
+  const stage = root.querySelector('.stage');
+  const tv = root.querySelector('.game-frame');
+  const fullKey = root.querySelector('[data-fullscreen]');
+  const nativeFull = Boolean(stage.requestFullscreen || stage.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const isFull = () => stage.classList.contains('is-fullscreen');
+
+  /** The game as big as fits under the radio, 4:3. */
+  function fitFrame() {
+    if (!isFull()) {
+      tv.style.width = '';
+      return;
+    }
+    const pad = getComputedStyle(root.querySelector('.game-pad')).position === 'fixed' ? 0 : root.querySelector('.game-pad').offsetHeight;
+    const styles = getComputedStyle(stage);
+    const gaps = parseFloat(styles.rowGap || '0') * 2 + parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+    const border = tv.offsetWidth - tv.clientWidth;
+    const height = window.innerHeight - root.querySelector('.radio').offsetHeight - pad - gaps - border;
+    const width = Math.min(stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight), (height * W) / H + border);
+    tv.style.width = `${Math.max(240, Math.floor(width))}px`;
+  }
+
+  function setFull(on) {
+    stage.classList.toggle('is-fullscreen', on);
+    document.documentElement.classList.toggle('game-fullscreen', on);
+    fullKey.setAttribute('aria-pressed', String(on));
+    // Measure once the slimmer radio has its new size.
+    requestAnimationFrame(() => {
+      fitFrame();
+      fitCanvas();
+    });
+  }
+
+  /** Into full screen (the browser's, or on phones without it, the page's own) and out. */
+  function toggleFull() {
+    if (isFull()) {
+      if (fullElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else setFull(false);
+      return;
+    }
+    if (nativeFull) {
+      const request = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      Promise.resolve(request.call(stage)).catch(() => setFull(true));
+    } else {
+      setFull(true);
+    }
+  }
+  fullKey.addEventListener('click', toggleFull);
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
+    document.addEventListener(type, () => setFull(fullElement() === stage));
+  }
+  window.addEventListener('resize', () => { fitFrame(); fitCanvas(); });
+  new ResizeObserver(fitCanvas).observe(canvas);
+  // F toggles full screen; Escape leaves the page's own (the browser's leaves by itself).
+  window.addEventListener('keydown', (event) => {
+    if (event.target.closest?.('dialog, input') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === '[' || event.key === ']') {
+      event.preventDefault();
+      jumpPart(event.key === ']' ? 1 : -1);
+    } else if (event.key === 'f' || event.key === 'F') {
+      event.preventDefault();
+      toggleFull();
+    } else if (event.key === 'Escape' && isFull() && !fullElement()) {
+      setFull(false);
+    }
+  });
+
   showTitle();
   updateRadio();
+  fitCanvas();
   draw();
   // The canvas only uses the headline font once it has loaded: draw again then.
   document.fonts?.ready.then(() => { if (g.state !== 'playing') draw(); });

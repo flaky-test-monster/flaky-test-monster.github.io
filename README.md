@@ -467,8 +467,14 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   round starts when the song does (or after 10 seconds without it). **Pause** holds both,
   **Stop** ends the round and sends the song back to its start, **Lyrics** pauses the saucers
   and shows the lyrics while the song plays on. The tuning dial's needle is the song's
-  position (with the time next to the display); between rounds, dragging it moves through
-  the song. There is a volume slider too.
+  position (with the time next to the display), and the song's parts are marked on it like
+  preset stations: click one (or press [ and ] for the previous and next part), or drag the
+  needle, to go anywhere in the song, also in the middle of a round; the game follows (its
+  clock, the march, the part's wave, the line in the sky). A round with a jump does not count
+  for the best score. **Full screen** (or F) puts the radio and the game on the whole screen,
+  the radio slimmed to a strip and the game as big as fits, drawn at the screen's
+  resolution; on phones without the browser's full screen the page fills the screen itself,
+  and on a phone on its side the touch pad sits at the bottom corners. Escape leaves. There is a volume slider too.
   **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
   and the plywood, its words filling with orange as they are sung, the next line dim under
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a
