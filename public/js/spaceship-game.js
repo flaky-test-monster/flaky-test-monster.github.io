@@ -1,5 +1,6 @@
-/* DIY Spaceship, the game: flying saucers out of a 1960s sky attack the makerspace, and its
- * one defense is the laser cutter on its gantry rail. Hold fire for a beam that cuts saucers in
+/* DIY Spaceship, the game, and the whole of its page: flying saucers out of a 1960s sky
+ * attack the makerspace, and its one defense is the laser cutter on its gantry rail. The page
+ * loads the song, then starts the game and the song by itself; Stop stops both. Hold fire for a beam that cuts saucers in
  * two, and the plywood sheets you hide behind as well, so mind the aim. The beam heats the laser
  * tube; an overheated tube needs a moment to cool down. Plain canvas 2D, no libraries. */
 
@@ -63,6 +64,9 @@ const LIVES = 3;
 const INVULNERABLE = 2;
 const WAVE_PAUSE = 1.6;
 const BEST_KEY = 'flaky-spaceship-best';
+/** How long the loading screen waits for the song before the game starts without it. */
+const LOAD_TIMEOUT = 6000;
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
 
 const FONT = '"Futura", "Century Gothic", "Trebuchet MS", sans-serif';
 const CREAM = '#f4e9c8';
@@ -252,7 +256,8 @@ function drawSaucer(c, x, y, w, h, rim, t) {
 
 /**
  * Sets up the game in its section of the page.
- * @param {HTMLElement} root the element with data-game-root: canvas, screens, pad and status
+ * @param {HTMLElement} root the element with data-game-root: canvas, screen, controls, pad,
+ *   lyrics dialog and status; data-song names the audio element
  */
 function initGame(root) {
   const canvas = root.querySelector('canvas');
@@ -262,7 +267,12 @@ function initGame(root) {
   const screenText = root.querySelector('[data-screen-text]');
   const startButton = root.querySelector('[data-start]');
   const status = root.querySelector('[data-status]');
-  const musicBox = root.querySelector('[data-music]');
+  const loadingBar = root.querySelector('[data-loading]');
+  const stopButton = root.querySelector('[data-stop]');
+  const soundButton = root.querySelector('[data-sound]');
+  const soundHint = root.querySelector('[data-sound-hint]');
+  const lyricsButton = root.querySelector('[data-lyrics]');
+  const lyricsDialog = root.querySelector('[data-lyrics-dialog]');
   const song = document.getElementById(root.dataset.song ?? '');
 
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -281,7 +291,8 @@ function initGame(root) {
   let best = 0;
   try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
 
-  const g = { state: 'title', t: 0 };
+  const g = { state: 'loading', t: 0 };
+  let soundOn = true;
 
   function newGame() {
     Object.assign(g, {
@@ -642,7 +653,7 @@ function initGame(root) {
       ctx.arc(x, RAIL_Y + 4, 1.5, 0, TAU);
       ctx.fill();
     }
-    if (g.state === 'title' || (g.invulnerable > 0 && Math.floor(g.t * 10) % 2)) return;
+    if (!g.saucers || (g.invulnerable > 0 && Math.floor(g.t * 10) % 2)) return;
     const x = g.x;
     const top = RAIL_Y - HEAD_H;
     ctx.fillStyle = '#2b3138';
@@ -701,7 +712,7 @@ function initGame(root) {
     ctx.fillText(`SCORE ${String(g.score ?? 0).padStart(6, '0')}`, 16, 20);
     ctx.textAlign = 'right';
     ctx.fillText(`BEST ${String(Math.max(best, g.score ?? 0)).padStart(6, '0')}`, W - 16, 20);
-    if (g.state === 'title') return;
+    if (!g.saucers) return;
 
     const y = RAIL_Y + 24;
     ctx.fillStyle = LASER;
@@ -728,7 +739,7 @@ function initGame(root) {
 
   function draw() {
     ctx.drawImage(bg, 0, 0, W, H);
-    if (g.state !== 'title') {
+    if (g.saucers) {
       drawShields();
       for (const s of g.saucers) {
         if (s.alive) drawSaucer(ctx, saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, RIM_COLORS[s.row], g.t + s.col * 0.13);
@@ -738,7 +749,7 @@ function initGame(root) {
       drawBeam();
     }
     drawCutter();
-    if (g.state !== 'title') {
+    if (g.saucers) {
       drawPieces();
       for (const p of g.sparks) {
         ctx.globalAlpha = Math.min(1, p.life * 3);
@@ -785,14 +796,38 @@ function initGame(root) {
     screenKicker.textContent = kicker;
     screenTitle.textContent = title;
     screenText.textContent = text;
-    startButton.textContent = button;
+    startButton.hidden = !button;
+    startButton.textContent = button ?? '';
+    loadingBar.hidden = g.state !== 'loading';
     screen.hidden = false;
   }
 
+  /** The Stop button says what it will do: stop a running game, or play otherwise. */
+  function updateStop() {
+    stopButton.textContent = g.state === 'playing' ? 'Stop' : 'Play';
+    stopButton.disabled = g.state === 'loading';
+  }
+
+  function hideSoundHint() {
+    soundHint.hidden = true;
+  }
+
+  /** Starts the song. Browsers refuse sound before the visitor has touched the page; then the
+   * hint asks for a tap, and the first tap or key anywhere starts the song. */
   function music(on) {
-    if (!song || !musicBox?.checked) return;
-    if (on) song.play().catch(() => { /* the song is a bonus; the game runs without it */ });
-    else song.pause();
+    if (!song) return;
+    if (!on || !soundOn) { song.pause(); return; }
+    song.play().then(hideSoundHint).catch((error) => {
+      if (error?.name !== 'NotAllowedError') return;
+      soundHint.hidden = false;
+      const unlock = () => {
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+        if (g.state === 'playing' && soundOn) song.play().then(hideSoundHint).catch(() => {});
+      };
+      window.addEventListener('pointerdown', unlock, true);
+      window.addEventListener('keydown', unlock, true);
+    });
   }
 
   function releaseKeys() {
@@ -804,18 +839,23 @@ function initGame(root) {
     g.state = 'playing';
     screen.hidden = true;
     announce(g.wave === 1 && g.score === 0 ? 'Wave 1. The saucers are coming.' : 'Back to cutting.');
-    canvas.focus();
+    updateStop();
     music(true);
     run();
   }
 
-  function pause() {
+  /**
+   * Stops the game where it is, until Play.
+   * @param {boolean} [keepMusic] leave the song playing, as while the lyrics are open
+   */
+  function pause(keepMusic = false) {
     if (g.state !== 'playing') return;
     g.state = 'paused';
     releaseKeys();
-    music(false);
-    showScreen('Intermission', 'Paused', 'The saucers wait for you. They are polite like that.', 'Back to cutting');
-    announce('Paused.');
+    if (!keepMusic) music(false);
+    showScreen('Intermission', 'Stopped', 'The saucers wait for you. They are polite like that.', 'Back to cutting');
+    announce('Stopped.');
+    updateStop();
   }
 
   function gameOver(reason) {
@@ -829,14 +869,69 @@ function initGame(root) {
     const result = `${reason} You scored ${g.score} points and reached wave ${g.wave}.${record ? ' A new best!' : ''}`;
     showScreen('The end?', 'Game over', result, 'Cut again');
     announce(`Game over. ${result}`);
+    updateStop();
     startButton.focus();
   }
 
+  /** Waits for the song (or gives up after a while: some phones load nothing before a tap),
+   * then starts the game, unless the visitor prefers less motion or the tab is in the back. */
+  function load() {
+    g.state = 'loading';
+    showScreen('Loading', 'Warming up the laser tube', 'Loading the song…', null);
+    updateStop();
+    let finished = false;
+    const ready = () => {
+      if (finished) return;
+      finished = true;
+      if (REDUCED_MOTION.matches || document.hidden) {
+        g.state = 'title';
+        showScreen('1960-something, somewhere above Vienna', 'Attack of the flying saucers', 'Earth’s defense is a big wreck. Your laser cutter is not.', 'Fire up the laser');
+        updateStop();
+      } else {
+        play();
+      }
+    };
+    if (!song) { ready(); return; }
+    const progress = () => {
+      if (!song.duration || !song.buffered.length) return;
+      const share = Math.min(1, song.buffered.end(song.buffered.length - 1) / song.duration);
+      loadingBar.value = share;
+      screenText.textContent = `Loading the song: ${Math.round(share * 100)}%`;
+    };
+    song.addEventListener('progress', progress);
+    song.addEventListener('canplaythrough', ready, { once: true });
+    song.addEventListener('error', ready, { once: true });
+    setTimeout(ready, LOAD_TIMEOUT);
+    if (song.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) ready();
+  }
+
   startButton.addEventListener('click', play);
-  canvas.addEventListener('keydown', (event) => {
-    if (PAUSE_KEYS.has(event.key)) {
+  stopButton.addEventListener('click', () => {
+    if (g.state === 'playing') pause();
+    else if (g.state !== 'loading') play();
+  });
+  soundButton.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundButton.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn) hideSoundHint();
+    music(soundOn && g.state === 'playing');
+  });
+  soundHint.addEventListener('click', () => music(true));
+
+  // The lyrics: opening them stops the saucers, the song plays on.
+  lyricsButton.addEventListener('click', () => {
+    pause(true);
+    lyricsDialog.showModal();
+  });
+
+  // The whole page is the game, so keys work anywhere on it, except in the lyrics. While the
+  // game runs, Space fires even on a focused button; P or Escape stops it.
+  window.addEventListener('keydown', (event) => {
+    if (event.target.closest?.('dialog') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (PAUSE_KEYS.has(event.key) && g.state === 'playing') {
       event.preventDefault();
-      if (g.state === 'playing') { pause(); startButton.focus(); }
+      pause();
+      startButton.focus();
       return;
     }
     const key = KEYS[event.key];
@@ -845,24 +940,16 @@ function initGame(root) {
       keys[key] = true;
     }
   });
-  canvas.addEventListener('keyup', (event) => {
+  window.addEventListener('keyup', (event) => {
     const key = KEYS[event.key];
     if (key) keys[key] = false;
   });
-  // Keys only reach the game while it has focus: when focus leaves it, the game pauses.
-  canvas.addEventListener('blur', (event) => {
-    if (!root.contains(event.relatedTarget)) pause();
-  });
+  window.addEventListener('blur', releaseKeys);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
-  musicBox?.addEventListener('change', () => {
-    if (!song) return;
-    if (musicBox.checked && g.state === 'playing') song.play().catch(() => {});
-    else if (!musicBox.checked) song.pause();
-  });
 
-  // The touch pad: hold a button to move or fire. preventDefault keeps the focus on the game.
+  // The touch pad: hold a button to move or fire. preventDefault keeps the focus where it is.
   for (const button of root.querySelectorAll('[data-hold]')) {
     const key = button.dataset.hold;
     button.addEventListener('pointerdown', (event) => {
@@ -877,7 +964,7 @@ function initGame(root) {
     button.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
-  draw();
+  load();
 }
 
 const root = document.querySelector('[data-game-root]');

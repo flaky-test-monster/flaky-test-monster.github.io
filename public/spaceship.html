@@ -4,14 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DIY Spaceship · The Flaky Test Monster</title>
-  <meta name="description" content="DIY Spaceship, a song for the Happylab makerspace: aliens attack, Earth’s defense is a wreck, and a spaceship built with a laser cutter and a 3D printer saves the human race.">
+  <meta name="description" content="DIY Spaceship, a song and a game for the Happylab makerspace: flying saucers attack, Earth’s defense is a wreck, and a laser cutter cuts them in two.">
   <meta name="theme-color" content="#0b1026">
-  <meta property="og:type" content="music.song">
+  <meta property="og:type" content="website">
   <meta property="og:title" content="DIY Spaceship · The Flaky Test Monster">
-  <meta property="og:description" content="Makerspace, Happylab! Laser cut it, print it in 3D, save the human race. A song about building your own spaceship.">
+  <meta property="og:description" content="Makerspace, Happylab! Flying saucers attack, and the laser cutter is the last defense. A song and a game.">
   <meta property="og:url" content="https://kertal.github.io/flakifier/spaceship.html">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
-  <link rel="stylesheet" href="public/css/header.css">
   <link rel="stylesheet" href="public/css/spaceship.css">
   <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
   <script data-goatcounter="https://kertal.goatcounter.com/count"
@@ -24,125 +23,88 @@
   <script type="module" src="public/js/spaceship-game.js"></script>
 </head>
 <body>
-  <div class="page">
-  <div class="container">
-    <header class="site-header">
-      <div class="site-bar">
-        <a class="masthead" href="./" aria-label="The Flaky Test Monster: back to the start">
-          <img class="mascot" src="public/monster.jpg" width="56" height="56" alt="">
-          <span class="wordmark">The <em>Flaky</em> Test <em>Monster</em></span>
-        </a>
-        <nav class="site-nav" aria-label="Pages">
-          <a href="music.html">music</a>
-          <a href="flakifier.html">flakifier</a>
-          <a href="about.html">about</a>
-        </nav>
+  <!-- The whole page is the game: a bar with its controls, the screen, and on touch screens a pad. -->
+  <div class="page" data-game-root data-song="song">
+    <header class="game-bar">
+      <a class="home" href="./" aria-label="The Flaky Test Monster: back to the start">
+        <img class="mascot" src="public/monster.jpg" width="40" height="40" alt="">
+      </a>
+      <h1><span class="diy">DIY</span> Spaceship</h1>
+      <div class="controls">
+        <button type="button" class="control control-main" data-stop disabled>Play</button>
+        <button type="button" class="control" data-sound aria-pressed="true">Sound</button>
+        <button type="button" class="control" data-lyrics>Lyrics</button>
       </div>
     </header>
 
-    <main>
-      <section class="hero" aria-labelledby="title">
-        <div class="hero-text">
-          <p class="kicker">A song for the <a href="https://www.happylab.at">Happylab</a> makerspace</p>
-          <h1 id="title"><span class="diy">DIY</span> Spaceship</h1>
-          <p class="subtitle">Got idea, got no plan. Aliens on attack. One laser cutter, one 3D printer, and a spaceship built on the go.</p>
+    <main class="stage">
+      <div class="game-frame">
+        <canvas width="640" height="480" role="img" aria-label="Saucers over the makerspace: a laser cutter on a rail at the bottom cuts the flying saucers above it with its beam. Arrow keys move it, Space cuts, P stops."></canvas>
+        <div class="game-screen" data-screen>
+          <p class="game-kicker" data-screen-kicker>Loading</p>
+          <p class="game-title" data-screen-title>Warming up the laser tube</p>
+          <p class="game-text" data-screen-text>Loading the song…</p>
+          <progress class="game-loading" data-loading max="1" aria-label="Loading the song"></progress>
+          <button type="button" class="button" data-start hidden></button>
         </div>
-        <!-- Decorative: a rocket of laser-cut plywood fins and a printed nose cone, drawn in CSS. -->
-        <div class="rocket" aria-hidden="true">
-          <span class="rocket-nose"></span>
-          <span class="rocket-body"><span class="rocket-window"></span></span>
-          <span class="rocket-fin rocket-fin-left"></span>
-          <span class="rocket-fin rocket-fin-right"></span>
-          <span class="rocket-flame"></span>
-        </div>
-      </section>
-
-      <section class="player" aria-labelledby="player-title">
-        <h2 id="player-title" class="label">Launch the song</h2>
-        <audio id="song" controls preload="metadata" src="public/media/songs/diy-spaceship.mp3">
-          Your browser cannot play this audio. <a href="public/media/songs/diy-spaceship.mp3">Download the MP3</a> instead.
-        </audio>
-        <p class="note">Laser cutting, print 3D: will it save us? Press play and see.</p>
-      </section>
-
-      <section class="game" aria-labelledby="game-title" data-game-root data-song="song">
-        <h2 id="game-title">Saucers over the makerspace</h2>
-        <p class="game-intro">The saucers are coming, and the makerspace has one defense left: the laser cutter. Cut them in two before they land. Mind the plywood you hide behind, because the beam cuts that too, and don’t hold the beam too long: an overheated laser tube needs a moment to cool down.</p>
-        <div class="game-frame">
-          <canvas width="640" height="480" tabindex="0" role="application" aria-roledescription="game" aria-label="Saucers over the makerspace. Left and right arrow keys move the laser cutter, space fires the beam, P pauses."></canvas>
-          <div class="game-screen" data-screen>
-            <p class="game-kicker" data-screen-kicker>1960-something, somewhere above Vienna</p>
-            <p class="game-title" data-screen-title>Attack of the flying saucers</p>
-            <p class="game-text" data-screen-text>Earth’s defense is a big wreck. Your laser cutter is not.</p>
-            <button type="button" class="button" data-start>Fire up the laser</button>
-          </div>
-        </div>
-        <div class="game-pad">
-          <button type="button" data-hold="left" aria-label="Move left">◀</button>
-          <button type="button" data-hold="fire" class="game-fire">Cut</button>
-          <button type="button" data-hold="right" aria-label="Move right">▶</button>
-        </div>
-        <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move, hold <kbd>Space</kbd> to cut, <kbd>P</kbd> pauses. On a touch screen, use the buttons under the game.</p>
-        <label class="game-music"><input type="checkbox" data-music checked> Play the song while I play</label>
-        <p class="visually-hidden" aria-live="polite" data-status></p>
-      </section>
-
-      <article class="lyrics" aria-labelledby="lyrics-title">
-        <h2 id="lyrics-title">Makerspace Happylab</h2>
-
-        <section class="stanza" aria-label="Verse 1">
-          <p class="label">Verse 1</p>
-          <p>Got idea, got no plan,<br>
-             Let’s build something if we can!<br>
-             Laser cutting, print 3D,<br>
-             Will it save us? We will see!</p>
-        </section>
-
-        <section class="stanza chorus" aria-label="Chorus">
-          <p class="label">Chorus</p>
-          <p>Makerspace, Happylab!<br>
-             Making things we never had!<br>
-             Happylab, Makerspace!<br>
-             DIY, save human race!</p>
-        </section>
-
-        <section class="stanza" aria-label="Verse 2">
-          <p class="label">Verse 2</p>
-          <p>Earth’s defense is a big wreck,<br>
-             aliens are on attack!<br>
-             But my DIY spaceship,<br>
-             Gives those folks quite a big trip!</p>
-          <p>A triumph and a big defeat,<br>
-             The slowing of alien heartbeat.<br>
-             Saved the world with DIY,<br>
-             More old-school than with AI!</p>
-        </section>
-
-        <section class="stanza chorus" aria-label="Chorus">
-          <p class="label">Chorus</p>
-          <p>Makerspace, Happylab!<br>
-             Making things we never had!<br>
-             Happylab, Makerspace!<br>
-             DIY, save human race!</p>
-        </section>
-
-        <section class="stanza outro" aria-label="Outro">
-          <p class="label">Outro</p>
-          <p>Print it, cut it, <span class="glow">make it glow</span>,<br>
-             Build a spaceship on the go!<br>
-             Print it, cut it, <span class="glow">make it glow</span>,<br>
-             Build a spaceship on the go!</p>
-        </section>
-      </article>
-
-      <section class="mission" aria-labelledby="mission-title">
-        <h2 id="mission-title">Mission log</h2>
-        <p>The <a href="https://www.happylab.at">Happylab</a> in Vienna is Austria’s first makerspace: laser cutters, 3D printers and people who build things they never had. The Flaky Test Monster was an exhibit at its <a href="https://www.happylab.at/en/20jahre">20th anniversary</a>, where <a href="flakifier.html">the flakifier</a> turned visitors into monsters.</p>
-        <p>No aliens were harmed by AI. This spaceship was saved the old-school way.</p>
-        <p class="cta"><a class="button" href="music.html">More songs from the monster</a></p>
-      </section>
+        <button type="button" class="sound-hint" data-sound-hint hidden>Tap or press a key for the song</button>
+      </div>
+      <div class="game-pad">
+        <button type="button" data-hold="left" aria-label="Move left">◀</button>
+        <button type="button" data-hold="fire" class="game-fire">Cut</button>
+        <button type="button" data-hold="right" aria-label="Move right">▶</button>
+      </div>
+      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> stops · the beam cuts your plywood too, and the laser tube overheats</p>
     </main>
-  </div>
+
+    <audio id="song" preload="auto" loop src="public/media/songs/diy-spaceship.mp3"></audio>
+
+    <dialog class="lyrics" data-lyrics-dialog aria-labelledby="lyrics-title">
+      <form method="dialog" class="lyrics-close"><button class="control">Close</button></form>
+      <h2 id="lyrics-title">Makerspace Happylab</h2>
+      <section class="stanza" aria-label="Verse 1">
+        <p class="label">Verse 1</p>
+        <p>Got idea, got no plan,<br>
+           Let’s build something if we can!<br>
+           Laser cutting, print 3D,<br>
+           Will it save us? We will see!</p>
+      </section>
+      <section class="stanza chorus" aria-label="Chorus">
+        <p class="label">Chorus</p>
+        <p>Makerspace, Happylab!<br>
+           Making things we never had!<br>
+           Happylab, Makerspace!<br>
+           DIY, save human race!</p>
+      </section>
+      <section class="stanza" aria-label="Verse 2">
+        <p class="label">Verse 2</p>
+        <p>Earth’s defense is a big wreck,<br>
+           aliens are on attack!<br>
+           But my DIY spaceship,<br>
+           Gives those folks quite a big trip!</p>
+        <p>A triumph and a big defeat,<br>
+           The slowing of alien heartbeat.<br>
+           Saved the world with DIY,<br>
+           More old-school than with AI!</p>
+      </section>
+      <section class="stanza chorus" aria-label="Chorus">
+        <p class="label">Chorus</p>
+        <p>Makerspace, Happylab!<br>
+           Making things we never had!<br>
+           Happylab, Makerspace!<br>
+           DIY, save human race!</p>
+      </section>
+      <section class="stanza outro" aria-label="Outro">
+        <p class="label">Outro</p>
+        <p>Print it, cut it, <span class="glow">make it glow</span>,<br>
+           Build a spaceship on the go!<br>
+           Print it, cut it, <span class="glow">make it glow</span>,<br>
+           Build a spaceship on the go!</p>
+      </section>
+      <p class="lyrics-note">For the <a href="https://www.happylab.at">Happylab</a> in Vienna, Austria’s first makerspace, where the Flaky Test Monster was an exhibit at the <a href="https://www.happylab.at/en/20jahre">20th anniversary</a>. <a href="music.html">More songs from the monster</a>.</p>
+    </dialog>
+
+    <p class="visually-hidden" aria-live="polite" data-status></p>
   </div>
 </body>
 </html>
