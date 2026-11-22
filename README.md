@@ -474,18 +474,26 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a
   letter, double when it is cut while it is being sung, and falls apart letter by letter.
   The times are `public/media/diy-spaceship.vtt`, one cue per line, the words as the song
-  sings them (the lyrics dialog has the same). There were no vocal stems: the times come
-  from the vocals separated out of the song with the UVR MDX-Net model, its sections and
-  breaths, moved 0.4 s earlier so a line lights up just before it is sung; they are good to
-  about half a second. Fix a line there if it is off, or retime the file from the song's
-  Suno stems.
-  **The game grooves with the song.** It runs on the song's tempo, 99.16 BPM (measured from
-  the track; first beat at 0.42 s), with the song as its clock: the saucers march in steps
-  on the beat (on half beats once half of them are gone, on sixteenths for the last few),
-  hop and sway on it and blink in time, fire on beats, and the mothership comes in at the
-  start of a bar, when the sky flashes. **The waves are the song's parts:** wave 1 is the
-  Intro, then Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each coming in when
-  its part starts (the parts were found in the track's vocals, on its bar grid). Saucers
+  sings them (the lyrics dialog has the same): each line starts on its first note in the
+  lead vocal MIDI (checked against the vocal stem; they agree within 0.15 s) and lights up
+  0.1 s early. The outro is not in the lead vocal; its times come from vocals separated out
+  of the full song, good to about half a second.
+  **Vocals on and off.** The song plays as its two Suno stems, the music
+  (`diy-spaceship-instrumental.mp3`, the clock of the game and the radio) and the lead vocal
+  (`diy-spaceship-vocals.mp3`), which follows the music: it starts, pauses and jumps with it,
+  and small drift is evened out by a touch of speed. The radio's **Vocals** key mutes the
+  singer: karaoke, sung along to the words in the sky.
+  **The game grooves with the song.** It runs on the song's real beat grid
+  (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
+  vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
+  between about 96 and 98 BPM, so a constant tempo would slide off the music. The song is the
+  clock: the saucers march in steps on the beat (on half beats once half of them are gone, on
+  sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
+  choruses, the instrumental and the outro on the off-beat eighths too), and the mothership
+  comes in at the start of a bar, when the sky flashes. The cutter's beam throbs on every
+  beat, and the autopilot starts each burst of fire on an eighth note. **The waves are the
+  song's parts:** wave 1 is the Intro, then Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each coming in when
+  its part starts, on a downbeat shortly before the part's singing. Saucers
   left when a part ends fly off; a wave cleared before its part is over scores 100 points
   times its number and leaves a clear sky until the next part. Later parts are harder: more
   rows, bigger steps, more fire. **A round lasts as long as the song:** whoever still

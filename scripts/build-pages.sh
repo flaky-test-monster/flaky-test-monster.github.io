@@ -90,6 +90,8 @@ grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "spaceship.css?v=$VERSION" _site/spaceship.html
 grep -q "spaceship-1963.css?v=$VERSION" _site/spaceship.html
 grep -q "spaceship-lyrics.js?v=$VERSION" _site/public/js/spaceship-game.js
+grep -q "spaceship-beats.js?v=$VERSION" _site/public/js/spaceship-game.js
+test -s _site/public/media/songs/diy-spaceship-vocals.mp3
 test -s _site/public/media/diy-spaceship.vtt
 test -s _site/public/media/fonts/archivo-black-400.woff2
 grep -q "spaceship-game.js?v=$VERSION" _site/spaceship.html

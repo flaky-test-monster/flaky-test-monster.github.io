@@ -64,7 +64,7 @@ public/
   spaceship.html        “DIY Spaceship”: a retro radio (play, pause, stop, autopilot, progress
                         dial, lyrics) over a saucer shooter that runs on the song's beat, the song as its soundtrack
                         (spaceship.css plus spaceship-1963.css, its 1963 look, over it;
-                        js/spaceship-game.js; media/songs/diy-spaceship.mp3, media/fonts/)
+                        js/spaceship-game.js; media/songs/diy-spaceship-*.mp3, media/fonts/)
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css,
                         spaceship.css, spaceship-1963.css
@@ -77,6 +77,7 @@ public/
     music-*.js          music page modules
     spaceship-game.js   the spaceship page: the radio (song + game together) and the game
     spaceship-lyrics.js its lyrics (media/diy-spaceship.vtt): the line sung at a time (no DOM)
+    spaceship-beats.js  its beat grid, from the song's MIDI tempo map (no DOM)
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
   media/                videos, songs, photos, the video's lyrics (WebVTT), self-hosted fonts

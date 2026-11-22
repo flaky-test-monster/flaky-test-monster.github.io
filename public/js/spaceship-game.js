@@ -5,6 +5,7 @@
  * two, and the plywood sheets you hide behind as well, so mind the aim. The beam heats the laser
  * tube; an overheated tube needs a moment to cool down. Plain canvas 2D, no libraries. */
 
+import { BEATS_PER_BAR, DOWNBEAT_PHASE, beatAt, timeOfBeat } from './spaceship-beats.js';
 import { lineAt, loadLyrics } from './spaceship-lyrics.js';
 
 const W = 640;
@@ -38,12 +39,6 @@ const FORMATION_TOP = 72;
 const FORMATION_STEP = 10;
 const EDGE = 14;
 const DROP = 16;
-/** The song's tempo, measured from the track: the saucers march, dance and fire on its beat. */
-const BPM = 99.16;
-const BEAT = 60 / BPM;
-/** Where the song's first beat falls, in seconds. */
-const FIRST_BEAT = 0.42;
-const BEATS_PER_BAR = 4;
 /** The song's length, for when it does not load: a round lasts as long as the song. */
 const SONG_LENGTH = 126.76;
 /** A step lands in this share of its beat and then holds: a snappy move, like a dance step. */
@@ -51,21 +46,25 @@ const STEP_SNAP = 0.25;
 /** The saucers hop this high on their beat (every other column on the off-beat) and sway. */
 const BOUNCE = 4;
 const SWAY = 0.12;
-const BAR = BEATS_PER_BAR * BEAT;
 /**
- * The song's parts, one wave each, from where the vocals start and stop in the track (on the
- * bar grid): a part's wave comes in when the part starts. Later parts are harder: more rows,
- * bigger march steps (px), a higher chance to fire on a beat.
+ * The song's parts, one wave each: a part's wave comes in on its downbeat (a beat of the grid
+ * in spaceship-beats.js), shortly before its singing starts. Later parts are harder: more
+ * rows, bigger march steps (px), a higher chance to fire on a beat; in the loud parts the
+ * saucers also fire on the off-beat eighths.
  */
 const SECTIONS = [
-  { name: 'Intro', bar: 0, rows: 2, step: 8, fire: 0.35 },
-  { name: 'Verse 1', bar: 9, rows: 3, step: 9, fire: 0.45 },
-  { name: 'Chorus', bar: 14.5, rows: 4, step: 11, fire: 0.6 },
-  { name: 'Verse 2', bar: 21, rows: 4, step: 10, fire: 0.55 },
-  { name: 'Chorus', bar: 30.5, rows: 4, step: 12, fire: 0.7 },
-  { name: 'Instrumental', bar: 38, rows: 4, step: 13, fire: 0.75 },
-  { name: 'Outro', bar: 45, rows: 4, step: 14, fire: 0.8 },
-].map((section) => ({ ...section, start: section.bar ? FIRST_BEAT + section.bar * BAR : 0 }));
+  { name: 'Intro', beat: 0, rows: 2, step: 8, fire: 0.35 },
+  { name: 'Verse 1', beat: 35, rows: 3, step: 9, fire: 0.45 },
+  { name: 'Chorus', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
+  { name: 'Verse 2', beat: 83, rows: 4, step: 10, fire: 0.55 },
+  { name: 'Chorus', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
+  { name: 'Instrumental', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
+  { name: 'Outro', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
+].map((section) => ({ ...section, start: section.beat ? timeOfBeat(section.beat) : 0 }));
+/** Off-beat shots are rarer than on-beat ones by this factor. */
+const OFFBEAT_SHARE = 0.5;
+/** The autopilot starts a burst of fire in this first share of an eighth note. */
+const BURST_WINDOW = 0.25;
 /** Points for clearing a wave before its part of the song is over, per wave number. */
 const CLEAR_BONUS = 100;
 /** Points for each laser cutter left when the song ends. */
@@ -108,6 +107,10 @@ const INVULNERABLE = 2;
 /** How long a wave's banner shows. */
 const BANNER_TIME = 1.6;
 const BEST_KEY = 'flaky-spaceship-best';
+/** The vocal track follows the music: drift past this (s) is eased out by its speed... */
+const DRIFT_EASE = 0.02;
+/** ...and past this it jumps to where the music is. */
+const DRIFT_JUMP = 0.25;
 /** How long Play waits for the song to start before the game starts without it. */
 const LOAD_TIMEOUT = 10000;
 
@@ -324,6 +327,8 @@ function initGame(root) {
   const radio = root.querySelector('[data-radio]');
   const autoButton = root.querySelector('[data-auto]');
   const song = document.getElementById(root.dataset.song ?? '');
+  const vocals = document.getElementById(root.dataset.vocals ?? '');
+  const vocalsKey = root.querySelector('[data-vocals-key]');
 
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   canvas.width = W * dpr;
@@ -355,7 +360,7 @@ function initGame(root) {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false,
-      clock: song?.currentTime ?? 0, lastBeat: null, autoUsed: autopilot, cooling: false,
+      clock: song?.currentTime ?? 0, lastEighth: null, burst: false, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
     g.wave = sectionAt(g.clock) + 1;
@@ -388,8 +393,8 @@ function initGame(root) {
     g.fromX = g.fx;
     g.fromY = g.fy;
     g.stepAt = g.clock;
-    g.stepLength = BEAT;
-    g.nextStep = g.clock + BEAT;
+    g.stepLength = timeOfBeat(beats() + 1) - g.clock;
+    g.nextStep = timeOfBeat(Math.floor(beats()) + 1);
     g.dir = 1;
     g.bolts = [];
     g.mother = null;
@@ -400,7 +405,9 @@ function initGame(root) {
   }
 
   /** Where the song is, in beats from its first beat. */
-  const beats = () => (g.clock - FIRST_BEAT) / BEAT;
+  const beats = () => beatAt(g.clock);
+  /** Whether a beat is the first of its bar. */
+  const downbeat = (beat) => (((beat - DOWNBEAT_PHASE) % BEATS_PER_BAR) + BEATS_PER_BAR) % BEATS_PER_BAR === 0;
   const fraction = (v) => v - Math.floor(v);
   /** How far the formation's current step has come, eased: fast in, then still. */
   const stepEase = () => {
@@ -578,7 +585,8 @@ function initGame(root) {
     if (g.clock < g.nextStep) return;
     const share = alive.length / g.saucers.length;
     const division = share > 0.5 ? 1 : share > 0.15 ? 2 : 4;
-    const length = BEAT / division;
+    const now = beats();
+    const length = (timeOfBeat(now + 1) - g.clock) / division;
     let minCol = COLS;
     let maxCol = -1;
     let maxRow = -1;
@@ -601,7 +609,7 @@ function initGame(root) {
     g.stepAt = g.clock;
     g.stepLength = length;
     // The next step falls on the grid, wherever the clock is now (after a pause, say).
-    g.nextStep = FIRST_BEAT + (Math.floor((g.clock - FIRST_BEAT) / length) + 1) * length;
+    g.nextStep = timeOfBeat((Math.floor(now * division) + 1) / division);
     // Saucers flying through the plywood crush it.
     for (const s of alive) {
       const x = saucerX(s);
@@ -618,12 +626,20 @@ function initGame(root) {
     if (g.fy + maxRow * CELL_Y + SAUCER_H >= RAIL_Y - HEAD_H) gameOver('The saucers landed in the makerspace.');
   }
 
-  /** On each beat: a saucer may fire, and at the start of a bar the mothership may come. */
-  function onBeat(beat, alive) {
+  /**
+   * On each eighth note: on the beat a saucer may fire (in the loud parts on the off-beat too,
+   * less often), and at the start of a bar the sky flashes and the mothership may come.
+   */
+  function onEighth(eighth, alive) {
     if (!alive.length) return;
-    if (beat % BEATS_PER_BAR === 0) g.pulse = 1;
-    if (g.bolts.length < 2 + Math.ceil(g.wave / 2) && Math.random() < section().fire) alienFire(alive);
-    if (beat % BEATS_PER_BAR === 0 && !g.mother && g.clock >= g.motherAt) {
+    const onTheBeat = eighth % 2 === 0;
+    const beat = eighth / 2;
+    const room = g.bolts.length < 2 + Math.ceil(g.wave / 2);
+    const chance = onTheBeat ? section().fire : section().offbeat ? section().fire * OFFBEAT_SHARE : 0;
+    if (room && Math.random() < chance) alienFire(alive);
+    if (!onTheBeat || !downbeat(beat)) return;
+    g.pulse = 1;
+    if (!g.mother && g.clock >= g.motherAt) {
       const dir = Math.random() < 0.5 ? 1 : -1;
       g.mother = { x: dir > 0 ? -MOTHER_W : W, dir, hp: MOTHER_HP, points: MOTHER_POINTS[Math.floor(Math.random() * MOTHER_POINTS.length)] };
     }
@@ -805,7 +821,11 @@ function initGame(root) {
     }
     // Fire at a saucer above, or burn away a ray right overhead.
     const rayAbove = g.bolts.some((b) => Math.abs(b.x - g.x) < BOLT_W && !plywoodBelow(b.x, b.y + BOLT_H));
-    out.fire = canFire && (aimed || rayAbove) && !plywoodBelow(g.x, 0);
+    const wants = canFire && (aimed || rayAbove) && !plywoodBelow(g.x, 0);
+    // A burst starts on an eighth note, in time with the music (a ray overhead cannot wait).
+    if (!wants) g.burst = false;
+    else if (!g.burst && (rayAbove || fraction(beats() * 2) < BURST_WINDOW)) g.burst = true;
+    out.fire = wants && g.burst;
     return out;
   }
 
@@ -862,10 +882,10 @@ function initGame(root) {
           announce(`Wave ${g.wave} cleared, ${bonus} points.${next ? ` Next: ${next.name}.` : ''}`);
         }
       } else {
-        const beat = Math.floor(beats());
-        if (beat !== g.lastBeat) {
-          g.lastBeat = beat;
-          onBeat(beat, alive);
+        const eighth = Math.floor(beats() * 2);
+        if (eighth !== g.lastEighth) {
+          g.lastEighth = eighth;
+          onEighth(eighth, alive);
         }
         march(alive);
         if (g.state !== 'playing') return;
@@ -959,8 +979,10 @@ function initGame(root) {
 
   function drawBeam() {
     if (g.beamEnd === null) return;
-    const flicker = rand(0.8, 1.2);
-    for (const [width, color] of [[10 * flicker, 'rgb(255 90 40 / .25)'], [4 * flicker, '#ff6a3d'], [1.5, '#fff6e0']]) {
+    // The beam throbs with the music: widest on each beat, narrowing until the next.
+    const throb = 1 + 0.7 * (1 - fraction(beats())) ** 2;
+    const flicker = rand(0.9, 1.1) * throb;
+    for (const [width, color] of [[10 * flicker, 'rgb(255 90 40 / .25)'], [4 * flicker, '#ff6a3d'], [1.5 * throb, '#fff6e0']]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.beginPath();
@@ -1180,7 +1202,8 @@ function initGame(root) {
     pauseButton.disabled = !running && !songOn;
     stopButton.disabled = g.state === 'title' && !songOn && !tuning && !(song?.currentTime > 0);
     radio.dataset.on = tuning ? 'tuning' : songOn || g.state === 'playing' ? 'on' : 'off';
-    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? (autopilot ? 'DIY Spaceship · Autopilot' : 'DIY Spaceship') : g.state === 'paused' ? 'Paused' : 'DIY Radio';
+    const karaoke = vocals?.muted ? ' · Karaoke' : '';
+    radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? `DIY Spaceship${autopilot ? ' · Autopilot' : ''}${karaoke}` : g.state === 'paused' ? 'Paused' : 'DIY Radio';
     // During a round the dial only shows the song's progress: the round is the song.
     dial.disabled = running || g.state === 'paused';
     autoButton.setAttribute('aria-pressed', String(autopilot));
@@ -1232,6 +1255,11 @@ function initGame(root) {
     // A new round starts the song from the top: the round lasts exactly as long as the song.
     if (g.state !== 'paused') song.currentTime = 0;
     const playing = song.play();
+    // The vocal track too, in the same click: phones only start sound from one.
+    if (vocals) {
+      vocals.currentTime = song.currentTime;
+      vocals.play().catch(() => {});
+    }
     if (song.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
       playing.catch(() => {});
       startGame();
@@ -1349,11 +1377,46 @@ function initGame(root) {
   });
   volume.addEventListener('input', () => {
     if (song) song.volume = Number(volume.value);
+    if (vocals) vocals.volume = Number(volume.value);
+  });
+
+  /** Keeps the vocal track with the music: playing or not, and at the same moment. */
+  function followSong() {
+    if (!vocals || !song) return;
+    if (song.paused) {
+      if (!vocals.paused) vocals.pause();
+      return;
+    }
+    if (vocals.paused) vocals.play().catch(() => {});
+    if (vocals.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    const drift = vocals.currentTime - song.currentTime;
+    if (Math.abs(drift) > DRIFT_JUMP) {
+      vocals.currentTime = song.currentTime;
+      vocals.playbackRate = 1;
+    } else {
+      // A touch slower when ahead, faster when behind: no jump to hear.
+      vocals.playbackRate = Math.abs(drift) > DRIFT_EASE ? 1 - Math.max(-0.05, Math.min(0.05, drift)) : 1;
+    }
+  }
+  if (song && vocals) {
+    for (const type of ['play', 'playing', 'pause', 'timeupdate', 'ended']) song.addEventListener(type, followSong);
+    song.addEventListener('seeked', () => { vocals.currentTime = song.currentTime; });
+    vocals.addEventListener('canplay', followSong);
+  }
+  // Vocals: on, the song as it is; off, the music alone, for singing along to the sky.
+  vocalsKey.hidden = !vocals;
+  vocalsKey.addEventListener('click', () => {
+    if (!vocals) return;
+    vocals.muted = !vocals.muted;
+    vocalsKey.setAttribute('aria-pressed', String(!vocals.muted));
+    announce(vocals.muted ? 'Vocals off: karaoke. Sing along to the words in the sky.' : 'Vocals on.');
+    updateRadio();
   });
   if (song) {
     for (const type of ['timeupdate', 'loadedmetadata', 'durationchange', 'seeked']) song.addEventListener(type, updateDial);
     for (const type of ['play', 'pause']) song.addEventListener(type, updateRadio);
     song.volume = Number(volume.value);
+    if (vocals) vocals.volume = Number(volume.value);
   }
 
   // Keys work anywhere on the page while the game runs, except in the lyrics. Space fires even

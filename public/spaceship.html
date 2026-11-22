@@ -26,7 +26,7 @@
   <script type="module" src="public/js/spaceship-game.js"></script>
 </head>
 <body>
-  <div class="page" data-game-root data-song="song">
+  <div class="page" data-game-root data-song="song" data-vocals="vocals">
   <div class="container">
     <header class="site-header">
       <div class="site-bar">
@@ -67,6 +67,7 @@
             <button type="button" class="radio-key" data-pause><span aria-hidden="true">❚❚</span> Pause</button>
             <button type="button" class="radio-key" data-stop><span aria-hidden="true">■</span> Stop</button>
             <button type="button" class="radio-key radio-auto" data-auto aria-pressed="true">Autopilot</button>
+            <button type="button" class="radio-key radio-latch" data-vocals-key aria-pressed="true">Vocals</button>
             <button type="button" class="radio-key" data-lyrics>Lyrics</button>
             <label class="radio-volume"><span>Vol</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
           </div>
@@ -88,11 +89,14 @@
         <button type="button" data-hold="fire" class="game-fire">Cut</button>
         <button type="button" data-hold="right" aria-label="Move right">▶</button>
       </div>
-      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> pauses · the autopilot flies until you press a key · cut the words while they are sung for double points</p>
+      <p class="game-keys"><kbd>←</kbd> <kbd>→</kbd> move · hold <kbd>Space</kbd> to cut · <kbd>P</kbd> pauses · <b>Vocals</b> off for karaoke · the autopilot flies until you press a key · cut the words while they are sung for double points</p>
     </main>
   </div>
 
-    <audio id="song" preload="metadata" src="public/media/songs/diy-spaceship.mp3"></audio>
+    <!-- The song as two tracks: the music (the clock of the game and the radio) and the lead
+         vocal, which follows it and can be muted for karaoke. -->
+    <audio id="song" preload="metadata" src="public/media/songs/diy-spaceship-instrumental.mp3"></audio>
+    <audio id="vocals" preload="metadata" src="public/media/songs/diy-spaceship-vocals.mp3"></audio>
 
     <dialog class="lyrics" data-lyrics-dialog aria-labelledby="lyrics-title">
       <form method="dialog" class="lyrics-close"><button class="radio-key">Close</button></form>
