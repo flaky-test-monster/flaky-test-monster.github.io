@@ -35,8 +35,8 @@ const HEAT_RESUME = 0.35;
 const COLS = 8;
 const CELL_X = 56;
 const CELL_Y = 44;
-const SAUCER_W = 32;
-const SAUCER_H = 32;
+const SAUCER_W = 34;
+const SAUCER_H = 26;
 const FORMATION_TOP = 86;
 const FORMATION_STEP = 10;
 const EDGE = 14;
@@ -81,8 +81,8 @@ const BOLT_SPEED = 150;
 const BOLT_W = 6;
 const BOLT_H = 14;
 
-const MOTHER_W = 38;
-const MOTHER_H = 38;
+const MOTHER_W = 46;
+const MOTHER_H = 36;
 const MOTHER_Y = 38;
 const MOTHER_SPEED = 90;
 const MOTHER_HP = 2;
@@ -237,88 +237,54 @@ function paintBackground(c) {
   c.fillRect(0, RAIL_Y + 8, W, H - RAIL_Y - 8);
 }
 
-/** The monsters are white, no colour: white hair, face, pupils and teeth; dark eyes and mouth. */
-const MONSTER_FACE = '#f4efe2';
-const MONSTER_DARK = '#0b1a20';
+/** The monsters' colour: the cream white of the pixel head's SVG. */
+const MONSTER_FACE = '#fff8e6';
 /**
- * The Flaky Test Monster's head as an invader, white pixel art after the 3D-printed monster
- * (public/media/about/first-print.jpg): the mop of hair wider than the head and jagged, a
- * crown of spikes and zig-zag strands down the sides (the spikes shift on the beat); two big round eyes in front of it, ringed, with googly pupils
- * (crossed in one frame, looking out in the other, switching on the beat); the huge mouth
- * with three teeth on top and three below; the fringe under it. # body, o dark, . empty.
- * 20 x 20 pixels.
+ * The Flaky Test Monster's head as an invader: the pixel head of
+ * public/media/flaky-test-monster-pixel.svg (71 x 55 pixels), its path copied here so
+ * the canvas draws it without a request. One colour; the eyes, the mouth and the gaps in the
+ * hair are holes, the sky shows through. On the beat it turns, mirrored, so its hair flips.
  */
-const MONSTER_FRAMES = [
-  [
-    '..#...#...#...#...#.',
-    '.###.###.###.###.###',
-    '#######.#####.######',
-    '.####ooo####ooo####.',
-    '####o###o##o###o####',
-    '#.#o#####oo#####o#.#',
-    '##.o##oo#oo#oo##o.##',
-    '#..o##oo#oo#oo##o..#',
-    '.#.#o###o##o###o#.#.',
-    '#..##ooo####ooo##..#',
-    '..################..',
-    '..###oooooooooo###..',
-    '..###o##o##o##o###..',
-    '..###o##o##o##o###..',
-    '..###oooooooooo###..',
-    '..###o##oooo##o###..',
-    '..###o##o##o##o###..',
-    '..###oooooooooo###..',
-    '..################..',
-    '..#.#.#.#.#.#.#.#...',
-  ],
-  [
-    '.#...#...#...#...#..',
-    '###.###.###.###.###.',
-    '######.#####.#######',
-    '.####ooo####ooo####.',
-    '####o###o##o###o####',
-    '.##o#####oo#####o##.',
-    '#.#o#oo##oo##oo#o#.#',
-    '##.o#oo##oo##oo#o.##',
-    '#..#o###o##o###o#..#',
-    '.#.##ooo####ooo##.#.',
-    '..################..',
-    '..###oooooooooo###..',
-    '..###o##o##o##o###..',
-    '..###o##o##o##o###..',
-    '..###oooooooooo###..',
-    '..###o##oooo##o###..',
-    '..###o##o##o##o###..',
-    '..###oooooooooo###..',
-    '..################..',
-    '...#.#.#.#.#.#.#.#..',
-  ],
-];
-const SPRITE_COLS = 20;
-const SPRITE_ROWS = 20;
+const MONSTER_PATH = new Path2D(
+  'M45 0h4v1h-4z M50 0h1v1h-1z M52 0h2v1h-2z M14 1h11v1h-11z M14 2h10v1h-10z M45 1h10v2h-10z ' +
+  'M14 3h12v1h-12z M43 3h12v1h-12z M15 4h13v1h-13z M42 4h12v1h-12z M20 5h8v1h-8z M40 5h8v1h-8z ' +
+  'M21 6h10v1h-10z M39 6h9v1h-9z M39 7h7v1h-7z M23 7h8v2h-8z M37 8h9v1h-9z M24 9h9v1h-9z ' +
+  'M17 10h1v1h-1z M37 9h7v2h-7z M51 10h12v1h-12z M26 10h7v2h-7z M37 11h5v1h-5z ' +
+  'M51 11h13v1h-13z M6 11h13v2h-13z M50 12h14v1h-14z M3 13h19v1h-19z M49 13h16v1h-16z ' +
+  'M2 14h16v1h-16z M51 14h19v1h-19z M2 15h15v1h-15z M54 15h16v1h-16z M2 16h13v1h-13z ' +
+  'M55 16h15v1h-15z M6 17h8v1h-8z M57 17h13v1h-13z M6 18h7v1h-7z M58 18h8v1h-8z M7 19h6v1h-6z ' +
+  'M58 19h7v1h-7z M7 20h5v1h-5z M61 20h4v1h-4z M26 21h6v1h-6z M40 21h6v1h-6z M24 22h9v1h-9z ' +
+  'M38 22h9v1h-9z M4 23h3v1h-3z M23 23h11v1h-11z M37 23h11v1h-11z M3 24h4v1h-4z ' +
+  'M22 24h13v1h-13z M37 24h12v1h-12z M61 24h2v1h-2z M2 25h6v1h-6z M21 25h14v1h-14z ' +
+  'M36 25h14v1h-14z M61 25h5v1h-5z M0 26h10v1h-10z M21 26h30v1h-30z M59 26h7v1h-7z ' +
+  'M21 27h8v1h-8z M31 27h9v1h-9z M42 27h9v1h-9z M58 27h11v2h-11z M0 27h12v3h-12z ' +
+  'M32 28h7v2h-7z M58 29h13v1h-13z M3 30h9v1h-9z M21 28h7v3h-7z M32 30h8v1h-8z M43 28h8v3h-8z ' +
+  'M59 30h12v1h-12z M3 31h7v1h-7z M21 31h8v1h-8z M31 31h20v1h-20z M3 32h6v1h-6z M62 31h9v2h-9z ' +
+  'M4 33h2v1h-2z M65 33h6v1h-6z M4 34h1v1h-1z M66 34h5v1h-5z M21 32h30v5h-30z M68 35h3v2h-3z ' +
+  'M21 37h29v1h-29z M13 36h6v14h-6z M13 50h7v1h-7z M26 47h6v4h-6z M39 47h6v4h-6z ' +
+  'M52 36h6v15h-6z M13 51h45v3h-45z M14 54h44v1h-44z',
+);
+const SPRITE_COLS = 71;
+const SPRITE_ROWS = 55;
 /** Sprite pixels per monster pixel in the cached images: sharp when the canvas is scaled up. */
-const SPRITE_ZOOM = 8;
+const SPRITE_ZOOM = 6;
 const sprites = new Map();
 
-/** A monster frame as an image, made once per face colour and frame. */
+/** The head as an image, made once per colour and side (1 is mirrored). */
 function monsterSprite(face, frameIndex) {
   const key = `${face}|${frameIndex}`;
   if (sprites.has(key)) return sprites.get(key);
-  const frame = MONSTER_FRAMES[frameIndex];
-  const z = SPRITE_ZOOM;
   const canvas = document.createElement('canvas');
-  canvas.width = SPRITE_COLS * z;
-  canvas.height = SPRITE_ROWS * z;
+  canvas.width = SPRITE_COLS * SPRITE_ZOOM;
+  canvas.height = SPRITE_ROWS * SPRITE_ZOOM;
   const c = canvas.getContext('2d');
-  const colors = { '#': face, o: MONSTER_DARK };
-  for (let row = 0; row < SPRITE_ROWS; row++) {
-    for (let col = 0; col < SPRITE_COLS; col++) {
-      const cell = frame[row][col];
-      if (cell === '.') continue;
-      c.fillStyle = colors[cell];
-      c.fillRect(col * z, row * z, z, z);
-    }
+  if (frameIndex) {
+    c.translate(canvas.width, 0);
+    c.scale(-1, 1);
   }
+  c.scale(SPRITE_ZOOM, SPRITE_ZOOM);
+  c.fillStyle = face;
+  c.fill(MONSTER_PATH);
   sprites.set(key, canvas);
   return canvas;
 }
@@ -326,8 +292,8 @@ function monsterSprite(face, frameIndex) {
 /**
  * The Flaky Test Monster's head, in the box (x, y, w, h).
  * @param {CanvasRenderingContext2D} c
- * @param {string} face its colour (white)
- * @param {number} t the beat count: the frame changes with it
+ * @param {string} face its colour (cream white)
+ * @param {number} t the beat count: it turns (mirrored) with it
  */
 function drawMonster(c, x, y, w, h, face, t) {
   const sprite = monsterSprite(face, Math.floor(t) & 1);
@@ -1049,7 +1015,7 @@ function initGame(root) {
       ctx.fillText(text, 0, y);
     };
     if (card === 0) {
-      drawMonster(ctx, -36, -78, 72, 72, MONSTER_FACE, beats());
+      drawMonster(ctx, -48, -84, 96, 74, MONSTER_FACE, beats());
       title('THE FLAKY TEST MONSTER', 24, 30, CREAM);
     } else if (card === 1) {
       ctx.fillStyle = '#ffd27a';
@@ -1201,7 +1167,7 @@ function initGame(root) {
     ctx.roundRect(x - 40, y - 13, 80, 26, 13);
     ctx.fill();
     ctx.stroke();
-    drawMonster(ctx, x - 10, y - 10, 20, 20, MONSTER_FACE, beats());
+    drawMonster(ctx, x - 13, y - 10, 26, 20, MONSTER_FACE, beats());
   }
 
   /** The counters on top (score, best), and under the rail, without words: the laser cutters
