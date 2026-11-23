@@ -535,6 +535,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
   keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
   game. The best score is kept in the browser's local storage.
+  The game's screen is black and white (the painted background is turned to grey once, the
+  rest is drawn in greys); orange is only for text: the words as they are sung, the letters
+  of a word cut while sung, and "Save the world" on the title card.
   The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
   `public/css/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
   Space Mono, SIL Open Font License) are served from `public/media/fonts/`, so the page asks

@@ -135,8 +135,11 @@ const LOAD_TIMEOUT = 10000;
 
 /** The canvas's lettering: the page's headline font (spaceship-1963.css loads it). */
 const FONT = '"Archivo Black", Impact, "Arial Black", sans-serif';
-const CREAM = '#f4e9c8';
+/** The screen is black and white; orange is only for text (the words as they are sung, the
+ * game's title). */
+const CREAM = '#f2f2f2';
 const LASER = '#ff8a3d';
+const SPARK = '#ffffff';
 
 const KEYS = {
   ArrowLeft: 'left', a: 'left', A: 'left',
@@ -173,6 +176,17 @@ function makeShields() {
     const x = Math.round((W * (i + 1)) / (SHIELD_COUNT + 1) - (SHIELD_COLS * SHIELD_CELL) / 2);
     return { x, cells, burn: new Float32Array(cells.length) };
   });
+}
+
+/** Turns a painted canvas black and white (the screen's look), once, after it is painted. */
+function grayscale(canvas, c) {
+  const image = c.getImageData(0, 0, canvas.width, canvas.height);
+  const d = image.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    d[i] = d[i + 1] = d[i + 2] = y;
+  }
+  c.putImageData(image, 0, 0);
 }
 
 /** The sky, the planet, the hills and the makerspace: drawn once, then copied every frame. */
@@ -256,7 +270,7 @@ function paintBackground(c) {
 }
 
 /** The monsters' colour: the cream white of the pixel head's SVG. */
-const MONSTER_FACE = '#fff8e6';
+const MONSTER_FACE = '#f5f5f5';
 /**
  * The Flaky Test Monster's head as an invader: the pixel head of
  * public/media/flaky-test-monster-pixel.svg (71 x 55 pixels), its path copied here so
@@ -369,6 +383,7 @@ function initGame(root) {
       context.setTransform(scale, 0, 0, scale, 0, 0);
     }
     paintBackground(bgCtx);
+    grayscale(bg, bgCtx);
     if (raf === 0 && typeof draw === 'function') draw();
   }
 
@@ -460,7 +475,7 @@ function initGame(root) {
 
   function announce(message) { status.textContent = message; }
 
-  function sparks(x, y, count, color = LASER, speed = 120) {
+  function sparks(x, y, count, color = SPARK, speed = 120) {
     for (let i = 0; i < count; i++) {
       const a = rand(0, TAU);
       const v = rand(0.3, 1) * speed;
@@ -522,7 +537,7 @@ function initGame(root) {
     for (const word of line.words) {
       if (word.cut || bx < word.x || bx > word.x + word.w) continue;
       word.hp -= dt;
-      if (Math.random() < 0.5) sparks(bx, wordBottom, 1, '#fff2c4', 70);
+      if (Math.random() < 0.5) sparks(bx, wordBottom, 1, SPARK, 70);
       if (word.hp > 0) continue;
       shatter(word, line, word.x, LYRIC_Y);
     }
@@ -548,7 +563,7 @@ function initGame(root) {
       g.letters.push({ ch, x: x + w / 2, y, size: line.size, vx: rand(-60, 60), vy: rand(-140, -40), rot: 0, vr: rand(-6, 6), life: 1, lit: onBeat });
       x += w;
     }
-    sparks(left + word.w / 2, y, 10, LASER, 110);
+    sparks(left + word.w / 2, y, 10, SPARK, 110);
   }
 
   /** Knocks out the plywood between two x positions, top rows first, like a landing. */
@@ -653,7 +668,7 @@ function initGame(root) {
     g.beamEnd = hit ? hitY : 0;
     cutWords(bx, g.beamEnd, dt);
     if (!hit) return;
-    if (Math.random() < 0.6) sparks(bx, hitY, 1, Math.random() < 0.5 ? LASER : '#fff2c4', 90);
+    if (Math.random() < 0.6) sparks(bx, hitY, 1, Math.random() < 0.5 ? SPARK : '#b5b5b5', 90);
 
     if (hit.kind === 'word') {
       hit.word.hp -= dt;
@@ -679,7 +694,7 @@ function initGame(root) {
       }
     } else if (hit.kind === 'bolt') {
       g.bolts.splice(g.bolts.indexOf(hit.b), 1);
-      sparks(bx, hitY, 6, '#c6ff4d', 80);
+      sparks(bx, hitY, 6, '#dddddd', 80);
     } else {
       hit.sh.burn[hit.i] += dt;
       if (hit.sh.burn[hit.i] >= CELL_BURN) hit.sh.cells[hit.i] = 0;
@@ -787,7 +802,7 @@ function initGame(root) {
           const row = Math.floor((tip - SHIELD_Y) / SHIELD_CELL);
           if (col >= 0 && col < SHIELD_COLS && sh.cells[row * SHIELD_COLS + col]) {
             blast(sh, col, row);
-            sparks(b.x, tip, 5, '#d9a86c', 60);
+            sparks(b.x, tip, 5, '#aaaaaa', 60);
             gone = true;
           }
         }
@@ -797,7 +812,7 @@ function initGame(root) {
         return;
       }
       if (!gone && tip >= RAIL_Y) {
-        sparks(b.x, RAIL_Y, 4, '#c6ff4d', 50);
+        sparks(b.x, RAIL_Y, 4, '#dddddd', 50);
         gone = true;
       }
       if (gone) g.bolts.splice(i, 1);
@@ -815,8 +830,8 @@ function initGame(root) {
    */
   function loseLife(reason, cry) {
     g.lives--;
-    sparks(g.x, RAIL_Y - HEAD_H / 2, 40, LASER, 180);
-    sparks(g.x, RAIL_Y - HEAD_H / 2, 20, '#c6ff4d', 140);
+    sparks(g.x, RAIL_Y - HEAD_H / 2, 40, SPARK, 180);
+    sparks(g.x, RAIL_Y - HEAD_H / 2, 20, '#dddddd', 140);
     g.bolts = [];
     g.invulnerable = INVULNERABLE;
     if (g.lives <= 0) gameOver(reason);
@@ -1067,7 +1082,7 @@ function initGame(root) {
         const col = i % SHIELD_COLS;
         const row = Math.floor(i / SHIELD_COLS);
         // Plywood grain: every other column a touch darker; burning chars it.
-        ctx.fillStyle = burnt > 0 ? `rgb(${217 - burnt * 150} ${168 - burnt * 130} ${108 - burnt * 90})` : (col % 3 ? '#d9a86c' : '#c79558');
+        ctx.fillStyle = burnt > 0 ? `rgb(${200 - burnt * 150} ${200 - burnt * 150} ${200 - burnt * 150})` : (col % 3 ? '#c8c8c8' : '#b0b0b0');
         ctx.fillRect(sh.x + col * SHIELD_CELL, SHIELD_Y + row * SHIELD_CELL, SHIELD_CELL, SHIELD_CELL);
       }
     }
@@ -1085,7 +1100,7 @@ function initGame(root) {
       for (const word of line.words) {
         if (word.cut) continue;
         const flicker = word.hp < WORD_HP && Math.floor(g.t * 20) % 2;
-        ctx.fillStyle = 'rgb(6 14 20 / .55)';
+        ctx.fillStyle = 'rgb(0 0 0 / .55)';
         ctx.fillText(word.text, word.x + 2, LYRIC_Y + 2);
         ctx.fillStyle = flicker ? '#ffffff' : CREAM;
         ctx.fillText(word.text, word.x, LYRIC_Y);
@@ -1098,7 +1113,7 @@ function initGame(root) {
       if (line.next) {
         ctx.font = lyricFont(12);
         ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgb(244 233 200 / .45)';
+        ctx.fillStyle = 'rgb(255 255 255 / .45)';
         ctx.fillText(line.next, W / 2, LYRIC_Y + line.size / 2 + 14);
       }
     }
@@ -1140,7 +1155,7 @@ function initGame(root) {
     ctx.textBaseline = 'middle';
     const title = (text, y, size, color) => {
       ctx.font = `${size}px ${FONT}`;
-      ctx.fillStyle = color === LASER ? '#081923' : '#c9541a';
+      ctx.fillStyle = color === LASER ? '#000000' : '#5a5a5a';
       ctx.fillText(text, 3, y + 3);
       ctx.fillStyle = color;
       ctx.fillText(text, 0, y);
@@ -1149,7 +1164,7 @@ function initGame(root) {
       drawMonster(ctx, -48, -84, 96, 74, MONSTER_FACE, beats());
       title('THE FLAKY TEST MONSTER', 24, 30, CREAM);
     } else if (card === 1) {
-      ctx.fillStyle = '#ffd27a';
+      ctx.fillStyle = '#ffffff';
       const spark = 12 * (1 + 0.4 * (1 - fraction(beats())) ** 2);
       sparkle(-120, 0, spark);
       sparkle(120, 0, spark);
@@ -1175,7 +1190,7 @@ function initGame(root) {
         const x = word.x + sway;
         const wy = y + rainHop(i);
         const flicker = word.hp < WORD_HP && Math.floor(g.t * 20) % 2;
-        ctx.fillStyle = 'rgb(6 14 20 / .6)';
+        ctx.fillStyle = 'rgb(0 0 0 / .6)';
         ctx.fillText(word.text, x + 2, wy + 2);
         ctx.fillStyle = flicker ? '#ffffff' : MONSTER_FACE;
         ctx.fillText(word.text, x, wy);
@@ -1190,7 +1205,7 @@ function initGame(root) {
 
   function drawBolts() {
     for (const b of g.bolts) {
-      for (const [width, color] of [[5, 'rgb(198 255 77 / .3)'], [2, '#c6ff4d']]) {
+      for (const [width, color] of [[5, 'rgb(255 255 255 / .25)'], [2, '#e6e6e6']]) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
@@ -1207,7 +1222,7 @@ function initGame(root) {
     // The beam throbs with the music: widest on each beat, narrowing until the next.
     const throb = 1 + 0.7 * (1 - fraction(beats())) ** 2;
     const flicker = rand(0.9, 1.1) * throb;
-    for (const [width, color] of [[10 * flicker, 'rgb(255 90 40 / .25)'], [4 * flicker, '#ff6a3d'], [1.5 * throb, '#fff6e0']]) {
+    for (const [width, color] of [[10 * flicker, 'rgb(255 255 255 / .18)'], [4 * flicker, '#d9d9d9'], [1.5 * throb, '#ffffff']]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.beginPath();
@@ -1215,7 +1230,7 @@ function initGame(root) {
       ctx.lineTo(g.x, g.beamEnd);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgb(255 246 200 / .9)';
+    ctx.fillStyle = 'rgb(255 255 255 / .9)';
     ctx.beginPath();
     ctx.arc(g.x, g.beamEnd, 3 * flicker, 0, TAU);
     ctx.fill();
@@ -1223,11 +1238,11 @@ function initGame(root) {
 
   function drawCutter() {
     const rail = ctx.createLinearGradient(0, RAIL_Y, 0, RAIL_Y + 8);
-    rail.addColorStop(0, '#dfe5ea');
-    rail.addColorStop(1, '#5d6871');
+    rail.addColorStop(0, '#e0e0e0');
+    rail.addColorStop(1, '#5a5a5a');
     ctx.fillStyle = rail;
     ctx.fillRect(0, RAIL_Y, W, 8);
-    ctx.fillStyle = '#3a434b';
+    ctx.fillStyle = '#3c3c3c';
     for (let x = 16; x < W; x += 32) {
       ctx.beginPath();
       ctx.arc(x, RAIL_Y + 4, 1.5, 0, TAU);
@@ -1237,23 +1252,24 @@ function initGame(root) {
     const x = g.x;
     // The head nods to the beat on its carriage.
     const top = RAIL_Y - HEAD_H - (g.state === 'playing' ? 2 * Math.sin(Math.PI * fraction(beats())) : 0);
-    ctx.fillStyle = '#2b3138';
+    ctx.fillStyle = '#2b2b2b';
     for (const side of [-1, 1]) {
       ctx.beginPath();
       ctx.arc(x + side * 12, RAIL_Y - 2, 4, 0, TAU);
       ctx.fill();
     }
-    ctx.fillStyle = LASER;
+    ctx.fillStyle = '#e8e8e8';
     ctx.beginPath();
     ctx.roundRect(x - HEAD_W / 2, top, HEAD_W, HEAD_H - 4, 5);
     ctx.fill();
     // The tube window shows the heat: dark when cold, red and then blinking when overheated.
-    ctx.fillStyle = '#1b1f24';
+    ctx.fillStyle = '#1c1c1c';
     ctx.fillRect(x - HEAD_W / 2 + 5, top + 8, HEAD_W - 10, 7);
-    const hot = g.overheated && Math.floor(g.t * 8) % 2 ? '#ffffff' : `rgb(255 ${Math.round(200 - g.heat * 170)} 60)`;
+    const glow = Math.round(90 + g.heat * 165);
+    const hot = g.overheated && Math.floor(g.t * 8) % 2 ? '#ffffff' : `rgb(${glow} ${glow} ${glow})`;
     ctx.fillStyle = hot;
     ctx.fillRect(x - HEAD_W / 2 + 6, top + 9, (HEAD_W - 12) * g.heat, 5);
-    ctx.fillStyle = '#c9d3dc';
+    ctx.fillStyle = '#cccccc';
     ctx.beginPath();
     ctx.moveTo(x - 7, top);
     ctx.lineTo(x + 7, top);
@@ -1275,7 +1291,7 @@ function initGame(root) {
       ctx.clip();
       drawMonster(ctx, 0, 0, p.w, p.h, p.color, 0);
       // The cut edge, still glowing from the laser.
-      ctx.strokeStyle = `rgb(255 138 61 / ${p.life})`;
+      ctx.strokeStyle = `rgb(255 255 255 / ${p.life})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(p.cut, 0);
@@ -1287,7 +1303,7 @@ function initGame(root) {
 
   /** A pill with a number in it, like the console's counters. */
   function counter(x, y, w, value) {
-    ctx.fillStyle = 'rgb(6 14 20 / .6)';
+    ctx.fillStyle = 'rgb(0 0 0 / .6)';
     ctx.strokeStyle = CREAM;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1315,10 +1331,10 @@ function initGame(root) {
     const x = W / 2;
     const y = 21;
     const pulse = 1 + 0.35 * (1 - fraction(beats())) ** 2;
-    ctx.fillStyle = '#ffd27a';
+    ctx.fillStyle = '#ffffff';
     sparkle(x - 66, y, 9 * pulse);
     sparkle(x + 66, y, 9 * pulse);
-    ctx.fillStyle = '#c9541a';
+    ctx.fillStyle = '#2e2e2e';
     ctx.strokeStyle = CREAM;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1342,21 +1358,21 @@ function initGame(root) {
     // The laser cutters left: small heads.
     for (let i = 0; i < g.lives; i++) {
       const x = 22 + i * 26;
-      ctx.fillStyle = LASER;
+      ctx.fillStyle = '#e8e8e8';
       ctx.beginPath();
       ctx.roundRect(x - 9, y - 4, 18, 11, 3);
       ctx.fill();
-      ctx.fillStyle = '#c9d3dc';
+      ctx.fillStyle = '#cccccc';
       ctx.fillRect(x - 2, y - 8, 4, 4);
     }
     // The tube's heat: a slim bar, red and blinking when it is cooling down.
     const barX = W / 2 - 70;
-    ctx.fillStyle = '#1b2329';
+    ctx.fillStyle = '#262626';
     ctx.beginPath();
     ctx.roundRect(barX, y - 4, 140, 8, 4);
     ctx.fill();
     const cooling = g.overheated && Math.floor(g.t * 8) % 2;
-    ctx.fillStyle = g.overheated ? (cooling ? '#ff5d73' : '#7a2a33') : g.heat > 0.7 ? '#ffb000' : '#5fdc7a';
+    ctx.fillStyle = g.overheated ? (cooling ? '#ffffff' : '#555555') : g.heat > 0.7 ? '#e0e0e0' : '#9a9a9a';
     if (g.heat > 0.01) {
       ctx.beginPath();
       ctx.roundRect(barX, y - 4, Math.max(8, 140 * g.heat), 8, 4);
@@ -1366,7 +1382,7 @@ function initGame(root) {
     const part = g.wave - 1;
     for (let i = 0; i < SECTIONS.length; i++) {
       const x = W - 22 - (SECTIONS.length - 1 - i) * 16;
-      ctx.fillStyle = i === part ? LASER : i < part ? CREAM : 'rgb(244 233 200 / .25)';
+      ctx.fillStyle = i === part ? '#ffffff' : i < part ? '#9a9a9a' : 'rgb(255 255 255 / .2)';
       ctx.beginPath();
       ctx.arc(x, y, i === part ? 5 : 3.5, 0, TAU);
       ctx.fill();
@@ -1388,7 +1404,7 @@ function initGame(root) {
     if (g.saucers) {
       // Each bar starts with a warm flash over the sky.
       if (g.pulse > 0) {
-        ctx.fillStyle = `rgb(255 138 61 / ${0.08 * g.pulse})`;
+        ctx.fillStyle = `rgb(255 255 255 / ${0.06 * g.pulse})`;
         ctx.fillRect(0, 0, W, RAIL_Y);
       }
       drawShields();
@@ -1426,7 +1442,7 @@ function initGame(root) {
         const pump = 34 + 4 * (1 - fraction(beats()));
         ctx.font = `italic bold ${pump.toFixed(1)}px ${FONT}`;
         ctx.textAlign = 'center';
-        ctx.fillStyle = LASER;
+        ctx.fillStyle = '#5a5a5a';
         ctx.fillText(g.banner, W / 2 + 2, H / 2 - 38);
         ctx.fillStyle = CREAM;
         ctx.fillText(g.banner, W / 2, H / 2 - 40);
