@@ -77,8 +77,9 @@ public/
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
     music-*.js          music page modules
-    spaceship-game.js   the spaceship page: the radio (song + game together) and the game
-    spaceship-lyrics.js its lyrics (media/diy-spaceship.vtt): the line sung at a time (no DOM)
+    spaceship-game.js   the spaceship page's game: words and monsters on the song's beat
+    spaceship-lyrics.js its lyrics (media/diy-spaceship.vtt), read into cues (no DOM)
+    spaceship-game.js   (also) the deck: play, pause, stop, autopilot, vocals, seeking, full screen
     spaceship-beats.js  its beat grid, from the song's MIDI tempo map (no DOM)
     spaceship-player.js its song: the two stems played as one with Web Audio, like an <audio>
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes

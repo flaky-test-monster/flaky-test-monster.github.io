@@ -62,7 +62,7 @@
         <!-- The deck under the screen: transport keys, toggles, the song's progress (its parts
              marked, a click or drag goes there), the volume. Icons only; each control is named
              for screen readers and in its tooltip. -->
-        <div class="deck" data-radio data-on="off" role="group" aria-label="Player">
+        <div class="deck" data-deck data-on="off" role="group" aria-label="Player">
           <div class="deck-transport">
             <button type="button" class="deck-key deck-play" data-play aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg></button>
             <button type="button" class="deck-key" data-pause aria-label="Pause" title="Pause (P)" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/></svg></button>
@@ -78,12 +78,9 @@
           <output class="deck-clock" data-clock aria-hidden="true">0:00.000</output>
           <div class="deck-seek">
             <div class="deck-parts" data-parts></div>
-            <input type="range" min="0" max="1000" step="1" value="0" data-dial aria-label="Song position" aria-keyshortcuts="[ ]">
+            <input type="range" min="0" max="1000" step="1" value="0" data-seek aria-label="Song position" aria-keyshortcuts="[ ]">
           </div>
           <label class="deck-volume" title="Volume"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="visually-hidden">Volume</span><input type="range" min="0" max="1" step="0.05" value="0.9" data-volume></label>
-          <!-- What plays and the time, for screen readers (the progress bar shows both). -->
-          <span class="visually-hidden" data-display>DIY Radio</span>
-          <span class="visually-hidden" data-time></span>
         </div>
       </div>
       <div class="game-pad">

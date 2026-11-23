@@ -11,11 +11,8 @@
 :root {
   color-scheme: dark;
   --night: #111e2a;
-  --navy: #172f3b;
   --teal: #1d676b;
-  --mint: #a3d5bd;
   --cream: #f5e8c8;
-  --paper: #dcd0ab;
   --orange: #ff9c43;
   --coral: #e96d53;
   --yellow: #fbd37b;
@@ -29,9 +26,6 @@
   --body: 'Space Mono', 'Courier New', monospace;
   --laser: var(--orange);
   --radio-body: var(--teal);
-  --radio-face: var(--cream);
-  --radio-ink: var(--print-ink);
-  --needle: var(--coral);
   font-family: var(--body);
 }
 
