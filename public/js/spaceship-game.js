@@ -435,8 +435,8 @@ function initGame(root) {
     g.mother = null;
     g.motherAt = g.clock + rand(...MOTHER_GAP);
     g.shields = makeShields();
-    g.banner = section().name.toUpperCase();
-    g.bannerTime = BANNER_TIME;
+    // No banner for the part: the dots under the rail show where the song is.
+    g.bannerTime = 0;
   }
 
   /** Where the song is, in beats from its first beat. */
