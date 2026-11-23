@@ -473,11 +473,11 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   song (from the top) and a round together; while the song is still loading, ▶ blinks, the
   game shows *Tuning in…* and how much has come, and the round starts when the song does
   (or after 10 seconds without it). **❚❚ (Pause)** holds both, **■ (Stop)** ends the round and
-  sends the song back to its start, **Lyrics** pauses the saucers and shows the lyrics while
+  sends the song back to its start, **Lyrics** pauses the invaders and shows the lyrics while
   the song plays on. The progress bar is the song's position (its tooltip tells the time and
   the part), with a notch for each part: click one (or press [ and ] for the previous and
   next part), or click or drag the bar, to go anywhere in the song, also in the middle of a
-  round; the game follows (its clock, the march, the part's wave, the line in the sky). A
+  round; the game follows (its clock, the part's wave, the words coming down). A
   round with a jump does not count for the best score. **Full screen** (or F) puts the
   console on the whole screen, the game as big as fits over the deck and drawn at the
   screen's resolution; on phones without the browser's full screen the page fills the
@@ -489,18 +489,31 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   outro), the words swaying and hopping, only the word being sung orange, the lowest line
   firing on the beat. Cut a word and it shatters into letters: 5 points a letter, double
   while it is sung. A line that reaches the plywood smashes into it (only the rays cost
-  laser cutters). The instrumental, which has no words, brings a wave of white pixel Flaky
-  Test Monsters (`public/media/flaky-test-monster-pixel.svg`), turning on the beat, with an
-  orange-free mothership. The lyrics' times are `public/media/diy-spaceship.vtt`, one cue
+  laser cutters). Meanwhile Flaky Test Monsters swoop across the top of the sky, one coming
+  in on each bar (a few at a time), firing now and then: 50 points each. The instrumental,
+  which has no words, brings a whole wave of them (white pixel heads,
+  `public/media/flaky-test-monster-pixel.svg`, turning on the beat) and a mothership. The lyrics' times are `public/media/diy-spaceship.vtt`, one cue
   per line as sung (the lyrics dialog has the same words): each line starts on its first
   note in the lead vocal MIDI; the outro, not in the lead vocal, is timed from vocals
   separated out of the full song.
+  **Vocals on and off.** The song plays as its two Suno stems, the music
+  (`diy-spaceship-instrumental.mp3`) and the lead vocal (`diy-spaceship-vocals.mp3`), played
+  as one by `public/js/spaceship-player.js`: both are downloaded when the page opens, decoded
+  with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
+  where it does in the original song. That clock, less the delay to the speakers, is also the
+  game's clock. The **Vocals** toggle (the note) mutes the singer: karaoke, sung along to the
+  falling words. If the song is still loading 10 seconds after Play, the round starts
+  without it and the song joins at the game's time when it comes; where the browser cannot
+  decode it ahead (some iPhones), it decodes with the audio that Play starts. On an iPhone,
+  Web Audio is silent while the ring switch is on silent, so the player sets the audio
+  session to playback (and, on older iOS, plays a moment of silent audio in the click), as a
+  music player does.
   **The game grooves with the song.** It runs on the song's real beat grid
   (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
   vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
   between about 96 and 98 BPM, so a constant tempo would slide off the music. The song is the
-  clock: the saucers march in steps on the beat (on half beats once half of them are gone, on
-  sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
+  clock: the words and the instrumental's monsters march in steps on the beat (the monsters on
+  half beats once half of them are gone, on sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
   choruses, the instrumental and the outro on the off-beat eighths too), and the mothership
   comes in at the start of a bar, when the sky flashes. The cutter's beam throbs on every
   beat, and the autopilot starts each burst of fire on an eighth note. **The song's parts
@@ -514,13 +527,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   cutting its own plywood (unless a line is about to land), and fires in bursts so the tube never
   overheats; it wins the round. Any game key (or the touch pad) takes over, and the
   Autopilot key switches it off and on. A round flown by the autopilot does not count for the best score.
-  The laser cutter on its gantry rail cuts the saucers in two with its beam (and the plywood
+  The laser cutter on its gantry rail cuts the monsters in two with its beam (and the plywood
   sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
   keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
   game. The best score is kept in the browser's local storage.
   The game's screen is black and white (the painted background is turned to grey once, the
-  rest is drawn in greys); orange is only for text: the word being sung, the letters
-  of a word cut while sung, and "Save the world" on the title card.
+  rest is drawn in greys); orange is only for text: the word being sung (one at a time),
+  and the letters of a word cut while it was sung.
   The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
   `public/css/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
   Space Mono, SIL Open Font License) are served from `public/media/fonts/`, so the page asks
