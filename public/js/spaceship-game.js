@@ -525,8 +525,15 @@ function initGame(root) {
     return { cue, words, size, length: text.length, next: next ? next.text.toUpperCase() : '' };
   }
 
-  /** Whether a word is being sung now (by the letters of its line sung so far). */
-  const singing = (word, sung) => sung > word.from && sung < word.to + 1;
+  /**
+   * Whether a word is being sung now: its line is the one sung at this moment (only one is,
+   * so only one word on the screen is orange), and the letters sung so far have reached it.
+   */
+  const singing = (word, line) => {
+    if (g.clock < line.cue.start || g.clock >= line.cue.end) return false;
+    const sung = sungLetters(line);
+    return sung > word.from && sung < word.to + 1;
+  };
 
   /** How many letters of the line have been sung by now. */
   const sungLetters = (line) => line.length * Math.min(1, Math.max(0, (g.clock - line.cue.start) / (line.cue.end - line.cue.start)));
@@ -555,7 +562,7 @@ function initGame(root) {
    */
   function shatter(word, line, left, y) {
     word.cut = true;
-    const onBeat = singing(word, sungLetters(line));
+    const onBeat = singing(word, line);
     const points = word.text.replace(/[^A-Z0-9]/g, '').length * WORD_POINTS * (onBeat ? 2 : 1);
     g.score += points;
     g.pops.push({ x: left + word.w / 2, y: y - line.size / 2 - 4, text: onBeat ? `${points} ON BEAT` : String(points), life: 1 });
@@ -1108,7 +1115,7 @@ function initGame(root) {
         ctx.fillStyle = flicker ? '#ffffff' : CREAM;
         ctx.fillText(word.text, word.x, LYRIC_Y);
         // Only the word being sung is orange; the ones before and after it stay white.
-        if (singing(word, sung)) {
+        if (singing(word, line)) {
           ctx.fillStyle = LASER;
           ctx.fillText(word.text, word.x, LYRIC_Y);
         }
@@ -1198,7 +1205,7 @@ function initGame(root) {
         ctx.fillStyle = flicker ? '#ffffff' : MONSTER_FACE;
         ctx.fillText(word.text, x, wy);
         // Only the word being sung is orange; the ones before and after it stay white.
-        if (singing(word, sung)) {
+        if (singing(word, line)) {
           ctx.fillStyle = LASER;
           ctx.fillText(word.text, x, wy);
         }

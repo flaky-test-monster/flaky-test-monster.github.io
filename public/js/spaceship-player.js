@@ -10,6 +10,29 @@ const HAVE_ENOUGH_DATA = 4;
 const TIMEUPDATE_MS = 250;
 /** The stems' sample rate: they are decoded at it, before any click, without a live context. */
 const DECODE_RATE = 48000;
+/** A tenth of a second of silence as a WAV (8 kHz, 8-bit, mono), for the iPhone's audio session. */
+const SILENT_WAV = (() => {
+  const samples = 800;
+  const bytes = new Uint8Array(44 + samples);
+  const view = new DataView(bytes.buffer);
+  const text = (at, word) => [...word].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + samples, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, 'data');
+  view.setUint32(40, samples, true);
+  bytes.fill(128, 44);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:audio/wav;base64,${btoa(binary)}`;
+})();
 /** Both stems start this far ahead on the context's clock, so they surely start together. */
 const START_AHEAD = 0.05;
 
@@ -108,8 +131,21 @@ export class StemPlayer extends EventTarget {
     this.dispatchEvent(new Event(type));
   }
 
-  /** The audio context, made (or woken) in a click: browsers only start sound from one. */
+  /**
+   * The audio context, made (or woken) in a click: browsers only start sound from one. On an
+   * iPhone, Web Audio counts as a game's sound effects and is silent while the ring switch is
+   * on silent: the audio session is set to playback, as for music (Safari 16.4 and later),
+   * and, for older ones, a moment of silent <audio> plays in the same click, which does the
+   * same. A silent buffer started here unlocks the context on old Safari.
+   */
   ensureContext() {
+    if (globalThis.navigator?.audioSession) {
+      try { navigator.audioSession.type = 'playback'; } catch { /* not settable here */ }
+    } else if (!this.unlocked) {
+      const silence = new Audio(SILENT_WAV);
+      silence.setAttribute('playsinline', '');
+      silence.play().catch(() => {});
+    }
     if (!this.context) {
       const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!Context) throw new Error('No Web Audio');
@@ -122,6 +158,13 @@ export class StemPlayer extends EventTarget {
       this.vocalGain.connect(this.master);
     }
     if (this.context.state === 'suspended') this.context.resume();
+    if (!this.unlocked) {
+      this.unlocked = true;
+      const blank = this.context.createBufferSource();
+      blank.buffer = this.context.createBuffer(1, 1, this.context.sampleRate);
+      blank.connect(this.context.destination);
+      blank.start(0);
+    }
     return this.context;
   }
 
@@ -142,12 +185,15 @@ export class StemPlayer extends EventTarget {
         download(this.urls.music, progress('music')),
         download(this.urls.vocals, progress('vocals')),
       ]);
-      // An offline context decodes without a click (a live one would wait for one).
-      const decoder = new OfflineAudioContext(2, 1, DECODE_RATE);
-      const [musicBuffer, vocalsBuffer] = await Promise.all([
-        decoder.decodeAudioData(music),
-        decoder.decodeAudioData(vocals),
-      ]);
+      // An offline context decodes without a click (a live one would wait for one). Old Safari
+      // names it with a prefix and decodes with callbacks only.
+      const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+      const decoder = new Offline(2, 1, DECODE_RATE);
+      const decode = (data) => new Promise((resolve, reject) => {
+        const promise = decoder.decodeAudioData(data, resolve, reject);
+        promise?.then?.(resolve, reject);
+      });
+      const [musicBuffer, vocalsBuffer] = await Promise.all([decode(music), decode(vocals)]);
       this.buffers = { music: musicBuffer, vocals: vocalsBuffer };
       this.readyState = HAVE_ENOUGH_DATA;
       this.loaded = 1;
