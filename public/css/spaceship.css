@@ -104,6 +104,8 @@ a:hover { color: var(--laser-hover); }
 .deck-icon[aria-pressed="true"] { color: var(--laser); }
 .deck-icon .icon-window { fill: var(--radio-body); }
 .deck-icon:hover { background: rgb(255 255 255 / .1); }
+/* The song's time to the millisecond, in fixed-width digits so it does not jitter. */
+.deck-clock { flex: none; min-width: 8ch; font: bold 0.875rem/1 var(--utility); font-variant-numeric: tabular-nums; color: var(--cream); text-align: right; }
 /* The progress: an orange fill in a cream tube (the script sets --progress), the parts as
  * notches above it; the whole bar takes a click or a drag. */
 .deck-seek { position: relative; flex: 1 1 120px; min-width: 80px; height: 32px; }
@@ -266,12 +268,13 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   .is-fullscreen .console { padding: 6px; gap: 10px; border-width: 2px; border-radius: 14px; }
   .is-fullscreen .deck { gap: 6px; }
   .is-fullscreen .deck-transport { gap: 4px; padding-right: 6px; }
-  .is-fullscreen .deck-key { width: 40px; height: 32px; }
-  .is-fullscreen .deck-icon { width: 27px; height: 30px; }
+  .is-fullscreen .deck-key { width: 34px; height: 30px; }
+  .is-fullscreen .deck-icon { width: 25px; height: 30px; }
   .is-fullscreen .deck-icons { gap: 2px; }
   .is-fullscreen .deck-seek { min-width: 36px; }
   .is-fullscreen .deck svg { width: 18px; height: 18px; }
   .is-fullscreen .deck-volume { display: none; }
+  .is-fullscreen .deck-clock { min-width: 0; font-size: 0.625rem; }
 }
 /* A phone on its side, in full screen: a handheld, the arrows at the left thumb, Cut at the
  * right one, the console between them. */

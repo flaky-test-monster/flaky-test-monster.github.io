@@ -465,8 +465,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   Monster's pixel head, `public/media/flaky-test-monster-pixel.svg`, in cream white, turning
   on the beat; the mothership is a bigger one), and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
-  the vocals (note), Lyrics invade (A↓), the lyrics (lines) and full screen (corners), the song's progress as an
-  orange bar with a notch for each part, and the volume (not on touch screens, which have
+  the vocals (note), Lyrics invade (A↓), the lyrics (lines) and full screen (corners), the song's time to the
+  millisecond (m:ss.mmm, live while it plays), its progress as an orange bar with a notch
+  for each part, and the volume (not on touch screens, which have
   their own buttons). Each control has its name for screen readers and as a tooltip. The
   screen keeps words to a minimum too: the score and best score in pills, a rocket badge
   while the autopilot flies, and under the rail the laser cutters left, the laser tube's

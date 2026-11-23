@@ -357,6 +357,7 @@ function initGame(root) {
   const dial = root.querySelector('[data-dial]');
   const volume = root.querySelector('[data-volume]');
   const radioTime = root.querySelector('[data-time]');
+  const songClock = root.querySelector('[data-clock]');
   const radioDisplay = root.querySelector('[data-display]');
   const radio = root.querySelector('[data-radio]');
   const autoButton = root.querySelector('[data-auto]');
@@ -1496,6 +1497,20 @@ function initGame(root) {
     const s = Math.max(0, Math.floor(seconds || 0));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
+  /** A time to the millisecond: 1:42.318. */
+  const clockMs = (seconds) => {
+    const ms = Math.max(0, Math.round((seconds || 0) * 1000));
+    return `${clock(ms / 1000)}.${String(ms % 1000).padStart(3, '0')}`;
+  };
+
+  /** The deck's clock, every frame while the song plays (and once when it stops or jumps). */
+  let clockFrame = 0;
+  function tickClock() {
+    cancelAnimationFrame(clockFrame);
+    songClock.textContent = clockMs(song?.currentTime ?? 0);
+    clockFrame = song && !song.paused ? requestAnimationFrame(tickClock) : 0;
+  }
+  const startClock = () => { if (!clockFrame) clockFrame = requestAnimationFrame(tickClock); };
 
   /** The radio shows what plays: the buttons that make sense now, the lamp, the dial, the time. */
   function updateRadio() {
@@ -1754,6 +1769,8 @@ function initGame(root) {
     updateRadio();
   });
   if (song) {
+    song.addEventListener('play', startClock);
+    for (const type of ['pause', 'seeked', 'ended']) song.addEventListener(type, tickClock);
     for (const type of ['timeupdate', 'loadedmetadata', 'durationchange', 'seeked']) song.addEventListener(type, updateDial);
     for (const type of ['play', 'pause']) song.addEventListener(type, updateRadio);
     song.volume = Number(volume.value);
