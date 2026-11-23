@@ -488,13 +488,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   remembered in the browser: in the sung parts there are no monster waves, the words are the
   aliens. Each line comes in at the top three seconds before it is sung and marches down in
   steps on the beat (faster in the choruses and the outro), its words swaying, hopping and
-  turning orange, whole, as each is sung, the lowest line firing on the beat. Cut them like
+  only the word being sung orange, the lowest line firing on the beat. Cut them like
   monsters (5 points a letter, double while sung); a line that reaches the plywood smashes
   into it (only the rays cost laser cutters).
   The intro and the instrumental keep their monster waves. The autopilot plays it too, and
   cuts through its own plywood for a line about to land.
   **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
-  and the plywood, each word turning orange, whole, as it is sung, the next line dim under
+  and the plywood, only the word being sung in orange, the next line dim under
   it. The beam passes through the words and cuts them on its way: a word scores 5 points a
   letter, double when it is cut while it is being sung, and falls apart letter by letter.
   The times are `public/media/diy-spaceship.vtt`, one cue per line, the words as the song
@@ -536,7 +536,7 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
   game. The best score is kept in the browser's local storage.
   The game's screen is black and white (the painted background is turned to grey once, the
-  rest is drawn in greys); orange is only for text: the words as they are sung, the letters
+  rest is drawn in greys); orange is only for text: the word being sung, the letters
   of a word cut while sung, and "Save the world" on the title card.
   The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
   `public/css/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
