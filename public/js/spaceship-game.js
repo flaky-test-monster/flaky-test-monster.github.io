@@ -74,8 +74,20 @@ const BURST_WINDOW = 0.25;
  * into it.
  */
 const RAIN_AHEAD = 3;
-const RAIN_TOP = 58;
+const RAIN_TOP = 96;
 const RAIN_STEP = { Intro: 7, 'Verse 1': 8, Chorus: 9, 'Verse 2': 8, Outro: 10 };
+/**
+ * Flyers: in the parts with words, flaky monsters swoop across the top of the sky, one
+ * coming in at the start of a bar, at most a few at a time. They fire now and then.
+ */
+const FLYER_MAX = 3;
+const FLYER_SPEED = 70;
+const FLYER_TOP = 52;
+const FLYER_SWOOP = 7;
+const FLYER_HP = 0.3;
+const FLYER_POINTS = 50;
+/** A flyer's chance to fire on a beat, a share of the part's. */
+const FLYER_FIRE = 0.25;
 /** A landed line knocks out this many rows of the plywood under it. */
 const RAIN_SMASH_ROWS = 3;
 /** The autopilot cuts through its plywood for a line this close (px) to landing. */
@@ -409,7 +421,7 @@ function initGame(root) {
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
-      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, rain: [], rainNext: 0, rainBeat: null,
+      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, flyers: [], flyerBeat: null, rain: [], rainNext: 0, rainBeat: null,
       clock: song?.currentTime ?? 0, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
@@ -642,6 +654,9 @@ function initGame(root) {
     }
     const m = g.mother;
     if (m && bx > m.x + 4 && bx < m.x + MOTHER_W - 4) consider(saucerBottom(MOTHER_Y, MOTHER_H), { kind: 'mother' });
+    for (const f of g.flyers) {
+      if (bx > f.x + 3 && bx < f.x + SAUCER_W - 3) consider(saucerBottom(flyerY(f), SAUCER_H), { kind: 'flyer', f });
+    }
     for (const b of g.bolts) {
       if (Math.abs(b.x - bx) < BOLT_W) consider(b.y + BOLT_H, { kind: 'bolt', b });
     }
@@ -676,6 +691,15 @@ function initGame(root) {
         const y = saucerY(s);
         cutInTwo('saucer', x, y, SAUCER_W, SAUCER_H, MONSTER_FACE, bx);
         addScore(ROW_POINTS[s.row], x + SAUCER_W / 2, y);
+      }
+    } else if (hit.kind === 'flyer') {
+      const { f } = hit;
+      f.hp -= BEAM_DAMAGE * dt / 7;
+      if (f.hp <= 0) {
+        const y = flyerY(f);
+        g.flyers.splice(g.flyers.indexOf(f), 1);
+        cutInTwo('saucer', f.x, y, SAUCER_W, SAUCER_H, MONSTER_FACE, bx);
+        addScore(FLYER_POINTS, f.x + SAUCER_W / 2, y);
       }
     } else if (hit.kind === 'mother') {
       m.hp -= BEAM_DAMAGE * dt;
@@ -832,6 +856,27 @@ function initGame(root) {
     else announce(`${cry} ${g.lives} ${g.lives === 1 ? 'laser cutter' : 'laser cutters'} left.`);
   }
 
+  /** A flyer's place: across the sky, swooping up and down on the beat. */
+  const flyerY = (f) => FLYER_TOP + FLYER_SWOOP * Math.sin(Math.PI * (beats() / 2 + f.phase));
+
+  /** Flyers in the parts with words: a new one on a bar, they cross, fire now and then. */
+  function moveFlyers(dt) {
+    for (const f of g.flyers) f.x += f.dir * FLYER_SPEED * dt;
+    g.flyers = g.flyers.filter((f) => f.x > -SAUCER_W - 4 && f.x < W + 4);
+    const beat = Math.floor(beats());
+    if (beat === g.flyerBeat) return;
+    g.flyerBeat = beat;
+    if (section().words && downbeat(beat) && g.flyers.length < FLYER_MAX) {
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      g.flyers.push({ x: dir > 0 ? -SAUCER_W : W, dir, hp: FLYER_HP, phase: Math.random() });
+    }
+    for (const f of g.flyers) {
+      if (g.bolts.length < 2 + Math.ceil(g.wave / 2) && Math.random() < section().fire * FLYER_FIRE) {
+        g.bolts.push({ x: f.x + SAUCER_W / 2, y: flyerY(f) + SAUCER_H });
+      }
+    }
+  }
+
   function moveMother(dt) {
     if (!g.mother) return;
     g.mother.x += g.mother.dir * MOTHER_SPEED * dt;
@@ -925,6 +970,12 @@ function initGame(root) {
       const score = saucerY(s) * 1.5 - Math.abs(cx - g.x) * 0.5 - (plywoodBelow(cx, 0) ? 150 : 0);
       if (score > bestScore) { bestScore = score; goal = cx; reach = SAUCER_W / 2 - 8; }
     }
+    // The flyers, when nothing lower presses (they are high up, so they score low here).
+    for (const f of g.flyers) {
+      const cx = f.x + SAUCER_W / 2 + f.dir * 12;
+      const score = flyerY(f) * 1.5 - Math.abs(cx - g.x) * 0.5 - (plywoodBelow(cx, 0) ? 150 : 0);
+      if (score > bestScore) { bestScore = score; goal = cx; reach = SAUCER_W / 2 - 6; }
+    }
     // The falling words too: the lowest first. One close to landing is worth cutting through
     // the plywood for.
     let through = false;
@@ -980,7 +1031,8 @@ function initGame(root) {
   function update(dt) {
     g.t += dt;
     // The song is the clock; without it (not loaded, or ended) the game keeps the same time.
-    g.clock = song && !song.paused ? song.currentTime : g.clock + dt;
+    // (Only once it really sounds: while it loads, the game keeps time itself.)
+    g.clock = song && !song.paused && song.readyState >= 4 ? song.currentTime : g.clock + dt;
     g.invulnerable = Math.max(0, g.invulnerable - dt);
     g.bannerTime = Math.max(0, g.bannerTime - dt);
     g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
@@ -1013,6 +1065,7 @@ function initGame(root) {
     if (part + 1 !== g.wave) nextSection(part);
     updateRain();
     if (g.state !== 'playing') return;
+    moveFlyers(dt);
     if (g.saucers.length) {
       const alive = g.saucers.filter((s) => s.alive);
       if (!alive.length) {
@@ -1316,6 +1369,7 @@ function initGame(root) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, MONSTER_FACE, (s.col % 2) * 0.5);
       }
       if (g.mother) drawDancer(g.mother.x, MOTHER_Y, MOTHER_W, MOTHER_H, MONSTER_FACE, 0.25);
+      for (const f of g.flyers) drawDancer(f.x, flyerY(f), SAUCER_W, SAUCER_H, MONSTER_FACE, f.phase);
       // Saucers of a part that is over, off into the sky.
       for (const p of g.leaving) drawMonster(ctx, p.x, p.y, SAUCER_W, SAUCER_H, MONSTER_FACE, beats());
       drawBolts();
@@ -1656,6 +1710,11 @@ function initGame(root) {
     updateRadio();
   });
   if (song) {
+    // The song arriving late (the round started without it, after the wait for it): it joins
+    // at the game's time.
+    song.addEventListener('playing', () => {
+      if (g.state === 'playing' && Math.abs(song.currentTime - g.clock) > 0.5) song.currentTime = g.clock;
+    });
     song.addEventListener('play', startClock);
     for (const type of ['pause', 'seeked', 'ended']) song.addEventListener(type, tickClock);
     for (const type of ['timeupdate', 'loadedmetadata', 'durationchange', 'seeked']) song.addEventListener(type, updateDial);

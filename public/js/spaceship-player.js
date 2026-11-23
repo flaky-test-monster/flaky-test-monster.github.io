@@ -33,6 +33,8 @@ const SILENT_WAV = (() => {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return `data:audio/wav;base64,${btoa(binary)}`;
 })();
+/** How long the offline decoding may take before the live context decodes instead, in ms. */
+const DECODE_TIMEOUT = 15000;
 /** Both stems start this far ahead on the context's clock, so they surely start together. */
 const START_AHEAD = 0.05;
 
@@ -84,7 +86,8 @@ export class StemPlayer extends EventTarget {
     this.loaded = 0;
     this.loading = null;
     this.timer = 0;
-    this.wantsToPlay = null;
+    /** The live context, once a click makes it: the decoding falls back to it. */
+    this.contextReady = new Promise((resolve) => { this.resolveContext = resolve; });
   }
 
   get duration() {
@@ -93,10 +96,11 @@ export class StemPlayer extends EventTarget {
 
   /** Where the song is, as heard: the context's clock, less the time to the speakers. */
   get currentTime() {
-    if (this.paused || !this.context) return this.offset;
+    // Not sounding yet (still loading, say): where it will start.
+    if (this.paused || !this.context || !this.sources.length) return this.offset;
     const latency = this.context.outputLatency || this.context.baseLatency || 0;
-    const time = this.context.currentTime - this.startedAt - latency;
-    return Math.min(this.duration, Math.max(this.offset, time));
+    const time = Math.max(this.offset, this.context.currentTime - this.startedAt - latency);
+    return Number.isFinite(this.duration) ? Math.min(this.duration, time) : time;
   }
 
   set currentTime(time) {
@@ -156,6 +160,7 @@ export class StemPlayer extends EventTarget {
       this.vocalGain = this.context.createGain();
       this.vocalGain.gain.value = this.mutedValue ? 0 : 1;
       this.vocalGain.connect(this.master);
+      this.resolveContext(this.context);
     }
     if (this.context.state === 'suspended') this.context.resume();
     if (!this.unlocked) {
@@ -185,15 +190,30 @@ export class StemPlayer extends EventTarget {
         download(this.urls.music, progress('music')),
         download(this.urls.vocals, progress('vocals')),
       ]);
-      // An offline context decodes without a click (a live one would wait for one). Old Safari
-      // names it with a prefix and decodes with callbacks only.
-      const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
-      const decoder = new Offline(2, 1, DECODE_RATE);
-      const decode = (data) => new Promise((resolve, reject) => {
-        const promise = decoder.decodeAudioData(data, resolve, reject);
+      // Old Safari decodes with callbacks only; new browsers with a promise too.
+      const decode = (context, data) => new Promise((resolve, reject) => {
+        const promise = context.decodeAudioData(data, resolve, reject);
         promise?.then?.(resolve, reject);
       });
-      const [musicBuffer, vocalsBuffer] = await Promise.all([decode(music), decode(vocals)]);
+      let musicBuffer;
+      let vocalsBuffer;
+      try {
+        // An offline context decodes before any click (a live one would wait for one). Copies
+        // of the data, as decoding uses it up and the fallback needs it again.
+        const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+        const decoder = new Offline(2, 1, DECODE_RATE);
+        let timer;
+        const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Decoding took too long')), DECODE_TIMEOUT); });
+        [musicBuffer, vocalsBuffer] = await Promise.race([
+          Promise.all([decode(decoder, music.slice(0)), decode(decoder, vocals.slice(0))]),
+          late,
+        ]);
+        clearTimeout(timer);
+      } catch {
+        // iPhones can fail (or hang) at that: decode with the live context Play makes instead.
+        const live = await this.contextReady;
+        [musicBuffer, vocalsBuffer] = await Promise.all([decode(live, music), decode(live, vocals)]);
+      }
       this.buffers = { music: musicBuffer, vocals: vocalsBuffer };
       this.readyState = HAVE_ENOUGH_DATA;
       this.loaded = 1;
