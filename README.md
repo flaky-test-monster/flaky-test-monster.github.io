@@ -510,9 +510,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   where it does in the original song. That clock, less the delay to the speakers, is also the
   game's clock. On an iPhone, Web Audio is silent while the ring switch is on silent, so the
   player sets the audio session to playback (and, on older iOS, plays a moment of silent
-  audio in the click), as a music player does.
-   The **Vocals** toggle (the note) mutes the singer: karaoke, sung along to the words
-  in the sky.
+  audio in the click), as a music player does. The **Vocals** toggle (the note) mutes the
+  singer: karaoke, sung along to the words in the sky.
   **The game grooves with the song.** It runs on the song's real beat grid
   (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
   vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
