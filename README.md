@@ -460,17 +460,15 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
 - **The DIY Spaceship page is a game console.** `spaceship.html` has the site's header,
-  then a 1960s console: one teal cabinet with the screen of *Flaky monsters over the makerspace*,
-  an invaders shooter with the song as its soundtrack (the invaders are the Flaky Test
-  Monster's pixel head, `public/media/flaky-test-monster-pixel.svg`, in cream white, turning
-  on the beat; the mothership is a bigger one), and under it a deck of controls in
+  then a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
+  an invaders shooter with the song as its soundtrack in which the song's words are the
+  invaders, and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
-  the vocals (note), Lyrics invade (A↓), the lyrics (lines) and full screen (corners), the song's time to the
+  the vocals (note), the lyrics (lines) and full screen (corners), the song's time to the
   millisecond (m:ss.mmm, live while it plays), its progress as an orange bar with a notch
   for each part, and the volume (not on touch screens, which have
   their own buttons). Each control has its name for screen readers and as a tooltip. The
-  screen keeps words to a minimum too: the score and best score in pills, a rocket badge
-  while the autopilot flies, and under the rail the laser cutters left, the laser tube's
+  screen keeps words to a minimum too: the score and best score in pills, a monster badge, and under the rail the laser cutters left, the laser tube's
   heat and a dot for each part of the song. Nothing starts by itself. **▶ (Play)** starts the
   song (from the top) and a round together; while the song is still loading, ▶ blinks, the
   game shows *Tuning in…* and how much has come, and the round starts when the song does
@@ -485,33 +483,18 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   screen's resolution; on phones without the browser's full screen the page fills the
   screen itself. A phone on its side becomes a handheld: the arrows at the left thumb, Cut
   at the right one, the console between them. Escape leaves.
-  **Lyrics invade** is the other mode, switched with the A↓ toggle on the deck (or M) and
-  remembered in the browser: in the sung parts there are no monster waves, the words are the
-  aliens. Each line comes in at the top three seconds before it is sung and marches down in
-  steps on the beat (faster in the choruses and the outro), its words swaying, hopping and
-  only the word being sung orange, the lowest line firing on the beat. Cut them like
-  monsters (5 points a letter, double while sung); a line that reaches the plywood smashes
-  into it (only the rays cost laser cutters).
-  The intro and the instrumental keep their monster waves. The autopilot plays it too, and
-  cuts through its own plywood for a line about to land.
-  **The lyrics are in the game.** The line being sung hangs in the sky between the saucers
-  and the plywood, only the word being sung in orange, the next line dim under
-  it. The beam passes through the words and cuts them on its way: a word scores 5 points a
-  letter, double when it is cut while it is being sung, and falls apart letter by letter.
-  The times are `public/media/diy-spaceship.vtt`, one cue per line, the words as the song
-  sings them (the lyrics dialog has the same): each line starts on its first note in the
-  lead vocal MIDI (checked against the vocal stem; they agree within 0.15 s) and lights up
-  0.1 s early. The outro is not in the lead vocal; its times come from vocals separated out
-  of the full song, good to about half a second.
-  **Vocals on and off.** The song plays as its two Suno stems, the music
-  (`diy-spaceship-instrumental.mp3`) and the lead vocal (`diy-spaceship-vocals.mp3`), played
-  as one by `public/js/spaceship-player.js`: both are downloaded when the page opens, decoded
-  with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
-  where it does in the original song. That clock, less the delay to the speakers, is also the
-  game's clock. On an iPhone, Web Audio is silent while the ring switch is on silent, so the
-  player sets the audio session to playback (and, on older iOS, plays a moment of silent
-  audio in the click), as a music player does. The **Vocals** toggle (the note) mutes the
-  singer: karaoke, sung along to the words in the sky.
+  **The words are the invaders.** The intro's title (*The Flaky Test Monster* · *Presents* ·
+  *Save the world with DIY*) and then every sung line come in at the top about three seconds
+  before they are due and march down in steps on the beat (faster in the choruses and the
+  outro), the words swaying and hopping, only the word being sung orange, the lowest line
+  firing on the beat. Cut a word and it shatters into letters: 5 points a letter, double
+  while it is sung. A line that reaches the plywood smashes into it (only the rays cost
+  laser cutters). The instrumental, which has no words, brings a wave of white pixel Flaky
+  Test Monsters (`public/media/flaky-test-monster-pixel.svg`), turning on the beat, with an
+  orange-free mothership. The lyrics' times are `public/media/diy-spaceship.vtt`, one cue
+  per line as sung (the lyrics dialog has the same words): each line starts on its first
+  note in the lead vocal MIDI; the outro, not in the lead vocal, is timed from vocals
+  separated out of the full song.
   **The game grooves with the song.** It runs on the song's real beat grid
   (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
   vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
@@ -520,18 +503,15 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
   choruses, the instrumental and the outro on the off-beat eighths too), and the mothership
   comes in at the start of a bar, when the sky flashes. The cutter's beam throbs on every
-  beat, and the autopilot starts each burst of fire on an eighth note. **The waves are the
-  song's parts:** wave 1 is the Intro, then Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each coming in when
-  its part starts, on a downbeat shortly before the part's singing. Saucers
-  left when a part ends fly off; a wave cleared before its part is over scores 100 points
-  times its number and leaves a clear sky until the next part. The pause after the first wave shows
-  three title cards in time with the music: the monster and *The Flaky Test Monster*, then
-  *Presents*, then *Save the world with DIY*. Later parts are harder: more
-  rows, bigger steps, more fire. **A round lasts as long as the song:** whoever still
+  beat, and the autopilot starts each burst of fire on an eighth note. **The song's parts
+  are the waves:** Intro, Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each
+  starting on a downbeat shortly before its singing; the parts with words bring their words,
+  the instrumental its monsters (left over when it ends, they fly off; cleared before, they
+  score a bonus). Later parts are harder: faster words, more fire. **A round lasts as long as the song:** whoever still
   has a laser cutter when it ends has saved the human race, with 500 points for each cutter
   left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
-  steps out of the way of rays, cuts the lowest saucers it can reach without cutting its own
-  plywood (and the words in the sky between waves), and fires in bursts so the tube never
+  steps out of the way of rays, cuts the lowest words and monsters it can reach without
+  cutting its own plywood (unless a line is about to land), and fires in bursts so the tube never
   overheats; it wins the round. Any game key (or the touch pad) takes over, and the
   Autopilot key switches it off and on. A round flown by the autopilot does not count for the best score.
   The laser cutter on its gantry rail cuts the saucers in two with its beam (and the plywood

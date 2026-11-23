@@ -6,7 +6,7 @@
  * tube; an overheated tube needs a moment to cool down. Plain canvas 2D, no libraries. */
 
 import { BEATS_PER_BAR, DOWNBEAT_PHASE, beatAt, timeOfBeat } from './spaceship-beats.js';
-import { lineAt, loadLyrics } from './spaceship-lyrics.js';
+import { loadLyrics } from './spaceship-lyrics.js';
 import { StemPlayer } from './spaceship-player.js';
 
 const W = 640;
@@ -55,13 +55,13 @@ const SWAY = 0.12;
  * saucers also fire on the off-beat eighths. The short names label the dial on small screens.
  */
 const SECTIONS = [
-  { name: 'Intro', short: 'In', beat: 0, rows: 2, step: 8, fire: 0.35 },
-  { name: 'Verse 1', sung: true, short: 'V1', beat: 35, rows: 3, step: 9, fire: 0.45 },
-  { name: 'Chorus', sung: true, short: 'Ch', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
-  { name: 'Verse 2', sung: true, short: 'V2', beat: 83, rows: 4, step: 10, fire: 0.55 },
-  { name: 'Chorus', sung: true, short: 'Ch', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
+  { name: 'Intro', words: true, short: 'In', beat: 0, rows: 2, step: 8, fire: 0.35 },
+  { name: 'Verse 1', sung: true, words: true, short: 'V1', beat: 35, rows: 3, step: 9, fire: 0.45 },
+  { name: 'Chorus', sung: true, words: true, short: 'Ch', beat: 55, rows: 4, step: 11, fire: 0.6, offbeat: true },
+  { name: 'Verse 2', sung: true, words: true, short: 'V2', beat: 83, rows: 4, step: 10, fire: 0.55 },
+  { name: 'Chorus', sung: true, words: true, short: 'Ch', beat: 119, rows: 4, step: 12, fire: 0.7, offbeat: true },
   { name: 'Instrumental', short: 'Inst', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
-  { name: 'Outro', sung: true, short: 'Out', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
+  { name: 'Outro', sung: true, words: true, short: 'Out', beat: 179, rows: 4, step: 14, fire: 0.8, offbeat: true },
 ].map((section) => ({ ...section, start: section.beat ? timeOfBeat(section.beat) : 0 }));
 /** Off-beat shots are rarer than on-beat ones by this factor. */
 const OFFBEAT_SHARE = 0.5;
@@ -75,18 +75,22 @@ const BURST_WINDOW = 0.25;
  */
 const RAIN_AHEAD = 3;
 const RAIN_TOP = 58;
-const RAIN_STEP = { 'Verse 1': 8, Chorus: 9, 'Verse 2': 8, Outro: 10 };
+const RAIN_STEP = { Intro: 7, 'Verse 1': 8, Chorus: 9, 'Verse 2': 8, Outro: 10 };
 /** A landed line knocks out this many rows of the plywood under it. */
 const RAIN_SMASH_ROWS = 3;
 /** The autopilot cuts through its plywood for a line this close (px) to landing. */
 const RAIN_URGENT = 140;
 /** The share of a part's fire chance the words fire with. */
 const RAIN_FIRE = 0.6;
-const WORDS_KEY = 'flaky-spaceship-words';
-/** The title cards shown in the pause after the first wave, one after the other. */
-const INTRO_CARDS = ['The Flaky Test Monster', 'Presents', 'Save the world with DIY'];
-/** Each card's time, in bars: at most this long, at least one bar. */
-const INTRO_CARD_BARS = 2;
+/**
+ * The intro's words: the title, coming down like the lyrics (and cut like them), at these
+ * times of the song. Not sung, so never orange.
+ */
+const TITLE_LINES = [
+  { start: 4, end: 7.5, text: 'The Flaky Test Monster', title: true },
+  { start: 9.5, end: 11.5, text: 'Presents', title: true },
+  { start: 14, end: 18.5, text: 'Save the world with DIY', title: true },
+];
 /** Points for clearing a wave before its part of the song is over, per wave number. */
 const CLEAR_BONUS = 100;
 /** Points for each laser cutter left when the song ends. */
@@ -116,8 +120,7 @@ const RAIN_LAND_Y = SHIELD_Y - 6;
 /** Seconds of beam it takes to cut through one cell of plywood. */
 const CELL_BURN = 0.06;
 
-/** The sung line hangs in the sky here (the middle of its letters), the next one under it. */
-const LYRIC_Y = 292;
+/** The words' size: the biggest that fits a line across the sky, down to the smallest. */
 const LYRIC_SIZE = 22;
 const LYRIC_MIN_SIZE = 14;
 const LYRIC_MARGIN = 24;
@@ -361,7 +364,6 @@ function initGame(root) {
   const radioDisplay = root.querySelector('[data-display]');
   const radio = root.querySelector('[data-radio]');
   const autoButton = root.querySelector('[data-auto]');
-  const wordsButton = root.querySelector('[data-words]');
   // The song: its two stems, the music and the lead vocal, played as one (spaceship-player.js).
   const song = root.dataset.music && root.dataset.vocals
     ? new StemPlayer({ music: root.dataset.music, vocals: root.dataset.vocals })
@@ -401,14 +403,13 @@ function initGame(root) {
   /** The song's lines with their times; empty until loaded, or if they do not load. */
   let lyrics = [];
   loadLyrics().then((cues) => { lyrics = cues; });
-  /** Lyrics invade: the sung words are the invaders (the switch on the deck, or M). */
-  let wordsMode = false;
-  try { wordsMode = localStorage.getItem(WORDS_KEY) === '1'; } catch { /* private mode */ }
+  /** What comes down as words: the title in the intro, then the lyrics. */
+  const rainCues = () => [...TITLE_LINES, ...lyrics];
 
   function newGame() {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
-      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, intro: null, rain: [], rainNext: 0, rainBeat: null,
+      invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, rain: [], rainNext: 0, rainBeat: null,
       clock: song?.currentTime ?? 0, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
       line: null, letters: [],
     });
@@ -433,8 +434,8 @@ function initGame(root) {
   function makeWave() {
     g.saucers = [];
     g.cleared = false;
-    // Lyrics invade: a sung part has no monster wave, its words come instead.
-    const rows = wordsMode && section().sung ? 0 : section().rows;
+    // A part with words (the intro's title, the sung ones) has no monster wave: its words come.
+    const rows = section().words ? 0 : section().rows;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < COLS; col++) g.saucers.push({ row, col, hp: row === 0 ? 1.5 : 1, alive: true });
     }
@@ -530,29 +531,13 @@ function initGame(root) {
    * so only one word on the screen is orange), and the letters sung so far have reached it.
    */
   const singing = (word, line) => {
-    if (g.clock < line.cue.start || g.clock >= line.cue.end) return false;
+    if (line.cue.title || g.clock < line.cue.start || g.clock >= line.cue.end) return false;
     const sung = sungLetters(line);
     return sung > word.from && sung < word.to + 1;
   };
 
   /** How many letters of the line have been sung by now. */
   const sungLetters = (line) => line.length * Math.min(1, Math.max(0, (g.clock - line.cue.start) / (line.cue.end - line.cue.start)));
-
-  /** The beam passes through the words in the sky and cuts them on its way up. */
-  function cutWords(bx, top, dt) {
-    const line = g.line;
-    if (!line) return;
-    const wordTop = LYRIC_Y - line.size / 2;
-    const wordBottom = LYRIC_Y + line.size / 2;
-    if (wordBottom > BEAM_Y || wordTop < top) return;
-    for (const word of line.words) {
-      if (word.cut || bx < word.x || bx > word.x + word.w) continue;
-      word.hp -= dt;
-      if (Math.random() < 0.5) sparks(bx, wordBottom, 1, SPARK, 70);
-      if (word.hp > 0) continue;
-      shatter(word, line, word.x, LYRIC_Y);
-    }
-  }
 
   /**
    * A word cut: its points (double while it is being sung: on the beat), and its letters
@@ -600,21 +585,21 @@ function initGame(root) {
   /** The next line to come in, from a time of the song on (after a jump, say). */
   function resetRain() {
     g.rain = [];
-    g.rainNext = lyrics.findIndex((cue) => cue.start - RAIN_AHEAD > g.clock);
-    if (g.rainNext < 0) g.rainNext = lyrics.length;
+    const cues = rainCues();
+    g.rainNext = cues.findIndex((cue) => cue.start - RAIN_AHEAD > g.clock);
+    if (g.rainNext < 0) g.rainNext = cues.length;
   }
 
   /** Lyrics invade: lines come in, march down and fire on the beat, and land. */
   function updateRain() {
-    if (wordsMode) {
-      while (g.rainNext < lyrics.length && lyrics[g.rainNext].start - RAIN_AHEAD <= g.clock) {
-        const cue = lyrics[g.rainNext++];
-        if (cue.end <= g.clock) continue;
-        const line = layoutLine(cue);
-        line.spawnBeat = Math.ceil(beats());
-        line.step = RAIN_STEP[SECTIONS[sectionAt(cue.start)].name] ?? 10;
-        g.rain.push(line);
-      }
+    const cues = rainCues();
+    while (g.rainNext < cues.length && cues[g.rainNext].start - RAIN_AHEAD <= g.clock) {
+      const cue = cues[g.rainNext++];
+      if (cue.end <= g.clock) continue;
+      const line = layoutLine(cue);
+      line.spawnBeat = Math.ceil(beats());
+      line.step = RAIN_STEP[SECTIONS[sectionAt(cue.start)].name] ?? 10;
+      g.rain.push(line);
     }
     g.rain = g.rain.filter((line) => line.words.some((w) => !w.cut));
     for (const line of [...g.rain]) {
@@ -676,7 +661,6 @@ function initGame(root) {
       }
     }
     g.beamEnd = hit ? hitY : 0;
-    cutWords(bx, g.beamEnd, dt);
     if (!hit) return;
     if (Math.random() < 0.6) sparks(bx, hitY, 1, Math.random() < 0.5 ? SPARK : '#b5b5b5', 90);
 
@@ -960,12 +944,6 @@ function initGame(root) {
       if (Math.abs(cx - g.x) < 70 && cx > min && cx < max && !plywoodBelow(cx, 0)) goal = cx;
     }
     aimed = bestScore > -Infinity && Math.abs(goal - g.x) < reach;
-    // No saucers (between waves): it cuts the words in the sky instead.
-    const word = bestScore === -Infinity && g.line?.words.filter((w) => !w.cut).sort((a, b) => Math.abs(a.x + a.w / 2 - g.x) - Math.abs(b.x + b.w / 2 - g.x))[0];
-    if (word) {
-      goal = word.x + word.w / 2;
-      aimed = Math.abs(goal - g.x) < word.w / 2 - 2;
-    }
 
     // A ray on its way: step aside, to whichever side is safe and nearer.
     if (danger(g.x) < 0.9) {
@@ -1007,9 +985,6 @@ function initGame(root) {
     g.bannerTime = Math.max(0, g.bannerTime - dt);
     g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
     if (autopilot) g.autoUsed = true;
-    // The sung line in the sky: a new one when the song gets to it.
-    const cue = wordsMode ? null : lineAt(lyrics, g.clock);
-    if (cue !== g.line?.cue) g.line = cue ? layoutLine(cue) : null;
     const input = autopilot ? pilot() : keys;
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -1052,18 +1027,6 @@ function initGame(root) {
           g.banner = `+${bonus}`;
           g.bannerTime = BANNER_TIME;
           announce(`Wave ${g.wave} cleared, ${bonus} points.${next ? ` Next: ${next.name}.` : ''}`);
-          // The pause after the first wave: the title cards, from the next beat after the
-          // banner until shortly before the singing.
-          if (g.wave === 1 && next) {
-            const start = timeOfBeat(Math.ceil(beatAt(g.clock + BANNER_TIME)));
-            const end = next.start - 0.3;
-            const bar = timeOfBeat(beats() + BEATS_PER_BAR) - g.clock;
-            const each = Math.min(INTRO_CARD_BARS * bar, (end - start) / INTRO_CARDS.length);
-            if (each >= bar * 0.75) {
-              g.intro = { start, each };
-              announce(`${INTRO_CARDS.join(', ')}.`);
-            }
-          }
         }
       } else {
         const eighth = Math.floor(beats() * 2);
@@ -1098,35 +1061,8 @@ function initGame(root) {
     }
   }
 
-  /** The sung line in the sky: words fill with orange as they are sung; cut ones are gone. The
-   * next line waits under it, dim. The saucers fly in front. */
-  function drawLyrics() {
-    const line = g.line;
-    if (line) {
-      const sung = sungLetters(line);
-      ctx.font = lyricFont(line.size);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      for (const word of line.words) {
-        if (word.cut) continue;
-        const flicker = word.hp < WORD_HP && Math.floor(g.t * 20) % 2;
-        ctx.fillStyle = 'rgb(0 0 0 / .55)';
-        ctx.fillText(word.text, word.x + 2, LYRIC_Y + 2);
-        ctx.fillStyle = flicker ? '#ffffff' : CREAM;
-        ctx.fillText(word.text, word.x, LYRIC_Y);
-        // Only the word being sung is orange; the ones before and after it stay white.
-        if (singing(word, line)) {
-          ctx.fillStyle = LASER;
-          ctx.fillText(word.text, word.x, LYRIC_Y);
-        }
-      }
-      if (line.next) {
-        ctx.font = lyricFont(12);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgb(255 255 255 / .45)';
-        ctx.fillText(line.next, W / 2, LYRIC_Y + line.size / 2 + 14);
-      }
-    }
+  /** The letters of cut words, tumbling down. */
+  function drawLetters() {
     for (const p of g.letters) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life);
@@ -1140,50 +1076,6 @@ function initGame(root) {
       ctx.restore();
     }
     ctx.textBaseline = 'middle';
-  }
-
-  /**
-   * The title cards in the pause after the first wave: the monster and its name, then
-   * "Presents", then the game's title. Each fades in and out and pulses on the beat.
-   */
-  function drawIntro() {
-    const intro = g.intro;
-    if (!intro) return;
-    const into = g.clock - intro.start;
-    const card = Math.floor(into / intro.each);
-    if (into < 0 || card >= INTRO_CARDS.length) return;
-    const local = (into - card * intro.each) / intro.each;
-    const fade = Math.min(1, local / 0.12, (1 - local) / 0.12);
-    const pulse = 1 + 0.04 * (1 - fraction(beats())) ** 2;
-    const cx = W / 2;
-    const cy = 190;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, fade);
-    ctx.translate(cx, cy);
-    ctx.scale(pulse, pulse);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const title = (text, y, size, color) => {
-      ctx.font = `${size}px ${FONT}`;
-      ctx.fillStyle = color === LASER ? '#000000' : '#5a5a5a';
-      ctx.fillText(text, 3, y + 3);
-      ctx.fillStyle = color;
-      ctx.fillText(text, 0, y);
-    };
-    if (card === 0) {
-      drawMonster(ctx, -48, -84, 96, 74, MONSTER_FACE, beats());
-      title('THE FLAKY TEST MONSTER', 24, 30, CREAM);
-    } else if (card === 1) {
-      ctx.fillStyle = '#ffffff';
-      const spark = 12 * (1 + 0.4 * (1 - fraction(beats())) ** 2);
-      sparkle(-120, 0, spark);
-      sparkle(120, 0, spark);
-      title('PRESENTS', 0, 26, CREAM);
-    } else {
-      title('SAVE THE WORLD', -22, 38, LASER);
-      title('WITH DIY', 22, 38, CREAM);
-    }
-    ctx.restore();
   }
 
   /** Lyrics invade: the falling lines, their words lit as they are sung. */
@@ -1418,9 +1310,8 @@ function initGame(root) {
         ctx.fillRect(0, 0, W, RAIL_Y);
       }
       drawShields();
-      drawIntro();
-      drawLyrics();
       drawRain();
+      drawLetters();
       for (const s of g.saucers) {
         if (s.alive) drawDancer(saucerX(s), saucerY(s), SAUCER_W, SAUCER_H, MONSTER_FACE, (s.col % 2) * 0.5);
       }
@@ -1530,7 +1421,6 @@ function initGame(root) {
     const karaoke = song?.vocalsMuted ? ' · Karaoke' : '';
     radioDisplay.textContent = tuning ? 'Tuning in…' : songOn ? `DIY Spaceship${autopilot ? ' · Autopilot' : ''}${karaoke}` : g.state === 'paused' ? 'Paused' : 'DIY Radio';
     autoButton.setAttribute('aria-pressed', String(autopilot));
-    wordsButton.setAttribute('aria-pressed', String(wordsMode));
     updateDial();
   }
 
@@ -1565,7 +1455,7 @@ function initGame(root) {
     if (g.state !== 'paused') newGame();
     g.state = 'playing';
     screen.hidden = true;
-    announce(g.wave === 1 && g.score === 0 ? 'Wave 1. The flaky monsters are coming.' : 'Back to cutting.');
+    announce(g.wave === 1 && g.score === 0 ? 'The words are coming.' : 'Back to cutting.');
     updateRadio();
     run();
   }
@@ -1671,16 +1561,6 @@ function initGame(root) {
 
   startButton.addEventListener('click', play);
   playButton.addEventListener('click', play);
-  /** Lyrics invade, on or off: from now on in the song (the next sung part, for the monsters). */
-  function toggleWords() {
-    wordsMode = !wordsMode;
-    try { localStorage.setItem(WORDS_KEY, wordsMode ? '1' : '0'); } catch { /* private mode */ }
-    if (wordsMode && g.saucers) resetRain();
-    announce(wordsMode ? 'Lyrics invade: in the sung parts the words are the aliens.' : 'The monsters invade again.');
-    updateRadio();
-    if (g.state !== 'playing') draw();
-  }
-  wordsButton.addEventListener('click', toggleWords);
 
   // Autopilot: on, it flies the cutter (and starts a round if none runs); off, you fly again.
   autoButton.addEventListener('click', () => {
@@ -1904,10 +1784,7 @@ function initGame(root) {
   // F toggles full screen; Escape leaves the page's own (the browser's leaves by itself).
   window.addEventListener('keydown', (event) => {
     if (event.target.closest?.('dialog, input') || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'm' || event.key === 'M') {
-      event.preventDefault();
-      toggleWords();
-    } else if (event.key === '[' || event.key === ']') {
+    if (event.key === '[' || event.key === ']') {
       event.preventDefault();
       jumpPart(event.key === ']' ? 1 : -1);
     } else if (event.key === 'f' || event.key === 'F') {
