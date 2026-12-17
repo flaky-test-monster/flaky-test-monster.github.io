@@ -478,11 +478,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   the part), with a notch for each part: click one (or press [ and ] for the previous and
   next part), or click or drag the bar, to go anywhere in the song, also in the middle of a
   round; the game follows (its clock, the part's wave, the words coming down). A
-  round with a jump does not count for the best score. **Full screen** (or F) puts the
-  console on the whole screen, the game as big as fits over the deck and drawn at the
-  screen's resolution; on phones without the browser's full screen the page fills the
-  screen itself. A phone on its side becomes a handheld: the arrows at the left thumb, Cut
-  at the right one, the console between them. Escape leaves.
+  round with a jump does not count for the best score. **Full screen** (or F) shows just
+  the game, as big as fits on black and drawn at the screen's resolution, without the
+  console around it. A slim bar over its bottom keeps Play or Pause, the time, the
+  progress and the way back out; it fades away while the song plays and comes back when
+  the mouse moves or the screen is tapped. On phones without the browser's full screen
+  the page fills the screen itself. A phone on its side becomes a handheld: the arrows at
+  the left thumb, Cut at the right one, the game between them. Escape leaves.
   **The words are the invaders.** The intro's title (*The Flaky Test Monster* · *Presents* ·
   *Save the world with DIY*) and then every sung line come in at the top about three seconds
   before they are due and march down in steps on the beat (faster in the choruses and the

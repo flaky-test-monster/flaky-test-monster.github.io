@@ -243,9 +243,8 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   /* Phones and tablets have their own buttons for the volume. */
   .deck-volume { display: none; }
 }
-/* Full screen: the console fills the screen (the script sets its width, the screen as big as
- * fits over the deck). Phones without the browser's full screen get the same, fixed over the
- * page. */
+/* Full screen: just the game, as big as fits on black (the script sets its width); no cabinet,
+ * no TV set. Phones without the browser's full screen get the same, fixed over the page. */
 .stage.is-fullscreen {
   position: fixed;
   inset: 0;
@@ -253,30 +252,35 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   justify-content: center;
   gap: 8px;
   margin: 0;
-  padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
-  background: var(--space);
+  background: #000;
 }
 .game-fullscreen, .game-fullscreen body { overflow: hidden; }
-.is-fullscreen .console { width: auto; max-width: 100%; padding: 10px; gap: 14px; border-radius: 20px; }
-/* A short screen (a phone on its side): a slimmer deck, without the volume (phones have their
- * own buttons for it). */
-@media (height <= 520px) {
-  .is-fullscreen .console { padding: 6px; gap: 10px; border-width: 2px; border-radius: 14px; }
-  .is-fullscreen .deck { gap: 6px; }
-  .is-fullscreen .deck-transport { gap: 4px; padding-right: 6px; }
-  .is-fullscreen .deck-key { width: 34px; height: 30px; }
-  .is-fullscreen .deck-icon { width: 25px; height: 30px; }
-  .is-fullscreen .deck-icons { gap: 2px; }
-  .is-fullscreen .deck-seek { min-width: 36px; }
-  .is-fullscreen .deck svg { width: 18px; height: 18px; }
-  .is-fullscreen .deck-volume { display: none; }
-  .is-fullscreen .deck-clock { min-width: 0; font-size: 0.625rem; }
+.stage.is-fullscreen .console { position: relative; width: auto; max-width: 100%; padding: 0; gap: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.stage.is-fullscreen .game-frame { border: 0; border-radius: 0; box-shadow: none; }
+/* The deck, slimmed to Play or Pause, the time, the progress and the way out: a bar over the
+ * bottom of the screen that fades away while the song plays and comes back on a move or a tap
+ * (the script sets is-idle), or while a key in it has the keyboard's focus. */
+.stage.is-fullscreen .deck {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  gap: 10px;
+  padding: 32px 14px 10px;
+  background: linear-gradient(transparent, rgb(0 0 0 / .85) 60%);
+  transition: opacity .3s;
 }
+.stage.is-fullscreen.is-idle .deck[data-on="on"]:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.stage.is-fullscreen.is-idle { cursor: none; }
+.stage.is-fullscreen :is(.deck-key:disabled, [data-stop], .deck-icons > :not([data-fullscreen]), .deck-volume) { display: none; }
+.stage.is-fullscreen .deck-transport { padding-right: 0; border: 0; box-shadow: none; }
+.stage.is-fullscreen .deck-key { width: 40px; height: 32px; }
+.stage.is-fullscreen .deck-clock { min-width: 0; font-size: 0.75rem; }
 /* A phone on its side, in full screen: a handheld, the arrows at the left thumb, Cut at the
- * right one, the console between them. */
+ * right one, the game between them. */
 @media (pointer: coarse) and (orientation: landscape) {
-  .stage.is-fullscreen { flex-direction: row; align-items: center; }
+  .stage.is-fullscreen { flex-direction: row; align-items: center; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
   .is-fullscreen .game-pad { display: contents; }
   .is-fullscreen .game-pad button { flex: 0 0 60px; min-height: 64px; }
   .is-fullscreen .game-pad .game-fire { flex-basis: 84px; order: 3; }

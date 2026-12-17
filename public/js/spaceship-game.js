@@ -143,6 +143,9 @@ const WORD_POINTS = 5;
 /** How visible a cut word's ghost is: it keeps the line readable but is plainly gone. */
 const GHOST_ALPHA = 0.22;
 
+/** Milliseconds without a move or tap before the full-screen deck fades away. */
+const DECK_IDLE_MS = 2500;
+
 const LIVES = 3;
 const INVULNERABLE = 2;
 /** How long a wave's banner shows. */
@@ -1779,7 +1782,7 @@ function initGame(root) {
     button.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
-  // Full screen: the console (the stage), as big as the screen.
+  // Full screen: the game (the stage) as big as the screen, the deck over it.
   const stage = root.querySelector('.stage');
   const tv = root.querySelector('.game-frame');
   const fullKey = root.querySelector('[data-fullscreen]');
@@ -1816,10 +1819,26 @@ function initGame(root) {
     }
   }
 
+  /**
+   * In full screen the deck fades away a moment after the last move or tap (only while the
+   * song plays: the CSS keeps it otherwise); this brings it back and starts the wait again.
+   * Holding the touch pad's keys is playing, not reaching for the deck.
+   * @param {Event} [event]
+   */
+  let idleTimer = 0;
+  function wakeDeck(event) {
+    if (event?.target.closest?.('.game-pad')) return;
+    stage.classList.remove('is-idle');
+    clearTimeout(idleTimer);
+    if (isFull()) idleTimer = setTimeout(() => stage.classList.add('is-idle'), DECK_IDLE_MS);
+  }
+  for (const type of ['pointermove', 'pointerdown', 'focusin']) stage.addEventListener(type, wakeDeck);
+
   function setFull(on) {
     stage.classList.toggle('is-fullscreen', on);
     document.documentElement.classList.toggle('game-fullscreen', on);
     fullKey.setAttribute('aria-pressed', String(on));
+    wakeDeck();
     // Measure once the slimmer deck has its new size.
     requestAnimationFrame(() => {
       fitFrame();
