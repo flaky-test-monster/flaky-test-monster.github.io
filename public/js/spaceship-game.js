@@ -140,6 +140,8 @@ const LYRIC_MARGIN = 24;
 /** Seconds of beam a word takes, and its points per letter (double while it is being sung). */
 const WORD_HP = 0.12;
 const WORD_POINTS = 5;
+/** How visible a cut word's ghost is: it keeps the line readable but is plainly gone. */
+const GHOST_ALPHA = 0.22;
 
 const LIVES = 3;
 const INVULNERABLE = 2;
@@ -620,12 +622,14 @@ function initGame(root) {
       line.step = SECTIONS[sectionAt(cue.start)].rain ?? SECTIONS[0].rain;
       g.rain.push(line);
     }
-    g.rain = g.rain.filter((line) => line.words.some((w) => !w.cut));
+    // A line whose words are all cut stays, as ghosts, until it has been sung.
+    g.rain = g.rain.filter((line) => line.words.some((w) => !w.cut) || g.clock < line.cue.end);
     for (const line of [...g.rain]) {
       if (rainY(line) + line.size / 2 < RAIN_LAND_Y) continue;
       // Landed: the words still there smash into the plywood under them (the rays are what
       // costs a laser cutter).
       g.rain.splice(g.rain.indexOf(line), 1);
+      if (line.words.every((w) => w.cut)) continue;
       const sway = rainSway();
       for (const word of line.words) {
         if (word.cut) continue;
@@ -639,10 +643,12 @@ function initGame(root) {
     if (beat === g.rainBeat) return;
     g.rainBeat = beat;
     if (downbeat(beat)) g.pulse = 1;
-    // On the beat, a word of the lowest line may fire.
-    const low = g.rain.reduce((a, b) => (rainY(b) > rainY(a) ? b : a));
+    // On the beat, a word of the lowest line with words left (not just ghosts) may fire.
+    const armed = g.rain.filter((line) => line.words.some((w) => !w.cut));
+    if (!armed.length) return;
+    const low = armed.reduce((a, b) => (rainY(b) > rainY(a) ? b : a));
     const words = low.words.filter((w) => !w.cut);
-    if (words.length && roomForRay() && Math.random() < section().fire * RAIN_FIRE) {
+    if (roomForRay() && Math.random() < section().fire * RAIN_FIRE) {
       const word = words[Math.floor(Math.random() * words.length)];
       g.bolts.push({ x: word.x + word.w / 2 + rainSway(), y: rainY(low) + low.size / 2 });
     }
@@ -1129,9 +1135,16 @@ function initGame(root) {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       line.words.forEach((word, i) => {
-        if (word.cut) return;
         const x = word.x + sway;
         const wy = y + rainHop(i);
+        if (word.cut) {
+          // Blown up, but a see-through ghost keeps its place so the line can still be read.
+          ctx.globalAlpha = GHOST_ALPHA;
+          ctx.fillStyle = singing(word, line) ? LASER : MONSTER_FACE;
+          ctx.fillText(word.text, x, wy);
+          ctx.globalAlpha = 1;
+          return;
+        }
         const flicker = word.hp < WORD_HP && Math.floor(g.t * 20) % 2;
         ctx.fillStyle = 'rgb(0 0 0 / .6)';
         ctx.fillText(word.text, x + 2, wy + 2);
