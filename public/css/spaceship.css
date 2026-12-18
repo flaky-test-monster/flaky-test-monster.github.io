@@ -276,7 +276,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
 .stage.is-fullscreen :is(.deck-key:disabled, [data-stop], .deck-icons > :not([data-fullscreen]), .deck-volume) { display: none; }
 .stage.is-fullscreen .deck-transport { padding-right: 0; border: 0; box-shadow: none; }
 .stage.is-fullscreen .deck { gap: 8px; padding: 24px 10px 8px; }
-.stage.is-fullscreen .deck-key { width: 32px; height: 26px; border-width: 1.5px; border-radius: 6px; box-shadow: inset 0 1px 0 #fffae0a8, 0 2px 0 #09141b; }
+.stage.is-fullscreen .deck-key { width: 32px; height: 26px; border-width: 1.5px; border-radius: 6px; box-shadow: inset 0 1px 0 #ffffffa8, 0 2px 0 #000; }
 .stage.is-fullscreen .deck-icon { width: 28px; height: 28px; }
 .stage.is-fullscreen .deck svg { width: 16px; height: 16px; }
 .stage.is-fullscreen .deck-seek { height: 26px; }
@@ -285,9 +285,25 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
 .stage.is-fullscreen .deck-seek input::-webkit-slider-thumb { width: 4px; height: 16px; margin-top: -5.5px; }
 .stage.is-fullscreen .deck-seek input::-moz-range-thumb { width: 4px; height: 16px; }
 .stage.is-fullscreen .deck-clock { min-width: 0; font-size: 0.6875rem; }
+/* Monochrome, like the screen: white-to-grey keys (the screen's own button's), the pressed
+ * toggle and the song's progress in white; orange stays for the sung word alone. */
+.stage.is-fullscreen :is(.deck-key, .game-pad button, .game-pad .game-fire) {
+  border-color: #000;
+  color: #111;
+  background: linear-gradient(#fff 0%, #ececec 10%, #c9c9c9 94%, #8f8f8f 100%);
+}
+.stage.is-fullscreen .deck-icon[aria-pressed="true"], .stage.is-fullscreen .deck-clock { color: #f2f2f2; }
+.stage.is-fullscreen .deck[data-on="on"] .deck-play { box-shadow: inset 0 1px 0 #ffffffa8, 0 2px 0 #000; }
+.stage.is-fullscreen .deck-seek { --fill: #f2f2f2; --tube: rgb(255 255 255 / .22); }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-runnable-track { border-color: #bdbdbd; background: linear-gradient(90deg, var(--fill) var(--progress, 0%), var(--tube) var(--progress, 0%)); }
+.stage.is-fullscreen .deck-seek input::-moz-range-track { border-color: #bdbdbd; background: linear-gradient(90deg, var(--fill) var(--progress, 0%), var(--tube) var(--progress, 0%)); }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-thumb { background: #fff; box-shadow: 0 0 0 2px #000; }
+.stage.is-fullscreen .deck-seek input::-moz-range-thumb { background: #fff; box-shadow: 0 0 0 2px #000; }
+.stage.is-fullscreen .deck-seek .deck-part::after { background: #bdbdbd; }
+.stage.is-fullscreen .deck-seek .deck-part:hover::after { background: #fff; }
 /* The touch pad, compact: low keys that leave the screen the room. */
 .stage.is-fullscreen .game-pad { gap: 8px; width: min(100%, 420px); }
-.stage.is-fullscreen .game-pad button { min-height: 44px; padding: 0; font-size: 0.875rem; border-radius: 10px; box-shadow: inset 0 2px 0 #fffae0a8, 0 3px 0 #09141b; }
+.stage.is-fullscreen .game-pad button { min-height: 44px; padding: 0; font-size: 0.875rem; border-radius: 10px; box-shadow: inset 0 2px 0 #ffffffa8, 0 3px 0 #000; }
 /* A phone on its side, in full screen: a handheld, the arrows at the left thumb, Cut at the
  * right one, the game between them. */
 @media (pointer: coarse) and (orientation: landscape) {
