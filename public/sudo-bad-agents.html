@@ -126,6 +126,9 @@
               <!-- The chaos: the screen's characters, blown apart when the disk is shredded (music-agents.js). -->
               <canvas id="agents-chaos" class="term-chaos"></canvas>
             </div>
+            <!-- Full screen shows the terminal alone, without the controls: this says, for a few
+                 seconds, how to play, pause and leave it (music-agents.js). -->
+            <p id="agents-hint" class="term-hint" role="status"></p>
             <div class="video-controls agents-controls" hidden>
               <button type="button" id="agents-play" class="video-button video-play" aria-label="Play Sudo Bad Agents" title="Play"></button>
               <button type="button" id="agents-stop" class="video-button video-stop" aria-label="Stop Sudo Bad Agents" title="Stop" disabled></button>
@@ -136,7 +139,7 @@
                 <span class="visually-hidden">Position in the song</span>
                 <input type="range" id="agents-seek" min="0" max="0" step="0.1" value="0">
               </label>
-              <button type="button" id="agents-fullscreen" class="video-button video-fullscreen" aria-label="Full screen" title="Full screen">
+              <button type="button" id="agents-fullscreen" class="video-button video-fullscreen" aria-label="Full screen, just the terminal" title="Full screen, just the terminal">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6"/><path d="M21 9V3h-6"/><path d="M3 15v6h6"/><path d="M21 15v6h-6"/></svg>
               </button>
             </div>

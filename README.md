@@ -484,7 +484,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the
   voice alone (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar
   scrubs the session, which is drawn from the song's current time alone. The terminal's title
-  bar shows that time to the tenth of a second, to check a line against the voice.
+  bar shows that time to the tenth of a second, to check a line against the voice. Full screen
+  shows the terminal alone, for a big screen: no controls, the text scaled with the screen;
+  click or Space plays and pauses, the arrow keys skip five seconds and Esc leaves, as a hint
+  says for a few seconds on entering, and the pointer hides while the mouse rests.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;

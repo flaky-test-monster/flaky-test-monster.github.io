@@ -87,6 +87,13 @@ const AD_SCENE = 2;
 const AD_SKIP = 5;
 const AD_POP = 0.35;
 const AD_TWINKLE = 0.4;
+/** Full screen, the terminal alone: how long the hint on entering stays, how long the mouse
+ * rests before the pointer hides, and how far the arrow keys skip (seconds). */
+const HINT_SECONDS = 3;
+const REST_SECONDS = 2;
+const SKIP_SECONDS = 5;
+/** Touch screens have no keys to name in the hint. */
+const TOUCH = matchMedia('(hover: none)');
 
 /** What happens between the lines. Each event comes a `delay` after the end of the line it
  * follows (`after`), or a `lead` before the start of the one it precedes (`before`), and
@@ -636,11 +643,61 @@ $('agents-fullscreen').addEventListener('click', () => fullscreen(stage, audio))
 $('agents-fullscreen').hidden = !canFullscreen(audio);
 // A click on the terminal plays or pauses, like most players.
 term.addEventListener('click', togglePlay);
-seek.addEventListener('input', () => {
-  // While the other track loads, a seek moves the place the switch goes back to.
-  if (voiceSwitch) voiceSwitch.time = Number(seek.value);
-  else audio.currentTime = Number(seek.value);
+seek.addEventListener('input', () => seekTo(Number(seek.value)));
+
+/** Goes to a place in the song. While the other track loads, it moves the place the switch goes
+ * back to. */
+function seekTo(time) {
+  const length = Number.isFinite(audio.duration) ? audio.duration : Number(seek.max);
+  const place = Math.min(Math.max(0, time), length || 0);
+  if (voiceSwitch) voiceSwitch.time = place;
+  else audio.currentTime = place;
   render();
+}
+
+/** Whether the terminal fills the screen, alone (no controls: see music.css). */
+function terminalOnly() {
+  return document.fullscreenElement === stage;
+}
+
+/** In full screen there are no controls: Space (or K) plays and pauses, the arrows skip, and the
+ * browser's own Esc leaves. Elsewhere on the page the keys stay the page's. */
+document.addEventListener('keydown', (event) => {
+  if (!terminalOnly() || event.altKey || event.ctrlKey || event.metaKey) return;
+  const now = voiceSwitch ? voiceSwitch.time : audio.currentTime;
+  if (event.key === ' ' || event.key === 'k') togglePlay();
+  else if (event.key === 'ArrowLeft') seekTo(now - SKIP_SECONDS);
+  else if (event.key === 'ArrowRight') seekTo(now + SKIP_SECONDS);
+  else return;
+  event.preventDefault();
+});
+
+let hintTimer = 0;
+let restTimer = 0;
+/** The pointer hides when the mouse rests in full screen, and comes back when it moves. */
+function wake() {
+  stage.classList.remove('resting');
+  clearTimeout(restTimer);
+  if (terminalOnly()) restTimer = setTimeout(() => stage.classList.add('resting'), REST_SECONDS * 1000);
+}
+stage.addEventListener('pointermove', wake);
+/** Entering full screen: the hint for a few seconds. Leaving it: back to the page, with focus on
+ * the full-screen button, which was hidden meanwhile, so the keyboard does not lose its place. */
+document.addEventListener('fullscreenchange', () => {
+  const hint = $('agents-hint');
+  clearTimeout(hintTimer);
+  if (terminalOnly()) {
+    hint.textContent = TOUCH.matches
+      ? 'Tap to play or pause'
+      : 'Click or Space: play or pause \u00b7 \u2190 \u2192: 5 seconds \u00b7 Esc: leave';
+    hint.classList.add('showing');
+    hintTimer = setTimeout(() => hint.classList.remove('showing'), HINT_SECONDS * 1000);
+  } else {
+    hint.classList.remove('showing');
+    hint.textContent = '';
+    if (!document.activeElement || document.activeElement === document.body) $('agents-fullscreen').focus();
+  }
+  wake();
 });
 /** The seek bar's length is the song's. The metadata may have loaded before this module ran. */
 function setLength() {

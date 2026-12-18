@@ -296,7 +296,20 @@ h2::before { content: "// "; content: "// " / ""; }
  * --skynet and --alien properties, not by animations with clocks of their own. */
 .agents { margin-top: 32px; }
 .agent-stage { container-type: inline-size; aspect-ratio: 16 / 9; --term-bg: #0b0908; background: var(--term-bg); --term-fg: var(--cream); --term-dim: rgb(255 248 237 / .55); --term-accent: #d96b62; --term-bar: rgb(255 248 237 / .08); }
-.stage:fullscreen.agent-stage { aspect-ratio: auto; }
+/* Its own dark background in full screen too: the players' full screen takes the page's ink,
+ * which is cream once the page turns dark at root. */
+.stage:fullscreen.agent-stage { aspect-ratio: auto; background: var(--term-bg); }
+/* Full screen is the terminal alone, to show it on a big screen: no controls (click or the
+ * keyboard play and pause, music-agents.js), the text and the room around it scaled with the
+ * screen instead of capped for the page, and no pointer once the mouse rests (.resting). */
+.agent-stage:fullscreen .agents-controls { display: none; }
+.agent-stage:fullscreen .term { font-size: max(1rem, 1.9cqw); }
+.agent-stage:fullscreen .term-body { padding: 1.2cqw 2cqw 2.4cqw; }
+.agent-stage:fullscreen .term-ship { right: 2.4cqw; bottom: 2.4cqw; }
+.agent-stage:fullscreen.resting, .agent-stage:fullscreen.resting .term { cursor: none; }
+/* The few seconds' hint on entering full screen: how to play, pause and leave. */
+.term-hint { position: absolute; left: 50%; bottom: 3cqw; margin: 0; padding: .6em 1.2em; border-radius: 999px; background: var(--scrim); color: var(--cream); font: 600 max(.875rem, 1.1cqw)/1.3 var(--utility); white-space: nowrap; translate: -50%; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.term-hint.showing { opacity: 1; }
 .term { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--term-fg); font: 500 clamp(0.6875rem, 1.9cqw, 1.25rem)/1.5 var(--utility); cursor: pointer; }
 .term-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--term-bar); color: var(--term-dim); font-size: .85em; white-space: nowrap; }
 /* The three window buttons, in the page's colours. */
@@ -484,7 +497,7 @@ h2::before { content: "// "; content: "// " / ""; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --fade: 0s; }
-  .video-controls, .stage-label, .video-button, .video-lyrics, .lyrics-line, .song-play, .photo-take::before { transition: none; }
+  .video-controls, .stage-label, .video-button, .video-lyrics, .lyrics-line, .song-play, .photo-take::before, .term-hint { transition: none; }
   /* A still ring that pulses slowly instead of turning. */
   .scoreboard-loading .scoreboard-status::before { animation: scoreboard-pulse 1.6s ease-in-out infinite alternate; }
 }
