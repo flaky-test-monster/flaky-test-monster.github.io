@@ -275,15 +275,26 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
 .stage.is-fullscreen.is-idle { cursor: none; }
 .stage.is-fullscreen :is(.deck-key:disabled, [data-stop], .deck-icons > :not([data-fullscreen]), .deck-volume) { display: none; }
 .stage.is-fullscreen .deck-transport { padding-right: 0; border: 0; box-shadow: none; }
-.stage.is-fullscreen .deck-key { width: 40px; height: 32px; }
-.stage.is-fullscreen .deck-clock { min-width: 0; font-size: 0.75rem; }
+.stage.is-fullscreen .deck { gap: 8px; padding: 24px 10px 8px; }
+.stage.is-fullscreen .deck-key { width: 32px; height: 26px; border-width: 1.5px; border-radius: 6px; box-shadow: inset 0 1px 0 #fffae0a8, 0 2px 0 #09141b; }
+.stage.is-fullscreen .deck-icon { width: 28px; height: 28px; }
+.stage.is-fullscreen .deck svg { width: 16px; height: 16px; }
+.stage.is-fullscreen .deck-seek { height: 26px; }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-runnable-track { height: 8px; border-width: 1.5px; }
+.stage.is-fullscreen .deck-seek input::-moz-range-track { height: 5px; border-width: 1.5px; }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-thumb { width: 4px; height: 16px; margin-top: -5.5px; }
+.stage.is-fullscreen .deck-seek input::-moz-range-thumb { width: 4px; height: 16px; }
+.stage.is-fullscreen .deck-clock { min-width: 0; font-size: 0.6875rem; }
+/* The touch pad, compact: low keys that leave the screen the room. */
+.stage.is-fullscreen .game-pad { gap: 8px; width: min(100%, 420px); }
+.stage.is-fullscreen .game-pad button { min-height: 44px; padding: 0; font-size: 0.875rem; border-radius: 10px; box-shadow: inset 0 2px 0 #fffae0a8, 0 3px 0 #09141b; }
 /* A phone on its side, in full screen: a handheld, the arrows at the left thumb, Cut at the
  * right one, the game between them. */
 @media (pointer: coarse) and (orientation: landscape) {
   .stage.is-fullscreen { flex-direction: row; align-items: center; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
   .is-fullscreen .game-pad { display: contents; }
-  .is-fullscreen .game-pad button { flex: 0 0 60px; min-height: 64px; }
-  .is-fullscreen .game-pad .game-fire { flex-basis: 84px; order: 3; }
+  .stage.is-fullscreen .game-pad button { flex: 0 0 44px; min-height: 48px; }
+  .stage.is-fullscreen .game-pad .game-fire { flex-basis: 60px; order: 3; }
   .is-fullscreen .console { order: 2; flex: none; }
 }
 
