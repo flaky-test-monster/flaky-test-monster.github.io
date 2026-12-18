@@ -11,13 +11,17 @@
  *   --nav-font                                the links' font family
  *   --mascot-border, --mascot-hover, --mascot-bg
  */
+/* The mascot's size and its gap to the text, on the header, so what sits under the bar (the music
+ * pages' song tabs) can line up with the links too. */
+.site-header {
+  --mascot-size: 56px;
+  --mascot-gap: 14px;
+}
 /* The row breaks where the full title and the links stop fitting side by side: wrapping goes by
  * each item's full width, before the title would shrink. With space-between, the links stay at
  * the right on one row and start under the title on a row of their own. The mascot sits in the
  * padding on the left, centred on however many rows there are. */
 .site-bar {
-  --mascot-size: 56px;
-  --mascot-gap: 14px;
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -66,7 +70,8 @@
 .wordmark { min-width: 0; overflow: hidden; font: italic 700 clamp(1.25rem, 1rem + 1.5vw, 2rem)/1.2 var(--display, serif); white-space: nowrap; text-overflow: ellipsis; }
 
 @media (width <= 640px) {
-  .site-bar { --mascot-size: 44px; --mascot-gap: 10px; gap: 10px; }
+  .site-header { --mascot-size: 44px; --mascot-gap: 10px; }
+  .site-bar { gap: 10px; }
   .site-nav { gap: 6px; }
   .site-nav a { padding: 4px 10px; }
 }

@@ -198,9 +198,9 @@ h2::before { content: "// "; content: "// " / ""; }
   .video-controls { gap: 6px; padding: 24px 8px 8px; }
   .video-lyrics { bottom: 56px; max-width: calc(100% - 16px); padding: 4px 10px; }
   .song-list, .scoreboard-list, .lyrics-text { padding: 0 16px; }
-  /* The page links move under the title, right of the mascot (header.css: 44px and a 10px gap
-   * on phones); the songs line up under them. */
-  .song-switch { justify-content: flex-start; gap: 6px; padding-left: calc(44px + 10px); }
+  /* The page links move under the title, right of the mascot (header.css); the songs line up
+   * under them. */
+  .song-switch { justify-content: flex-start; gap: 6px; padding-left: calc(var(--mascot-size) + var(--mascot-gap)); }
   .song-switch a { padding: 4px 10px; }
   .score { column-gap: 10px; }
   .song:has(.player-controls:not([hidden])) { column-gap: 10px; }

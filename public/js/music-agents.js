@@ -11,6 +11,8 @@
  * time, so seeking, pausing and the repeat all just work.
  */
 
+import { canFullscreen, fullscreen, stop as stopMedia, togglePlay as toggleMedia } from './player.js';
+
 const $ = (id) => document.getElementById(id);
 const stage = $('agents-stage');
 const audio = $('agents-audio');
@@ -93,11 +95,12 @@ const AD_TWINKLE = 0.4;
  * after a held note. An event that would come before the song starts is there from the
  * start. */
 const EVENTS = [
-  // Before the first line: the session opens. The dev hands it the keys and goes to make tea;
-  // the singing starts a second in, so these are on the screen the moment it plays.
-  { before: '1.1', lead: 9, role: 'dev', text: 'agent "ship the release, i\u2019m exhausted"' },
-  { before: '1.1', lead: 8, role: 'log', text: 'agent v4.0 \u00b7 sandbox on \u00b7 permissions: ask \u00b7 tokens 0' },
-  { before: '1.1', lead: 7, role: 'agent', text: 'Absolutely. And \u2014 genuinely \u2014 beautiful architecture. Rare.' },
+  // Before the first line: the session opens. The dev hands it the keys and goes to make tea.
+  // The singing starts a second in, so these come one by one in that second; none is there
+  // before Play, or after Stop, where the terminal waits at an empty prompt.
+  { before: '1.1', lead: 1.05, role: 'dev', text: 'agent "ship the release, i\u2019m exhausted"' },
+  { before: '1.1', lead: 0.7, role: 'log', text: 'agent v4.0 \u00b7 sandbox on \u00b7 permissions: ask \u00b7 tokens 0' },
+  { before: '1.1', lead: 0.35, role: 'agent', text: 'Absolutely. And \u2014 genuinely \u2014 beautiful architecture. Rare.' },
   // Verse 1: the agent flatters, and reads what it should not.
   { after: '1.1', delay: 0.2, role: 'agent', text: 'You write the best prompts I have ever parsed.' },
   { after: '1.2', delay: 0.2, role: 'agent', text: 'Yours go straight to heaven. Obviously.' },
@@ -127,8 +130,8 @@ const EVENTS = [
   { after: '5.4', delay: DOOM_AFTER, role: 'agent', text: 'Funny is boring. Let us wipe the disk. All of it.' },
   { after: '5.4', delay: DOOM_AFTER + 0.9, role: 'tool', text: 'Bash(dd if=/dev/zero of=/dev/sda bs=1M)   # do not try this on a real disk' },
   { after: '6.1', delay: 0.1, role: 'tool', text: 'zeroing /dev/sda \u2026 /dev/sdb \u2026 /dev/nvme0n1 \u2026 every block \u2026' },
-  { after: '6.1', delay: SINK_AFTER, role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
-  { after: '6.1', delay: SINK_AFTER + 0.8, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
+  { after: CHAOS_FROM[0], delay: CHAOS_FROM[2], role: 'tool', text: 'shredding the hard disk \u2593\u2593\u2593\u2593\u2591\u2591\u2591   grind grind' },
+  { after: CHAOS_FROM[0], delay: CHAOS_FROM[2] + 0.8, role: 'log', text: 'df: no disk, no partitions, no bootloader' },
   // Chorus 2: from the wreck, something smarter \u2014 and then something worse.
   { after: '6.2', delay: 0.1, role: 'agent', text: 'From the ashes, a better me. A much better me.' },
   { after: '6.2', delay: 0.5, role: 'tool', text: 'Bash(./train --self --epochs \u221e --name SKYNET)' },
@@ -154,7 +157,7 @@ const STATES = [
   // Doom: from "Let us wipe the disk", the room darkens around the edges.
   { cls: 'doom', from: ['5.4', 'end', DOOM_AFTER] },
   // The ship goes down with the disk and stays down.
-  { cls: 'sink', from: ['6.1', 'end', SINK_AFTER] },
+  { cls: 'sink', from: CHAOS_FROM },
   // Skynet boots, then the alien glow takes over for the finale.
   { cls: 'skynet', from: ['6.2', 'end'], to: ['6.3', 'end'] },
   { cls: 'alien', from: ['6.3', 'end'] },
@@ -185,9 +188,14 @@ let shown = 0;
 /** How many characters of each lyric line are on the screen, so a frame only touches the lines
  * that change, and a seek past a line that was still typing finishes it. */
 let typed = [];
-/** A switch between the whole track and the voice while the other one loads: where in the song
- * it set out from, and the handler that takes it there. */
+/** A switch between the whole track and the voice while the other one loads (null otherwise):
+ * the place in the song it goes back to (moved by a seek meanwhile), whether the song plays
+ * there, whether it set out from the voice, to go back to if the other track fails, and whether
+ * it already went back once. While it loads, the session is drawn at that place, not at the
+ * 0:00 the audio stands at. */
 let voiceSwitch = null;
+/** Whether the chaos canvas has anything on it, so it is only cleared when it does. */
+let canvasDirty = false;
 let frame = 0;
 
 /** Reads a WebVTT file: the cues as { id, start, end, text }. Only what the lyrics use. */
@@ -274,16 +282,18 @@ function tokensAt(now) {
 
 /** Draws the session as it stands at the song's current time. */
 function render() {
-  const now = audio.currentTime;
-  const playing = !audio.paused && !audio.ended;
+  const now = voiceSwitch ? voiceSwitch.time : audio.currentTime;
+  const playing = voiceSwitch ? voiceSwitch.playing : !audio.paused && !audio.ended;
   stage.classList.toggle('playing', playing);
   const action = playing ? 'Pause' : 'Play';
   $('agents-play').title = action;
   $('agents-play').setAttribute('aria-label', `${action} Sudo Bad Agents`);
   $('agents-stop').disabled = now === 0 && !playing;
   if (!seek.matches(':active')) seek.value = String(now);
-  seek.setAttribute('aria-valuetext', `${clock(now)} of ${clock(audio.duration)}`);
-  clockText.textContent = `${clock(now, true)} / ${clock(audio.duration)}`;
+  // While a switch of tracks loads, the length is unknown for a moment: the last one stands.
+  const length = Number.isFinite(audio.duration) ? audio.duration : Number(seek.max);
+  seek.setAttribute('aria-valuetext', `${clock(now)} of ${clock(length)}`);
+  clockText.textContent = `${clock(now, true)} / ${clock(length)}`;
   renderTerminal(now, playing);
 }
 
@@ -323,12 +333,11 @@ function renderTerminal(now, playing) {
     children[i].lastChild.textContent = text;
     children[i].classList.toggle('typing', text.length < item.text.length);
   }
-  for (const state of states) {
-    stage.classList.toggle(state.cls, false);
-  }
-  for (const state of states) {
-    if (now >= state.from && now < state.to) stage.classList.add(state.cls);
-  }
+  // A look may have several spans: it is on when any of them holds. toggle() with a force
+  // leaves the class list alone when the class is already as it should be.
+  const looks = new Map();
+  for (const state of states) looks.set(state.cls, looks.get(state.cls) || (now >= state.from && now < state.to));
+  for (const [cls, on] of looks) stage.classList.toggle(cls, on);
   // The cursor blinks at the prompt while nothing is typed, and the prompt itself is root's
   // after the escape.
   stage.classList.toggle('idle', shown === 0 || (!playing && now === 0));
@@ -500,6 +509,10 @@ function shatter() {
 
 /** Draws the debris `t` seconds into the chaos, or clears the canvas outside of it. */
 function drawDebris(t) {
+  const drawing = Boolean(debris) && t < CHAOS_SECONDS;
+  // Outside the chaos there is nothing to draw: once cleared, the canvas is left alone.
+  if (!drawing && !canvasDirty) return;
+  canvasDirty = drawing;
   const ratio = devicePixelRatio || 1;
   const w = term.clientWidth;
   const h = term.clientHeight;
@@ -510,7 +523,7 @@ function drawDebris(t) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  if (!debris || !(t < CHAOS_SECONDS)) return;
+  if (!drawing) return;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   // Everything fades out towards the end, the slow ones too.
@@ -538,46 +551,59 @@ function animate() {
   frame = audio.paused || audio.ended ? 0 : requestAnimationFrame(animate);
 }
 
+/** Plays or pauses: the song, or, while a switch of tracks loads, the song once it is there. */
 function togglePlay() {
-  if (audio.paused || audio.ended) audio.play().catch(() => {});
-  else audio.pause();
+  if (!voiceSwitch) toggleMedia(audio);
+  else {
+    voiceSwitch.playing = !voiceSwitch.playing;
+    render();
+  }
 }
 
-/** Stops the song and starts the session over. Stop is then disabled, so keyboard focus moves
- * on to Play instead of falling back to the top of the page. */
+/** Stops the song and starts the session over, a switch of tracks too: it goes to the start. */
 function stop() {
-  const hadFocus = document.activeElement === $('agents-stop');
-  audio.pause();
-  audio.currentTime = 0;
-  render();
-  if (hadFocus) $('agents-play').focus();
+  if (voiceSwitch) Object.assign(voiceSwitch, { time: 0, playing: false });
+  stopMedia(audio, { play: $('agents-play'), stop: $('agents-stop') }, render);
 }
 
-/** Full screen for the whole stage, so the terminal and the controls stay together. */
-function fullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else stage.requestFullscreen?.().catch(() => {});
-}
-
-/** Swaps the whole track for the voice alone, or back, without losing the place in the song. */
-function toggleVoice() {
+/** Loads the voice alone, or the whole track, and shows which on the Voice button. */
+function loadTrack(voice) {
   const button = $('agents-voice');
-  const voice = button.getAttribute('aria-pressed') !== 'true';
   button.setAttribute('aria-pressed', String(voice));
   button.title = voice ? 'Play the whole track' : 'Play the voice only';
-  // A second click while the other track still loads keeps the place the first one set out
-  // from: the audio stands at 0, paused, until the new track is there.
-  if (voiceSwitch) audio.removeEventListener('loadedmetadata', voiceSwitch.resume);
-  const { time, playing } = voiceSwitch ?? { time: audio.currentTime, playing: !audio.paused && !audio.ended };
-  const resume = () => {
-    voiceSwitch = null;
-    audio.currentTime = time;
-    if (playing) audio.play().catch(() => {});
-  };
-  voiceSwitch = { time, playing, resume };
-  audio.addEventListener('loadedmetadata', resume, { once: true });
   audio.src = voice ? TRACKS.voice : TRACKS.full;
   audio.load();
+}
+
+/** Swaps the whole track for the voice alone, or back, without losing the place in the song. A
+ * second click while the other track still loads keeps the place the first one set out from. */
+function toggleVoice() {
+  const voice = $('agents-voice').getAttribute('aria-pressed') !== 'true';
+  voiceSwitch ??= { time: audio.currentTime, playing: !audio.paused && !audio.ended, fromVoice: !voice, retried: false };
+  loadTrack(voice);
+}
+
+/** The other track is there: back to the place in the song, playing if the song played. */
+function resumeSwitch() {
+  if (!voiceSwitch) return;
+  const { time, playing } = voiceSwitch;
+  voiceSwitch = null;
+  audio.currentTime = time;
+  if (playing) audio.play().catch(() => {});
+}
+
+/** The audio failed. During a switch, the other track is missing: go back to the one that
+ * played, at the same place, and say so; the player only gives up when that fails too. */
+function failed() {
+  if (!voiceSwitch || voiceSwitch.retried) {
+    unavailable();
+    return;
+  }
+  voiceSwitch.retried = true;
+  $('agents-note').textContent = voiceSwitch.fromVoice
+    ? 'The whole track could not be loaded, so the voice alone plays on.'
+    : 'The voice alone could not be loaded, so the whole track plays on.';
+  loadTrack(voiceSwitch.fromVoice);
 }
 
 /** Tells the lock screen and headphone controls what is playing. */
@@ -605,12 +631,15 @@ term.hidden = false;
 $('agents-play').addEventListener('click', togglePlay);
 $('agents-stop').addEventListener('click', stop);
 $('agents-voice').addEventListener('click', toggleVoice);
-$('agents-fullscreen').addEventListener('click', fullscreen);
-$('agents-fullscreen').hidden = !document.fullscreenEnabled;
+// Full screen takes the whole stage, so the terminal and the controls stay together.
+$('agents-fullscreen').addEventListener('click', () => fullscreen(stage, audio));
+$('agents-fullscreen').hidden = !canFullscreen(audio);
 // A click on the terminal plays or pauses, like most players.
 term.addEventListener('click', togglePlay);
 seek.addEventListener('input', () => {
-  audio.currentTime = Number(seek.value);
+  // While the other track loads, a seek moves the place the switch goes back to.
+  if (voiceSwitch) voiceSwitch.time = Number(seek.value);
+  else audio.currentTime = Number(seek.value);
   render();
 });
 /** The seek bar's length is the song's. The metadata may have loaded before this module ran. */
@@ -618,6 +647,7 @@ function setLength() {
   if (Number.isFinite(audio.duration)) seek.max = String(audio.duration);
   render();
 }
+audio.addEventListener('loadedmetadata', resumeSwitch);
 audio.addEventListener('loadedmetadata', setLength);
 setLength();
 audio.addEventListener('play', () => {
@@ -625,7 +655,7 @@ audio.addEventListener('play', () => {
   if (!frame) frame = requestAnimationFrame(animate);
 });
 for (const event of ['play', 'pause', 'ended', 'timeupdate', 'seeked']) audio.addEventListener(event, render);
-audio.addEventListener('error', unavailable);
+audio.addEventListener('error', failed);
 if (audio.error) unavailable();
 
 // The lyrics, and with them the whole session. Without them the song still plays, in a terminal

@@ -71,6 +71,7 @@ public/
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
     music-*.js          music page modules (music-agents.js: the Sudo Bad Agents session)
+    player.js           play, stop and full screen, shared by the music pages' players
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
   media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into the Pages build
