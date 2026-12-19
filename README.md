@@ -462,6 +462,7 @@ and needs no backend.
   initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Lte Super Intelligence). G turns the
   tile chroma green, for keying a video over it in an editor. The call's **Stop video** button
   (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
+  On phones the call gets compact and the chat covers the screen; it works upright and sideways.
 - **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
   the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
   counts unread messages. You can type your own. The messages are `CHAT` in the page.
