@@ -281,6 +281,7 @@
     }
     .help {
       position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + 58px); background: #fff; color: var(--ink);
+      max-height: calc(100dvh - var(--call-bar-h) - 76px); overflow-y: auto;
       border-top: 4px solid var(--brand); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
       box-shadow: 0 10px 30px rgb(0 0 0 / .35);
     }
@@ -292,9 +293,21 @@
     body.idle .bar, body.idle .help { opacity: 0; }
     body.idle { cursor: none; }
 
-    /* Small screens (phones): the call's chrome gets compact, the chat covers the stage
-       instead of squeezing it, and the made-up toolbar keeps only its main buttons. */
-    @media (max-width: 760px) {
+    /* Tablets and small laptops: the chat floats over the stage instead of squeezing the
+       slide, and the playback bar shows icons only. */
+    @media (max-width: 1000px) {
+      .chat {
+        position: fixed; top: 0; right: 0; bottom: var(--call-bar-h); width: min(340px, 100%);
+        z-index: 30; box-shadow: -8px 0 24px rgb(0 0 0 / .35);
+      }
+      body.chat-open .call-top { right: 0; }
+      body.chat-open .bar { right: min(340px, 100%); }
+      body.chat-open .help { right: 358px; }
+      .bar .label { display: none; }
+    }
+    /* Phones, upright or sideways: the call's chrome gets compact, the chat covers the whole
+       stage, and the made-up toolbar keeps only its main buttons. */
+    @media (max-width: 760px), (max-height: 500px) {
       .call-top { gap: 8px; padding: 6px 10px; font-size: .72rem; }
       .call-top .pill svg { width: 1em; height: 1em; }
       .stage { padding: 6px; }
@@ -313,6 +326,19 @@
       .bar button { padding: .35em .6em; }
       .bar .label { display: none; }
       .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + 52px); }
+    }
+    /* Very narrow phones: the playback bar keeps play, back, next, progress and the slide count. */
+    @media (max-width: 480px) {
+      .bar { gap: 6px; padding: 8px 6px 10px; }
+      .bar button { padding: .35em .5em; }
+      #time { display: none; }
+      .tabular { min-width: 0; }
+    }
+    /* Touch screens without a keyboard: the key list is no use, and inputs below 16px make
+       iOS zoom the whole page in when they get focus. */
+    @media (hover: none) and (pointer: coarse) {
+      #helpButton, .help { display: none !important; }
+      .chat input { font-size: 16px; }
     }
     /* Portrait: the slide sits mid-screen with room above it, so the presenter tile need
        not keep clear of the top bar. */

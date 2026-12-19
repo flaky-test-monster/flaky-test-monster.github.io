@@ -464,7 +464,8 @@ and needs no backend.
   (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
   The video tile scales: drag its bottom-left corner (mouse or finger), or press + and -;
   double-click it for the default size. The size is remembered.
-  On phones the call gets compact and the chat covers the screen; it works upright and sideways.
+  On tablets the chat floats over the slide; on phones (upright or sideways) the call gets
+  compact and the chat covers the screen. Touch screens hide the key list.
 - **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
   the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
   counts unread messages. You can type your own. The messages are `CHAT` in the page.
