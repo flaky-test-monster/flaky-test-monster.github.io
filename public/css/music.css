@@ -141,12 +141,19 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 .helper { color: var(--muted); font: 0.75rem/1.6 var(--utility); }
 
 .about, .winner, .songs, .photo, .video, .thanks { margin-top: 32px; }
-/* The winner of the vote: a headline in the title's type, and the winning song's video with
- * the browser's own controls. */
+/* The top three of the vote: each place with a headline in the title's type, then its video
+ * with the browser's own controls, or a note that the video is still being made. */
 /* Like the hero, the text keeps to the left column, clear of the singer. */
-.winner .intro { width: 52%; }
+.winner .intro, .podium-song { width: 52%; }
+.podium { list-style: none; margin: 20px 0 0; padding: 0; }
+.podium-place + .podium-place { margin-top: 28px; }
 .winner-headline { margin: 0 0 8px; font: italic 900 clamp(1.75rem, 4.4vw, 2.75rem)/1 var(--display); letter-spacing: -.03em; }
+.podium-rank { font-style: normal; }
+.podium-song { margin: 0 0 12px; font-size: 0.875rem; }
 .winner-video { display: block; width: 100%; height: auto; aspect-ratio: 848 / 480; background: var(--ink); }
+.podium-wip { display: grid; justify-items: center; gap: 10px; padding: 28px 16px; border-style: dashed; background: var(--panel); color: var(--muted); text-align: center; }
+.podium-wip .pill { color: var(--red); font-weight: bold; letter-spacing: .08em; text-transform: uppercase; }
+.podium-wip p { margin: 0; font: 0.875rem/1.5 var(--utility); }
 .song-winner { color: var(--red); }
 /* The About text keeps to the hero's column, clear of the singer. */
 .about { width: 52%; }
@@ -194,7 +201,7 @@ h2::before { content: "// "; content: "// " / ""; }
 }
 @media (width <= 640px) {
   .container { width: calc(100% - 32px); padding-top: 32px; }
-  .hero, .about, .winner .intro { width: 100%; }
+  .hero, .about, .winner .intro, .podium-song { width: 100%; }
   .hero { padding-top: 32px; }
   h1 { max-width: 420px; font-size: clamp(3.625rem, 15vw, 5.625rem); }
   .video-controls { gap: 6px; padding: 24px 8px 8px; }
