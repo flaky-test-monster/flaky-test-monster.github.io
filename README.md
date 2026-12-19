@@ -455,8 +455,9 @@ and needs no backend.
 
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F is full screen, `?` lists the keys.
-- **Timing:** the line start times are estimated from the tempo (120 BPM, two bars a line).
-  To fix them, press T: the song starts from the top, and you press ↓ as each line starts.
+- **Timing:** the line start times come from Whisper word timestamps on the recording. The
+  recording does not sing the Dubi outro, so those four slides read along over the
+  instrumental ending. To adjust the times, press T: the song starts from the top, and you press ↓ as each line starts.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
