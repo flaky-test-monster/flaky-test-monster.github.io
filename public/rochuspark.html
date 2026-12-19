@@ -63,11 +63,6 @@
     .call-top .meeting { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .call-top > * { white-space: nowrap; }
     .call-top .spacer { flex: 1; }
-    .stop-share {
-      font: inherit; font-weight: 700; color: #fff; background: var(--stop); border: 0;
-      border-radius: 4px; padding: .35em .9em; cursor: pointer;
-    }
-    .stop-share:hover { filter: brightness(1.1); }
     .rec { color: var(--stop); font-weight: 700; }
     .rec::before { content: "\25CF  "; }
     .call-top .pill { display: inline-flex; align-items: center; gap: .4em; color: var(--call-muted); }
@@ -328,7 +323,6 @@
 </head>
 <body>
   <header class="call-top">
-    <button type="button" class="stop-share" id="stopShare">Stop share</button>
     <span class="spacer"></span>
     <span class="meeting">Rochuspark Christmas All-Hands</span>
     <span class="rec">REC</span>
@@ -967,7 +961,6 @@
     }
     $('videoButton').addEventListener('click', toggleVideo);
 
-    $('stopShare').addEventListener('click', () => flash('Sharing cannot be stopped during the Christmas song.'));
     setUpPresenter();
 
     // ---- Chat. ----

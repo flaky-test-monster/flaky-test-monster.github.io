@@ -455,7 +455,7 @@ adds a satirical note. Slides push in from the side, like a presentation. The so
 and needs no backend.
 
 - **Screen share look:** the deck sits in a made-up video call, as if someone were sharing
-  their screen: a half-transparent top bar over the shared screen with Stop share, REC, a participant count
+  their screen: a half-transparent top bar over the shared screen with the meeting name, REC, a participant count
   and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
   the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
   (muted, in step with the song) when there is one, and otherwise shows the presenter's
