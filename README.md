@@ -468,7 +468,9 @@ and needs no backend.
   compact and the chat covers the screen. Touch screens hide the key list.
 - **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
   the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
-  counts unread messages. You can type your own. The messages are `CHAT` in the page.
+  counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
+  `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
+  The messages are `CHAT` in the page.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
   folder's README lists the file for each slide and the credits (free CC0 stock photos from
   Unsplash, via Wikimedia Commons). A missing photo shows a plain blue panel.

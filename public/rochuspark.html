@@ -137,10 +137,20 @@
     .chat ol { flex: 1; margin: 0; padding: 10px 14px; list-style: none; overflow-y: auto; }
     .chat li { margin-bottom: 12px; animation: pop .3s ease-out both; }
     @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
-    .chat .who { display: flex; gap: .5em; align-items: baseline; font-size: .75rem; color: #6e6e73; }
+    .chat .who { display: flex; flex-wrap: wrap; gap: .1em .5em; align-items: baseline; font-size: .75rem; color: #6e6e73; }
     .chat .who b { color: #1c1c1e; }
     .chat .text { margin-top: 2px; line-height: 1.4; }
     .chat li.me .text { color: var(--brand); }
+    .chat li.code .text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem;
+      background: #1c1c1e; color: #7ee787; padding: .3em .55em; border-radius: 4px; overflow-wrap: anywhere;
+    }
+    .chat li.code .text::before { content: "$ "; color: #8b949e; }
+    .chat li.system .text { color: #6e6e73; font-size: .75rem; font-style: italic; text-align: center; }
+    .chat .host {
+      font-size: .65rem; font-weight: 700; color: #fff; background: var(--brand);
+      padding: 0 .4em; border-radius: 3px;
+    }
     .chat form { padding: 10px 14px; border-top: 1px solid #dcdce0; }
     .chat .to { font-size: .72rem; color: #6e6e73; margin-bottom: 4px; }
     .chat input {
@@ -462,32 +472,64 @@
      * The meeting chat: made-up participants heckling the show, each message at a time in
      * the song (seconds). They come in as the song plays, and go again when it is rewound.
      */
+    /** The chat: who writes what, when (song seconds). `from: SINGER` is the presenter,
+       by the name on the tile; `kind: 'code'` is a command, `kind: 'system'` a notice from
+       the meeting app itself. */
+    const SINGER = Symbol('singer');
     const CHAT = [
       { t: 3, from: 'Kevin, 2nd floor', text: 'Is this the all-hands or a concert?' },
+      { t: 7, from: SINGER, text: 'Can everyone see my screen? Nod if yes.' },
       { t: 9, from: 'Hot Desk #2', text: 'Can everyone please mute? I hear jingle bells.' },
+      { t: 13, kind: 'system', text: 'The Printer joined the meeting.' },
       { t: 15, from: 'The Printer', text: 'PC LOAD LETTER' },
       { t: 21, from: 'Consultant', text: 'Ho ho... well, it depends.' },
+      { t: 24, from: SINGER, text: 'Thanks for joining, this is a mandatory fun session.' },
       { t: 27, from: 'Architect, back room', text: 'Who approved that font?' },
+      { t: 31, from: 'Sysadmin, cellar', text: 'sudo silence flaky', kind: 'code' },
+      { t: 32, kind: 'system', text: 'Sysadmin, cellar is not in the sudoers file. This incident will be reported.' },
       { t: 34, from: 'Kevin, 2nd floor', text: 'Jokes about our jobs. Wow. Did HR write these?' },
+      { t: 37, from: 'Sysadmin, cellar', text: 'sudo -f silence flaky --force --really', kind: 'code' },
+      { t: 38, kind: 'system', text: 'Permission denied: Flaky Santa is the host.' },
       { t: 40, from: 'Anonymous Reindeer', text: 'These jokes are lamer than the Wi-Fi in the cellar.' },
+      { t: 43, from: SINGER, text: 'I saw that, Sysadmin. Verse 2 is dedicated to you.' },
       { t: 47, from: 'Hot Desk #2', text: 'Who let Santa sing? My headphones just filed a complaint.' },
+      { t: 51, from: 'Sysadmin, cellar', text: 'kill -9 $(pgrep santa)', kind: 'code' },
+      { t: 52, kind: 'system', text: 'santa: process respawned. Restart policy: always.' },
       { t: 55, from: 'Coach (certified)', text: 'Let’s hold space for that voice. A lot of space. Far away.' },
+      { t: 59, from: SINGER, text: 'Feedback is a gift. Please keep the receipt.' },
       { t: 63, from: 'Consultant', text: 'Let’s be honest: this whole thing is AI generated.' },
       { t: 67, from: 'Architect, back room', text: 'Exactly. No love, no handcraft. Not one line drawn by hand.' },
+      { t: 71, from: SINGER, text: 'Correction: Lte Super Intelligence. Handcrafted by a very large model.' },
       { t: 75, from: 'Kevin, 2nd floor', text: 'Why didn’t the creator spend 2430 days building this?' },
       { t: 80, from: 'The Printer', text: '2430 days is still faster than my last repair.' },
+      { t: 84, kind: 'system', text: 'Hot Desk #2 raised a hand.' },
       { t: 88, from: 'Anonymous Reindeer', text: 'The flaky one should do better.' },
+      { t: 91, from: 'Sysadmin, cellar', text: 'git blame chorus.txt', kind: 'code' },
+      { t: 92, kind: 'system', text: 'Every line: Flaky Santa, 2 minutes ago.' },
       { t: 94, from: 'Flaky Test Monster', text: 'Works on my machine.' },
+      { t: 99, from: SINGER, text: 'Passed 2 out of 3 rehearsals. Shipping it.' },
       { t: 103, from: 'Hot Desk #2', text: 'Santa skipped. Classic flaky test.' },
+      { t: 107, from: 'Sysadmin, cellar', text: 'sudo apt remove christmas-music', kind: 'code' },
+      { t: 108, kind: 'system', text: 'christmas-music is required by: rochuspark-morale. Not removed.' },
       { t: 111, from: 'Coach (certified)', text: '“Christmas music with a click.” You can hear the click.' },
+      { t: 115, kind: 'system', text: 'Recording paused. Just kidding, it is still recording.' },
       { t: 119, from: 'Consultant', text: 'Can we take this offline?' },
+      { t: 123, from: SINGER, text: 'We are offline. This is the offline version.' },
       { t: 127, from: 'Kevin, 2nd floor', text: 'How do I leave the meeting? Asking for a friend.' },
+      { t: 130, kind: 'system', text: 'Leaving is disabled by the host until the last chorus.' },
       { t: 133, from: 'Architect, back room', text: 'The End button doesn’t work. I tried. Twice.' },
+      { t: 137, from: 'Sysadmin, cellar', text: 'sudo shutdown -h now', kind: 'code' },
+      { t: 138, kind: 'system', text: 'Shutdown scheduled for 2027-01-07. Enjoy the holidays.' },
       { t: 144, from: 'Anonymous Reindeer', text: 'Adding light to dark? My desk lamp has been broken since March.' },
+      { t: 148, from: SINGER, text: 'Everybody now!' },
       { t: 153, from: 'Flaky Test Monster', text: 'co co co co co co co co' },
+      { t: 157, from: 'Sysadmin, cellar', text: 'echo "co co co" > /dev/null', kind: 'code' },
       { t: 160, from: 'The Printer', text: 'co co co ERROR co co' },
       { t: 166, from: 'Hot Desk #2', text: 'OK the C-O-coworking part is catchy. I hate that.' },
+      { t: 170, from: SINGER, text: 'Thank you, I’ll be here all year. Literally, I rent a desk.' },
       { t: 174, from: 'Kevin, 2nd floor', text: 'Fine. Merry Christmas, Rochuspark.' },
+      { t: 176, from: 'Sysadmin, cellar', text: 'sudo merry christmas', kind: 'code' },
+      { t: 177, kind: 'system', text: 'Granted. Just this once.' },
       { t: 178, from: 'Consultant', text: 'Same time next year? It depends.' },
     ];
 
@@ -1089,10 +1131,17 @@
     let chatShown = 0;
     let chatUnread = 0;
 
-    function chatItem(from, text, me) {
+    /** One chat line: a message `{ from, text, kind }` (see CHAT), mine when `me`. */
+    function chatItem({ from, text, kind }, me) {
       const li = document.createElement('li');
-      if (me) li.className = 'me';
-      li.innerHTML = `<div class="who"><b>${esc(from)}</b><span>to Everyone</span></div><div class="text">${esc(text)}</div>`;
+      li.className = [me && 'me', kind].filter(Boolean).join(' ');
+      if (kind === 'system') {
+        li.innerHTML = `<div class="text">${esc(text)}</div>`;
+        return li;
+      }
+      const name = from === SINGER ? $('presenterName').textContent : from;
+      const host = from === SINGER ? '<span class="host">Host</span>' : '';
+      li.innerHTML = `<div class="who"><b>${esc(name)}</b>${host}<span>to Everyone</span></div><div class="text">${esc(text)}</div>`;
       return li;
     }
 
@@ -1106,7 +1155,7 @@
         chatShown = 0;
       }
       const firstMine = log.querySelector('li.me');
-      for (const m of CHAT.slice(chatShown, due)) log.insertBefore(chatItem(m.from, m.text), firstMine);
+      for (const m of CHAT.slice(chatShown, due)) log.insertBefore(chatItem(m), firstMine);
       if ($('chat').hidden) setUnread(chatUnread + (due - chatShown));
       chatShown = due;
       log.scrollTop = log.scrollHeight;
@@ -1131,7 +1180,11 @@
       e.preventDefault();
       const text = $('chatInput').value.trim();
       if (!text) return;
-      $('chatLog').append(chatItem('Me', text, true));
+      $('chatLog').append(chatItem({ from: 'Me', text, kind: text.startsWith('sudo') ? 'code' : '' }, true));
+      // Nobody here is in the sudoers file, the audience included.
+      if (/^sudo\b/.test(text)) {
+        $('chatLog').append(chatItem({ kind: 'system', text: 'Me is not in the sudoers file. This incident will be reported.' }, true));
+      }
       $('chatInput').value = '';
       $('chatLog').scrollTop = $('chatLog').scrollHeight;
     });
