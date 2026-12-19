@@ -474,6 +474,9 @@ and needs no backend.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F or the **Full screen** button is full screen,
   `?` lists the keys.
+- **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
+  the previous one; on a touch screen, swipe left or right. The back and next buttons beside
+  play do the same. The song always jumps to the slide.
 - **Timing:** the line start times come from Whisper word timestamps on the recording. To
   adjust them, press T: the song starts from the top, and you press ↓ as each line starts.
   The times are kept in that browser; C copies them, R resets them. To make them the

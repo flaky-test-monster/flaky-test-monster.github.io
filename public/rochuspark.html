@@ -180,6 +180,7 @@
     .deck {
       position: absolute; inset: 0;
       background: var(--paper); overflow: hidden; container-type: inline-size;
+      touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
     }
     .slide {
       position: absolute; inset: 0; background: var(--paper);
@@ -385,7 +386,9 @@
   <div class="toast" id="toast" role="status" hidden></div>
 
   <div class="bar" id="bar">
+    <button type="button" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM14 2.5v11L6 8z"/></svg></button>
     <button type="button" id="play" aria-label="Play"></button>
+    <button type="button" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2 2.5v11L10 8z"/></svg></button>
     <div class="progress" id="progress" role="slider" tabindex="0" aria-label="Position in the song"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
     <span class="tabular" id="time">0:00</span>
@@ -399,6 +402,7 @@
     <ul>
       <li><kbd>Space</kbd> play / pause</li>
       <li><kbd>→</kbd> <kbd>←</kbd> next / previous slide (the song follows)</li>
+      <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
       <li><kbd>Home</kbd> back to the start</li>
       <li><kbd>F</kbd> full screen</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
@@ -467,6 +471,10 @@
     const PRESENTER_VIDEO = PHOTO_DIR + 'presenter.mp4';
     /** The meeting timer starts here, in seconds: the all-hands is about to run over. */
     const MEETING_START = 59 * 60 + 12;
+    /** A horizontal move this long (px) on the slide is a swipe to the next or previous one. */
+    const SWIPE_PX = 40;
+    /** A tap on this share of the slide's width, from the left, goes back a slide. */
+    const BACK_ZONE = 0.25;
     /** The presenter tile's width in percent of the shared screen: default, limits, step. */
     const TILE_DEFAULT = 26;
     const TILE_MIN = 12;
@@ -886,6 +894,8 @@
     }
 
     $('play').addEventListener('click', togglePlay);
+    $('prev').addEventListener('click', () => go(current - 1));
+    $('next').addEventListener('click', () => go(current + 1));
     $('fullscreen').addEventListener('click', toggleFullscreen);
     $('helpButton').addEventListener('click', toggleHelp);
     document.addEventListener('fullscreenchange', updateFullscreenButton);
@@ -910,8 +920,28 @@
       }
     });
 
-    // A click on the slide goes on to the next one, like a presentation clicker.
-    deckEl.addEventListener('click', (e) => { if (!e.target.closest('button')) go(current + 1); });
+    // A click or tap on the slide goes on to the next one, like a presentation clicker; on
+    // its left edge (BACK_ZONE) it goes back. A swipe goes forward (left) or back (right).
+    // The song always follows the slide.
+    let swipe = null;
+    let swiped = false;
+    deckEl.addEventListener('pointerdown', (e) => { swipe = { x: e.clientX, y: e.clientY }; swiped = false; });
+    deckEl.addEventListener('pointerup', (e) => {
+      if (!swipe) return;
+      const dx = e.clientX - swipe.x;
+      const dy = e.clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      swiped = true;  // the click that follows is not a tap
+      go(current + (dx < 0 ? 1 : -1));
+    });
+    deckEl.addEventListener('pointercancel', () => { swipe = null; });
+    deckEl.addEventListener('click', (e) => {
+      if (swiped) { swiped = false; return; }
+      if (e.target.closest('button')) return;
+      const box = deckEl.getBoundingClientRect();
+      go(current + (e.clientX - box.left < box.width * BACK_ZONE ? -1 : 1));
+    });
 
     let idleTimer;
     /** Shows the controls, and hides them again after IDLE_MS while the song plays, unless
@@ -924,7 +954,7 @@
         if (!audio.paused && $('help').hidden && !focusInControls) document.body.classList.add('idle');
       }, IDLE_MS);
     }
-    for (const type of ['mousemove', 'keydown', 'focusin']) document.addEventListener(type, wake);
+    for (const type of ['mousemove', 'pointerdown', 'keydown', 'focusin']) document.addEventListener(type, wake);
     audio.addEventListener('pause', wake);
 
     // ---- The video call around the deck. ----
