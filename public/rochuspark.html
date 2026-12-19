@@ -38,7 +38,6 @@
       --call-text: #e9e9eb;
       --call-muted: #a1a1a6;
       --tile: #2c2c2e;
-      --share: #2d8cff;
       --share-frame: #2fbf71;
       --stop: #e5484d;
       --push: 560ms;
@@ -48,22 +47,20 @@
     html, body { height: 100%; margin: 0; }
     body {
       background: var(--backdrop); color: var(--ink); font-family: var(--font);
-      display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+      display: grid; grid-template-rows: 1fr auto; overflow: hidden; position: relative;
     }
 
     /* ---- The video call around the deck: a screen-share frame, made up, no real app. ---- */
+    /* The top bar floats over the shared screen, half transparent, as call apps do. */
     .call-top {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 20;
       display: flex; align-items: center; gap: 12px; padding: 8px 14px;
-      background: var(--call-bg); color: var(--call-text); font-size: .85rem;
+      background: rgb(28 28 30 / .5); color: var(--call-text); font-size: .85rem;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      text-shadow: 0 1px 2px rgb(0 0 0 / .6);
     }
     .call-top .meeting { font-weight: 600; }
     .call-top .spacer { flex: 1; }
-    .sharing {
-      display: inline-flex; align-items: center; gap: .5em; background: var(--share);
-      color: #fff; font-weight: 700; padding: .3em .8em; border-radius: 4px;
-    }
-    .sharing::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: #fff; animation: blink 1.6s infinite; }
-    @keyframes blink { 50% { opacity: .3; } }
     .stop-share {
       font: inherit; font-weight: 700; color: #fff; background: var(--stop); border: 0;
       border-radius: 4px; padding: .35em .9em; cursor: pointer;
@@ -92,7 +89,7 @@
        one; otherwise it is a placeholder to put a video over in an editor (G turns it
        chroma green for keying). */
     .presenter {
-      position: absolute; top: 14px; right: 14px; width: 26%; aspect-ratio: 16 / 9; z-index: 5;
+      position: absolute; top: 44px; right: 14px; width: 26%; aspect-ratio: 16 / 9; z-index: 5;
       background: var(--tile); border-radius: 6px; overflow: hidden;
       box-shadow: 0 6px 20px rgb(0 0 0 / .45); outline: 2px solid var(--share-frame);
       display: grid; place-items: center;
@@ -299,7 +296,6 @@
 </head>
 <body>
   <header class="call-top">
-    <span class="sharing">You are screen sharing</span>
     <button type="button" class="stop-share" id="stopShare">Stop share</button>
     <span class="spacer"></span>
     <span class="meeting">Rochuspark Christmas All-Hands</span>
