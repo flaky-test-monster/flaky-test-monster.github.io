@@ -86,7 +86,7 @@
        one; otherwise it is a placeholder to put a video over in an editor (G turns it
        chroma green for keying). */
     .presenter {
-      position: absolute; top: 44px; right: 14px; width: 26%; aspect-ratio: 16 / 9; z-index: 5;
+      position: absolute; top: 44px; right: 14px; width: var(--tile-w, 26%); aspect-ratio: 16 / 9; z-index: 5;
       background: var(--tile); border-radius: 6px; overflow: hidden;
       box-shadow: 0 6px 20px rgb(0 0 0 / .45); outline: 2px solid var(--share-frame);
       display: grid; place-items: center;
@@ -105,6 +105,16 @@
     .presenter .name > span { overflow: hidden; text-overflow: ellipsis; }
     .presenter .name svg { width: 1em; height: 1em; fill: currentColor; }
     .presenter.has-video .initials { display: none; }
+    /* Resize grip in the tile's free corner (bottom left): drag it, or focus it and use the
+       arrow keys; + and - work anywhere. Shown on hover, always on touch screens. */
+    .presenter .grip {
+      position: absolute; left: 0; bottom: 0; z-index: 2; width: 22px; height: 22px; padding: 0;
+      border: 0; cursor: nesw-resize; touch-action: none; opacity: 0; transition: opacity .2s;
+      background: linear-gradient(45deg, rgb(255 255 255 / .9) 0 30%, transparent 30%);
+    }
+    .presenter:hover .grip, .presenter .grip:focus-visible, .presenter.resizing .grip { opacity: 1; }
+    @media (hover: none) { .presenter .grip { opacity: .8; width: 28px; height: 28px; } }
+    .presenter.resizing { outline-width: 3px; }
     /* Video stopped (the call's Stop video button): the tile shows the initials, as call apps do. */
     .presenter.video-off video { display: none; }
     .presenter.video-off .initials { display: grid; }
@@ -339,6 +349,7 @@
       <div class="deck" id="deck" aria-live="polite"></div>
       <div class="presenter" id="presenter">
         <div class="initials" id="initials" aria-hidden="true">FS</div>
+        <button type="button" class="grip" id="tileGrip" aria-label="Resize the presenter's video (arrow keys)"></button>
         <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
       </div>
     </div>
@@ -394,6 +405,7 @@
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
       <li><kbd>V</kbd> stop / start the presenter's video</li>
+      <li><kbd>+</kbd> <kbd>-</kbd> bigger / smaller presenter video (or drag its corner)</li>
     </ul>
   </div>
 
@@ -455,6 +467,12 @@
     const PRESENTER_VIDEO = PHOTO_DIR + 'presenter.mp4';
     /** The meeting timer starts here, in seconds: the all-hands is about to run over. */
     const MEETING_START = 59 * 60 + 12;
+    /** The presenter tile's width in percent of the shared screen: default, limits, step. */
+    const TILE_DEFAULT = 26;
+    const TILE_MIN = 12;
+    const TILE_MAX = 75;
+    const TILE_STEP = 4;
+    const TILE_KEY = 'rochuspark-tile-width';
     /** Resync the presenter video when it drifts more than this from the song, in seconds. */
     const VIDEO_DRIFT = 0.25;
 
@@ -837,6 +855,8 @@
         case 'f': case 'F': toggleFullscreen(); break;
         case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
         case 'v': case 'V': toggleVideo(); break;
+        case '+': case '=': setTileWidth(tileWidth + TILE_STEP); break;
+        case '-': case '_': setTileWidth(tileWidth - TILE_STEP); break;
         case 't': case 'T': setTapping(!tapping); break;
         case 'Escape': if (tapping) setTapping(false); else $('help').hidden = true; break;
         case 'c': case 'C': copyTimes(); break;
@@ -928,6 +948,49 @@
       $('presenter').prepend(video);
     }
 
+    let tileWidth = TILE_DEFAULT;
+
+    /** Sets the presenter tile's width, in percent of the shared screen, and remembers it. */
+    function setTileWidth(pct) {
+      tileWidth = Math.round(Math.min(TILE_MAX, Math.max(TILE_MIN, pct)) * 10) / 10;
+      $('presenter').style.setProperty('--tile-w', `${tileWidth}%`);
+      try { localStorage.setItem(TILE_KEY, String(tileWidth)); } catch { /* not kept, fine */ }
+    }
+
+    /** The grip in the tile's bottom-left corner scales it: drag (mouse or finger), arrow
+       keys when focused, double-click on the tile to go back to the default size. */
+    function setUpTileResize() {
+      let saved = NaN;
+      try { saved = Number(localStorage.getItem(TILE_KEY)); } catch { /* none kept */ }
+      if (saved) setTileWidth(saved);
+      const tile = $('presenter');
+      const grip = $('tileGrip');
+      let start = null;
+      grip.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        grip.setPointerCapture(e.pointerId);
+        start = { x: e.clientX, y: e.clientY, width: tile.offsetWidth, frame: tile.offsetParent.offsetWidth };
+        tile.classList.add('resizing');
+      });
+      grip.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        // The tile is pinned top right, so moving the corner left or down makes it bigger.
+        const grow = Math.max(start.x - e.clientX, (e.clientY - start.y) * 16 / 9);
+        setTileWidth(((start.width + grow) / start.frame) * 100);
+      });
+      const end = () => { start = null; tile.classList.remove('resizing'); };
+      grip.addEventListener('pointerup', end);
+      grip.addEventListener('pointercancel', end);
+      grip.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        e.stopPropagation();  // the arrows move the slides everywhere else
+        setTileWidth(tileWidth + step * TILE_STEP);
+      });
+      tile.addEventListener('dblclick', () => setTileWidth(TILE_DEFAULT));
+    }
+
     /** Keeps the presenter video at the song's time, playing when the song plays. */
     function syncPresenter(t) {
       const video = $('presenter').querySelector('video');
@@ -962,6 +1025,7 @@
     $('videoButton').addEventListener('click', toggleVideo);
 
     setUpPresenter();
+    setUpTileResize();
 
     // ---- Chat. ----
 
