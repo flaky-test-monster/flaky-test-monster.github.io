@@ -466,7 +466,8 @@ and needs no backend.
   the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
   counts unread messages. You can type your own. The messages are `CHAT` in the page.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
-  folder's README lists the file for each slide. A missing photo shows a plain blue panel.
+  folder's README lists the file for each slide and the credits (free CC0 stock photos from
+  Unsplash, via Wikimedia Commons). A missing photo shows a plain blue panel.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F or the **Full screen** button is full screen,
   `?` lists the keys.
