@@ -4,197 +4,181 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Christmas at Rochuspark · Flaky Santa</title>
-  <meta name="description" content="Christmas at Rochuspark: a slide show of Flaky Santa's coworking Christmas song, one line per slide, in time with the music.">
-  <meta name="theme-color" content="#0d1530">
+  <meta name="description" content="Christmas at Rochuspark: Flaky Santa's coworking Christmas song as a corporate slide deck, one line per slide, in time with the music.">
+  <meta name="theme-color" content="#14171c">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
   <!--
-    A self-contained slide show: one lyric line per slide, shown in time with the song.
-    Each slide has a start time in seconds (SLIDES below). While the song plays, the slide
-    follows the music; the arrow keys jump to a slide and move the song there too.
-    The times can be tapped in by hand (press T) and are then kept in this browser.
+    A self-contained slide deck in the style of a corporate all-hands: one lyric line per
+    slide, shown in time with the song, with a photo on each slide. Each slide has a start
+    time in seconds (DEFAULT_TIMES below). While the song plays, the slide follows the music;
+    the arrow keys jump to a slide and move the song there too. The times can be tapped in
+    by hand (press T) and are then kept in this browser. Photos live in
+    public/media/rochuspark/ (see the README there); a missing one shows a plain panel.
   -->
   <style>
     :root {
-      --night: #0d1530;
-      --night-2: #1b2a5c;
-      --snow: #f6f3ea;
-      --gold: #f5c45e;
-      --red: #e2453c;
-      --green: #2f9e6a;
-      --muted: #b9c1de;
-      --paper: #fffaf0;
-      --ink: #2a2420;
-      --focus: #ffd86b;
-      --lyric-size: clamp(2.2rem, 6.4vw, 6rem);
-      --note-size: clamp(1rem, 1.9vw, 1.6rem);
-      --ease: cubic-bezier(.2, .8, .2, 1);
+      --brand: #0b4f9c;
+      --brand-dark: #083a73;
+      --brand-tint: #e8f0f9;
+      --ink: #1c2430;
+      --ink-2: #5b6573;
+      --ink-3: #9aa3ae;
+      --line: #dfe3e8;
+      --paper: #ffffff;
+      --backdrop: #14171c;
+      --accent: #c8102e;
+      --focus: #ffbf47;
+      --font: "Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif;
+      --push: 560ms;
+      --ease: cubic-bezier(.65, 0, .35, 1);
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
-      background: radial-gradient(120% 90% at 50% 110%, var(--night-2), var(--night) 60%);
-      color: var(--snow);
-      font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-      overflow: hidden;
+      background: var(--backdrop); color: var(--ink); font-family: var(--font);
+      display: grid; place-items: center; overflow: hidden;
     }
-    #snow { position: fixed; inset: 0; pointer-events: none; }
 
-    /* The string of lights along the top: more bulbs glow as the song goes on. */
-    .lights {
-      position: fixed; top: 0; left: 0; right: 0; height: 56px;
-      display: flex; justify-content: space-around; align-items: flex-start;
-      padding: 0 2vw; pointer-events: none;
-    }
-    .lights::before {
-      content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 30px;
-      border-bottom: 2px solid #3a4470; border-radius: 0 0 50% 50% / 0 0 100% 100%;
-    }
-    .bulb {
-      position: relative; top: 18px; width: 14px; height: 22px; border-radius: 50% 50% 45% 45%;
-      background: #2c3458; transition: background .6s, box-shadow .6s;
-    }
-    .bulb.on:nth-child(4n+1) { background: var(--red); box-shadow: 0 0 18px 4px rgb(226 69 60 / .7); }
-    .bulb.on:nth-child(4n+2) { background: var(--gold); box-shadow: 0 0 18px 4px rgb(245 196 94 / .7); }
-    .bulb.on:nth-child(4n+3) { background: var(--green); box-shadow: 0 0 18px 4px rgb(47 158 106 / .7); }
-    .bulb.on:nth-child(4n) { background: #6fb7ff; box-shadow: 0 0 18px 4px rgb(111 183 255 / .7); }
-
-    main {
-      position: relative; height: 100%;
-      display: grid; place-items: center; padding: 72px 6vw 96px;
+    /* The deck keeps 16:9 and scales with the window; sizes inside are in cqw, so the
+       slide looks the same at any size. */
+    .deck {
+      position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+      background: var(--paper); overflow: hidden; container-type: inline-size;
+      box-shadow: 0 10px 40px rgb(0 0 0 / .4);
     }
     .slide {
-      max-width: 1400px; width: 100%; text-align: center;
-      display: flex; flex-direction: column; align-items: center; gap: 2.2vh;
+      position: absolute; inset: 0; background: var(--paper);
+      display: grid; grid-template-columns: 56fr 44fr; grid-template-rows: 1fr auto;
     }
-    .slide.enter { animation: enter .7s var(--ease) both; }
-    @keyframes enter { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+    .slide.in { animation: push-in var(--push) var(--ease) both; }
+    .slide.out { animation: push-out var(--push) var(--ease) both; }
+    @keyframes push-in { from { transform: translateX(calc(var(--dir) * 100%)); } }
+    @keyframes push-out { to { transform: translateX(calc(var(--dir) * -100%)); } }
 
-    .section {
-      font-size: clamp(.8rem, 1.2vw, 1rem); letter-spacing: .25em; text-transform: uppercase;
-      color: var(--gold); border: 1px solid rgb(245 196 94 / .5); border-radius: 999px;
-      padding: .35em 1.1em;
+    .content {
+      grid-column: 1; grid-row: 1; padding: 5.5cqw 4.5cqw 2cqw 5cqw; display: flex; flex-direction: column; gap: 1.6cqw;
+      min-width: 0;
     }
-    .icon { font-size: clamp(3rem, 8vw, 7rem); line-height: 1; filter: drop-shadow(0 6px 18px rgb(0 0 0 / .4)); }
+    .kicker {
+      display: flex; align-items: center; gap: 1cqw;
+      font-size: 1.05cqw; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2);
+    }
+    .kicker b { color: var(--brand); font-weight: 700; }
+    .kicker::before { content: ""; width: 2.4cqw; height: .3cqw; background: var(--brand); }
     .lyric {
-      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 700;
-      font-size: var(--lyric-size); line-height: 1.08; text-wrap: balance;
-      text-shadow: 0 4px 30px rgb(0 0 0 / .45);
+      margin: 1cqw 0 0; font-size: 4.6cqw; line-height: 1.12; font-weight: 700;
+      letter-spacing: -.01em; text-wrap: balance;
     }
-    .lyric em { color: var(--gold); font-style: normal; }
-
-    /* Karaoke: the line fills with gold from left to right while it is sung. The span is
-       inline, so the gradient runs through the wrapped lines in reading order. */
+    /* Karaoke: the line fills with the brand colour, left to right, while it is sung. The
+       span is inline, so the gradient runs through wrapped lines in reading order. */
     .karaoke {
       --p: 0%;
-      background: linear-gradient(90deg, var(--gold) var(--p), var(--snow) var(--p));
+      background: linear-gradient(90deg, var(--brand) var(--p), var(--ink-3) var(--p));
       -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent; color: transparent;
     }
-    .next {
-      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 700;
-      font-size: calc(var(--lyric-size) * .45); color: rgb(246 243 234 / .38); text-wrap: balance;
+    .next { margin: 0; font-size: 1.5cqw; color: var(--ink-3); }
+    .next span { font-size: .8em; letter-spacing: .12em; text-transform: uppercase; margin-right: .6em; }
+    .takeaway {
+      margin-top: auto; border-left: .35cqw solid var(--brand); background: var(--brand-tint);
+      padding: 1.2cqw 1.6cqw; font-size: 1.45cqw; line-height: 1.4; color: var(--ink);
     }
-    .next::before { content: "next  "; font-family: inherit; font-size: .55em; letter-spacing: .2em;
-      text-transform: uppercase; vertical-align: middle; color: rgb(246 243 234 / .3); }
-    .slide:not(.title) .icon { font-size: clamp(2rem, 4.5vw, 4rem); }
-    .slide:not(.title) .note { font-size: calc(var(--note-size) * .75); max-width: 46ch; }
+    .takeaway h2 {
+      margin: 0 0 .4em; font-size: .78em; letter-spacing: .12em; text-transform: uppercase; color: var(--brand);
+    }
+    .takeaway p { margin: 0; }
 
-    /* The satirical footnote, styled like a sticky note from the office kitchen. */
-    .note {
-      max-width: 52ch; margin-top: 1vh;
-      background: var(--paper); color: var(--ink);
-      font-size: var(--note-size); line-height: 1.35;
-      padding: .8em 1.1em 1em; border-radius: 4px;
-      transform: rotate(-1.2deg);
-      box-shadow: 0 12px 30px rgb(0 0 0 / .35);
-      animation: note .6s .45s var(--ease) both;
-      text-align: left;
+    .photo {
+      position: relative; grid-column: 2; grid-row: 1; background: linear-gradient(160deg, var(--brand) 0%, #4a78ad 60%, #a9bfd8 100%);
+      overflow: hidden;
     }
-    .note::before {
-      content: attr(data-label); display: block; margin-bottom: .3em;
-      font-size: .62em; letter-spacing: .18em; text-transform: uppercase; color: var(--red); font-weight: 700;
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .photo.missing img { display: none; }
+    .photo.missing::after {
+      content: ""; position: absolute; inset: 0;
+      background: repeating-linear-gradient(135deg, rgb(255 255 255 / .06) 0 2cqw, transparent 2cqw 4cqw);
     }
-    @keyframes note { from { opacity: 0; transform: rotate(-6deg) translateY(16px); } }
-    .slide.title .lyric { font-size: clamp(2.8rem, 8vw, 7.5rem); }
-    .sub { color: var(--muted); font-size: clamp(1rem, 2vw, 1.6rem); margin: 0; }
 
+    .footer {
+      grid-column: 1 / -1; display: flex; align-items: center; gap: 2cqw;
+      border-top: 1px solid var(--line); padding: 1cqw 5cqw; font-size: .95cqw; color: var(--ink-2);
+    }
+    .footer .brand { font-weight: 700; color: var(--brand); letter-spacing: .04em; }
+    .footer .tag { margin-left: auto; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+
+    /* Title and closing slides. */
+    .slide.cover .content { justify-content: center; padding-top: 3cqw; }
+    .slide.cover .lyric { font-size: 5.6cqw; color: var(--ink); }
+    .slide.cover .lyric em { font-style: normal; color: var(--brand); }
+    .sub { margin: 0; font-size: 1.8cqw; color: var(--ink-2); line-height: 1.4; }
     .start {
-      margin-top: 2vh; font: inherit; font-size: clamp(1rem, 1.8vw, 1.4rem); font-weight: 700;
-      color: var(--night); background: var(--gold); border: 0; border-radius: 999px;
-      padding: .8em 1.8em; cursor: pointer; box-shadow: 0 8px 24px rgb(245 196 94 / .35);
+      align-self: flex-start; margin-top: 1.5cqw; font: inherit; font-size: 1.4cqw; font-weight: 700;
+      color: #fff; background: var(--brand); border: 0; padding: .9cqw 2.2cqw; cursor: pointer;
     }
-    .start:hover { background: #ffd47a; }
+    .start:hover { background: var(--brand-dark); }
+    .agenda { margin: 1cqw 0 0; padding: 0; list-style: none; font-size: 1.35cqw; color: var(--ink-2); counter-reset: item; }
+    .agenda li { counter-increment: item; padding: .45cqw 0; border-bottom: 1px solid var(--line); }
+    .agenda li::before { content: "0" counter(item); color: var(--brand); font-weight: 700; margin-right: 1.2cqw; }
 
-    /* Bottom bar: progress through the song, time, slide number, key hints. */
+    /* Controls under the slide: hidden while the song plays and the mouse rests. */
     .bar {
-      position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px 14px;
-      display: flex; align-items: center; gap: 16px; font-size: .9rem; color: var(--muted);
-      background: linear-gradient(transparent, rgb(13 21 48 / .9) 40%);
+      position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 18px 12px;
+      display: flex; align-items: center; gap: 14px; font-size: .9rem; color: #c9ced6;
+      background: linear-gradient(transparent, rgb(20 23 28 / .92) 40%);
+      transition: opacity .6s;
     }
     .bar button {
-      font: inherit; color: var(--snow); background: rgb(255 255 255 / .08);
-      border: 1px solid rgb(255 255 255 / .2); border-radius: 8px; padding: .35em .8em; cursor: pointer;
+      display: inline-flex; align-items: center; gap: .45em;
+      font: inherit; color: #fff; background: rgb(255 255 255 / .1);
+      border: 1px solid rgb(255 255 255 / .25); padding: .4em .8em; cursor: pointer;
     }
-    .bar button:hover { background: rgb(255 255 255 / .16); }
-    .progress {
-      flex: 1; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .12);
-      position: relative; cursor: pointer;
-    }
-    .progress span {
-      position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px;
-      background: linear-gradient(90deg, var(--red), var(--gold));
-    }
-    .progress i {
-      position: absolute; top: -3px; width: 2px; height: 14px; background: rgb(255 255 255 / .35);
-    }
+    .bar button:hover { background: rgb(255 255 255 / .2); }
+    .bar svg { width: 1em; height: 1em; fill: currentColor; }
+    .progress { flex: 1; height: 6px; background: rgb(255 255 255 / .15); position: relative; cursor: pointer; }
+    .progress span { position: absolute; inset: 0 auto 0 0; width: 0; background: #6fa3dc; }
+    .progress i { position: absolute; top: -3px; width: 1px; height: 12px; background: rgb(255 255 255 / .35); }
     .tabular { font-variant-numeric: tabular-nums; min-width: 5.5ch; text-align: right; }
-    .tap {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-      background: var(--red); color: white; padding: .5em 1em; border-radius: 8px; font-weight: 700;
-      font-size: .95rem; text-align: center;
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--brand); color: #fff; padding: .5em 1em; font-weight: 700; font-size: .95rem;
     }
     .help {
-      position: fixed; right: 20px; bottom: 60px; background: rgb(13 21 48 / .96);
-      border: 1px solid rgb(255 255 255 / .2); border-radius: 12px; padding: 14px 18px;
-      font-size: .9rem; line-height: 1.7; color: var(--snow);
+      position: fixed; right: 18px; bottom: 58px; background: #fff; color: var(--ink);
+      border-top: 4px solid var(--brand); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
+      box-shadow: 0 10px 30px rgb(0 0 0 / .35);
     }
-    .help kbd {
-      font: inherit; font-weight: 700; background: rgb(255 255 255 / .12);
-      border-radius: 4px; padding: 0 .45em;
-    }
-    .help h2 { font-size: 1rem; margin: 0 0 .4em; color: var(--gold); }
+    .help h2 { font-size: 1rem; margin: 0 0 .3em; color: var(--brand); }
     .help ul { margin: 0; padding: 0; list-style: none; }
+    .help kbd { font: inherit; font-weight: 700; background: var(--brand-tint); padding: 0 .45em; }
     [hidden] { display: none !important; }
-    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-    body.idle .bar, body.idle .help { opacity: 0; transition: opacity .8s; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    body.idle .bar, body.idle .help { opacity: 0; }
     body.idle { cursor: none; }
 
     @media (prefers-reduced-motion: reduce) {
-      #snow { display: none; }
-      .slide.enter, .note { animation: none; }
+      .slide.in { animation: fade-in var(--push) both; }
+      .slide.out { animation: fade-out var(--push) both; }
+      @keyframes fade-in { from { opacity: 0; } }
+      @keyframes fade-out { to { opacity: 0; } }
     }
     @media (forced-colors: active) {
-      .note { border: 2px solid CanvasText; }
-      .progress span { background: Highlight; }
+      .karaoke { -webkit-text-fill-color: CanvasText; color: CanvasText; background: none; }
+      .takeaway { border: 2px solid CanvasText; }
     }
   </style>
 </head>
 <body>
-  <canvas id="snow" aria-hidden="true"></canvas>
-  <div class="lights" id="lights" aria-hidden="true"></div>
+  <div class="deck" id="deck" aria-live="polite"></div>
 
-  <main>
-    <div class="slide" id="slide" aria-live="polite"></div>
-  </main>
-
-  <div class="tap" id="tap" role="status" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
 
   <div class="bar" id="bar">
-    <button type="button" id="play" aria-label="Play">▶</button>
+    <button type="button" id="play" aria-label="Play"></button>
     <div class="progress" id="progress" role="slider" tabindex="0" aria-label="Position in the song"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
     <span class="tabular" id="time">0:00</span>
     <span class="tabular" id="count">1 / 1</span>
+    <button type="button" id="fullscreen"></button>
     <button type="button" id="helpButton" aria-expanded="false" aria-controls="help">Keys</button>
   </div>
 
@@ -217,125 +201,117 @@
 
     /** The longest a line is sung, in seconds: a verse line takes two bars at 120 BPM. */
     const LINE_SECONDS = 4;
-    /** localStorage key for timings tapped in by hand (see tap mode). */
-    const STORAGE_KEY = 'rochuspark-slide-times-v2';
-    /** Number of bulbs on the string of lights. */
-    const BULBS = 24;
-    /** Hide the controls after this many milliseconds without the mouse moving. */
-    const IDLE_MS = 2500;
     /** Share of a line's slot that is sung; the rest is the breath before the next line. */
     const SUNG_SHARE = 0.9;
+    /** localStorage key for timings tapped in by hand (see tap mode). */
+    const STORAGE_KEY = 'rochuspark-slide-times-v3';
+    /** Where the photos are, by name: public/media/rochuspark/<name>.jpg. */
+    const PHOTO_DIR = 'public/media/rochuspark/';
+    /** How long the push between slides takes, in milliseconds (matches --push). */
+    const PUSH_MS = 560;
+    /** Hide the controls after this many milliseconds without the mouse moving. */
+    const IDLE_MS = 2500;
+    /** Where the closing slide comes in: after the last bridge, as the band plays out. */
+    const CLOSING_TIME = 172.8;
 
     /*
-     * The slides, in song order. `line` is the lyric (words in *stars* are highlighted),
-     * `note` the office-kitchen footnote, `icon` an emoji, `sing` how long the line is sung
-     * when that is longer than usual. Times are in DEFAULT_TIMES below.
+     * The slides, in song order. `line` is the lyric, `image` the photo's name, `label` and
+     * `note` the key takeaway, `sing` how long the line is sung when that is longer than
+     * usual. Times are in DEFAULT_TIMES below.
      */
     const SLIDES = [
-      { section: 'Chorus', icon: '🎅', line: 'Ho ho *Rochuspark*',
+      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Erdbergstraße 10, 1030 Wien', note: 'Built at the end of the 19th century as a smithy. Today we forge only invoices, ideas and the occasional pun.' },
-      { section: 'Chorus', icon: '🌒', line: 'Santa *Mike* comes in dark',
+      { section: 'Chorus', image: 'night-office', line: 'Santa Mike comes in dark',
         label: 'Founder & Hausmeister', note: 'Nobody has ever seen Mike arrive. Leading theories: “very early” and “has had a key since 2007”.' },
-      { section: 'Chorus', icon: '🎤', line: '*Flaky Santa* starts to sing',
+      { section: 'Chorus', image: 'microphone', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Passes the soundcheck two out of three times. Flaky by name, flaky by nature.' },
-      { section: 'Chorus', icon: '🐔', line: 'Co co *coworking*',
+      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking',
         label: 'Definition', note: 'Like working, but someone else’s lunch is in your fridge.' },
 
-      { section: 'Verse 1', icon: '🥕', line: 'Some sell food, analyze soil',
+      { section: 'Verse 1', image: 'vegetables', line: 'Some sell food, analyze soil',
         label: 'Fridge notice', note: 'Products upstairs, landscape ecology next door. Please label which jar is lunch and which is a soil sample.' },
-      { section: 'Verse 1', icon: '🎁', line: '*Flaky Santa* loves to spoil.',
+      { section: 'Verse 1', image: 'gifts', line: 'Flaky Santa loves to spoil.',
         label: 'Spoiler alert', note: 'Already leaked: the party menu, the Secret Santa list and the ending of every series you are watching.' },
-      { section: 'Verse 1', icon: '💻', line: 'Touring food, do Eye-Tee',
+      { section: 'Verse 1', image: 'laptop', line: 'Touring food, do Eye-Tee',
         label: 'Gusto Guerilla & the IT corner', note: 'One takes you on a food tour of Vienna. The other asks if you tried turning it off and on again.' },
-      { section: 'Verse 1', icon: '🎄', line: '*Flaky Santa* food tour: Christmas tree.',
+      { section: 'Verse 1', image: 'christmas-tree', line: 'Flaky Santa food tour: Christmas tree.',
         label: 'Tour itinerary', note: 'Stop 1: the cookie plate. Stop 2: the cookie plate, again. Final stop: the tree. Duration: until the cookies run out.' },
-      { section: 'Verse 1', icon: '📐', line: 'Architects are in the house',
+      { section: 'Verse 1', image: 'blueprints', line: 'Architects are in the house',
         label: 'Design review', note: '“The most sustainable architecture is the kind that lasts.” Like the smithy. Unlike the printer toner.' },
-      { section: 'Verse 1', icon: '🖱️', line: '*Flaky Santa* hides their mouse.',
+      { section: 'Verse 1', image: 'computer-mouse', line: 'Flaky Santa hides their mouse.',
         label: 'Ticket #4711', note: '“Mouse missing.” Assigned to IT. IT is currently on a food tour.' },
-      { section: 'Verse 1', icon: '🤓', line: 'Some are coaches, some are nerds',
+      { section: 'Verse 1', image: 'workshop', line: 'Some are coaches, some are nerds',
         label: 'Field guide', note: 'The coaches and mediators ask how you feel about it. The web developers ask which browser you are on.' },
-      { section: 'Verse 1', icon: '🐦', line: 'Quite a bunch of lovely birds',
+      { section: 'Verse 1', image: 'birds', line: 'Quite a bunch of lovely birds',
         label: 'Species count', note: '“A colourful bouquet of characters”, says the website. Early birds, night owls and one rare bird seen only near free cake.' },
 
-      { section: 'Bridge', icon: '🤝', line: 'What unites us is one thing',
+      { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
         label: 'Not it', note: 'Not the Wi-Fi password. It changed again. Teo has it.' },
-      { section: 'Bridge', icon: '☕', line: 'The *C*, the *O*, the *coworking*',
+      { section: 'Bridge', image: 'coffee', line: 'The C, the O, the coworking',
         label: 'Also accepted', note: 'C-O-F-F-E-E.' },
 
-      { section: 'Chorus', icon: '🎅', line: 'Ho ho *Rochuspark*',
+      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Release notes', note: 'Festive edition. New: more tinsel. Known issue: same printer.' },
-      { section: 'Chorus', icon: '💡', line: '*Teo* adding light to dark',
+      { section: 'Chorus', image: 'string-lights', line: 'Teo adding light to dark',
         label: 'Also Hausmeister', note: 'Fairy lights in every corner. Meeting room booked, beamer warm, flipchart full of hearts.' },
-      { section: 'Chorus', icon: '🎤', line: '*Flaky Santa* starts to sing',
+      { section: 'Chorus', image: 'microphone', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Retry #2. Mostly green.' },
-      { section: 'Chorus', icon: '🐔', line: 'Co co *coworking*',
+      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking',
         label: 'Definition, continued', note: 'Like a family, except everyone brings their own laptop charger. Allegedly.' },
 
-      { section: 'Verse 2', icon: '🗽', line: 'Send au pairs to USA',
+      { section: 'Verse 2', image: 'new-york', line: 'Send au pairs to USA',
         label: 'AIFS', note: 'Sends young people all the way to the USA. Still a shorter trip than the walk to the shared printer.' },
-      { section: 'Verse 2', icon: '🚪', line: '*Flaky* blocks the other way',
+      { section: 'Verse 2', image: 'hallway', line: 'Flaky blocks the other way',
         label: 'Hallway incident', note: 'Standing in the doorway with a mug, starting “just a quick question”. 40 minutes ago.' },
-      { section: 'Verse 2', icon: '📣', line: 'Some do promo, some PR',
+      { section: 'Verse 2', image: 'megaphone', line: 'Some do promo, some PR',
         label: 'Krusche & Heger machen PR', note: 'If this song goes viral, you know whom to call. If it flops, you also know whom to call.' },
-      { section: 'Verse 2', icon: '🦌', line: '*Flaky Santa* needs no car',
+      { section: 'Verse 2', image: 'tram', line: 'Flaky Santa needs no car',
         label: 'Mobility concept', note: 'Reindeer, the U3 to Rochusgasse, and a strong sense of entitlement to the good parking spot.' },
-      { section: 'Verse 2', icon: '🏢', line: 'Some consult, lease real estate',
+      { section: 'Verse 2', image: 'office-building', line: 'Some consult, lease real estate',
         label: 'Expert opinions', note: 'Consultant: “It depends.” Real estate: “It depends on the location.” Both: invoice attached.' },
-      { section: 'Verse 2', icon: '⏭️', line: 'Santa has to skip, it’s late',
+      { section: 'Verse 2', image: 'clock', line: 'Santa has to skip, it’s late',
         label: 'Test report', note: 'Skipped, like a flaky test. Will be re-run next year.' },
-      { section: 'Verse 2', icon: '🎛️', line: 'In the cellar, *Santa Nick*',
+      { section: 'Verse 2', image: 'music-studio', line: 'In the cellar, Santa Nick',
         label: 'Interior design / music', note: 'Nik designs interiors upstairs and makes music downstairs. The Christmas decorations spend eleven months down there with him.' },
-      { section: 'Verse 2', icon: '🎶', line: 'Christmas music with a click',
+      { section: 'Verse 2', image: 'headphones', line: 'Christmas music with a click',
         label: 'Production notes', note: 'Produced with one click. Mixed with 47 more.' },
-      { section: 'Verse 2', icon: '🗺️', line: 'Some sell cities à la carte',
+      { section: 'Verse 2', image: 'city-map', line: 'Some sell cities à la carte',
         label: 'Vienna à la carte', note: 'Today’s special: one city, lightly seasoned, served with a map. Dessert: another district.' },
-      { section: 'Verse 2', icon: '🧠', line: 'All those folks are very smart',
+      { section: 'Verse 2', image: 'lightbulb', line: 'All those folks are very smart',
         label: 'Disclaimer', note: 'Ask them anything. Except where the extra chairs went.' },
 
-      { section: 'Bridge', icon: '🤝', line: 'What unites us is one thing',
+      { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
         label: 'Still not it', note: 'Not the hot desks. There are only two, and you have to book them a day ahead.' },
-      { section: 'Bridge', icon: '☕', line: 'The *C*, the *O*, the *coworking*',
+      { section: 'Bridge', image: 'coffee', line: 'The C, the O, the coworking',
         label: 'And', note: 'The dishwasher rota. In theory.' },
 
-      { section: 'Chorus', icon: '🎅', line: 'Ho ho *Rochuspark*',
+      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Kitchen update', note: 'Final chorus energy. Someone already took the last Lebkuchen.' },
-      { section: 'Chorus', icon: '🌒', line: 'Santa *Mike* comes in dark',
+      { section: 'Chorus', image: 'night-office', line: 'Santa Mike comes in dark',
         label: 'Still unconfirmed', note: 'The lights were on when the first person arrived. They always are. Coworking here since before it was a word.' },
-      { section: 'Chorus', icon: '🪴', line: 'Does his beloved gardening',
+      { section: 'Chorus', image: 'plants', line: 'Does his beloved gardening',
         label: 'Wellbeing survey', note: 'The office plants have never been happier. The coworkers are working on it.' },
-      { section: 'Chorus', icon: '🐔', line: 'Co co *coworking*',
+      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking',
         label: 'Encore', note: 'Because the build got re-triggered.' },
 
-      { section: 'Chorus', icon: '🎅', line: 'Ho ho *Rochuspark*',
+      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Reminder', note: 'Same desks next year. Probably the same mugs in the sink, too.' },
-      { section: 'Chorus', icon: '💡', line: '*Theo* adding light to dark',
+      { section: 'Chorus', image: 'string-lights', line: 'Theo adding light to dark',
         label: 'Facility update', note: 'A second string of lights. Just to be safe.' },
-      { section: 'Chorus', icon: '🎤', line: '*Flaky Santa* starts to sing',
+      { section: 'Chorus', image: 'microphone', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Third attempt. Green. Merged before anyone could ask questions.' },
-      { section: 'Chorus', icon: '🐔', line: 'Co co *coworking*', sing: 6,
+      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking', sing: 6,
         label: 'Definition, final', note: 'Strangers who share a kitchen, a printer and, once a year, a song.' },
 
-      { section: 'Bridge', icon: '🤝', line: 'What unites us is one thing',
+      { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
         label: 'Third time asking', note: 'Final answer: the people. The coffee is a close second.' },
-      { section: 'Bridge', icon: '☕', line: 'The *C*, the *O*, the *coworking*',
-        label: 'Closing time', note: 'Lights off, laptops shut. Mike stays a little longer. Probably gardening.' },
-
-      { section: 'Outro · for Dubi', icon: '🧹', line: '*Dubi* or not to be',
-        label: 'That is the question', note: 'Shakespeare never shared a kitchen.' },
-      { section: 'Outro · for Dubi', icon: '🎄', line: 'Who’s to decorate the tree?',
-        label: 'Group chat', note: 'Asked at 9:02. Fourteen 👍 reactions. Zero volunteers.' },
-      { section: 'Outro · for Dubi', icon: '✨', line: 'Without *Dubi*, there’d be dirt',
-        label: 'Unsung hero', note: 'Keeps the kitchen, the coworkers and the Christmas tree in order. Now finally sung.' },
-      { section: 'Outro · for Dubi', icon: '🍰', line: 'Christmas chaos, less dessert!',
-        label: 'Thank you', note: 'Thank you, Dubi. And merry Christmas from all of us at Rochuspark.' },
-    ];
+      { section: 'Bridge', image: 'coffee', line: 'The C, the O, the coworking',
+        label: 'Closing time', note: 'Lights off, laptops shut. Mike stays a little longer. Probably gardening.' },    ];
 
     /**
      * Start time of each line, in seconds, one per slide in SLIDES. Found with Whisper word
-     * timestamps on the recording. The recording does not sing the Dubi outro: it ends with
-     * the bridge once more and then plays out, so the four outro slides read along over the
-     * instrumental ending.
+     * timestamps on the recording.
      */
     const DEFAULT_TIMES = [
       18.2, 20.1, 21.9, 24.0, // chorus
@@ -347,22 +323,23 @@
       130.0, 132.1, 134.2, 136.7, // chorus
       140.0, 143.6, 146.4, 149.3, // chorus
       164.4, 167.6, // bridge
-      172.6, 175.0, 177.3, 179.6, // outro, read along
     ];
-    /** Where the closing slide comes in: as the song ends. */
-    const CLOSING_TIME = 181.8;
 
-    /** The title slide (before the first line) and the closing slide (after the last). */
-    const TITLE = { title: true };
-    const CLOSING = { closing: true };
+    const ICONS = {
+      play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>',
+      pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>',
+      enter: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg>',
+      exit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h2v5H2V5h3zM9 2h2v3h3v2H9zM2 9h5v5H5v-3H2zM9 9h5v2h-3v3H9z"/></svg>',
+    };
 
     const $ = (id) => document.getElementById(id);
     const audio = $('song');
-    const slideEl = $('slide');
+    const deckEl = $('deck');
 
     /** Every slide shown, title and closing included; `t` is its start in seconds. */
     let deck = [];
     let current = -1;
+    let currentEl = null;
     let tapping = false;
     let tapIndex = 0;
 
@@ -378,67 +355,94 @@
         }
       } catch { /* storage blocked or garbled: keep the defaults */ }
       deck = [
-        { ...TITLE, t: 0 },
+        { cover: 'title', image: 'coworking', t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
-        { ...CLOSING, t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
+        { cover: 'closing', image: 'vienna', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
       ];
       drawMarks();
     }
 
     /** Escapes text for HTML. */
     function esc(text) {
-      return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     }
 
-    /** Lyric line to plain text: the *stars* only mark names, which the karaoke fill colours anyway. */
-    function plain(line) {
-      return line.replace(/\*/g, '');
-    }
-
-    /** How long the singing of slide `index` takes, in seconds: most of its slot, at most one line. */
+    /** How long the singing of slide `index` takes, in seconds. */
     function sungSeconds(index) {
       const next = deck[index + 1];
       const slot = next ? next.t - deck[index].t : LINE_SECONDS;
       return deck[index].sing ?? Math.max(0.5, Math.min(slot * SUNG_SHARE, LINE_SECONDS));
     }
 
-    /** Shows slide `index`. */
+    /** The inner HTML of slide `index`. */
+    function slideHtml(index) {
+      const s = deck[index];
+      const photo = `<div class="photo"><img src="${PHOTO_DIR}${esc(s.image)}.jpg" alt=""></div>`;
+      const footer = `
+        <div class="footer">
+          <span class="brand">ROCHUSPARK</span>
+          <span>Coworking · Erdbergstraße 10, 1030 Wien</span>
+          <span class="tag">Internal · Christmas 2026</span>
+          <span>${index + 1}</span>
+        </div>`;
+      let content;
+      if (s.cover === 'title') {
+        content = `
+          <div class="kicker"><b>All-hands</b> Q4 2026</div>
+          <h1 class="lyric">Christmas at <em>Rochuspark</em></h1>
+          <p class="sub">A coworking carol in ${SLIDES.length} lines, featuring Flaky Santa</p>
+          <ol class="agenda">
+            <li>The song</li>
+            <li>Cookies</li>
+            <li>Who takes out the recycling (postponed to next year)</li>
+          </ol>
+          <button type="button" class="start" data-start>${audio.paused ? 'Start the song' : 'Playing'}</button>`;
+      } else if (s.cover === 'closing') {
+        content = `
+          <div class="kicker"><b>Wrap-up</b> Thank you</div>
+          <h1 class="lyric">Merry Christmas, <em>Rochuspark</em></h1>
+          <p class="sub">Coaches, nerds, architects, foodies, landscape ecologists, PR people,
+            consultants, Santa Mike, Teo, Santa Nick and every lovely bird in between.</p>
+          <div class="takeaway"><h2>Questions?</h2><p>Please hold them until next Christmas.</p></div>`;
+      } else {
+        const next = deck[index + 1];
+        content = `
+          <div class="kicker"><b>${esc(s.section)}</b></div>
+          <h1 class="lyric"><span class="karaoke">${esc(s.line)}</span></h1>
+          ${next && next.line ? `<p class="next" aria-hidden="true"><span>Next</span>${esc(next.line)}</p>` : ''}
+          <div class="takeaway"><h2>Key takeaway: ${esc(s.label)}</h2><p>${esc(s.note)}</p></div>`;
+      }
+      return `<div class="content">${content}</div>${photo}${footer}`;
+    }
+
+    /** Shows slide `index`, pushing the old one out to the side it came from. */
     function show(index) {
       index = Math.max(0, Math.min(deck.length - 1, index));
       if (index === current) return;
+      const dir = index > current ? 1 : -1;
+      const old = currentEl;
       current = index;
-      const s = deck[index];
-      let html;
-      if (s.title) {
-        html = `
-          <div class="icon">🎅🎄</div>
-          <h1 class="lyric">Christmas at <em>Rochuspark</em></h1>
-          <p class="sub">feat. Flaky Santa · a coworking carol in ${SLIDES.length} lines</p>
-          <button type="button" class="start" id="start">${audio.paused ? '▶ Start the song' : '♪ Here we go…'}</button>
-          <div class="note" data-label="Agenda">Item 1: the song. Item 2: cookies. Item 3: who is taking out the recycling (postponed to next year).</div>`;
-      } else if (s.closing) {
-        html = `
-          <div class="icon">🎄✨</div>
-          <h1 class="lyric">Merry Christmas, <em>Rochuspark</em>!</h1>
-          <p class="sub">Coaches, nerds, architects, foodies, landscape ecologists, PR people, consultants,<br>Santa Mike, Teo, Santa Nick, Dubi and every lovely bird in between.</p>
-          <div class="note" data-label="Out of office">Back in January. Please water the plants, Mike.</div>`;
-      } else {
-        const next = deck[index + 1];
-        html = `
-          <span class="section">${esc(s.section)}</span>
-          <div class="icon" aria-hidden="true">${s.icon}</div>
-          <h1 class="lyric"><span class="karaoke" id="karaoke">${esc(plain(s.line))}</span></h1>
-          ${next && next.line ? `<p class="next" aria-hidden="true">${esc(plain(next.line))}</p>` : ''}
-          <div class="note" data-label="${esc(s.label)}">${esc(s.note)}</div>`;
+
+      const el = document.createElement('section');
+      el.className = 'slide';
+      el.classList.toggle('cover', Boolean(deck[index].cover));
+      el.setAttribute('aria-roledescription', 'slide');
+      el.style.setProperty('--dir', dir);
+      el.innerHTML = slideHtml(index);
+      const photo = el.querySelector('.photo');
+      el.querySelector('.photo img').addEventListener('error', () => photo.classList.add('missing'));
+      el.querySelector('[data-start]')?.addEventListener('click', togglePlay);
+      deckEl.append(el);
+      currentEl = el;
+
+      if (old) {
+        old.style.setProperty('--dir', dir);
+        old.classList.remove('in');
+        old.classList.add('out');
+        el.classList.add('in');
+        setTimeout(() => old.remove(), PUSH_MS + 50);
       }
-      slideEl.classList.remove('enter');
-      slideEl.classList.toggle('title', !!(s.title || s.closing));
-      slideEl.innerHTML = html;
-      void slideEl.offsetWidth; // restart the entrance animation
-      slideEl.classList.add('enter');
-      $('start')?.addEventListener('click', togglePlay);
       $('count').textContent = `${index + 1} / ${deck.length}`;
-      lightUp(index);
     }
 
     /** Index of the slide that belongs at song time `t`. */
@@ -451,8 +455,9 @@
     /** Moves to slide `index` and the song with it. */
     function go(index) {
       index = Math.max(0, Math.min(deck.length - 1, index));
-      if (tapping) { show(index); return; }
-      if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
+      if (!tapping && Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
+      }
       show(index);
     }
 
@@ -465,11 +470,11 @@
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
 
-    /** Called every frame: keeps the slide and the bar in step with the song. */
+    /** Called every frame: keeps the slide, the karaoke fill and the bar in step with the song. */
     function tick() {
       const t = audio.currentTime;
       if (!tapping) show(indexAt(t));
-      const karaoke = $('karaoke');
+      const karaoke = currentEl?.querySelector('.karaoke');
       if (karaoke) {
         const p = Math.max(0, Math.min(1, (t - deck[current].t) / sungSeconds(current)));
         karaoke.style.setProperty('--p', `${(tapping ? 1 : p) * 100}%`);
@@ -493,24 +498,31 @@
       }
     }
 
-    /** The string of lights fills up as the song goes on (Teo adding light to dark). */
-    function lightUp(index) {
-      const on = Math.round((index / (deck.length - 1)) * BULBS);
-      document.querySelectorAll('.bulb').forEach((b, i) => b.classList.toggle('on', i < on));
+    // ---- Full screen. ----
+
+    function toggleFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+
+    function updateFullscreenButton() {
+      const on = Boolean(document.fullscreenElement);
+      const button = $('fullscreen');
+      button.innerHTML = `${on ? ICONS.exit : ICONS.enter}<span>${on ? 'Exit full screen' : 'Full screen'}</span>`;
     }
 
     // ---- Tap mode: tap the start of each line while the song plays. ----
 
     function setTapping(on) {
       tapping = on;
-      const tap = $('tap');
-      tap.hidden = !on;
+      const toast = $('toast');
+      toast.hidden = !on;
       if (on) {
         tapIndex = 0;
         audio.currentTime = 0;
         show(0);
         audio.play().catch(() => {});
-        tap.textContent = 'Timing mode: press ↓ when each line starts · Esc to stop';
+        toast.textContent = 'Timing mode: press ↓ when each line starts · Esc to stop';
       }
     }
 
@@ -522,7 +534,7 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(times)); } catch { /* not kept */ }
       buildDeck();
       show(tapIndex);
-      $('tap').textContent = tapIndex < SLIDES.length
+      $('toast').textContent = tapIndex < SLIDES.length
         ? `Timing mode: line ${tapIndex} of ${SLIDES.length} saved · ↓ for the next · Esc to stop`
         : 'All lines timed and saved in this browser. Press C to copy them.';
       if (tapIndex >= SLIDES.length) tapping = false;
@@ -539,10 +551,10 @@
     }
 
     function flash(text) {
-      const tap = $('tap');
-      tap.textContent = text;
-      tap.hidden = false;
-      setTimeout(() => { if (!tapping) tap.hidden = true; }, 1600);
+      const toast = $('toast');
+      toast.textContent = text;
+      toast.hidden = false;
+      setTimeout(() => { if (!tapping) toast.hidden = true; }, 1600);
     }
 
     // ---- Keys, buttons, mouse. ----
@@ -558,10 +570,7 @@
         case ' ': togglePlay(); break;
         case 'Home': go(0); break;
         case 'End': go(deck.length - 1); break;
-        case 'f': case 'F':
-          if (document.fullscreenElement) document.exitFullscreen();
-          else document.documentElement.requestFullscreen?.().catch(() => {});
-          break;
+        case 'f': case 'F': toggleFullscreen(); break;
         case 't': case 'T': setTapping(!tapping); break;
         case 'Escape': if (tapping) setTapping(false); else $('help').hidden = true; break;
         case 'c': case 'C': copyTimes(); break;
@@ -581,10 +590,20 @@
       $('helpButton').setAttribute('aria-expanded', String(!help.hidden));
     }
 
+    function updatePlayButton() {
+      const playing = !audio.paused;
+      $('play').innerHTML = playing ? ICONS.pause : ICONS.play;
+      $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+      const start = currentEl?.querySelector('[data-start]');
+      if (start) start.textContent = playing ? 'Playing' : 'Start the song';
+    }
+
     $('play').addEventListener('click', togglePlay);
+    $('fullscreen').addEventListener('click', toggleFullscreen);
     $('helpButton').addEventListener('click', toggleHelp);
-    audio.addEventListener('play', () => { $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pause'); });
-    audio.addEventListener('pause', () => { $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play'); });
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    audio.addEventListener('play', updatePlayButton);
+    audio.addEventListener('pause', updatePlayButton);
     audio.addEventListener('loadedmetadata', drawMarks);
     audio.addEventListener('ended', () => show(deck.length - 1));
 
@@ -600,8 +619,8 @@
       }
     });
 
-    // A click on the slide itself goes on to the next one, like a clicker.
-    slideEl.addEventListener('click', (e) => { if (!e.target.closest('button')) go(current + 1); });
+    // A click on the slide goes on to the next one, like a presentation clicker.
+    deckEl.addEventListener('click', (e) => { if (!e.target.closest('button')) go(current + 1); });
 
     let idleTimer;
     document.addEventListener('mousemove', () => {
@@ -610,40 +629,12 @@
       idleTimer = setTimeout(() => { if (!audio.paused) document.body.classList.add('idle'); }, IDLE_MS);
     });
 
-    // ---- Snow. ----
-
-    function snow() {
-      const canvas = $('snow');
-      const ctx = canvas.getContext('2d');
-      let flakes = [];
-      function resize() {
-        canvas.width = innerWidth * devicePixelRatio;
-        canvas.height = innerHeight * devicePixelRatio;
-        const count = Math.round((innerWidth * innerHeight) / 9000);
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-          r: (Math.random() * 2.2 + .6) * devicePixelRatio, v: Math.random() * .6 + .3, p: Math.random() * 6.28,
-        }));
-      }
-      function frame() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(246,243,234,.75)';
-        for (const f of flakes) {
-          f.y += f.v * devicePixelRatio; f.p += .01; f.x += Math.sin(f.p) * .3 * devicePixelRatio;
-          if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
-          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
-        }
-        requestAnimationFrame(frame);
-      }
-      addEventListener('resize', resize);
-      resize();
-      frame();
-    }
-
-    $('lights').innerHTML = '<span class="bulb"></span>'.repeat(BULBS);
+    // Browsers without the Fullscreen API (iPhone Safari) get no button for it.
+    if (!document.documentElement.requestFullscreen) $('fullscreen').hidden = true;
+    updateFullscreenButton();
+    updatePlayButton();
     buildDeck();
     show(0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) snow();
     requestAnimationFrame(tick);
   </script>
 </body>

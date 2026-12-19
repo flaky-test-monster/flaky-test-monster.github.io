@@ -447,17 +447,20 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 
 ## Christmas at Rochuspark (song slides)
 
-`rochuspark.html` (`/rochuspark` with `npm start`) is a slide show of Flaky Santa's coworking
-carol, one lyric line per slide, karaoke style: the line fills with gold while it is sung and
-the next line waits underneath, with a satirical office note on every slide. The song is
+`rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
+mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
+fills with blue while it is sung, the next line waits underneath, and a “key takeaway” box
+adds a satirical note. Slides push in from the side, like a presentation. The song is
 `public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
 and needs no backend.
 
+- **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
+  folder's README lists the file for each slide. A missing photo shows a plain blue panel.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
-  song there, Home goes back to the start, F is full screen, `?` lists the keys.
-- **Timing:** the line start times come from Whisper word timestamps on the recording. The
-  recording does not sing the Dubi outro, so those four slides read along over the
-  instrumental ending. To adjust the times, press T: the song starts from the top, and you press ↓ as each line starts.
+  song there, Home goes back to the start, F or the **Full screen** button is full screen,
+  `?` lists the keys.
+- **Timing:** the line start times come from Whisper word timestamps on the recording. To
+  adjust them, press T: the song starts from the top, and you press ↓ as each line starts.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
