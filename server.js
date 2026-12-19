@@ -310,6 +310,11 @@ async function serveSpooky(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'spooky.html'), STATIC_TYPES['.html']);
 }
 
+/** GET /rochuspark.html or /rochuspark: the Christmas song slides */
+async function serveRochuspark(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
+}
+
 /** GET /public/* */
 async function serveStatic(req, res, url, [, relative]) {
   const filePath = path.resolve(PUBLIC_DIR, relative);
@@ -407,6 +412,7 @@ const ROUTES = [
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectToAdmin } },
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
+  { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },

@@ -61,6 +61,7 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
+  rochuspark.html       “Christmas at Rochuspark”, karaoke song slides; self-contained (inline CSS/JS)
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css
   js/                   ES modules, imported with relative './x.js' paths

@@ -68,6 +68,8 @@ grep -q 'data-backend="none"' _site/flakifier.html
 page about "$(project)"
 # Nor does the spooky story; its link preview points at this build, like the music page's.
 page spooky "$(project)$(site)"
+# The Christmas slides are one self-contained page; the song is in public/media/songs/.
+page rochuspark ""
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
@@ -86,6 +88,7 @@ grep -q "app.js?v=$VERSION" _site/flakifier.html
 grep -q "music-vote.js?v=$VERSION" _site/index.html
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "qr-track.js?v=$VERSION" _site/about.html
+grep -q "flaky-santa-christmas-at-rochuspark.mp3" _site/rochuspark.html
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html
 grep -q "\"\.\./public/admin/admin.css?v=$VERSION\"" _site/admin/index.html

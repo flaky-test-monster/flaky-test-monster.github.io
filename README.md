@@ -445,6 +445,21 @@ SUPABASE_URL=https://YOUR-PROJECT.supabase.co SUPABASE_ANON_KEY=YOUR-ANON-KEY sc
 npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 ```
 
+## Christmas at Rochuspark (song slides)
+
+`rochuspark.html` (`/rochuspark` with `npm start`) is a slide show of Flaky Santa's coworking
+carol, one lyric line per slide, karaoke style: the line fills with gold while it is sung and
+the next line waits underneath, with a satirical office note on every slide. The song is
+`public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
+and needs no backend.
+
+- **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
+  song there, Home goes back to the start, F is full screen, `?` lists the keys.
+- **Timing:** the line start times are estimated from the tempo (120 BPM, two bars a line).
+  To fix them, press T: the song starts from the top, and you press ↓ as each line starts.
+  The times are kept in that browser; C copies them, R resets them. To make them the
+  default, paste the copied list into `DEFAULT_TIMES` in the page.
+
 ## Notes
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
