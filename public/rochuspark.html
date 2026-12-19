@@ -111,6 +111,9 @@
     .presenter .name > span { overflow: hidden; text-overflow: ellipsis; }
     .presenter .name svg { width: 1em; height: 1em; fill: currentColor; }
     .presenter.has-video .initials { display: none; }
+    /* Video stopped (the call's Stop video button): the tile shows the initials, as call apps do. */
+    .presenter.video-off video { display: none; }
+    .presenter.video-off .initials { display: grid; }
     .presenter.chroma { background: #00b140; }
     .presenter.chroma > :not(video) { visibility: hidden; }
     .presenter.chroma video { display: none; }
@@ -336,7 +339,7 @@
     <span class="left" aria-hidden="true">End</span>
     <div class="group">
       <span aria-hidden="true" class="tool muted"><svg viewBox="0 0 16 16"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zM2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg>Unmute</span>
-      <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/></svg>Stop video</span>
+      <button type="button" class="tool" id="videoButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/><path id="videoSlash" d="M1.6 1 15 14.4l-.7.7L.9 1.7z" hidden/></svg><span id="videoLabel">Stop video</span></button>
       <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
       <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
       <span aria-hidden="true" class="tool share"><svg viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</span>
@@ -368,6 +371,7 @@
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
+      <li><kbd>V</kbd> stop / start the presenter's video</li>
     </ul>
   </div>
 
@@ -808,6 +812,7 @@
         case 'End': go(deck.length - 1); break;
         case 'f': case 'F': toggleFullscreen(); break;
         case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
+        case 'v': case 'V': toggleVideo(); break;
         case 't': case 'T': setTapping(!tapping); break;
         case 'Escape': if (tapping) setTapping(false); else $('help').hidden = true; break;
         case 'c': case 'C': copyTimes(); break;
@@ -911,6 +916,16 @@
       const pad = (n) => String(n).padStart(2, '0');
       $('meetingTimer').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
     }, 1000);
+
+    /** Stop video / Start video: hides the presenter's video and shows the initials, or brings it back. */
+    function toggleVideo() {
+      const off = $('presenter').classList.toggle('video-off');
+      $('videoButton').setAttribute('aria-pressed', String(off));
+      $('videoButton').classList.toggle('muted', off);
+      $('videoSlash').toggleAttribute('hidden', !off);
+      $('videoLabel').textContent = off ? 'Start video' : 'Stop video';
+    }
+    $('videoButton').addEventListener('click', toggleVideo);
 
     $('stopShare').addEventListener('click', () => flash('Sharing cannot be stopped during the Christmas song.'));
     setUpPresenter();
