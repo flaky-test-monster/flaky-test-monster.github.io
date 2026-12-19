@@ -7,6 +7,11 @@
   <meta name="description" content="Christmas at Rochuspark: Flaky Santa's coworking Christmas song as a corporate slide deck, one line per slide, in time with the music.">
   <meta name="theme-color" content="#14171c">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <!-- The Supabase project of the music page, for counting QR code scans (qr-track.js); filled in by the Pages build. -->
+  <meta name="flaky-supabase-url" content="">
+  <meta name="flaky-supabase-key" content="">
+  <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
+  <script type="module" src="public/js/qr-track.js"></script>
   <!--
     A self-contained slide deck in the style of a corporate all-hands: one lyric line per
     slide, shown in time with the song, with a photo on each slide. Each slide has a start
@@ -22,7 +27,7 @@
       --brand-tint: #e8f0f9;
       --ink: #1c2430;
       --ink-2: #5b6573;
-      --ink-3: #9aa3ae;
+      --ink-3: #6b7480;
       --line: #dfe3e8;
       --paper: #ffffff;
       --backdrop: #14171c;
@@ -554,7 +559,10 @@
     let tapping = false;
     let tapIndex = 0;
 
-    /** Builds the deck from the stored timings, or the defaults. */
+    /** Timings tapped in this visit; they count even when the browser will not store them. */
+    let tappedTimes = null;
+
+    /** Builds the deck from the timings tapped in, the stored ones, or the defaults. */
     function buildDeck() {
       let times = DEFAULT_TIMES.length === SLIDES.length
         ? DEFAULT_TIMES
@@ -565,6 +573,7 @@
           times = saved;
         }
       } catch { /* storage blocked or garbled: keep the defaults */ }
+      if (tappedTimes) times = tappedTimes;
       deck = [
         { cover: 'title', image: 'coworking', t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
@@ -666,10 +675,19 @@
     /** Moves to slide `index` and the song with it. */
     function go(index) {
       index = Math.max(0, Math.min(deck.length - 1, index));
-      if (!tapping && Number.isFinite(audio.duration)) {
-        audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
+      if (!tapping) {
+        if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
+        else pendingTime = deck[index].t; // the song has not loaded yet: seek once it has
       }
       show(index);
+    }
+
+    /** Where the song should be once it has loaded, when a slide was picked before that. */
+    let pendingTime = null;
+
+    /** The song's time, or where it will be once it has loaded. */
+    function songTime() {
+      return pendingTime ?? audio.currentTime;
     }
 
     function togglePlay() {
@@ -683,7 +701,7 @@
 
     /** Called every frame: keeps the slide, the karaoke fill and the bar in step with the song. */
     function tick() {
-      const t = audio.currentTime;
+      const t = songTime();
       if (!tapping) show(indexAt(t));
       const karaoke = currentEl?.querySelector('.karaoke');
       if (karaoke) {
@@ -732,6 +750,7 @@
       toast.hidden = !on;
       if (on) {
         tapIndex = 0;
+        pendingTime = null;
         audio.currentTime = 0;
         show(0);
         audio.play().catch(() => {});
@@ -744,7 +763,8 @@
       times[tapIndex] = Math.round(audio.currentTime * 100) / 100;
       tapIndex++;
       for (let i = tapIndex; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + 0.5);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(times)); } catch { /* not kept */ }
+      tappedTimes = times;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(times)); } catch { /* kept for this visit only */ }
       buildDeck();
       show(tapIndex);
       $('toast').textContent = tapIndex < SLIDES.length
@@ -790,6 +810,7 @@
         case 'Escape': if (tapping) setTapping(false); else $('help').hidden = true; break;
         case 'c': case 'C': copyTimes(); break;
         case 'r': case 'R':
+          tappedTimes = null;
           try { localStorage.removeItem(STORAGE_KEY); } catch { /* nothing kept */ }
           buildDeck(); current = -1; show(indexAt(audio.currentTime)); flash('Timings reset');
           break;
@@ -819,12 +840,16 @@
     document.addEventListener('fullscreenchange', updateFullscreenButton);
     audio.addEventListener('play', updatePlayButton);
     audio.addEventListener('pause', updatePlayButton);
-    audio.addEventListener('loadedmetadata', drawMarks);
+    audio.addEventListener('loadedmetadata', () => {
+      if (pendingTime !== null) audio.currentTime = Math.min(pendingTime, audio.duration - 0.1);
+      pendingTime = null;
+      drawMarks();
+    });
     audio.addEventListener('ended', () => show(deck.length - 1));
 
     function seekTo(clientX) {
       const r = $('progress').getBoundingClientRect();
-      if (audio.duration) audio.currentTime = ((clientX - r.left) / r.width) * audio.duration;
+      if (audio.duration) { pendingTime = null; audio.currentTime = ((clientX - r.left) / r.width) * audio.duration; }
     }
     $('progress').addEventListener('click', (e) => seekTo(e.clientX));
     $('progress').addEventListener('keydown', (e) => {
@@ -838,11 +863,18 @@
     deckEl.addEventListener('click', (e) => { if (!e.target.closest('button')) go(current + 1); });
 
     let idleTimer;
-    document.addEventListener('mousemove', () => {
+    /** Shows the controls, and hides them again after IDLE_MS while the song plays, unless
+     * the keys help is open or the keyboard focus is in the controls. */
+    function wake() {
       document.body.classList.remove('idle');
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => { if (!audio.paused) document.body.classList.add('idle'); }, IDLE_MS);
-    });
+      idleTimer = setTimeout(() => {
+        const focusInControls = $('bar').contains(document.activeElement) || $('help').contains(document.activeElement);
+        if (!audio.paused && $('help').hidden && !focusInControls) document.body.classList.add('idle');
+      }, IDLE_MS);
+    }
+    for (const type of ['mousemove', 'keydown', 'focusin']) document.addEventListener(type, wake);
+    audio.addEventListener('pause', wake);
 
     // ---- The video call around the deck. ----
 
