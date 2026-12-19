@@ -29,6 +29,13 @@
       --accent: #c8102e;
       --focus: #ffbf47;
       --font: "Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif;
+      --call-bg: #1c1c1e;
+      --call-text: #e9e9eb;
+      --call-muted: #a1a1a6;
+      --tile: #2c2c2e;
+      --share: #2d8cff;
+      --share-frame: #2fbf71;
+      --stop: #e5484d;
       --push: 560ms;
       --ease: cubic-bezier(.65, 0, .35, 1);
     }
@@ -36,15 +43,93 @@
     html, body { height: 100%; margin: 0; }
     body {
       background: var(--backdrop); color: var(--ink); font-family: var(--font);
-      display: grid; place-items: center; overflow: hidden;
+      display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
     }
 
-    /* The deck keeps 16:9 and scales with the window; sizes inside are in cqw, so the
+    /* ---- The video call around the deck: a screen-share frame, made up, no real app. ---- */
+    .call-top {
+      display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+      background: var(--call-bg); color: var(--call-text); font-size: .85rem;
+    }
+    .call-top .meeting { font-weight: 600; }
+    .call-top .spacer { flex: 1; }
+    .sharing {
+      display: inline-flex; align-items: center; gap: .5em; background: var(--share);
+      color: #fff; font-weight: 700; padding: .3em .8em; border-radius: 4px;
+    }
+    .sharing::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: #fff; animation: blink 1.6s infinite; }
+    @keyframes blink { 50% { opacity: .3; } }
+    .stop-share {
+      font: inherit; font-weight: 700; color: #fff; background: var(--stop); border: 0;
+      border-radius: 4px; padding: .35em .9em; cursor: pointer;
+    }
+    .stop-share:hover { filter: brightness(1.1); }
+    .rec { color: var(--stop); font-weight: 700; }
+    .rec::before { content: "\25CF  "; }
+    .call-top .pill { display: inline-flex; align-items: center; gap: .4em; color: var(--call-muted); }
+    .call-top svg, .call-bar svg { width: 1.15em; height: 1.15em; fill: currentColor; }
+    .timer { font-variant-numeric: tabular-nums; color: var(--call-muted); }
+
+    /* The shared screen: the deck, fitted into the space between the bars, with the
+       green "this is being shared" outline. */
+    .stage {
+      position: relative; min-height: 0; display: grid; place-items: center; padding: 10px;
+      container-type: size;
+    }
+    .share-frame {
+      position: relative; width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9;
+      outline: 3px solid var(--share-frame); outline-offset: 0;
+    }
+    /* The presenter's video tile, floating over the shared screen like in any call app.
+       It plays public/media/rochuspark/presenter.mp4 in step with the song when there is
+       one; otherwise it is a placeholder to put a video over in an editor (G turns it
+       chroma green for keying). */
+    .presenter {
+      position: absolute; top: 14px; right: 14px; width: 22%; aspect-ratio: 16 / 9; z-index: 5;
+      background: var(--tile); border-radius: 6px; overflow: hidden;
+      box-shadow: 0 6px 20px rgb(0 0 0 / .45); outline: 2px solid var(--share-frame);
+      display: grid; place-items: center;
+    }
+    .presenter video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .presenter .initials {
+      width: 28%; aspect-ratio: 1; border-radius: 50%; background: #3b5b8a; color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: clamp(.8rem, 2.2cqw, 2rem);
+    }
+    .presenter .name {
+      position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: .35em;
+      background: rgb(0 0 0 / .6); color: #fff; font-size: clamp(.65rem, 1.1cqw, .9rem);
+      padding: .15em .5em; border-radius: 3px; z-index: 1;
+    }
+    .presenter .name svg { width: 1em; height: 1em; fill: currentColor; }
+    .presenter.has-video .initials { display: none; }
+    .presenter.chroma { background: #00b140; }
+    .presenter.chroma > :not(video) { visibility: hidden; }
+    .presenter.chroma video { display: none; }
+
+    .call-bar {
+      display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 12px;
+      background: var(--call-bg); color: var(--call-text); font-size: .72rem;
+    }
+    .call-bar .tool {
+      display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 74px;
+      padding: 6px 8px; border-radius: 6px; color: inherit; background: none; border: 0; font: inherit;
+      cursor: default;
+    }
+    .call-bar .tool svg { width: 1.6em; height: 1.6em; }
+    .call-bar .tool.muted svg { color: var(--stop); }
+    .call-bar .tool.share { color: var(--share-frame); }
+    .call-bar .group { display: flex; gap: 4px; }
+    .call-bar .end {
+      margin-left: auto; font: inherit; font-weight: 700; font-size: .8rem; color: #fff;
+      background: var(--stop); border: 0; border-radius: 6px; padding: .55em 1.2em; cursor: pointer;
+    }
+    .call-bar .left { margin-right: auto; visibility: hidden; padding: .55em 1.2em; font-size: .8rem; }
+
+    /* The deck keeps 16:9 and fills the share frame; sizes inside are in cqw, so the
        slide looks the same at any size. */
     .deck {
-      position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+      position: absolute; inset: 0;
       background: var(--paper); overflow: hidden; container-type: inline-size;
-      box-shadow: 0 10px 40px rgb(0 0 0 / .4);
     }
     .slide {
       position: absolute; inset: 0; background: var(--paper);
@@ -122,7 +207,7 @@
 
     /* Controls under the slide: hidden while the song plays and the mouse rests. */
     .bar {
-      position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 18px 12px;
+      position: fixed; left: 0; right: 0; bottom: 64px; padding: 10px 18px 12px;
       display: flex; align-items: center; gap: 14px; font-size: .9rem; color: #c9ced6;
       background: linear-gradient(transparent, rgb(20 23 28 / .92) 40%);
       transition: opacity .6s;
@@ -143,7 +228,7 @@
       background: var(--brand); color: #fff; padding: .5em 1em; font-weight: 700; font-size: .95rem;
     }
     .help {
-      position: fixed; right: 18px; bottom: 58px; background: #fff; color: var(--ink);
+      position: fixed; right: 18px; bottom: 122px; background: #fff; color: var(--ink);
       border-top: 4px solid var(--brand); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
       box-shadow: 0 10px 30px rgb(0 0 0 / .35);
     }
@@ -168,7 +253,42 @@
   </style>
 </head>
 <body>
-  <div class="deck" id="deck" aria-live="polite"></div>
+  <header class="call-top">
+    <span class="sharing">You are screen sharing</span>
+    <button type="button" class="stop-share" id="stopShare">Stop share</button>
+    <span class="spacer"></span>
+    <span class="meeting">Rochuspark Christmas All-Hands</span>
+    <span class="rec">REC</span>
+    <span class="pill" title="Participants">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>
+      <span id="participants">34</span>
+    </span>
+    <span class="timer" id="meetingTimer" title="Meeting time">00:59:12</span>
+  </header>
+
+  <main class="stage">
+    <div class="share-frame">
+      <div class="deck" id="deck" aria-live="polite"></div>
+      <div class="presenter" id="presenter">
+        <div class="initials" id="initials" aria-hidden="true">SM</div>
+        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/></svg><span id="presenterName">Santa Mike</span></span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="call-bar" aria-hidden="true">
+    <span class="left">End</span>
+    <div class="group">
+      <span class="tool muted"><svg viewBox="0 0 16 16"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zM2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg>Unmute</span>
+      <span class="tool"><svg viewBox="0 0 16 16"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/></svg>Stop video</span>
+      <span class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
+      <span class="tool"><svg viewBox="0 0 16 16"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat</span>
+      <span class="tool share"><svg viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</span>
+      <span class="tool"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.5"/></svg>Record</span>
+      <span class="tool"><svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z"/></svg>Reactions</span>
+    </div>
+    <span class="end">End</span>
+  </footer>
 
   <div class="toast" id="toast" role="status" hidden></div>
 
@@ -191,6 +311,7 @@
       <li><kbd>F</kbd> full screen</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
+      <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
     </ul>
   </div>
 
@@ -213,6 +334,12 @@
     const IDLE_MS = 2500;
     /** Where the closing slide comes in: after the last bridge, as the band plays out. */
     const CLOSING_TIME = 172.8;
+    /** The presenter's video, if there is one; it plays in step with the song. */
+    const PRESENTER_VIDEO = PHOTO_DIR + 'presenter.mp4';
+    /** The meeting timer starts here, in seconds: the all-hands is about to run over. */
+    const MEETING_START = 59 * 60 + 12;
+    /** Resync the presenter video when it drifts more than this from the song, in seconds. */
+    const VIDEO_DRIFT = 0.25;
 
     /*
      * The slides, in song order. `line` is the lyric, `image` the photo's name, `label` and
@@ -483,6 +610,7 @@
       $('fill').style.width = `${pct}%`;
       $('progress').setAttribute('aria-valuenow', String(Math.round(pct)));
       $('time').textContent = fmt(t);
+      syncPresenter(t);
       requestAnimationFrame(tick);
     }
 
@@ -571,6 +699,7 @@
         case 'Home': go(0); break;
         case 'End': go(deck.length - 1); break;
         case 'f': case 'F': toggleFullscreen(); break;
+        case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
         case 't': case 'T': setTapping(!tapping); break;
         case 'Escape': if (tapping) setTapping(false); else $('help').hidden = true; break;
         case 'c': case 'C': copyTimes(); break;
@@ -628,6 +757,43 @@
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => { if (!audio.paused) document.body.classList.add('idle'); }, IDLE_MS);
     });
+
+    // ---- The video call around the deck. ----
+
+    /** The presenter's name: ?presenter=Name in the address, or Santa Mike. */
+    function setUpPresenter() {
+      const name = new URLSearchParams(location.search).get('presenter')?.trim().slice(0, 40) || 'Santa Mike';
+      $('presenterName').textContent = name;
+      $('initials').textContent = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.addEventListener('loadeddata', () => $('presenter').classList.add('has-video'));
+      video.addEventListener('error', () => video.remove());
+      video.src = PRESENTER_VIDEO;
+      $('presenter').prepend(video);
+    }
+
+    /** Keeps the presenter video at the song's time, playing when the song plays. */
+    function syncPresenter(t) {
+      const video = $('presenter').querySelector('video');
+      if (!video || !$('presenter').classList.contains('has-video')) return;
+      if (Math.abs(video.currentTime - t) > VIDEO_DRIFT && t < (video.duration || 0)) video.currentTime = t;
+      if (audio.paused && !video.paused) video.pause();
+      if (!audio.paused && video.paused && t < (video.duration || 0)) video.play().catch(() => {});
+    }
+
+    /** The meeting timer counts up from MEETING_START. */
+    const meetingStarted = Date.now();
+    setInterval(() => {
+      const s = MEETING_START + Math.floor((Date.now() - meetingStarted) / 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      $('meetingTimer').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+    }, 1000);
+
+    $('stopShare').addEventListener('click', () => flash('Sharing cannot be stopped during the Christmas song.'));
+    setUpPresenter();
 
     // Browsers without the Fullscreen API (iPhone Safari) get no button for it.
     if (!document.documentElement.requestFullscreen) $('fullscreen').hidden = true;

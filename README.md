@@ -454,6 +454,13 @@ adds a satirical note. Slides push in from the side, like a presentation. The so
 `public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
 and needs no backend.
 
+- **Screen share look:** the deck sits in a made-up video call, as if someone were sharing
+  their screen: a “You are screen sharing” bar with Stop share, REC, a participant count
+  and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
+  the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
+  (muted, in step with the song) when there is one, and otherwise shows the presenter's
+  initials. `?presenter=Name` sets the name on the tile (default: Santa Mike). G turns the
+  tile chroma green, for keying a video over it in an editor.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
   folder's README lists the file for each slide. A missing photo shows a plain blue panel.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the

@@ -5,6 +5,9 @@ shows a plain blue panel, so the deck works without any of them. Use photos you 
 (your own, or free stock such as Unsplash or Pexels). Use landscape JPEGs, about 1280 px wide
 and under 250 KB. The slide crops them to fill the right side.
 
+The presenter tile in the top right plays `presenter.mp4` from this folder when there is one:
+muted, in step with the song (so it should start with the song), cropped to 16:9.
+
 | File                  | Slides                                   | Suggested photo                        |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
 | `coworking.jpg`       | title, “Ho ho Rochuspark”                | a bright coworking space               |
