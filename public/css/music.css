@@ -154,7 +154,9 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 .podium-wip { display: grid; justify-items: center; gap: 10px; padding: 28px 16px; border-style: dashed; background: var(--panel); color: var(--muted); text-align: center; }
 .podium-wip .pill { color: var(--red); font-weight: bold; letter-spacing: .08em; text-transform: uppercase; }
 .podium-wip p { margin: 0; font: 0.875rem/1.5 var(--utility); }
-.song-winner { color: var(--red); }
+/* A top-three song's place, after its version. Drawn here, not written in the text, because
+ * the scripts read that text as the song's name. */
+.song-version[data-place]::after { content: ' · ' attr(data-place); color: var(--red); }
 /* The About text keeps to the hero's column, clear of the singer. */
 .about { width: 52%; }
 /* The lyrics, folded under the karaoke note; opened like the scoreboard, the chorus in italics. */

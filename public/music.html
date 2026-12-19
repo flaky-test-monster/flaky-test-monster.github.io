@@ -101,9 +101,12 @@
             <form id="vote-form" data-email="ankertal+flaky@gmail.com" novalidate>
               <!-- role="list": Safari drops the list semantics of a list without bullets. -->
               <ul class="song-list" role="list">
+              <!-- data-place: a top-three song's place, drawn after the version by music.css. It is
+                   kept out of the text, which the votes, the photo and the scoreboard read as the
+                   song's name. -->
               <li class="song" data-song="international">
                 <h3>The Flaky Test Monster · From Flaky With Love</h3>
-                <p class="song-version">The international version · <span class="song-winner">3rd place</span></p>
+                <p class="song-version" data-place="3rd place">The international version</p>
                 <p>In English. No risk, less fun. Suitable for the UK, Ireland, Texas, Utah, Canada… maybe it should be picked by Australia to ensure their first win. Great <a href="https://buildkite.com/home/">CI software</a> comes from there too. A home match for the monster.</p>
                 <div class="player">
                   <audio src="public/media/songs/the-flaky-test-monster-with-love-international.mp3" preload="metadata" controls></audio>
@@ -148,7 +151,7 @@
               </li>
               <li class="song" data-song="spanish">
                 <h3 lang="es">El Monstruo de los Tests Inestables · Desde Flaky, con salero</h3>
-                <p class="song-version">The Spanish version · <span class="song-winner">Winner</span></p>
+                <p class="song-version" data-place="Winner">The Spanish version</p>
                 <p><span lang="es">¡Olé!</span> Spain is home to many fighters of flaky tests, and this song honours the monster’s foes with flair and passion.</p>
                 <div class="player">
                   <audio src="public/media/songs/the-flaky-test-monster-with-love-spanish.mp3" preload="metadata" controls></audio>
@@ -181,7 +184,7 @@
               </li>
               <li class="song" data-song="french">
                 <h3 lang="fr">Le Monstre des Tests Instables · Et voilà, ton flaky test !</h3>
-                <p class="song-version">The French version · <span class="song-winner">2nd place</span></p>
+                <p class="song-version" data-place="2nd place">The French version</p>
                 <p>France last won in 1977. Time to go back to basics: grand emotion, a <span lang="fr">chanson</span>. After all, flaky tests aren’t funny. They are a hidden tragedy.</p>
                 <div class="player">
                   <audio src="public/media/songs/the-flaky-test-monster-with-love-french.mp3" preload="metadata" controls></audio>
