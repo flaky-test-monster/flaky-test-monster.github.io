@@ -92,7 +92,7 @@
        one; otherwise it is a placeholder to put a video over in an editor (G turns it
        chroma green for keying). */
     .presenter {
-      position: absolute; top: 14px; right: 14px; width: 22%; aspect-ratio: 16 / 9; z-index: 5;
+      position: absolute; top: 14px; right: 14px; width: 26%; aspect-ratio: 16 / 9; z-index: 5;
       background: var(--tile); border-radius: 6px; overflow: hidden;
       box-shadow: 0 6px 20px rgb(0 0 0 / .45); outline: 2px solid var(--share-frame);
       display: grid; place-items: center;
@@ -106,7 +106,9 @@
       position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: .35em;
       background: rgb(0 0 0 / .6); color: #fff; font-size: clamp(.65rem, 1.1cqw, .9rem);
       padding: .15em .5em; border-radius: 3px; z-index: 1;
+      max-width: calc(100% - 12px); white-space: nowrap;
     }
+    .presenter .name > span { overflow: hidden; text-overflow: ellipsis; }
     .presenter .name svg { width: 1em; height: 1em; fill: currentColor; }
     .presenter.has-video .initials { display: none; }
     .presenter.chroma { background: #00b140; }
