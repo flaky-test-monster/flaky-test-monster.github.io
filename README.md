@@ -459,8 +459,11 @@ and needs no backend.
   and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
   the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
   (muted, in step with the song) when there is one, and otherwise shows the presenter's
-  initials. `?presenter=Name` sets the name on the tile (default: Santa Mike). G turns the
+  initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Lte Super Intelligence). G turns the
   tile chroma green, for keying a video over it in an editor.
+- **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
+  the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
+  counts unread messages. You can type your own. The messages are `CHAT` in the page.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
   folder's README lists the file for each slide. A missing photo shows a plain blue panel.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the

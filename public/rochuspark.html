@@ -72,6 +72,8 @@
 
     /* The shared screen: the deck, fitted into the space between the bars, with the
        green "this is being shared" outline. */
+    /* The call's main area: the shared screen and, when open, the chat beside it. */
+    .call-main { display: grid; grid-template-columns: 1fr auto; min-height: 0; }
     .stage {
       position: relative; min-height: 0; display: grid; place-items: center; padding: 10px;
       container-type: size;
@@ -105,6 +107,39 @@
     .presenter.chroma { background: #00b140; }
     .presenter.chroma > :not(video) { visibility: hidden; }
     .presenter.chroma video { display: none; }
+
+    /* The chat: made-up participants heckling the show, timed to the song (CHAT below). */
+    .chat {
+      width: 320px; display: flex; flex-direction: column; min-height: 0;
+      background: #f5f5f7; color: #1c1c1e; font-size: .85rem; border-left: 1px solid #3a3a3c;
+    }
+    .chat header {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
+      border-bottom: 1px solid #dcdce0; font-weight: 700;
+    }
+    .chat header button {
+      font: inherit; font-size: 1.1rem; line-height: 1; background: none; border: 0; cursor: pointer; color: #6e6e73;
+    }
+    .chat ol { flex: 1; margin: 0; padding: 10px 14px; list-style: none; overflow-y: auto; }
+    .chat li { margin-bottom: 12px; animation: pop .3s ease-out both; }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+    .chat .who { display: flex; gap: .5em; align-items: baseline; font-size: .75rem; color: #6e6e73; }
+    .chat .who b { color: #1c1c1e; }
+    .chat .text { margin-top: 2px; line-height: 1.4; }
+    .chat li.me .text { color: var(--brand); }
+    .chat form { padding: 10px 14px; border-top: 1px solid #dcdce0; }
+    .chat .to { font-size: .72rem; color: #6e6e73; margin-bottom: 4px; }
+    .chat input {
+      width: 100%; font: inherit; padding: .55em .7em; border: 1px solid #c7c7cc; border-radius: 6px;
+    }
+    body.chat-open .bar { right: 320px; }
+    body.chat-open .help { right: 338px; }
+    .call-bar button.tool { cursor: pointer; position: relative; }
+    .call-bar button.tool:hover, .call-bar button.tool[aria-expanded="true"] { background: #2c2c2e; }
+    .badge {
+      position: absolute; top: 0; right: 16px; min-width: 1.5em; padding: 0 .35em; border-radius: 999px;
+      background: var(--stop); color: #fff; font-size: .68rem; font-weight: 700; line-height: 1.5em;
+    }
 
     .call-bar {
       display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 12px;
@@ -266,28 +301,42 @@
     <span class="timer" id="meetingTimer" title="Meeting time">00:59:12</span>
   </header>
 
+  <div class="call-main">
   <main class="stage">
     <div class="share-frame">
       <div class="deck" id="deck" aria-live="polite"></div>
       <div class="presenter" id="presenter">
-        <div class="initials" id="initials" aria-hidden="true">SM</div>
-        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/></svg><span id="presenterName">Santa Mike</span></span>
+        <div class="initials" id="initials" aria-hidden="true">FS</div>
+        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
       </div>
     </div>
   </main>
 
-  <footer class="call-bar" aria-hidden="true">
-    <span class="left">End</span>
+  <aside class="chat" id="chat" aria-label="Meeting chat" hidden>
+    <header>
+      <span>Meeting chat</span>
+      <button type="button" id="chatClose" aria-label="Close the chat">&times;</button>
+    </header>
+    <ol id="chatLog" aria-live="polite"></ol>
+    <form id="chatForm">
+      <div class="to">To: Everyone</div>
+      <input id="chatInput" type="text" autocomplete="off" placeholder="Type message here…" aria-label="Message to everyone">
+    </form>
+  </aside>
+  </div>
+
+  <footer class="call-bar">
+    <span class="left" aria-hidden="true">End</span>
     <div class="group">
-      <span class="tool muted"><svg viewBox="0 0 16 16"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zM2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg>Unmute</span>
-      <span class="tool"><svg viewBox="0 0 16 16"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/></svg>Stop video</span>
-      <span class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
-      <span class="tool"><svg viewBox="0 0 16 16"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat</span>
-      <span class="tool share"><svg viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</span>
-      <span class="tool"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.5"/></svg>Record</span>
-      <span class="tool"><svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z"/></svg>Reactions</span>
+      <span aria-hidden="true" class="tool muted"><svg viewBox="0 0 16 16"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zM2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg>Unmute</span>
+      <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/></svg>Stop video</span>
+      <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
+      <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
+      <span aria-hidden="true" class="tool share"><svg viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</span>
+      <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.5"/></svg>Record</span>
+      <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z"/></svg>Reactions</span>
     </div>
-    <span class="end">End</span>
+    <span class="end" aria-hidden="true">End</span>
   </footer>
 
   <div class="toast" id="toast" role="status" hidden></div>
@@ -334,6 +383,41 @@
     const IDLE_MS = 2500;
     /** Where the closing slide comes in: after the last bridge, as the band plays out. */
     const CLOSING_TIME = 172.8;
+    /**
+     * The meeting chat: made-up participants heckling the show, each message at a time in
+     * the song (seconds). They come in as the song plays, and go again when it is rewound.
+     */
+    const CHAT = [
+      { t: 3, from: 'Kevin, 2nd floor', text: 'Is this the all-hands or a concert?' },
+      { t: 9, from: 'Hot Desk #2', text: 'Can everyone please mute? I hear jingle bells.' },
+      { t: 15, from: 'The Printer', text: 'PC LOAD LETTER' },
+      { t: 21, from: 'Consultant', text: 'Ho ho... well, it depends.' },
+      { t: 27, from: 'Architect, back room', text: 'Who approved that font?' },
+      { t: 34, from: 'Kevin, 2nd floor', text: 'Jokes about our jobs. Wow. Did HR write these?' },
+      { t: 40, from: 'Anonymous Reindeer', text: 'These jokes are lamer than the Wi-Fi in the cellar.' },
+      { t: 47, from: 'Hot Desk #2', text: 'Who let Santa sing? My headphones just filed a complaint.' },
+      { t: 55, from: 'Coach (certified)', text: 'Let’s hold space for that voice. A lot of space. Far away.' },
+      { t: 63, from: 'Consultant', text: 'Let’s be honest: this whole thing is AI generated.' },
+      { t: 67, from: 'Architect, back room', text: 'Exactly. No love, no handcraft. Not one line drawn by hand.' },
+      { t: 75, from: 'Kevin, 2nd floor', text: 'Why didn’t the creator spend 2430 days building this?' },
+      { t: 80, from: 'The Printer', text: '2430 days is still faster than my last repair.' },
+      { t: 88, from: 'Anonymous Reindeer', text: 'The flaky one should do better.' },
+      { t: 94, from: 'Flaky Test Monster', text: 'Works on my machine.' },
+      { t: 103, from: 'Hot Desk #2', text: 'Santa skipped. Classic flaky test.' },
+      { t: 111, from: 'Coach (certified)', text: '“Christmas music with a click.” You can hear the click.' },
+      { t: 119, from: 'Consultant', text: 'Can we take this offline?' },
+      { t: 127, from: 'Kevin, 2nd floor', text: 'How do I leave the meeting? Asking for a friend.' },
+      { t: 133, from: 'Architect, back room', text: 'The End button doesn’t work. I tried. Twice.' },
+      { t: 144, from: 'Anonymous Reindeer', text: 'Adding light to dark? My desk lamp has been broken since March.' },
+      { t: 153, from: 'Flaky Test Monster', text: 'co co co co co co co co' },
+      { t: 160, from: 'The Printer', text: 'co co co ERROR co co' },
+      { t: 166, from: 'Hot Desk #2', text: 'OK the C-O-coworking part is catchy. I hate that.' },
+      { t: 174, from: 'Kevin, 2nd floor', text: 'Fine. Merry Christmas, Rochuspark.' },
+      { t: 178, from: 'Consultant', text: 'Same time next year? It depends.' },
+    ];
+
+    /** The name on the presenter's video tile, unless ?presenter= gives another. */
+    const DEFAULT_PRESENTER = 'Flaky Santa Lte Super Intelligence';
     /** The presenter's video, if there is one; it plays in step with the song. */
     const PRESENTER_VIDEO = PHOTO_DIR + 'presenter.mp4';
     /** The meeting timer starts here, in seconds: the all-hands is about to run over. */
@@ -611,6 +695,7 @@
       $('progress').setAttribute('aria-valuenow', String(Math.round(pct)));
       $('time').textContent = fmt(t);
       syncPresenter(t);
+      syncChat(t);
       requestAnimationFrame(tick);
     }
 
@@ -689,6 +774,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target.closest?.('input, textarea')) return;
       if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
       switch (e.key) {
         case 'ArrowRight': case 'PageDown': go(current + 1); break;
@@ -760,9 +846,9 @@
 
     // ---- The video call around the deck. ----
 
-    /** The presenter's name: ?presenter=Name in the address, or Santa Mike. */
+    /** The presenter's name: ?presenter=Name in the address, or the default, DEFAULT_PRESENTER. */
     function setUpPresenter() {
-      const name = new URLSearchParams(location.search).get('presenter')?.trim().slice(0, 40) || 'Santa Mike';
+      const name = new URLSearchParams(location.search).get('presenter')?.trim().slice(0, 60) || DEFAULT_PRESENTER;
       $('presenterName').textContent = name;
       $('initials').textContent = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
       const video = document.createElement('video');
@@ -794,6 +880,59 @@
 
     $('stopShare').addEventListener('click', () => flash('Sharing cannot be stopped during the Christmas song.'));
     setUpPresenter();
+
+    // ---- Chat. ----
+
+    /** How many CHAT messages are shown; the user's own messages stay below them. */
+    let chatShown = 0;
+    let chatUnread = 0;
+
+    function chatItem(from, text, me) {
+      const li = document.createElement('li');
+      if (me) li.className = 'me';
+      li.innerHTML = `<div class="who"><b>${esc(from)}</b><span>to Everyone</span></div><div class="text">${esc(text)}</div>`;
+      return li;
+    }
+
+    /** Shows the chat messages up to song time `t`: new ones arrive, rewinding takes them back. */
+    function syncChat(t) {
+      const due = CHAT.filter((m) => m.t <= t).length;
+      if (due === chatShown) return;
+      const log = $('chatLog');
+      if (due < chatShown) {
+        log.querySelectorAll('li:not(.me)').forEach((li) => li.remove());
+        chatShown = 0;
+      }
+      const firstMine = log.querySelector('li.me');
+      for (const m of CHAT.slice(chatShown, due)) log.insertBefore(chatItem(m.from, m.text), firstMine);
+      if ($('chat').hidden) setUnread(chatUnread + (due - chatShown));
+      chatShown = due;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function setUnread(n) {
+      chatUnread = Math.max(0, n);
+      $('chatBadge').hidden = chatUnread === 0;
+      $('chatBadge').textContent = String(chatUnread);
+    }
+
+    function toggleChat(open = $('chat').hidden) {
+      $('chat').hidden = !open;
+      document.body.classList.toggle('chat-open', open);
+      $('chatButton').setAttribute('aria-expanded', String(open));
+      if (open) { setUnread(0); $('chatLog').scrollTop = $('chatLog').scrollHeight; }
+    }
+
+    $('chatButton').addEventListener('click', () => toggleChat());
+    $('chatClose').addEventListener('click', () => toggleChat(false));
+    $('chatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = $('chatInput').value.trim();
+      if (!text) return;
+      $('chatLog').append(chatItem('Me', text, true));
+      $('chatInput').value = '';
+      $('chatLog').scrollTop = $('chatLog').scrollHeight;
+    });
 
     // Browsers without the Fullscreen API (iPhone Safari) get no button for it.
     if (!document.documentElement.requestFullscreen) $('fullscreen').hidden = true;
