@@ -17,7 +17,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `shared-desk.jpg`     | “Co co coworking”                        | people working at one long desk        |
 | `vegetables.jpg`      | “Some sell food, analyze soil”           | fresh produce, or soil in hands        |
 | `gifts.jpg`           | “Flaky Santa loves to spoil”             | wrapped presents                       |
-| `laptop.jpg`          | “Touring food, do Eye-Tee”               | a laptop with code                     |
+| `laptop.jpg`          | “Touring food, do IT”                  | a laptop with code                     |
 | `christmas-tree.jpg`  | “Flaky Santa food tour: Christmas tree”  | a decorated Christmas tree             |
 | `blueprints.jpg`      | “Architects are in the house”            | floor plans on a desk                  |
 | `computer-mouse.jpg`  | “Flaky Santa hides their mouse”          | a computer mouse                       |
