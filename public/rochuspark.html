@@ -31,6 +31,8 @@
       --ink: #222222;
       --ink-2: #555555;
       --ink-3: #707070;
+      /* The part of a lyric that is not sung yet: light, so the sung green stands out. */
+      --unsung: #c4c4c4;
       --line: #e4e4e4;
       --paper: #ffffff;
       --backdrop: #14171c;
@@ -235,7 +237,7 @@
        span is inline, so the gradient runs through wrapped lines in reading order. */
     .karaoke {
       --p: 0%;
-      background: linear-gradient(90deg, var(--brand) var(--p), var(--ink-3) var(--p));
+      background: linear-gradient(90deg, var(--brand) var(--p), var(--unsung) var(--p));
       -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent; color: transparent;
     }
