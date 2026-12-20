@@ -304,6 +304,10 @@
     .progress i { position: absolute; top: -3px; width: 1px; height: 12px; background: rgb(255 255 255 / .35); }
     .tabular { font-variant-numeric: tabular-nums; min-width: 5.5ch; text-align: right; white-space: nowrap; }
     .progress { min-width: 48px; }
+    /* The monsters of the Reactions button fly over everything and never catch a click. */
+    .reactions { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+    /* They are plain white; the shadow keeps them visible on the white slides. */
+    .reactions img { position: absolute; left: 0; top: 0; opacity: 0; filter: drop-shadow(0 1px 4px rgb(0 0 0 / .55)); }
     .toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
       background: var(--brand); color: #fff; padding: .5em 1em; font-weight: 700; font-size: .95rem;
@@ -436,10 +440,12 @@
       <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
       <span aria-hidden="true" class="tool share"><svg viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</span>
       <span aria-hidden="true" class="tool optional"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.5"/></svg>Record</span>
-      <span aria-hidden="true" class="tool optional"><svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z"/></svg>Reactions</span>
+      <button type="button" class="tool" id="reactionsButton"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z"/></svg>Reactions</button>
     </div>
     <span class="end" aria-hidden="true">End</span>
   </footer>
+
+  <div class="reactions" id="reactions" aria-hidden="true"></div>
 
   <div class="toast" id="toast" role="status" hidden></div>
 
@@ -467,6 +473,7 @@
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
       <li><kbd>V</kbd> stop / start the presenter's video</li>
+      <li><kbd>M</kbd> reactions: let the monsters fly</li>
       <li><kbd>+</kbd> <kbd>-</kbd> bigger / smaller presenter video (or drag its corner)</li>
       <li>Drag the presenter video to move it · double-click: back to its place and size</li>
     </ul>
@@ -592,13 +599,31 @@
         { at: coworking, word: 'coworking', image: 'coworking-3' },
       ];
     }
+    /** The syllables of “Co co coworking”, see coCoTimes. */
+    const CO_CO_SYLLABLES = ['Co ', 'co ', 'co', 'work', 'ing'];
+    /**
+     * When “Co co coworking” is sung, measured in the vocals track of the song.
+     * @param {number[]} starts seconds after the slide starts, one for each syllable
+     * @param {number} end when the last syllable ends, in seconds after the slide starts
+     * @returns {number[][]} points [seconds, share of the line that is sung by then]
+     */
+    function coCoTimes(starts, end) {
+      const length = CO_CO_SYLLABLES.join('').length;
+      let sung = 0;
+      const points = starts.map((at, i) => {
+        const point = [at, sung / length];
+        sung += CO_CO_SYLLABLES[i].length;
+        return point;
+      });
+      return [...points, [end, 1]];
+    }
     /** How long the last word of a line with cues is sung, in seconds. */
     const LAST_CUE_SECONDS = 1;
 
     /*
      * The slides, in song order. `line` is the lyric, `image` the photo's name, `label` and
-     * `note` the key takeaway, `sing` how long the line is sung when that is longer than
-     * usual. Times are in DEFAULT_TIMES below. `cues` are words that bring
+     * `note` the key takeaway, `sung` when each syllable is sung when the line does not run
+     * evenly, see coCoTimes. Times are in DEFAULT_TIMES below. `cues` are words that bring
      * a new picture when they are sung, see coworkingCues.
      */
     const SLIDES = [
@@ -608,7 +633,7 @@
         label: 'Founder & Hausmeister', note: 'Nobody has ever seen Mike arrive. Leading theories: “very early” and “has had a key since 2007”.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Passes the soundcheck two out of three times. Flaky by name, flaky by nature.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.22, 0.72, 1.22, 1.56, 2.05], 3.2),
         label: 'Definition', note: 'Like working, but someone else’s lunch is in your fridge.' },
 
       { section: 'Verse 1', image: 'food-and-soil', line: 'Some sell food, analyze soil',
@@ -639,12 +664,12 @@
         label: 'Also Hausmeister', note: 'Fairy lights in every corner. Meeting room booked, beamer warm, flipchart full of hearts.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Retry #2. Mostly green.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.28, 0.78, 1.28, 1.62, 2.1], 2.75),
         label: 'Definition, continued', note: 'Like a family, except everyone brings their own laptop charger. Allegedly.' },
 
       { section: 'Verse 2', image: 'au-pairs', line: 'Send au pairs to USA',
         label: 'AIFS', note: 'Sends young people all the way to the USA. Still a shorter trip than the walk to the shared printer.' },
-      { section: 'Verse 2', image: 'hallway', line: 'Flaky blocks the other way',
+      { section: 'Verse 2', image: 'flaky-blocks', line: 'Flaky blocks the other way',
         label: 'Hallway incident', note: 'Standing in the doorway with a mug, starting “just a quick question”. 40 minutes ago.' },
       { section: 'Verse 2', image: 'promo-and-pr', line: 'Some do promo, some PR',
         label: 'Krusche & Heger machen PR', note: 'If this song goes viral, you know whom to call. If it flops, you also know whom to call.' },
@@ -674,7 +699,7 @@
         label: 'Still unconfirmed', note: 'The lights were on when the first person arrived. They always are. Coworking here since before it was a word.' },
       { section: 'Chorus', image: 'rochuspark-plants', line: 'Does his beloved gardening',
         label: 'Wellbeing survey', note: 'The office plants have never been happier. The coworkers are working on it.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 0.68, 1.16, 1.5, 1.96], 3.1),
         label: 'Encore', note: 'Because the build got re-triggered.' },
 
       { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark',
@@ -683,7 +708,7 @@
         label: 'Facility update', note: 'A second string of lights. Just to be safe.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Third attempt. Green. Merged before anyone could ask questions.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sing: 6,
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 1.36, 3.1, 3.5, 4.12], 5.3),
         label: 'Definition, final', note: 'Strangers who share a kitchen, a printer and, once a year, a song.' },
 
       { section: 'Bridge', image: 'unity', line: 'What unites us is one thing',
@@ -702,8 +727,8 @@
       69.6, 72.0, 74.1, 76.1, // chorus
       82.4, 86.3, 89.8, 93.6, 97.6, 101.5, 105.6, 109.4, 113.3, 117.7, // verse 2
       121.8, 126.2, // bridge
-      130.0, 132.1, 134.2, 136.7, // chorus
-      140.0, 143.6, 146.4, 149.3, // chorus
+      130.0, 132.1, 134.2, 136.3, // chorus
+      140.0, 143.6, 146.4, 152.3, // chorus
       164.4, 167.6, // bridge
     ];
 
@@ -757,15 +782,15 @@
     function sungSeconds(index) {
       const next = deck[index + 1];
       const slot = next ? next.t - deck[index].t : LINE_SECONDS;
-      return deck[index].sing ?? Math.max(0.5, Math.min(slot * SUNG_SHARE, LINE_SECONDS));
+      return Math.max(0.5, Math.min(slot * SUNG_SHARE, LINE_SECONDS));
     }
 
     /** How much of the line of slide `index` is sung (0 to 1) `seconds` after the slide starts:
-       evenly, or from cue to cue when the line has them. */
+       evenly, syllable by syllable when the line has `sung`, or from cue to cue. */
     function sungShare(index, seconds) {
-      const { line, cues } = deck[index];
-      if (!cues) return Math.max(0, Math.min(1, seconds / sungSeconds(index)));
-      const points = [
+      const { line, cues, sung } = deck[index];
+      if (!cues && !sung) return Math.max(0, Math.min(1, seconds / sungSeconds(index)));
+      const points = sung ? [[0, 0], ...sung] : [
         [0, 0],
         ...cues.map(({ at, word }) => [at, line.indexOf(word) / line.length]),
         [cues.at(-1).at + LAST_CUE_SECONDS, 1],
@@ -807,7 +832,7 @@
           <ol class="agenda">
             <li>The song</li>
             <li>Cookies</li>
-            <li>Who takes out the recycling (postponed to next year)</li>
+            <li>Dishwasher ausräumen (postponed to next year)</li>
           </ol>
           <button type="button" class="start" data-start>${audio.paused ? 'Start the song' : 'Playing'}</button>`;
       } else if (s.cover === 'closing') {
@@ -1027,6 +1052,7 @@
         case 'f': case 'F': toggleFullscreen(); break;
         case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
         case 'v': case 'V': toggleVideo(); break;
+        case 'm': case 'M': if (!e.repeat) react(); break;
         case '+': case '=': setTileWidth(tileWidth + TILE_STEP); break;
         case '-': case '_': setTileWidth(tileWidth - TILE_STEP); break;
         case 't': case 'T': setTapping(!tapping); break;
@@ -1309,6 +1335,54 @@
       $('videoLabel').textContent = off ? 'Start video' : 'Stop video';
     }
     $('videoButton').addEventListener('click', toggleVideo);
+
+    /** The picture of the Reactions button: the Flaky Test Monster's head in pixels. */
+    const REACTION_IMAGE = PHOTO_DIR + 'flaky-reaction.svg';
+    /** Monsters per click, and the most that may be in the air: more would make slow devices stutter. */
+    const REACTION_COUNT = 7;
+    const REACTION_MAX = 42;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    /** Lets some monsters fly up from the Reactions button, swaying, until they vanish. With
+       reduced motion they only appear for a moment and fade. */
+    function react() {
+      const layer = $('reactions');
+      const button = $('reactionsButton').getBoundingClientRect();
+      const { innerWidth: width, innerHeight: height } = window;
+      const between = (from, to) => from + Math.random() * (to - from);
+      for (let i = 0; i < REACTION_COUNT && layer.childElementCount < REACTION_MAX; i++) {
+        const size = between(0.04, 0.09) * Math.max(width, 700);
+        const img = new Image();
+        img.src = REACTION_IMAGE;
+        img.alt = '';
+        img.style.width = `${size}px`;
+        layer.append(img);
+        const at = (x, y, turn, scale) => `translate(${x - size / 2}px, ${y - size / 2}px) rotate(${turn}deg) scale(${scale})`;
+        const endX = between(0.06, 0.94) * width;
+        const endY = between(0.08, 0.5) * height;
+        let frames;
+        if (reducedMotion.matches) {
+          const still = at(endX, endY, 0, 1);
+          frames = [{ transform: still, opacity: 0 }, { transform: still, opacity: 1, offset: 0.3 }, { transform: still, opacity: 0 }];
+        } else {
+          const startX = button.left + button.width / 2;
+          const startY = button.top;
+          const sway = between(0.05, 0.12) * width * (Math.random() < 0.5 ? -1 : 1);
+          const along = (share, side) => [startX + (endX - startX) * share + sway * side, startY + (endY - startY) * share];
+          const turn = between(-25, 25);
+          frames = [
+            { transform: at(startX, startY, 0, 0.2), opacity: 0 },
+            { transform: at(...along(0.25, 1), turn, 1), opacity: 1, offset: 0.2 },
+            { transform: at(...along(0.55, -1), -turn, 1), opacity: 1, offset: 0.5 },
+            { transform: at(...along(0.85, 0.6), turn, 1.05), opacity: 1, offset: 0.8 },
+            { transform: at(endX, endY, -turn, 1.6), opacity: 0 },
+          ];
+        }
+        img.animate(frames, { duration: between(2600, 4200), delay: i * 90, easing: 'linear', fill: 'both' })
+          .finished.finally(() => img.remove());
+      }
+    }
+    $('reactionsButton').addEventListener('click', react);
 
     setUpPresenter();
     setUpTileResize();

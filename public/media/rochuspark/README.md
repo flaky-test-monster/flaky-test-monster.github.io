@@ -9,7 +9,7 @@ own (`rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`,
 `lovely-birds.jpg`, `unity.jpg`, `promo-and-pr.jpg`, `tonstudio.jpg`,
 `nik-hummer.jpg`, `a-la-carte.jpg`, `flaky-mouse.jpg`,
 `flaky-late.jpg`, `no-car.jpg`, `consultants.jpg`,
-`rochuspark-tree.jpg`, `au-pairs.jpg`,
+`rochuspark-tree.jpg`, `au-pairs.jpg`, `flaky-blocks.jpg`,
 `coworking-0.jpg` to `coworking-3.jpg`), the photos here are free
 stock photos from Unsplash, taken from Wikimedia Commons, where each is marked CC0 (public
 domain dedication); see the credits below. To swap one, use a photo you may use, as a
@@ -55,7 +55,8 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `string-lights.jpg`   | none at the moment                       | fairy lights                           |
 | `au-pairs.jpg`        | “Send au pairs to USA”                   | the AIFS people among the coworkers    |
 | `new-york.jpg`        | none at the moment                       | New York skyline                       |
-| `hallway.jpg`         | “Flaky blocks the other way”             | an office hallway or doorway           |
+| `flaky-blocks.jpg`    | “Flaky blocks the other way”             | Flaky Santa in front of the AIFS door  |
+| `hallway.jpg`         | none at the moment                       | an office hallway or doorway           |
 | `promo-and-pr.jpg`    | “Some do promo, some PR”                 | the PR and marketing people among the coworkers |
 | `megaphone.jpg`       | none at the moment                       | a megaphone                            |
 | `no-car.jpg`          | “Flaky Santa needs no car”               | a scooter ride to the U-Bahn at sunset |
@@ -73,6 +74,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `lightbulb.jpg`       | none at the moment                       | a light bulb                           |
 | `plants.jpg`          | none at the moment                       | office plants                          |
 | `vienna.jpg`          | none at the moment                       | Vienna at Christmas                    |
+| `flaky-reaction.svg`  | the Reactions button                     | the Flaky Test Monster in pixels, our own |
 
 ## Credits
 
@@ -121,6 +123,8 @@ Commons. Those need no attribution; the sources are listed so they can be checke
   photo supplied for this deck; not marked CC0
 - `no-car.jpg`: a child on a scooter, seen from behind, on the way to the U-Bahn, cropped from
   a photo supplied for this deck; not marked CC0
+- `flaky-blocks.jpg`: Flaky Santa in front of the AIFS door, turned, cropped and brightened
+  from a photo supplied for this deck; not marked CC0
 - `rochuspark-tree.jpg`: the Christmas tree at Rochuspark, cropped and brightened from a photo
   supplied for this deck; not marked CC0
 - `flaky-santa.jpg`: Flaky Santa with headphones and a microphone, cropped from a photo

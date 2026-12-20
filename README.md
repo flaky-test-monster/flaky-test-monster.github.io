@@ -484,7 +484,10 @@ and needs no backend.
   Unsplash, via Wikimedia Commons, except the photos of Rochuspark and Flaky
   Santa). A missing photo shows a plain green panel.
 - **Pictures in time with a word:** on “The C, the O, the coworking” the picture builds up as
-  each word is sung. The times are the slide's `cues` in the page.
+  each word is sung. The times are the slide's `cues` in the page. “Co co coworking” fills
+  syllable by syllable; those times are the slide's `sung`.
+- **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
+  over the call until they vanish. With reduced motion they only fade in and out.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
