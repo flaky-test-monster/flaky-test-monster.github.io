@@ -5,7 +5,12 @@ shows a plain green panel, so the deck works without any of them. Except for our
 own (`rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`,
 `santa-mike.jpg`, `food-and-soil.jpg`, `flaky-santa.jpg`,
 `flaky-spoil.jpg`, `food-tour.jpg`, `architects.jpg`,
-`teo-lights.jpg`, `food-and-it.jpg`, `coaches-and-nerds.jpg`), the photos here are free
+`teo-lights.jpg`, `food-and-it.jpg`, `coaches-and-nerds.jpg`, `teo.jpg`,
+`lovely-birds.jpg`, `unity.jpg`, `promo-and-pr.jpg`, `tonstudio.jpg`,
+`nik-hummer.jpg`, `a-la-carte.jpg`, `flaky-mouse.jpg`,
+`flaky-late.jpg`, `no-car.jpg`, `consultants.jpg`,
+`rochuspark-tree.jpg`, `au-pairs.jpg`,
+`coworking-0.jpg` to `coworking-3.jpg`), the photos here are free
 stock photos from Unsplash, taken from Wikimedia Commons, where each is marked CC0 (public
 domain dedication); see the credits below. To swap one, use a photo you may use, as a
 landscape JPEG about 1280 px wide and under 250 KB. The slide crops them to fill the right side.
@@ -16,10 +21,11 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | File                  | Slides                                   | Suggested photo                        |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
 | `rochuspark.jpg`      | title                                    | the Rochuspark space itself            |
-| `rochuspark-plants.jpg` | “Ho ho Rochuspark”, the first time     | the Rochuspark space itself            |
-| `coworking.jpg`       | “Ho ho Rochuspark”, the other times      | a bright coworking space               |
-| `santa-mike.jpg`      | “Santa Mike comes in dark”, the first time | Mike's card among the coworkers      |
-| `night-office.jpg`    | “Santa Mike comes in dark”, the second time | an office or street before sunrise     |
+| `rochuspark-plants.jpg` | “Ho ho Rochuspark”, the first time, “Does his beloved gardening” | the Rochuspark space itself            |
+| `rochuspark-tree.jpg` | “Ho ho Rochuspark”, the other times      | the Rochuspark Christmas tree          |
+| `coworking.jpg`       | none at the moment                       | a bright coworking space               |
+| `santa-mike.jpg`      | “Santa Mike comes in dark”, the closing slide | Mike's card among the coworkers      |
+| `night-office.jpg`    | none at the moment                          | an office or street before sunrise     |
 | `flaky-santa.jpg`     | “Flaky Santa starts to sing”             | Flaky Santa at the microphone          |
 | `microphone.jpg`      | none at the moment                       | a microphone on a stage                |
 | `rochuspark-kitchen.jpg` | “Co co coworking”                     | the kitchen bar at Rochuspark          |
@@ -34,26 +40,39 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `christmas-tree.jpg`  | none at the moment                       | a decorated Christmas tree             |
 | `architects.jpg`      | “Architects are in the house”            | the architects among the coworkers     |
 | `blueprints.jpg`      | none at the moment                       | floor plans on a desk                  |
-| `computer-mouse.jpg`  | “Flaky Santa hides their mouse”          | a computer mouse                       |
+| `flaky-mouse.jpg`     | “Flaky Santa hides their mouse”          | Flaky Santa and the little monsters around a mouse |
+| `computer-mouse.jpg`  | none at the moment                       | a computer mouse                       |
 | `coaches-and-nerds.jpg` | “Some are coaches, some are nerds”     | the coaches and two nerds among the coworkers |
 | `workshop.jpg`        | none at the moment                       | a workshop at a whiteboard             |
-| `birds.jpg`           | “Quite a bunch of lovely birds”          | birds on a wire                        |
-| `team.jpg`            | “What unites us is one thing”            | a team, hands together                 |
-| `coffee.jpg`          | “The C, the O, the coworking”            | a cup of coffee                        |
-| `teo-lights.jpg`      | “Teo / Theo adding light to dark”        | the fairy lights at Rochuspark at night |
+| `lovely-birds.jpg`    | “Quite a bunch of lovely birds”, “All those folks are very smart” | all the coworkers                      |
+| `birds.jpg`           | none at the moment                       | birds on a wire                        |
+| `unity.jpg`           | “What unites us is one thing”            | all the coworkers' faces, as “UNITY”   |
+| `team.jpg`            | none at the moment                       | a team, hands together                 |
+| `coworking-0.jpg` to `-3.jpg` | “The C, the O, the coworking”    | the faces as “COWORKING”: outlines, then C, O and WORKING filled in, each when it is sung |
+| `coffee.jpg`          | none at the moment                       | a cup of coffee                        |
+| `teo.jpg`             | “Teo adding light to dark”, the first time | Teo's card among the coworkers       |
+| `teo-lights.jpg`      | “Teo adding light to dark”, the second time | the fairy lights at Rochuspark at night |
 | `string-lights.jpg`   | none at the moment                       | fairy lights                           |
-| `new-york.jpg`        | “Send au pairs to USA”                   | New York skyline                       |
+| `au-pairs.jpg`        | “Send au pairs to USA”                   | the AIFS people among the coworkers    |
+| `new-york.jpg`        | none at the moment                       | New York skyline                       |
 | `hallway.jpg`         | “Flaky blocks the other way”             | an office hallway or doorway           |
-| `megaphone.jpg`       | “Some do promo, some PR”                 | a megaphone                            |
-| `tram.jpg`            | “Flaky Santa needs no car”               | a Vienna tram or the U-Bahn            |
-| `office-building.jpg` | “Some consult, lease real estate”        | an office building                     |
-| `clock.jpg`           | “Santa has to skip, it’s late”           | a wall clock                           |
-| `music-studio.jpg`    | “In the cellar, Santa Nick”              | a mixing desk                          |
-| `headphones.jpg`      | “Christmas music with a click”           | headphones                             |
-| `city-map.jpg`        | “Some sell cities à la carte”            | a city map                             |
-| `lightbulb.jpg`       | “All those folks are very smart”         | a light bulb                           |
-| `plants.jpg`          | “Does his beloved gardening”             | office plants                          |
-| `vienna.jpg`          | closing slide                            | Vienna at Christmas                    |
+| `promo-and-pr.jpg`    | “Some do promo, some PR”                 | the PR and marketing people among the coworkers |
+| `megaphone.jpg`       | none at the moment                       | a megaphone                            |
+| `no-car.jpg`          | “Flaky Santa needs no car”               | a scooter ride to the U-Bahn at sunset |
+| `tram.jpg`            | none at the moment                       | a Vienna tram or the U-Bahn            |
+| `consultants.jpg`     | “Some consult, lease real estate”        | everyone in the Beratung category      |
+| `office-building.jpg` | none at the moment                       | an office building                     |
+| `flaky-late.jpg`      | “Santa has to skip, it’s late”           | a little monster with its Santa hat over its eyes |
+| `clock.jpg`           | none at the moment                       | a wall clock                           |
+| `tonstudio.jpg`       | “In the cellar, Santa Nick”              | the Tonstudio (recording studio) in the cellar |
+| `music-studio.jpg`    | none at the moment                       | a mixing desk                          |
+| `nik-hummer.jpg`      | “Christmas music with a click”           | Nik Hummer, Christmas Music Equipment Provider |
+| `headphones.jpg`      | none at the moment                       | headphones                             |
+| `a-la-carte.jpg`      | “Some sell cities à la carte”            | Ulrich Hahnkamper of Vienna à la carte among the coworkers |
+| `city-map.jpg`        | none at the moment                       | a city map                             |
+| `lightbulb.jpg`       | none at the moment                       | a light bulb                           |
+| `plants.jpg`          | none at the moment                       | office plants                          |
+| `vienna.jpg`          | none at the moment                       | Vienna at Christmas                    |
 
 ## Credits
 
@@ -78,6 +97,32 @@ Commons. Those need no attribution; the sources are listed so they can be checke
   and trainers (Ilse Frana, Thomas Diener, Ursula Weixlbaumer-Norz, Sebastian Bred, Philipp
   Rodleitner, Tina Trofer) and two nerds (Matthias Wilhelm, Roman Pfneudl) in full color; not
   marked CC0. It shows real people and their names
+- `teo.jpg`: cards from the same page in the same way, with everyone but Teodora Nikolova faded;
+  not marked CC0. It shows real people and their names
+- `consultants.jpg`: cards from the same page in the same way, with everyone in its Beratung
+  category in full color; not marked CC0. It shows real people and their names
+- `au-pairs.jpg`: cards from the same page in the same way, with the two people from AIFS in
+  full color; not marked CC0. It shows real people and their names
+- `promo-and-pr.jpg`: cards from the same page in the same way, with everyone in its PR &
+  Marketing category in full color; not marked CC0. It shows real people and their names
+- `lovely-birds.jpg`: the cards of everyone on the same page, none faded, some repeated behind
+  the presenter tile; not marked CC0. It shows real people and their names
+- `unity.jpg`, `coworking-0.jpg` to `coworking-3.jpg`: the portraits from the same page as a
+  mosaic that spells “UNITY” and “COWORKING”; not marked CC0. They show real people
+- `a-la-carte.jpg`: cards from the same page in the same way, with Ulrich Hahnkamper in full
+  color; not marked CC0. It shows real people and their names
+- `nik-hummer.jpg`: cards from the same page in the same way, with Nik Hummer in full color and
+  a title made up for this deck; not marked CC0. It shows real people and their names
+- `tonstudio.jpg`: the recording studio in the cellar, cropped from a photo supplied for this
+  deck; not marked CC0
+- `flaky-mouse.jpg`: 3D-printed monsters in Santa hats around a computer mouse, turned, cropped
+  and brightened from a photo supplied for this deck; not marked CC0
+- `flaky-late.jpg`: a painted 3D-printed monster in a Santa hat, cropped and brightened from a
+  photo supplied for this deck; not marked CC0
+- `no-car.jpg`: a child on a scooter, seen from behind, on the way to the U-Bahn, cropped from
+  a photo supplied for this deck; not marked CC0
+- `rochuspark-tree.jpg`: the Christmas tree at Rochuspark, cropped and brightened from a photo
+  supplied for this deck; not marked CC0
 - `flaky-santa.jpg`: Flaky Santa with headphones and a microphone, cropped from a photo
   supplied for this page; not marked CC0
 - `flaky-spoil.jpg`: the monster and a human in a monster mask, cropped from a photo supplied

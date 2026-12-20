@@ -255,6 +255,9 @@
       overflow: hidden;
     }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    /* Pictures that come with a word of the line (cues), on top of the slide's own. */
+    .photo img.cue { opacity: 0; transition: opacity 90ms linear; }
+    .photo img.cue.on { opacity: 1; }
     .photo.missing img { display: none; }
     .photo.missing::after {
       content: ""; position: absolute; inset: 0;
@@ -578,10 +581,25 @@
     /** Resync the presenter video when it drifts more than this from the song, in seconds. */
     const VIDEO_DRIFT = 0.25;
 
+    /**
+     * The cues of “The C, the O, the coworking”: when each word is sung, in seconds after the
+     * slide starts, and the picture it brings, each with one more part of the word filled in.
+     */
+    function coworkingCues(c, o, coworking) {
+      return [
+        { at: c, word: 'C,', image: 'coworking-1' },
+        { at: o, word: 'O,', image: 'coworking-2' },
+        { at: coworking, word: 'coworking', image: 'coworking-3' },
+      ];
+    }
+    /** How long the last word of a line with cues is sung, in seconds. */
+    const LAST_CUE_SECONDS = 1;
+
     /*
      * The slides, in song order. `line` is the lyric, `image` the photo's name, `label` and
      * `note` the key takeaway, `sing` how long the line is sung when that is longer than
-     * usual. Times are in DEFAULT_TIMES below.
+     * usual. Times are in DEFAULT_TIMES below. `cues` are words that bring
+     * a new picture when they are sung, see coworkingCues.
      */
     const SLIDES = [
       { section: 'Chorus', image: 'rochuspark-plants', line: 'Ho ho Rochuspark',
@@ -603,74 +621,74 @@
         label: 'Tour itinerary', note: 'From Christmas tree to Christmas tree, via Schokoschirme, Lebkuchen and every other sweet on the way. Duration: until the trees are bare.' },
       { section: 'Verse 1', image: 'architects', line: 'Architects are in the house',
         label: 'Design review', note: '“The most sustainable architecture is the kind that lasts.” Like the smithy. Unlike the printer toner.' },
-      { section: 'Verse 1', image: 'computer-mouse', line: 'Flaky Santa hides their mouse.',
+      { section: 'Verse 1', image: 'flaky-mouse', line: 'Flaky Santa hides their mouse.',
         label: 'Ticket #4711', note: '“Mouse missing.” Assigned to IT. IT is currently on a food tour.' },
       { section: 'Verse 1', image: 'coaches-and-nerds', line: 'Some are coaches, some are nerds',
         label: 'Field guide', note: 'The coaches and mediators ask how you feel about it. The web developers ask which browser you are on.' },
-      { section: 'Verse 1', image: 'birds', line: 'Quite a bunch of lovely birds',
+      { section: 'Verse 1', image: 'lovely-birds', line: 'Quite a bunch of lovely birds',
         label: 'Species count', note: '“A colourful bouquet of characters”, says the website. Early birds, night owls and one rare bird seen only near free cake.' },
 
-      { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
+      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing',
         label: 'Not it', note: 'Not the Wi-Fi password. It changed again. Teo has it.' },
-      { section: 'Bridge', image: 'coffee', line: 'The C, the O, the coworking',
+      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.92, 1.96, 2.92),
         label: 'Also accepted', note: 'C-O-F-F-E-E.' },
 
-      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
+      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark',
         label: 'Release notes', note: 'Festive edition. New: more tinsel. Known issue: same printer.' },
-      { section: 'Chorus', image: 'teo-lights', line: 'Teo adding light to dark',
+      { section: 'Chorus', image: 'teo', line: 'Teo adding light to dark',
         label: 'Also Hausmeister', note: 'Fairy lights in every corner. Meeting room booked, beamer warm, flipchart full of hearts.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Retry #2. Mostly green.' },
       { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
         label: 'Definition, continued', note: 'Like a family, except everyone brings their own laptop charger. Allegedly.' },
 
-      { section: 'Verse 2', image: 'new-york', line: 'Send au pairs to USA',
+      { section: 'Verse 2', image: 'au-pairs', line: 'Send au pairs to USA',
         label: 'AIFS', note: 'Sends young people all the way to the USA. Still a shorter trip than the walk to the shared printer.' },
       { section: 'Verse 2', image: 'hallway', line: 'Flaky blocks the other way',
         label: 'Hallway incident', note: 'Standing in the doorway with a mug, starting “just a quick question”. 40 minutes ago.' },
-      { section: 'Verse 2', image: 'megaphone', line: 'Some do promo, some PR',
+      { section: 'Verse 2', image: 'promo-and-pr', line: 'Some do promo, some PR',
         label: 'Krusche & Heger machen PR', note: 'If this song goes viral, you know whom to call. If it flops, you also know whom to call.' },
-      { section: 'Verse 2', image: 'tram', line: 'Flaky Santa needs no car',
+      { section: 'Verse 2', image: 'no-car', line: 'Flaky Santa needs no car',
         label: 'Mobility concept', note: 'Reindeer, the U3 to Rochusgasse, and a strong sense of entitlement to the good parking spot.' },
-      { section: 'Verse 2', image: 'office-building', line: 'Some consult, lease real estate',
+      { section: 'Verse 2', image: 'consultants', line: 'Some consult, lease real estate',
         label: 'Expert opinions', note: 'Consultant: “It depends.” Real estate: “It depends on the location.” Both: invoice attached.' },
-      { section: 'Verse 2', image: 'clock', line: 'Santa has to skip, it’s late',
+      { section: 'Verse 2', image: 'flaky-late', line: 'Santa has to skip, it’s late',
         label: 'Test report', note: 'Skipped, like a flaky test. Will be re-run next year.' },
-      { section: 'Verse 2', image: 'music-studio', line: 'In the cellar, Santa Nick',
-        label: 'Interior design / music', note: 'Nik designs interiors upstairs and makes music downstairs. The Christmas decorations spend eleven months down there with him.' },
-      { section: 'Verse 2', image: 'headphones', line: 'Christmas music with a click',
+      { section: 'Verse 2', image: 'tonstudio', line: 'In the cellar, Santa Nick',
+        label: 'The cellar is a Tonstudio', note: 'Nik designs interiors upstairs and makes music downstairs, in a real Tonstudio. The Christmas decorations spend eleven months down there with him.' },
+      { section: 'Verse 2', image: 'nik-hummer', line: 'Christmas music with a click',
         label: 'Production notes', note: 'Produced with one click. Mixed with 47 more.' },
-      { section: 'Verse 2', image: 'city-map', line: 'Some sell cities à la carte',
+      { section: 'Verse 2', image: 'a-la-carte', line: 'Some sell cities à la carte',
         label: 'Vienna à la carte', note: 'Today’s special: one city, lightly seasoned, served with a map. Dessert: another district.' },
-      { section: 'Verse 2', image: 'lightbulb', line: 'All those folks are very smart',
+      { section: 'Verse 2', image: 'lovely-birds', line: 'All those folks are very smart',
         label: 'Disclaimer', note: 'Ask them anything. Except where the extra chairs went.' },
 
-      { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
+      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing',
         label: 'Still not it', note: 'Not the hot desks. There are only two, and you have to book them a day ahead.' },
-      { section: 'Bridge', image: 'coffee', line: 'The C, the O, the coworking',
+      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.22, 1.22, 2.24),
         label: 'And', note: 'The dishwasher rota. In theory.' },
 
-      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
+      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark',
         label: 'Kitchen update', note: 'Final chorus energy. Someone already took the last Lebkuchen.' },
-      { section: 'Chorus', image: 'night-office', line: 'Santa Mike comes in dark',
+      { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark',
         label: 'Still unconfirmed', note: 'The lights were on when the first person arrived. They always are. Coworking here since before it was a word.' },
-      { section: 'Chorus', image: 'plants', line: 'Does his beloved gardening',
+      { section: 'Chorus', image: 'rochuspark-plants', line: 'Does his beloved gardening',
         label: 'Wellbeing survey', note: 'The office plants have never been happier. The coworkers are working on it.' },
       { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
         label: 'Encore', note: 'Because the build got re-triggered.' },
 
-      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
+      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark',
         label: 'Reminder', note: 'Same desks next year. Probably the same mugs in the sink, too.' },
-      { section: 'Chorus', image: 'teo-lights', line: 'Theo adding light to dark',
+      { section: 'Chorus', image: 'teo-lights', line: 'Teo adding light to dark',
         label: 'Facility update', note: 'A second string of lights. Just to be safe.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Third attempt. Green. Merged before anyone could ask questions.' },
       { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sing: 6,
         label: 'Definition, final', note: 'Strangers who share a kitchen, a printer and, once a year, a song.' },
 
-      { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
+      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing',
         label: 'Third time asking', note: 'Final answer: the people. The coffee is a close second.' },
-      { section: 'Bridge', image: 'coffee', line: 'The C, the O, the coworking',
+      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.84, 1.92, 2.84),
         label: 'Closing time', note: 'Lights off, laptops shut. Mike stays a little longer. Probably gardening.' },    ];
 
     /**
@@ -725,7 +743,7 @@
       deck = [
         { cover: 'title', image: 'rochuspark', t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
-        { cover: 'closing', image: 'vienna', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
+        { cover: 'closing', image: 'santa-mike', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
       ];
       drawMarks();
     }
@@ -742,10 +760,37 @@
       return deck[index].sing ?? Math.max(0.5, Math.min(slot * SUNG_SHARE, LINE_SECONDS));
     }
 
+    /** How much of the line of slide `index` is sung (0 to 1) `seconds` after the slide starts:
+       evenly, or from cue to cue when the line has them. */
+    function sungShare(index, seconds) {
+      const { line, cues } = deck[index];
+      if (!cues) return Math.max(0, Math.min(1, seconds / sungSeconds(index)));
+      const points = [
+        [0, 0],
+        ...cues.map(({ at, word }) => [at, line.indexOf(word) / line.length]),
+        [cues.at(-1).at + LAST_CUE_SECONDS, 1],
+      ];
+      const next = points.findIndex(([at]) => at > seconds);
+      if (next < 0) return 1;
+      if (next === 0) return 0;
+      const [[from, a], [to, b]] = [points[next - 1], points[next]];
+      return a + ((b - a) * (seconds - from)) / (to - from);
+    }
+
+    /** Shows the pictures of the cues sung up to `seconds` after the slide starts. Someone who
+       steps through the slides without the song gets the finished picture. */
+    function showCues(seconds) {
+      const all = tapping || (audio.paused && Math.abs(seconds) < 0.1);
+      for (const img of currentEl?.querySelectorAll('.cue') ?? []) {
+        img.classList.toggle('on', all || seconds >= Number(img.dataset.at));
+      }
+    }
+
     /** The inner HTML of slide `index`. */
     function slideHtml(index) {
       const s = deck[index];
-      const photo = `<div class="photo"><img src="${PHOTO_DIR}${esc(s.image)}.jpg" alt=""></div>`;
+      const photo = `<div class="photo"><img src="${PHOTO_DIR}${esc(s.image)}.jpg" alt="">${(s.cues ?? []).map((cue) =>
+        `<img class="cue" data-at="${cue.at}" src="${PHOTO_DIR}${esc(cue.image)}.jpg" alt="">`).join('')}</div>`;
       const footer = `
         <div class="footer">
           <span class="brand">ROCHUSPARK</span>
@@ -768,7 +813,7 @@
       } else if (s.cover === 'closing') {
         content = `
           <div class="kicker"><b>Wrap-up</b> Thank you</div>
-          <h1 class="lyric">Merry Christmas, <em>Rochuspark</em></h1>
+          <h1 class="lyric">Merry <em>CoWoChristmas!</em></h1>
           <p class="sub">Coaches, nerds, architects, foodies, landscape ecologists, PR people,
             consultants, Santa Mike, Teo, Santa Nick and every lovely bird in between.</p>
           <div class="takeaway"><h2>Questions?</h2><p>Please hold them until next Christmas.</p></div>`;
@@ -799,6 +844,7 @@
       el.innerHTML = slideHtml(index);
       const photo = el.querySelector('.photo');
       el.querySelector('.photo img').addEventListener('error', () => photo.classList.add('missing'));
+      for (const img of el.querySelectorAll('.cue')) img.addEventListener('error', () => img.remove());
       el.querySelector('[data-start]')?.addEventListener('click', togglePlay);
       deckEl.append(el);
       currentEl = el;
@@ -874,9 +920,10 @@
       if (!tapping) show(indexAt(t));
       const karaoke = currentEl?.querySelector('.karaoke');
       if (karaoke) {
-        const p = Math.max(0, Math.min(1, (t - deck[current].t) / sungSeconds(current)));
+        const p = sungShare(current, t - deck[current].t);
         karaoke.style.setProperty('--p', `${(tapping ? 1 : p) * 100}%`);
       }
+      showCues(t - deck[current].t);
       const pct = audio.duration ? (t / audio.duration) * 100 : 0;
       $('fill').style.width = `${pct}%`;
       $('progress').setAttribute('aria-valuenow', String(Math.round(pct)));

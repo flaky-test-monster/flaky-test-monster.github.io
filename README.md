@@ -483,6 +483,8 @@ and needs no backend.
   folder's README lists the file for each slide and the credits (free CC0 stock photos from
   Unsplash, via Wikimedia Commons, except the photos of Rochuspark and Flaky
   Santa). A missing photo shows a plain green panel.
+- **Pictures in time with a word:** on “The C, the O, the coworking” the picture builds up as
+  each word is sung. The times are the slide's `cues` in the page.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
