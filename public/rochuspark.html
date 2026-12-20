@@ -622,59 +622,60 @@
 
     /*
      * The slides, in song order. `line` is the lyric, `image` the photo's name, `takeaway`
-     * the key takeaway (kept minimal and generic, like in any all-hands deck), `sung` when
-     * each syllable is sung when the line does not run evenly, see coCoTimes. Times are in DEFAULT_TIMES below. `cues` are words that bring
-     * a new picture when they are sung, see coworkingCues.
+     * the key takeaway (one short, deadpan line about coworking life), `sung` when
+     * each syllable is sung when the line does not run evenly, see coCoTimes. Times are in
+     * DEFAULT_TIMES below. `cues` are words that bring a new picture when they are sung,
+     * see coworkingCues.
      */
     const SLIDES = [
-      { section: 'Chorus', image: 'rochuspark-plants', line: 'Ho ho Rochuspark', takeaway: 'Location matters.' },
-      { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark', takeaway: 'Leadership shows up.' },
-      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing', takeaway: 'Communication is key.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.22, 0.72, 1.22, 1.56, 2.05], 3.2), takeaway: 'We work together.' },
+      { section: 'Chorus', image: 'rochuspark-plants', line: 'Ho ho Rochuspark', takeaway: 'The fridge is older than some coworkers.' },
+      { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark', takeaway: 'Someone has been here longer than the furniture.' },
+      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing', takeaway: 'Prepare to suffer.' },
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.22, 0.72, 1.22, 1.56, 2.05], 3.2), takeaway: 'Your lunch is a shared resource.' },
 
-      { section: 'Verse 1', image: 'food-and-soil', line: 'Some sell food, analyze soil', takeaway: 'Diversity drives value.' },
-      { section: 'Verse 1', image: 'flaky-spoil', line: 'Flaky Santa loves to spoil.', takeaway: 'People come first.' },
-      { section: 'Verse 1', image: 'food-and-it', line: 'Touring food, do IT', takeaway: 'Variety is a strength.' },
-      { section: 'Verse 1', image: 'food-tour', line: 'Flaky Santa food tour: Christmas tree.', takeaway: 'Celebrate the wins.' },
-      { section: 'Verse 1', image: 'architects', line: 'Architects are in the house', takeaway: 'Structure enables growth.' },
-      { section: 'Verse 1', image: 'flaky-mouse', line: 'Flaky Santa hides their mouse.', takeaway: 'Expect the unexpected.' },
-      { section: 'Verse 1', image: 'coaches-and-nerds', line: 'Some are coaches, some are nerds', takeaway: 'Every role counts.' },
-      { section: 'Verse 1', image: 'lovely-birds', line: 'Quite a bunch of lovely birds', takeaway: 'Culture is our people.' },
+      { section: 'Verse 1', image: 'food-and-soil', line: 'Some sell food, analyze soil', takeaway: 'Label your food. It will be eaten anyway.' },
+      { section: 'Verse 1', image: 'flaky-spoil', line: 'Flaky Santa loves to spoil.', takeaway: 'Who ate my chocolate?' },
+      { section: 'Verse 1', image: 'food-and-it', line: 'Touring food, do IT', takeaway: 'Phone calls are now held at full volume.' },
+      { section: 'Verse 1', image: 'food-tour', line: 'Flaky Santa food tour: Christmas tree.', takeaway: 'Christmas cookies have a half-life of four minutes.' },
+      { section: 'Verse 1', image: 'architects', line: 'Architects are in the house', takeaway: 'Paper goes in the paper bin. In theory.' },
+      { section: 'Verse 1', image: 'flaky-mouse', line: 'Flaky Santa hides their mouse.', takeaway: 'Nobody saw anything.' },
+      { section: 'Verse 1', image: 'coaches-and-nerds', line: 'Some are coaches, some are nerds', takeaway: 'Everyone has feelings about the thermostat.' },
+      { section: 'Verse 1', image: 'lovely-birds', line: 'Quite a bunch of lovely birds', takeaway: 'Someone is screaming instead of phoning.' },
 
-      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing', takeaway: 'Focus on what unites us.' },
-      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.92, 1.96, 2.92), takeaway: 'Back to basics.' },
+      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing', takeaway: 'We share a kitchen. And grudges.' },
+      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.92, 1.96, 2.92), takeaway: 'Recycling is a lifestyle. Sorting is optional.' },
 
-      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark', takeaway: 'Location still matters.' },
-      { section: 'Chorus', image: 'teo', line: 'Teo adding light to dark', takeaway: 'Small things make a difference.' },
-      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing', takeaway: 'Consistency builds trust.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.28, 0.78, 1.28, 1.62, 2.1], 2.75), takeaway: 'Together is better.' },
+      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark', takeaway: 'The yogurt in the back has unionized.' },
+      { section: 'Chorus', image: 'teo', line: 'Teo adding light to dark', takeaway: 'One string of lights fixes everything.' },
+      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing', takeaway: 'Prepare to suffer. Again.' },
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.28, 0.78, 1.28, 1.62, 2.1], 2.75), takeaway: 'Your oat milk is now our oat milk.' },
 
-      { section: 'Verse 2', image: 'au-pairs', line: 'Send au pairs to USA', takeaway: 'Think global.' },
-      { section: 'Verse 2', image: 'flaky-blocks', line: 'Flaky blocks the other way', takeaway: 'Resilience is key.' },
-      { section: 'Verse 2', image: 'promo-and-pr', line: 'Some do promo, some PR', takeaway: 'Visibility matters.' },
-      { section: 'Verse 2', image: 'no-car', line: 'Flaky Santa needs no car', takeaway: 'Mobility is flexible.' },
-      { section: 'Verse 2', image: 'consultants', line: 'Some consult, lease real estate', takeaway: 'Expertise adds value.' },
-      { section: 'Verse 2', image: 'flaky-late', line: 'Santa has to skip, it’s late', takeaway: 'Prioritize.' },
-      { section: 'Verse 2', image: 'tonstudio', line: 'In the cellar, Santa Nick', takeaway: 'Passion fuels results.' },
-      { section: 'Verse 2', image: 'nik-hummer', line: 'Christmas music with a click', takeaway: 'Work smarter.' },
-      { section: 'Verse 2', image: 'a-la-carte', line: 'Some sell cities à la carte', takeaway: 'Keep it fresh.' },
-      { section: 'Verse 2', image: 'lovely-birds', line: 'All those folks are very smart', takeaway: 'Talent is everywhere.' },
+      { section: 'Verse 2', image: 'au-pairs', line: 'Send au pairs to USA', takeaway: 'Distance is no excuse to skip the dishes.' },
+      { section: 'Verse 2', image: 'flaky-blocks', line: 'Flaky blocks the other way', takeaway: 'The glass bin has been full since spring.' },
+      { section: 'Verse 2', image: 'promo-and-pr', line: 'Some do promo, some PR', takeaway: 'Speakerphone is a team sport.' },
+      { section: 'Verse 2', image: 'no-car', line: 'Flaky Santa needs no car', takeaway: 'Bikes in the hallway are a feature.' },
+      { section: 'Verse 2', image: 'consultants', line: 'Some consult, lease real estate', takeaway: 'It depends. Invoice attached.' },
+      { section: 'Verse 2', image: 'flaky-late', line: 'Santa has to skip, it’s late', takeaway: 'The chocolate was here a minute ago.' },
+      { section: 'Verse 2', image: 'tonstudio', line: 'In the cellar, Santa Nick', takeaway: 'The cellar is quieter than the phone booth.' },
+      { section: 'Verse 2', image: 'nik-hummer', line: 'Christmas music with a click', takeaway: 'Headphones are not a suggestion.' },
+      { section: 'Verse 2', image: 'a-la-carte', line: 'Some sell cities à la carte', takeaway: 'Something in the fridge has a passport.' },
+      { section: 'Verse 2', image: 'lovely-birds', line: 'All those folks are very smart', takeaway: 'Smart people also leave mugs in the sink.' },
 
-      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing', takeaway: 'Focus on what unites us.' },
-      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.22, 1.22, 2.24), takeaway: 'Back to basics.' },
+      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing', takeaway: 'What unites us: the dishwasher we never empty.' },
+      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.22, 1.22, 2.24), takeaway: 'Pfand bottles are a retirement plan.' },
 
-      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark', takeaway: 'Location matters.' },
-      { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark', takeaway: 'Leadership shows up.' },
-      { section: 'Chorus', image: 'gardening', line: 'Does his beloved gardening', takeaway: 'Invest in growth.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 0.68, 1.16, 1.5, 1.96], 3.1), takeaway: 'We work together.' },
+      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark', takeaway: 'The fridge has been cleaned. Allegedly.' },
+      { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark', takeaway: 'Nobody knows who turns the lights on.' },
+      { section: 'Chorus', image: 'gardening', line: 'Does his beloved gardening', takeaway: 'The plants are thriving. The leftovers too.' },
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 0.68, 1.16, 1.5, 1.96], 3.1), takeaway: 'Someone took the last Lebkuchen.' },
 
-      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark', takeaway: 'Stay positive.' },
-      { section: 'Chorus', image: 'teo-lights', line: 'Teo adding light to dark', takeaway: 'Keep it bright.' },
-      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing', takeaway: 'Iterate.' },
-      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 1.36, 3.1, 3.5, 4.12], 5.3), takeaway: 'Together is better.' },
+      { section: 'Chorus', image: 'rochuspark-tree', line: 'Ho ho Rochuspark', takeaway: 'Prepare to suffer. Festively.' },
+      { section: 'Chorus', image: 'teo-lights', line: 'Teo adding light to dark', takeaway: 'Somebody is on a call. Everybody knows.' },
+      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing', takeaway: 'Retry until green.' },
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 1.36, 3.1, 3.5, 4.12], 5.3), takeaway: 'The fridge clean-out is next year’s problem.' },
 
-      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing', takeaway: 'Alignment is everything.' },
-      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.84, 1.92, 2.84), takeaway: 'The people are the point.' },    ];
+      { section: 'Bridge', image: 'unity', line: 'What unites us is one thing', takeaway: 'Find out who ate the chocolate.' },
+      { section: 'Bridge', image: 'coworking-0', line: 'The C, the O, the coworking', cues: coworkingCues(0.84, 1.92, 2.84), takeaway: 'The people. And their leftovers.' },    ];
 
     /**
      * Start time of each line, in seconds, one per slide in SLIDES. Found with Whisper word
