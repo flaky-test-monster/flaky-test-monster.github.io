@@ -445,6 +445,61 @@ SUPABASE_URL=https://YOUR-PROJECT.supabase.co SUPABASE_ANON_KEY=YOUR-ANON-KEY sc
 npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 ```
 
+## Christmas at Rochuspark (song slides)
+
+`rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
+mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
+fills with green while it is sung, the next line waits underneath, and a “key takeaway” box
+adds a satirical note. Slides push in from the side, like a presentation. The song is
+`public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
+and needs no backend.
+
+- **Screen share look:** the deck sits in a made-up video call, as if someone were sharing
+  their screen: a half-transparent top bar over the shared screen with the meeting name, REC, a participant count
+  and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
+  the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
+  (muted, in step with the song) when there is one, and otherwise shows the presenter's
+  initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Lte Super Intelligence). G turns the
+  tile chroma green, for keying a video over it in an editor. The call's **Stop video** button
+  (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
+  The video tile moves: drag it anywhere on the shared screen (mouse or finger). It also scales:
+  drag its bottom-left corner, or press + and -. With the corner focused, the arrow keys scale
+  it and Shift with the arrow keys moves it. Double-click it for the usual place and size. Both
+  are remembered.
+  On tablets the chat floats over the slide; on phones (upright or sideways) the call gets
+  compact and the chat covers the screen. Touch screens hide the key list.
+- **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
+  the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
+  counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
+  `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
+  The messages are `CHAT` in the page.
+- **Local AI in the chat:** the chat's **Local AI** button loads a small language model
+  (Qwen2.5-0.5B-Instruct, about 500 MB, once; the browser caches it) with Transformers.js and
+  runs it in the browser: on the graphics card with WebGPU, otherwise on the CPU, slowly.
+  Then one of the hecklers answers what you type, and new heckles about the line being sung
+  arrive while the song plays, marked **AI**. Nothing you type leaves the device. The worker
+  is `public/js/rochuspark-llm.js`; the personas are `PERSONAS` in the page.
+- **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
+  folder's README lists the file for each slide and the credits. A missing photo shows a
+  plain green panel.
+- **Pictures in time with a word:** on “The C, the O, the coworking” the picture builds up as
+  each word is sung. The times are the slide's `cues` in the page. “Co co coworking” fills
+  syllable by syllable; those times are the slide's `sung`.
+- **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
+  over the call until they vanish. With reduced motion they only fade in and out.
+- **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
+  that line. The address follows the slide being shown, so it can be copied at any time.
+- **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
+  song there, Home goes back to the start, F or the **Full screen** button is full screen,
+  `?` lists the keys.
+- **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
+  the previous one; on a touch screen, swipe left or right. The back and next buttons beside
+  play do the same. The song always jumps to the slide.
+- **Timing:** the line start times come from Whisper word timestamps on the recording. To
+  adjust them, press T: the song starts from the top, and you press ↓ as each line starts.
+  The times are kept in that browser; C copies them, R resets them. To make them the
+  default, paste the copied list into `DEFAULT_TIMES` in the page.
+
 ## Notes
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
