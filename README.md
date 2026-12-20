@@ -504,6 +504,11 @@ and needs no backend.
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
   the list starts, skipping any song that cannot be loaded; after the last song it stops.
+- **The music page announces the top three of the vote.** Spain won, France came second and
+  the international version third. The section under the title shows the French version
+  performed live (`public/media/winner-french.mp4`, with `winner-french.jpg` as its poster);
+  the other two show a work-in-progress note until their videos are made. The three songs
+  are marked with their place in the list. The vote itself stays open.
 - **The karaoke video shows the lyrics.** They are a WebVTT file next to the video
   (`public/media/from-flaky-with-love.vtt`), one cue per line, timed to the music, with the
   stanza and line as the cue id (`3.2`). The page shows the line being sung over the video,
