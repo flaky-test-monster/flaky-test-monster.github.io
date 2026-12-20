@@ -1343,7 +1343,8 @@
       if (ai.worker) return; // still loading
       const notice = aiNotice('Local AI: downloading a small language model (about 500 MB with a graphics card, 800 MB without; once, the browser keeps it). It runs on this device; nothing you type leaves it.');
       setAiButton('Local AI 0%', true, true);
-      ai.worker = new Worker('public/js/rochuspark-llm.js', { type: 'module' });
+      // Double quotes, so the Pages build adds its ?v= cache buster to the worker's URL.
+      ai.worker = new Worker("public/js/rochuspark-llm.js", { type: 'module' });
       const fail = (message) => {
         ai.on = false;
         ai.worker?.terminate();
