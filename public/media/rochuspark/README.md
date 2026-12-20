@@ -5,7 +5,7 @@ shows a plain green panel, so the deck works without any of them. Except for our
 own (`rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`,
 `santa-mike.jpg`, `food-and-soil.jpg`, `flaky-santa.jpg`,
 `flaky-spoil.jpg`, `food-tour.jpg`, `architects.jpg`,
-`teo-lights.jpg`), the photos here are free
+`teo-lights.jpg`, `food-and-it.jpg`), the photos here are free
 stock photos from Unsplash, taken from Wikimedia Commons, where each is marked CC0 (public
 domain dedication); see the credits below. To swap one, use a photo you may use, as a
 landscape JPEG about 1280 px wide and under 250 KB. The slide crops them to fill the right side.
@@ -28,8 +28,9 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `vegetables.jpg`      | none at the moment                       | fresh produce, or soil in hands        |
 | `flaky-spoil.jpg`     | “Flaky Santa loves to spoil”             | Flaky and a human in a Flaky mask      |
 | `gifts.jpg`           | none at the moment                       | wrapped presents                       |
-| `laptop.jpg`          | “Touring food, do IT”                  | a laptop with code                     |
-| `food-tour.jpg`       | “Flaky Santa food tour: Christmas tree”  | a map of the tour and its sweets       |
+| `food-and-it.jpg`     | “Touring food, do IT”                    | the food tour and IT people among the coworkers |
+| `laptop.jpg`          | none at the moment                       | a laptop with code                     |
+| `food-tour.jpg`       | “Flaky Santa food tour: Christmas tree”  | a sketch of the tour and its price     |
 | `christmas-tree.jpg`  | none at the moment                       | a decorated Christmas tree             |
 | `architects.jpg`      | “Architects are in the house”            | the architects among the coworkers     |
 | `blueprints.jpg`      | none at the moment                       | floor plans on a desk                  |
@@ -69,14 +70,17 @@ Commons. Those need no attribution; the sources are listed so they can be checke
 - `architects.jpg`: cards from the same page in the same way, with everyone but Anna Schweiger
   and Benedikt Frass, Giacomo Dodich and Nik Hummer faded; not marked CC0. It shows real
   people and their names
+- `food-and-it.jpg`: cards from the same page in the same way, with Stefan Knoll (food tours),
+  everyone in its Internet category and Roman Pfneudl in full color; not marked CC0. It shows
+  real people and their names
 - `flaky-santa.jpg`: Flaky Santa with headphones and a microphone, cropped from a photo
   supplied for this page; not marked CC0
 - `flaky-spoil.jpg`: the monster and a human in a monster mask, cropped from a photo supplied
   for this page; not marked CC0
 - `teo-lights.jpg`: the fairy lights at Rochuspark at night, cropped from a photo supplied for
   this page; not marked CC0
-- `food-tour.jpg`: a drawing made for this page, in colors inspired by
-  [gustoguerilla.at](https://www.gustoguerilla.at); the tour is made up
+- `food-tour.jpg`: a sketch supplied for this page, rearranged to fit the slide; not marked
+  CC0. The tour and its price are made up
 - `coworking.jpg`: [Desks in an open office space (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3ADesks_in_an_open_office_space_%28Unsplash%29.jpg)
 - `night-office.jpg`: [Illuminated offices in Moscow (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3AIlluminated_offices_in_Moscow_%28Unsplash%29.jpg)
 - `microphone.jpg`: [Elegant steel microphone (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3AElegant_steel_microphone_%28Unsplash%29.jpg)
