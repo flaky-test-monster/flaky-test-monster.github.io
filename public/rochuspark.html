@@ -997,8 +997,12 @@
 
     // ---- Vocals: the full song, or the band alone to sing along. ----
 
-    /** Whether the song was playing at the last vocals switch: a failed load resumes it. */
-    let playingAtSwitch = false;
+    /** Whether the song should be playing, by the last play or pause (button, key, media
+     * keys) or vocals switch. A failed load resumes the song only when this says so; while
+     * the new song loads, the element alone cannot tell. */
+    let wantsToPlay = false;
+    audio.addEventListener('play', () => { wantsToPlay = true; });
+    audio.addEventListener('pause', () => { wantsToPlay = false; });
     /** Whether Flaky Santa sings (null until the page picks the song at start); switched with
      * the call's Mute / Unmute button or K.
      * Muting the voice is your turn to sing: the vocals go off and the band plays on. */
@@ -1014,9 +1018,9 @@
       if (on === vocals) return;
       vocals = on;
       const t = songTime();
-      // Right after a failed load the element reads paused; the switch before it knows better.
-      const playing = !audio.paused || (audio.error !== null && playingAtSwitch);
-      playingAtSwitch = playing;
+      // Right after a failed load the element reads paused; the last play or pause knows better.
+      const playing = !audio.paused || (audio.error !== null && wantsToPlay);
+      wantsToPlay = playing;
       // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
       // then songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
