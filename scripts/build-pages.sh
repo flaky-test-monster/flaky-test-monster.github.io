@@ -91,7 +91,9 @@ grep -q "qr-track.js?v=$VERSION" _site/about.html
 grep -q "flaky-santa-christmas-at-rochuspark.mp3" _site/rochuspark.html
 grep -q "qr-track.js?v=$VERSION" _site/rochuspark.html
 grep -q "rochuspark-llm.js?v=$VERSION" _site/rochuspark.html
+grep -q "rochuspark-export.js?v=$VERSION" _site/rochuspark.html
 test -s _site/public/js/rochuspark-llm.js
+test -s _site/public/js/rochuspark-export.js
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html
 grep -q "\"\.\./public/admin/admin.css?v=$VERSION\"" _site/admin/index.html

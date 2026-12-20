@@ -497,9 +497,20 @@ and needs no backend.
   video is the same shape). Start the song and rest the mouse: the playback bar and the pointer
   fade out. The presenter's video has a fixed place here (+ and - still resize it). The mode
   is kept in that browser; `?reel` in the address turns it on, `?reel=0` off.
+- **Export as a video:** the **Export video** button (or E) records the deck as a video file,
+  drawn at the exact size of the format chosen: landscape 16:9 (1920 × 1080, for YouTube or a
+  presentation), upright 9:16 (1080 × 1920, for Instagram Reels and Stories, TikTok, YouTube
+  Shorts), portrait 4:5 (1080 × 1350, a feed post) or square (1080 × 1080). The upright
+  formats stack the photo above the lyric. The call around the slides, the presenter's video
+  and the chat's heckles can each be left out, and a range of slides can be picked instead of
+  the whole song. The song is recorded with the picture. Recording runs in real time (the
+  dialog says how long), so keep the tab in front until it is done; closing the dialog stops
+  it. Chrome, Edge and Safari save an MP4; Firefox can only save WebM, which most apps also
+  take (convert with `ffmpeg -i in.webm out.mp4` if one does not). The drawing is
+  `public/js/rochuspark-export.js`.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F or the **Full screen** button is full screen,
-  P is reel mode, `?` lists the keys.
+  P is reel mode, E exports a video, `?` lists the keys.
 - **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
   the previous one; on a touch screen, swipe left or right. The back and next buttons beside
   play do the same. The song always jumps to the slide.

@@ -380,6 +380,43 @@
       .presenter { top: 3%; right: 2%; }
     }
 
+    /* ---- Export as a video (E): a dialog to pick the format, what is in the picture and
+       which slides; the recording plays in its preview. ---- */
+    .export {
+      width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0;
+      border-top: 4px solid var(--brand-bright); color: var(--ink); font-family: var(--font);
+      box-shadow: 0 20px 60px rgb(0 0 0 / .5);
+    }
+    .export::backdrop { background: rgb(0 0 0 / .6); }
+    .export form { display: grid; grid-template-columns: 1fr auto; gap: 14px 22px; padding: 18px 22px 20px; }
+    .export h2 { grid-column: 1 / -1; margin: 0; font-size: 1.15rem; color: var(--brand); }
+    .export .options { display: grid; gap: 12px; align-content: start; min-width: 0; }
+    .export fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
+    .export legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+    .export label { display: flex; gap: .55em; align-items: baseline; font-size: .92rem; line-height: 1.35; cursor: pointer; }
+    .export label small { display: block; color: var(--ink-3); font-size: .8rem; }
+    .export input[type="radio"], .export input[type="checkbox"] { accent-color: var(--brand); }
+    .export .range { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; font-size: .92rem; }
+    .export .range input { width: 4.5em; font: inherit; padding: .2em .4em; }
+    .export .preview { display: grid; gap: 8px; align-content: start; justify-items: center; }
+    .export canvas { display: block; width: auto; height: auto; max-width: 260px; max-height: min(46dvh, 420px); background: #000; outline: 1px solid var(--line); }
+    .export .hint, .export .status { margin: 0; font-size: .84rem; color: var(--ink-2); line-height: 1.45; }
+    .export .status:empty { display: none; }
+    .export progress { width: 100%; accent-color: var(--brand); }
+    .export .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center; }
+    .export .actions a { margin-right: auto; font-weight: 700; color: var(--brand); }
+    .export .actions button {
+      font: inherit; font-weight: 700; padding: .55em 1.2em; cursor: pointer;
+      border: 1px solid var(--brand); background: #fff; color: var(--brand);
+    }
+    .export .actions button.primary { background: var(--brand); color: #fff; }
+    .export .actions button:disabled { opacity: .5; cursor: default; }
+    .export.recording .options { opacity: .55; pointer-events: none; }
+    @media (max-width: 620px) {
+      .export form { grid-template-columns: 1fr; }
+      .export canvas { max-height: 30dvh; }
+    }
+
     /* ---- Reel mode (P, or ?reel in the address): the whole call in a 9:16 column, for a
        screen recording to post as an Instagram reel. The column fits the window's height;
        record just the column (crop to it). Its top and bottom are the call's own bars, where
@@ -503,6 +540,46 @@
     <span class="end" aria-hidden="true">End</span>
   </footer>
 
+  <dialog class="export" id="exportDialog" aria-labelledby="exportTitle">
+    <form id="exportForm">
+      <h2 id="exportTitle">Export as a video</h2>
+      <div class="options">
+        <fieldset>
+          <legend>Format</legend>
+          <label><input type="radio" name="format" value="landscape" checked><span>Landscape 16:9 · 1920 × 1080<small>YouTube, a presentation, LinkedIn</small></span></label>
+          <label><input type="radio" name="format" value="reel"><span>Upright 9:16 · 1080 × 1920<small>Instagram Reels and Stories, TikTok, YouTube Shorts</small></span></label>
+          <label><input type="radio" name="format" value="portrait"><span>Portrait 4:5 · 1080 × 1350<small>An Instagram or Facebook feed post</small></span></label>
+          <label><input type="radio" name="format" value="square"><span>Square 1:1 · 1080 × 1080<small>Feed posts anywhere, WhatsApp status</small></span></label>
+        </fieldset>
+        <fieldset>
+          <legend>In the picture</legend>
+          <label><input type="checkbox" name="call" checked><span>The video call around the slides</span></label>
+          <label><input type="checkbox" name="presenter" checked><span>The presenter's video</span></label>
+          <label><input type="checkbox" name="chat" checked><span>The chat's heckles</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Slides</legend>
+          <div class="range">
+            <label for="exportFrom">From</label><input type="number" id="exportFrom" min="1" value="1">
+            <label for="exportTo">to</label><input type="number" id="exportTo" min="1" value="1">
+            <button type="button" id="exportAll">Whole song</button>
+          </div>
+        </fieldset>
+        <p class="hint" id="exportHint"></p>
+      </div>
+      <div class="preview">
+        <canvas id="exportCanvas" aria-label="Preview of the video"></canvas>
+        <progress id="exportProgress" max="1" value="0" hidden></progress>
+        <p class="status" id="exportStatus" role="status"></p>
+      </div>
+      <div class="actions">
+        <a id="exportDownload" hidden></a>
+        <button type="button" id="exportClose">Close</button>
+        <button type="button" class="primary" id="exportStart">Record video</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="reactions" id="reactions" aria-hidden="true"></div>
 
   <div class="toast" id="toast" role="status" hidden></div>
@@ -516,6 +593,7 @@
     <span class="tabular" id="time">0:00</span>
     <span class="tabular" id="count">1 / 1</span>
     <button type="button" id="reelButton" aria-pressed="false" title="Upright 9:16 layout, for a screen recording to post as a reel (P)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 11 15H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 1zm0 1.5v11h6v-11zM7 12h2v1H7z"/></svg><span class="label">Reel 9:16</span></button>
+    <button type="button" id="exportButton" title="Save the presentation as a video file (E)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v7.2l2.6-2.6 1.4 1.4L8 12 3 7l1.4-1.4L7 8.2zM2 13h12v2H2z"/></svg><span class="label">Export video</span></button>
     <button type="button" id="fullscreen"></button>
     <button type="button" id="helpButton" aria-expanded="false" aria-controls="help">Keys</button>
   </div>
@@ -528,6 +606,7 @@
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
       <li><kbd>Home</kbd> back to the start</li>
       <li><kbd>F</kbd> full screen</li>
+      <li><kbd>E</kbd> export as a video file (MP4) in a format for YouTube, reels, posts</li>
       <li><kbd>P</kbd> reel mode: upright 9:16, to screen-record for Instagram</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
@@ -1039,6 +1118,160 @@
       else document.documentElement.requestFullscreen?.().catch(() => {});
     }
 
+    // ---- Export as a video: public/js/rochuspark-export.js, loaded the first time. ----
+
+    /** The export module, once loaded. */
+    let exporter = null;
+    /** Stops the recording in progress, if there is one. */
+    let exportRun = null;
+    /** The song as a track to record: the audio element, routed through Web Audio. */
+    let songTrack = null;
+    /** The last video's address, freed when a new one is made. */
+    let exportUrl = null;
+
+    /** What the export module needs from the page. */
+    function exportPage() {
+      return {
+        deck, sungShare, audio, photoDir: PHOTO_DIR,
+        video: $('presenter').classList.contains('video-off') ? null : $('presenter').querySelector('video'),
+        presenterName: $('presenterName').textContent,
+        initials: $('initials').textContent,
+        chat: CHAT, singer: SINGER, meetingStart: MEETING_START, lineCount: SLIDES.length,
+        audioTrack: () => {
+          // Routing the element through Web Audio is for good: the song plays on through it,
+          // and the recording gets a copy.
+          if (!songTrack) {
+            const context = new AudioContext();
+            const source = context.createMediaElementSource(audio);
+            const out = context.createMediaStreamDestination();
+            source.connect(context.destination);
+            source.connect(out);
+            songTrack = { context, track: out.stream.getAudioTracks()[0] };
+          }
+          songTrack.context.resume();
+          return songTrack.track;
+        },
+      };
+    }
+
+    /** The choices in the export dialog. */
+    function exportChoices() {
+      const form = $('exportForm');
+      const last = deck.length;
+      const clamp = (n, fallback) => Math.min(last, Math.max(1, Math.round(Number(n)) || fallback));
+      const from = clamp($('exportFrom').value, 1);
+      const to = Math.max(from, clamp($('exportTo').value, last));
+      return {
+        format: form.elements.format.value,
+        show: { call: form.elements.call.checked, presenter: form.elements.presenter.checked, chat: form.elements.chat.checked },
+        from: from - 1,
+        to: to - 1,
+      };
+    }
+
+    async function openExport() {
+      const dialog = $('exportDialog');
+      if (dialog.open) return;
+      try {
+        // A full address: a bare path would be read as a package name. Double quotes, so the
+        // Pages build adds its ?v= cache buster.
+        exporter ??= await import(new URL("public/js/rochuspark-export.js", location.href).href);
+      } catch {
+        flash('The video export could not load. Are you offline?');
+        return;
+      }
+      $('exportFrom').max = $('exportTo').max = String(deck.length);
+      if (!dialog.dataset.opened) {
+        // The first time: the whole song, in the format of the mode the page is in.
+        dialog.dataset.opened = '1';
+        $('exportFrom').value = '1';
+        $('exportTo').value = String(deck.length);
+        $('exportForm').elements.format.value = reelOn() ? 'reel' : 'landscape';
+      }
+      $('exportStatus').textContent = '';
+      dialog.showModal();
+      updateExport();
+    }
+
+    /** Redraws the preview and the hint after a change in the dialog. */
+    async function updateExport() {
+      if (!exporter || exportRun) return;
+      const { format, show, from, to } = exportChoices();
+      const start = deck[from].t;
+      const end = to + 1 < deck.length ? deck[to + 1].t : audio.duration;
+      const type = exporter.videoType();
+      const length = Number.isFinite(end) ? fmt(end - start) : 'as long as the song';
+      $('exportHint').textContent = !type
+        ? 'This browser cannot record video. Chrome, Edge, Safari and Firefox can.'
+        : `It records in real time: ${length}. Keep this tab in front until it is done; the song plays while it records.`
+          + (type.ext === 'mp4' ? '' : ' This browser saves WebM, not MP4; Chrome, Edge and Safari save MP4.');
+      $('exportStart').disabled = !type;
+      const renderer = new exporter.Renderer($('exportCanvas'), exportPage(), format, show);
+      await renderer.load();
+      if (exportRun) return; // a recording started meanwhile: it draws there now
+      // The middle of the first slide's line, with the karaoke half filled.
+      renderer.draw(start + Math.min(1.5, Math.max(0, (end - start) / 2)));
+    }
+
+    async function startExport() {
+      const { format, show, from, to } = exportChoices();
+      const dialog = $('exportDialog');
+      const run = new AbortController();
+      exportRun = run;
+      dialog.classList.add('recording');
+      $('exportStart').disabled = true;
+      $('exportClose').textContent = 'Stop';
+      $('exportDownload').hidden = true;
+      $('exportProgress').hidden = false;
+      $('exportProgress').value = 0;
+      $('exportStatus').textContent = 'Recording…';
+      try {
+        const { blob, ext } = await exporter.recordVideo({
+          page: exportPage(), format, show, from, to, canvas: $('exportCanvas'), signal: run.signal,
+          onProgress: (done, total) => {
+            $('exportProgress').value = total ? done / total : 0;
+            $('exportStatus').textContent = `Recording… ${fmt(done)} of ${fmt(total)}`;
+          },
+        });
+        if (exportUrl) URL.revokeObjectURL(exportUrl);
+        exportUrl = URL.createObjectURL(blob);
+        const range = from === 0 && to === deck.length - 1 ? '' : `-slides-${from + 1}-${to + 1}`;
+        const name = `christmas-at-rochuspark-${format}${range}.${ext}`;
+        const link = $('exportDownload');
+        link.href = exportUrl;
+        link.download = name;
+        link.textContent = `Download ${name} (${(blob.size / 1e6).toFixed(1)} MB)`;
+        link.hidden = false;
+        link.click();
+        $('exportStatus').textContent = 'Done. The video is in your downloads.';
+      } catch (error) {
+        $('exportStatus').textContent = error.name === 'AbortError'
+          ? 'Stopped. No video was saved.'
+          : `The video could not be recorded: ${error.message || error}`;
+      } finally {
+        exportRun = null;
+        dialog.classList.remove('recording');
+        $('exportStart').disabled = false;
+        $('exportClose').textContent = 'Close';
+        $('exportProgress').hidden = true;
+      }
+    }
+
+    $('exportButton').addEventListener('click', openExport);
+    $('exportStart').addEventListener('click', startExport);
+    $('exportClose').addEventListener('click', () => {
+      if (exportRun) exportRun.abort(); else $('exportDialog').close();
+    });
+    $('exportAll').addEventListener('click', () => {
+      $('exportFrom').value = '1';
+      $('exportTo').value = String(deck.length);
+      updateExport();
+    });
+    $('exportForm').addEventListener('change', updateExport);
+    $('exportForm').addEventListener('submit', (e) => e.preventDefault());
+    // Escape or closing the dialog stops a recording.
+    $('exportDialog').addEventListener('close', () => exportRun?.abort());
+
     function reelOn() {
       return document.documentElement.classList.contains('reel');
     }
@@ -1114,6 +1347,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target.closest?.('input, textarea')) return;
+      if ($('exportDialog').open) return; // the dialog has its own keys (Escape closes it)
       if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
       switch (e.key) {
         case 'ArrowRight': case 'PageDown': go(current + 1); break;
@@ -1128,6 +1362,7 @@
         case 'End': go(deck.length - 1); break;
         case 'f': case 'F': toggleFullscreen(); break;
         case 'p': case 'P': setReel(!reelOn()); break;
+        case 'e': case 'E': openExport(); break;
         case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
         case 'v': case 'V': toggleVideo(); break;
         case 'm': case 'M': if (!e.repeat) react(); break;

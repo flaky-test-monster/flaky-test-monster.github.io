@@ -70,6 +70,7 @@ public/
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
+    rochuspark-export.js  draws the Rochuspark deck on a canvas and records it as MP4/WebM
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
