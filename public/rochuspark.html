@@ -452,21 +452,27 @@
     .reel .footer { gap: 3cqw; padding: 2.4cqw 7cqw; font-size: 2.6cqw; }
     .reel .footer > * { white-space: nowrap; }
     .reel .footer .address { display: none; }
-    .reel .slide.cover .content { padding-top: 5cqw; }
+    /* The title slide holds the most, so its photo and gaps are a little smaller. */
+    .reel .slide.cover { grid-template-rows: 45% 1fr auto; }
+    .reel .slide.cover .content { padding-top: 5cqw; gap: 2.4cqw; }
     .reel .slide.cover .lyric { font-size: 11cqw; }
     .reel .sub { font-size: 4cqw; }
     /* The start button is the first thing to press, so in reel mode it is big, full width and
        right under the title, above the agenda, where the playback bar cannot cover it. */
     .reel .start {
       order: 1; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 3cqw;
-      margin-top: 2cqw; padding: 4cqw 5cqw; border-radius: 2cqw; font-size: 6cqw;
+      margin-top: 1cqw; padding: 3.4cqw 5cqw; border-radius: 2cqw; font-size: 6cqw;
       box-shadow: 0 1.5cqw 4cqw rgb(0 0 0 / .25);
     }
     .reel .start::before {
       content: ""; width: 0; height: 0; border-style: solid; border-width: 2.4cqw 0 2.4cqw 4cqw;
       border-color: transparent transparent transparent currentColor;
     }
-    .reel .slide.cover .agenda { order: 2; }
+    /* The agenda shortened to one line under the button: the three points, side by side. */
+    .reel .slide.cover .agenda { order: 2; display: flex; flex-wrap: wrap; gap: 1cqw 5cqw; margin-top: 1cqw; }
+    .reel .slide.cover .agenda li { padding: 0; border: 0; }
+    .reel .slide.cover .agenda li::before { margin-right: 1.5cqw; }
+    .reel .agenda .long { display: none; }
     .reel .agenda { margin-top: 2cqw; font-size: 3.4cqw; }
     .reel .agenda li { padding: 1.2cqw 0; }
     .reel .agenda li::before { margin-right: 3cqw; }
@@ -988,7 +994,7 @@
           <ol class="agenda">
             <li>The song</li>
             <li>Cookies</li>
-            <li>Dishwasher ausräumen (postponed to next year)</li>
+            <li>Dishwasher<span class="long"> ausräumen (postponed to next year)</span></li>
           </ol>
           <button type="button" class="start" data-start>${audio.paused ? 'Start the song' : 'Playing'}</button>`;
       } else if (s.cover === 'closing') {
