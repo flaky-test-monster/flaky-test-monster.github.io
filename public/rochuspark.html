@@ -482,7 +482,8 @@
     </ul>
   </div>
 
-  <audio id="song" preload="auto" src="public/media/songs/flaky-santa-christmas-at-rochuspark.mp3"></audio>
+  <!-- The script sets the song: with vocals or without (SONG_WITH_VOCALS, SONG_INSTRUMENTAL). -->
+  <audio id="song" preload="auto"></audio>
 
   <script>
     'use strict';
@@ -998,9 +999,10 @@
 
     /** Whether the song was playing at the last vocals switch: a failed load resumes it. */
     let playingAtSwitch = false;
-    /** Whether Flaky Santa sings; switched with the call's Mute / Unmute button or K.
+    /** Whether Flaky Santa sings (null until the page picks the song at start); switched with
+     * the call's Mute / Unmute button or K.
      * Muting the voice is your turn to sing: the vocals go off and the band plays on. */
-    let vocals = true;
+    let vocals = null;
 
     /** Swaps the song for the one with or without vocals, at the same time and still playing
      * if it was. Both files have the same timing, so the slides stay where they are. */
@@ -1019,10 +1021,7 @@
       // then songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
       audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
-      if (playing) {
-        audio.play().catch(() => {});
-        warmOtherSong();
-      }
+      if (playing) audio.play().catch(() => {});
       if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
     }
 
@@ -1031,8 +1030,8 @@
      * silence on a slow connection, measured against a few dozen milliseconds with them. */
     const warmSongs = new Map();
 
-    /** Loads the song the mic button would switch to. Only once the song plays, so a visitor
-     * who never presses play does not download both. */
+    /** Loads the song the mic button would switch to, at page start, so even the first switch
+     * is instant. Switching back needs nothing: the song just left is in the cache already. */
     function warmOtherSong() {
       const src = vocals ? SONG_INSTRUMENTAL : SONG_WITH_VOCALS;
       if (warmSongs.has(src)) return;
@@ -1173,7 +1172,6 @@
     $('helpButton').addEventListener('click', toggleHelp);
     document.addEventListener('fullscreenchange', updateFullscreenButton);
     audio.addEventListener('play', updatePlayButton);
-    audio.addEventListener('play', warmOtherSong);
     audio.addEventListener('pause', updatePlayButton);
     audio.addEventListener('loadedmetadata', () => {
       if (pendingTime !== null) audio.currentTime = Math.min(pendingTime, audio.duration - 0.1);
@@ -1726,6 +1724,10 @@
     const vocalsAsked = params.has('karaoke') ? false
       : params.has('vocals') ? params.get('vocals') !== '0' : null;
     setVocals(vocalsAsked ?? vocalsSaved !== '0', { remember: false, announce: false });
+    // The other song loads right after this one, not beside it: on a slow connection the
+    // song that plays first gets the whole bandwidth.
+    if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) warmOtherSong();
+    else audio.addEventListener('canplaythrough', warmOtherSong, { once: true });
     buildDeck();
     const linked = linkedSlide();
     if (linked === null) show(0); else go(linked);

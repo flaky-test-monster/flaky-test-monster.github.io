@@ -489,7 +489,9 @@ and needs no backend.
   over the call until they vanish. With reduced motion they only fade in and out.
 - **Karaoke:** the call starts unmuted, with Flaky Santa singing. The call's **Mute** button
   (or K) is your turn to sing: the vocals go off and the band plays on at the same spot; the
-  button and Flaky Santa's tile show a muted mic. **Unmute** brings the singing back.
+  button and Flaky Santa's tile show a muted mic. **Unmute** brings the singing back. The page
+  loads both versions when it opens (the one that plays first, then the other), so a switch
+  is instant.
   Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
   which has the same timing as the full song. The choice is remembered in that browser;
   `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
