@@ -493,11 +493,12 @@ and needs no backend.
   call into an upright 9:16 column, for a screen recording to post as an Instagram reel. The
   slides stand upright: photo on top, the lyric in the middle, the takeaway below; the call's
   bars sit at the top and bottom, where Instagram puts its own name, caption and buttons. The
-  column fits the window's height; record the window and crop to the column (a 1080 × 1920
-  video is the same shape). Start the song and rest the mouse: the playback bar and the pointer
+  column fits the window (on a phone it sits in the middle, with black above and below);
+  record the window and crop to the column (a 1080 × 1920 video is the same shape). Start the song and rest the mouse: the playback bar and the pointer
   fade out. The photo takes the upper half; the presenter's video starts small in its corner
-  and can be dragged anywhere (+ and - resize it, a double-click puts it back). Reel mode keeps
-  its own place for the video, apart from the wide layout's. The mode is kept in that browser; `?reel` in the address turns it on, `?reel=0` off.
+  and can be dragged anywhere (+ and -, or its corner, resize it; a double-click puts it back).
+  Reel mode keeps its own place for the video, apart from the wide layout's. The mode is kept
+  in that browser; `?reel` in the address turns it on, `?reel=0` off.
 - **Export as a video:** the **Export video** button (or E) records the deck as a video file,
   drawn at the exact size of the format chosen: landscape 16:9 (1920 × 1080, for YouTube or a
   presentation), upright 9:16 (1080 × 1920, for Instagram Reels and Stories, TikTok, YouTube
@@ -505,7 +506,7 @@ and needs no backend.
   formats stack the photo above the lyric. The call around the slides, the presenter's video
   and the chat's heckles can each be left out, and a range of slides can be picked instead of
   the whole song. The presenter's video is where it was dragged to on the page (reel mode's
-  place for the upright formats). The song is recorded with the picture. Recording runs in real time (the
+  place for the upright formats; in portrait and square it stays on the photo). The song is recorded with the picture. Recording runs in real time (the
   dialog says how long), so keep the tab in front until it is done; closing the dialog stops
   it. Chrome, Edge and Safari save an MP4; Firefox can only save WebM, which most apps also
   take (convert with `ffmpeg -i in.webm out.mp4` if one does not). The drawing is

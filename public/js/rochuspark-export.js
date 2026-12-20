@@ -50,8 +50,8 @@ const REEL_TILE_MAX_PCT = 70;
 export const FORMATS = {
   landscape: { width: 1920, height: 1080, layout: 'side', bitrate: 8_000_000 },
   reel: { width: 1080, height: 1920, layout: 'stack', photo: 0.5, bitrate: 8_000_000 },
-  portrait: { width: 1080, height: 1350, layout: 'stack', photo: 0.44, bitrate: 7_000_000 },
-  square: { width: 1080, height: 1080, layout: 'stack', photo: 0.4, bitrate: 6_000_000 },
+  portrait: { width: 1080, height: 1350, layout: 'stack', photo: 0.44, tileOnPhoto: true, bitrate: 7_000_000 },
+  square: { width: 1080, height: 1080, layout: 'stack', photo: 0.4, tileOnPhoto: true, bitrate: 6_000_000 },
 };
 
 /**
@@ -551,9 +551,9 @@ export class Renderer {
       x = slide.x + slide.w * (1 - kept.place.right / 100) - w;
       y = slide.y + (slide.h * kept.place.top) / 100;
     }
-    // Stacked, the tile stays on the photo: a place kept in reel mode would put it on the
-    // text in the shorter formats.
-    const floor = stacked ? (({ photo }) => photo.y + photo.h)(this.slideLayout(slide)) : slide.y + slide.h;
+    // In the formats shorter than reel mode's 9:16 the tile stays on the photo: a place kept
+    // in reel mode would put it on the text there. The upright reel keeps it where it was.
+    const floor = this.format.tileOnPhoto ? (({ photo }) => photo.y + photo.h)(this.slideLayout(slide)) : slide.y + slide.h;
     x = Math.max(slide.x, Math.min(slide.x + slide.w - w, x));
     y = Math.max(top, Math.min(floor - h, y));
     const r = 6 * s;
@@ -871,6 +871,15 @@ export class Renderer {
 }
 
 /** Seeks `media` to `t` seconds and waits until it is there. */
+/** Rejects with an AbortError once `signal` is aborted (and right away if it is already). */
+function aborted(signal) {
+  return new Promise((_, reject) => {
+    const fail = () => reject(new DOMException('The recording was stopped.', 'AbortError'));
+    if (signal.aborted) fail();
+    else signal.addEventListener('abort', fail, { once: true });
+  });
+}
+
 function seek(media, t) {
   if (Math.abs(media.currentTime - t) < 0.01) return Promise.resolve();
   return new Promise((resolve) => {
@@ -896,15 +905,18 @@ function seek(media, t) {
 export async function recordVideo({ page, format, show, from, to, canvas, signal, onProgress }) {
   const type = videoType();
   if (!type) throw new Error('this browser cannot record video');
+  // Stop (the signal) ends every wait below at once: loading, seeking, starting the song.
+  const stop = aborted(signal);
+  stop.catch(() => {});
   const renderer = new Renderer(canvas, page, format, show);
-  await renderer.load();
+  await Promise.race([renderer.load(), stop]);
   const { deck, audio } = page;
   const start = deck[from].t;
   const end = to + 1 < deck.length ? deck[to + 1].t : audio.duration;
   if (!(end > start)) throw new Error('the song has not loaded yet; try again in a moment');
   renderer.startT = start;
   audio.pause();
-  await seek(audio, start);
+  await Promise.race([seek(audio, start), stop]);
   renderer.draw(start);
 
   const stream = canvas.captureStream(FPS);
@@ -916,28 +928,37 @@ export async function recordVideo({ page, format, show, from, to, canvas, signal
   });
   const chunks = [];
   recorder.addEventListener('dataavailable', (e) => { if (e.data.size) chunks.push(e.data); });
+  let failure = null;
   const stopped = new Promise((resolve, reject) => {
     recorder.addEventListener('stop', resolve);
-    recorder.addEventListener('error', (e) => reject(e.error ?? new Error('the recording failed')));
+    recorder.addEventListener('error', (e) => {
+      failure = e.error ?? new Error('the recording failed');
+      reject(failure);
+    });
   });
+  stopped.catch(() => {}); // seen below, or through `failure` while the song plays
+  let raf = 0;
   recorder.start(1000);
   try {
-    await audio.play();
-    await new Promise((resolve) => {
+    await Promise.race([audio.play(), stop, stopped]);
+    // Ends with the clip, at Stop, or at once when the recorder fails.
+    await Promise.race([stop, stopped, new Promise((resolve) => {
       const frame = () => {
         const t = audio.currentTime;
         renderer.draw(Math.min(t, end));
         onProgress?.(Math.min(t, end) - start, end - start);
-        if (signal.aborted || t >= end || audio.ended) resolve();
-        else requestAnimationFrame(frame);
+        if (failure || signal.aborted || t >= end || audio.ended) resolve();
+        else raf = requestAnimationFrame(frame);
       };
       frame();
-    });
+    })]);
   } finally {
+    cancelAnimationFrame(raf);
     audio.pause();
     if (recorder.state !== 'inactive') recorder.stop();
     for (const track of stream.getVideoTracks()) track.stop();
   }
+  if (failure) throw failure;
   await stopped;
   if (signal.aborted) throw new DOMException('The recording was stopped.', 'AbortError');
   return { blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext };
