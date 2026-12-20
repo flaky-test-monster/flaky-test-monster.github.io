@@ -487,10 +487,16 @@ and needs no backend.
   syllable by syllable; those times are the slide's `sung`.
 - **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
   over the call until they vanish. With reduced motion they only fade in and out.
+- **Karaoke:** the **Vocals** button in the playback bar (or K) switches Flaky Santa's
+  singing off and on; the band plays on at the same spot, so you can sing the lines yourself.
+  Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
+  which has the same timing as the full song. The choice is remembered in that browser;
+  `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
-  song there, Home goes back to the start, F or the **Full screen** button is full screen,
+  song there, Home goes back to the start, K switches the vocals off and on, F or the
+  **Full screen** button is full screen,
   `?` lists the keys.
 - **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
   the previous one; on a touch screen, swipe left or right. The back and next buttons beside
