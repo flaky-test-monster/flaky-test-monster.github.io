@@ -89,6 +89,8 @@ grep -q "music-vote.js?v=$VERSION" _site/index.html
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "qr-track.js?v=$VERSION" _site/about.html
 grep -q "flaky-santa-christmas-at-rochuspark.mp3" _site/rochuspark.html
+grep -q "flaky-santa-christmas-at-rochuspark-instrumental.mp3" _site/rochuspark.html
+test -s _site/public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3
 grep -q "qr-track.js?v=$VERSION" _site/rochuspark.html
 grep -q "rochuspark-llm.js?v=$VERSION" _site/rochuspark.html
 grep -q "rochuspark-export.js?v=$VERSION" _site/rochuspark.html

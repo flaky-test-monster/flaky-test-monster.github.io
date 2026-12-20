@@ -739,8 +739,10 @@ export class Renderer {
     const y = H - barH;
     ctx.fillStyle = C.callBg;
     ctx.fillRect(0, y, W, barH);
+    // As on the page: Mute while Flaky Santa sings, Unmute once the vocals are off (karaoke).
+    const singing = this.page.vocals?.() ?? true;
     const tools = [
-      ['muted', 'Unmute', C.stop], ['video', 'Stop video'], ['people', 'Participants'], ['chat', 'Chat'],
+      singing ? ['mic', 'Mute'] : ['muted', 'Unmute', C.stop], ['video', 'Stop video'], ['people', 'Participants'], ['chat', 'Chat'],
       ...(stacked ? [] : [['share', 'Share screen', C.share], ['record', 'Record']]),
       ['smile', 'Reactions'],
     ];
