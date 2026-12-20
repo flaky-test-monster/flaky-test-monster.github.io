@@ -471,6 +471,12 @@ and needs no backend.
   counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
   `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
   The messages are `CHAT` in the page.
+- **Local AI in the chat:** the chat's **Local AI** button loads a small language model
+  (Qwen2.5-0.5B-Instruct, about 500 MB, once; the browser caches it) with Transformers.js and
+  runs it in the browser: on the graphics card with WebGPU, otherwise on the CPU, slowly.
+  Then one of the hecklers answers what you type, and new heckles about the line being sung
+  arrive while the song plays, marked **AI**. Nothing you type leaves the device. The worker
+  is `public/js/rochuspark-llm.js`; the personas are `PERSONAS` in the page.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
   folder's README lists the file for each slide and the credits (free CC0 stock photos from
   Unsplash, via Wikimedia Commons). A missing photo shows a plain blue panel.

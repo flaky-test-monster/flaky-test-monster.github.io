@@ -18,7 +18,8 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
   `dependencies` and must stay that way. Use Node built-ins (`node:http`, `node:fs/promises`,
   `node:crypto`, ...) and browser APIs. The only exceptions:
   - Browser libraries loaded from jsDelivr by URL with a pinned version (Three.js via the
-    import map in `public/flakifier.html`, Transformers.js in `public/js/browser-worker.js`).
+    import map in `public/flakifier.html`, Transformers.js in `public/js/browser-worker.js` and
+    `public/js/rochuspark-llm.js`).
   - Build tools pinned in `scripts/build-pages.sh` and fetched by `npx` at build time.
   - The music page's optional online vote: supabase-js from jsDelivr, pinned, in
     `public/js/music-online.js`, against a Supabase project. Its schema lives in
@@ -61,12 +62,14 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
-  rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; self-contained (photos: media/rochuspark/)
+  rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
+                        (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
+    rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score

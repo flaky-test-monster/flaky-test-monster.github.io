@@ -134,6 +134,18 @@
     .chat header button {
       font: inherit; font-size: 1.1rem; line-height: 1; background: none; border: 0; cursor: pointer; color: #6e6e73;
     }
+    .chat header > span { flex: 1; }
+    .chat header .ai-toggle {
+      font-size: .72rem; font-weight: 700; margin-right: 10px; padding: .3em .6em; border-radius: 999px;
+      border: 1px solid #c7c7cc; color: #3a3a3c; background: #fff; white-space: nowrap;
+    }
+    .chat header .ai-toggle[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .chat header .ai-toggle[aria-busy="true"] { background: var(--brand-tint); color: var(--brand); }
+    .chat .ai-tag {
+      font-size: .62rem; font-weight: 700; color: var(--brand); border: 1px solid currentColor;
+      padding: 0 .35em; border-radius: 3px;
+    }
+    .chat li.typing .text { color: #6e6e73; font-size: .75rem; font-style: italic; }
     .chat ol { flex: 1; margin: 0; padding: 10px 14px; list-style: none; overflow-y: auto; }
     .chat li { margin-bottom: 12px; animation: pop .3s ease-out both; }
     @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
@@ -396,6 +408,8 @@
   <aside class="chat" id="chat" aria-label="Meeting chat" hidden>
     <header>
       <span>Meeting chat</span>
+      <button type="button" class="ai-toggle" id="aiButton" aria-pressed="false"
+              title="Hecklers written by a small language model running in this browser">Local AI</button>
       <button type="button" id="chatClose" aria-label="Close the chat">&times;</button>
     </header>
     <ol id="chatLog" aria-live="polite"></ol>
@@ -1142,17 +1156,21 @@
     let chatCounted = 0;
     let chatUnread = 0;
 
-    /** One chat line: a message `{ from, text, kind }` (see CHAT), mine when `me`. */
-    function chatItem({ from, text, kind }, me) {
+    /**
+     * One chat line: a message `{ from, text, kind, ai }` (see CHAT). `extra` is 'me' for the
+     * user's own lines and 'ai' for the local model's; extra lines stay when the song rewinds.
+     */
+    function chatItem({ from, text, kind, ai }, extra) {
       const li = document.createElement('li');
-      li.className = [me && 'me', kind].filter(Boolean).join(' ');
-      if (kind === 'system') {
+      li.className = [extra, extra && 'extra', kind].filter(Boolean).join(' ');
+      if (kind === 'system' || kind === 'typing') {
         li.innerHTML = `<div class="text">${esc(text)}</div>`;
         return li;
       }
       const name = from === SINGER ? $('presenterName').textContent : from;
       const host = from === SINGER ? '<span class="host">Host</span>' : '';
-      li.innerHTML = `<div class="who"><b>${esc(name)}</b>${host}<span>to Everyone</span></div><div class="text">${esc(text)}</div>`;
+      const aiTag = ai ? '<span class="ai-tag" title="Written by the local language model">AI</span>' : '';
+      li.innerHTML = `<div class="who"><b>${esc(name)}</b>${host}${aiTag}<span>to Everyone</span></div><div class="text">${esc(text)}</div>`;
       return li;
     }
 
@@ -1166,10 +1184,10 @@
       const arrived = Math.max(0, due - chatCounted);
       chatCounted = Math.max(chatCounted, due);
       if (due < chatShown) {
-        log.querySelectorAll('li:not(.me)').forEach((li) => li.remove());
+        log.querySelectorAll('li:not(.extra)').forEach((li) => li.remove());
         chatShown = 0;
       }
-      const firstMine = log.querySelector('li.me');
+      const firstMine = log.querySelector('li.extra');
       for (const m of CHAT.slice(chatShown, due)) log.insertBefore(chatItem(m), firstMine);
       if ($('chat').hidden) setUnread(chatUnread + arrived);
       chatShown = due;
@@ -1195,14 +1213,166 @@
       e.preventDefault();
       const text = $('chatInput').value.trim();
       if (!text) return;
-      $('chatLog').append(chatItem({ from: 'Me', text, kind: text.startsWith('sudo') ? 'code' : '' }, true));
+      $('chatLog').append(chatItem({ from: 'Me', text, kind: text.startsWith('sudo') ? 'code' : '' }, 'me'));
       // Nobody here is in the sudoers file, the audience included.
       if (/^sudo\b/.test(text)) {
-        $('chatLog').append(chatItem({ kind: 'system', text: 'Me is not in the sudoers file. This incident will be reported.' }, true));
+        $('chatLog').append(chatItem({ kind: 'system', text: 'Me is not in the sudoers file. This incident will be reported.' }, 'me'));
       }
       $('chatInput').value = '';
       $('chatLog').scrollTop = $('chatLog').scrollHeight;
+      if (ai.on) aiReply(text);
     });
+
+    // ---- Local AI: hecklers written by a small language model in the browser. ----
+
+    /**
+     * Who the model writes as. `trait` goes into its instructions; `code` lines are shell
+     * commands; `about` picks the persona when a message mentions it.
+     */
+    const PERSONAS = [
+      { from: SINGER, about: /santa|flaky|sing|host|voice|song/i,
+        trait: 'You are the host and the singer. You are proud, defensive about your voice and turn every complaint into a feature, like a product manager.' },
+      { from: 'Kevin, 2nd floor', trait: 'You are passive-aggressive and always want to know when the meeting ends.' },
+      { from: 'Hot Desk #2', about: /quiet|mute|loud|noise/i, trait: 'You only want silence to work and complain about the noise.' },
+      { from: 'The Printer', about: /print|paper|toner/i, trait: 'You are the office printer and answer with a printer error message in capital letters, like: PC LOAD LETTER' },
+      { from: 'Consultant', about: /budget|money|invoice|consult/i, trait: 'You answer everything with “it depends” and think in billable hours.' },
+      { from: 'Architect, back room', about: /font|design|slide/i, trait: 'You complain about the fonts, the layout and the slide design.' },
+      { from: 'Anonymous Reindeer', trait: 'You are snarky and anonymous and mock the jokes in the song.' },
+      { from: 'Coach (certified)', about: /feel|coach|mind/i, trait: 'You speak in coaching and therapy phrases, very gently insulting.' },
+      { from: 'Sysadmin, cellar', about: /^sudo|server|wifi|wi-fi|it\b|linux/i, code: true,
+        trait: 'You are the grumpy sysadmin in the cellar. You answer with ONE Linux shell command that tries to stop the singing, like: sudo systemctl stop santa' },
+      { from: 'Flaky Test Monster', about: /test|flaky|bug|ci\b/i, trait: 'You make jokes about flaky tests, retries and builds that pass only sometimes.' },
+    ];
+    /** Seconds between new AI heckles while the song plays: a random wait in this range. */
+    const AI_HECKLE_SECONDS = [16, 30];
+
+    const ai = { on: false, worker: null, ready: false, busy: false, nextId: 0, pending: new Map(), timer: 0 };
+
+    /**
+     * A few exchanges in the chat's tone, given to the model as earlier turns: a model this
+     * small copies examples far better than it follows instructions.
+     */
+    const AI_EXAMPLES = [
+      ['Line being sung: Ho ho Rochuspark', 'Is this the all-hands or a concert?'],
+      ['Me wrote: nice song', 'Nice? My headphones just filed a complaint.'],
+      ['Line being sung: Flaky Santa loves to spoil', 'Spoiler: the singing does not get better.'],
+    ];
+
+    /** The model's instructions for one persona, the examples, and the task. */
+    function aiPrompt(persona, task) {
+      const name = persona.from === SINGER ? $('presenterName').textContent : persona.from;
+      return [
+        { role: 'system', content: `You are “${name}” in the chat of a video call at Rochuspark, a coworking space in Vienna. The host, ${$('presenterName').textContent}, sings a karaoke Christmas song about the coworkers. ${persona.trait} You write one short chat message (at most 15 words), dry and sarcastic, about the singing, the song or the meeting. Message only.` },
+        ...AI_EXAMPLES.flatMap(([user, assistant]) => [{ role: 'user', content: user }, { role: 'assistant', content: assistant }]),
+        { role: 'user', content: task },
+      ];
+    }
+
+    /** Asks the model for one message as `persona`, showing “… is typing” meanwhile. */
+    function aiWrite(persona, task) {
+      if (!ai.ready) return;
+      const name = persona.from === SINGER ? $('presenterName').textContent : persona.from;
+      const typing = chatItem({ kind: 'typing', text: `${name} is typing…` }, 'ai');
+      $('chatLog').append(typing);
+      $('chatLog').scrollTop = $('chatLog').scrollHeight;
+      const id = ++ai.nextId;
+      ai.busy = true;
+      ai.pending.set(id, (text) => {
+        typing.remove();
+        ai.busy = ai.pending.size > 1;
+        if (!text || !ai.on) return;
+        // A command only when it looks like one: the small model does not always deliver.
+        const code = persona.code && /^(sudo |[a-z][\w.-]* )/.test(text);
+        $('chatLog').append(chatItem({ from: persona.from, text, kind: code ? 'code' : '', ai: true }, 'ai'));
+        $('chatLog').scrollTop = $('chatLog').scrollHeight;
+        if ($('chat').hidden) setUnread(chatUnread + 1);
+      });
+      ai.worker.postMessage({ type: 'generate', id, messages: aiPrompt(persona, task) });
+    }
+
+    /** Someone in the chat answers what the user wrote: whoever it is about, or anyone. */
+    function aiReply(text) {
+      const named = PERSONAS.filter((p) => p.about?.test(text));
+      const pool = named.length ? named : PERSONAS.filter((p) => p.from !== SINGER);
+      const persona = pool[Math.floor(Math.random() * pool.length)];
+      aiWrite(persona, `Me wrote: ${text}`);
+    }
+
+    /** A new heckle about the line being sung, now and then while the song plays. */
+    function aiHeckle() {
+      clearTimeout(ai.timer);
+      const [min, max] = AI_HECKLE_SECONDS;
+      ai.timer = setTimeout(aiHeckle, (min + Math.random() * (max - min)) * 1000);
+      if (!ai.on || !ai.ready || ai.busy || audio.paused || tapping) return;
+      const persona = PERSONAS[Math.floor(Math.random() * PERSONAS.length)];
+      const line = deck[current]?.line || 'the intro';
+      aiWrite(persona, `Line being sung: ${line}`);
+    }
+
+    /** Shows the toggle's state: off, loading (with a percentage) or on. */
+    function setAiButton(label, pressed, busy) {
+      const button = $('aiButton');
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(pressed));
+      button.setAttribute('aria-busy', String(busy));
+    }
+
+    /** A notice from the local AI in the chat, kept on rewinds. */
+    function aiNotice(text) {
+      const li = chatItem({ kind: 'system', text }, 'ai');
+      $('chatLog').append(li);
+      $('chatLog').scrollTop = $('chatLog').scrollHeight;
+      return li;
+    }
+
+    /** Turns the local AI on (loading the model the first time) or off. */
+    function toggleAi() {
+      ai.on = !ai.on;
+      if (!ai.on) {
+        clearTimeout(ai.timer);
+        setAiButton('Local AI', false, false);
+        aiNotice('Local AI is off. The humans are on their own again.');
+        return;
+      }
+      if (ai.ready) {
+        setAiButton('Local AI on', true, false);
+        aiNotice('Local AI is on: the hecklers answer you and write new messages while the song plays.');
+        aiHeckle();
+        return;
+      }
+      if (ai.worker) return; // still loading
+      const notice = aiNotice('Local AI: downloading a small language model (about 500 MB with a graphics card, 800 MB without; once, the browser keeps it). It runs on this device; nothing you type leaves it.');
+      setAiButton('Local AI 0%', true, true);
+      ai.worker = new Worker('public/js/rochuspark-llm.js', { type: 'module' });
+      const fail = (message) => {
+        ai.on = false;
+        ai.worker?.terminate();
+        ai.worker = null;
+        setAiButton('Local AI', false, false);
+        aiNotice(`Local AI could not start: ${message}`);
+      };
+      ai.worker.addEventListener('error', (e) => fail(e.message || 'the model did not load (offline?)'));
+      ai.worker.addEventListener('message', ({ data }) => {
+        if (data.type === 'progress') {
+          const pct = Math.floor((data.loaded / data.total) * 100);
+          setAiButton(`Local AI ${pct}%`, true, true);
+        } else if (data.type === 'ready') {
+          ai.ready = true;
+          notice.querySelector('.text').textContent = data.device === 'webgpu'
+            ? 'Local AI is ready (on the graphics card). The hecklers answer you and write new messages while the song plays.'
+            : 'Local AI is ready (on the CPU, so it is slow). The hecklers answer you and write new messages while the song plays.';
+          setAiButton(ai.on ? 'Local AI on' : 'Local AI', ai.on, false);
+          if (ai.on) aiHeckle();
+        } else if (data.type === 'error') {
+          fail(data.message);
+        } else if (data.type === 'result') {
+          ai.pending.get(data.id)?.(data.text);
+          ai.pending.delete(data.id);
+        }
+      });
+      ai.worker.postMessage({ type: 'load' });
+    }
+    $('aiButton').addEventListener('click', toggleAi);
 
     // Browsers without the Fullscreen API (iPhone Safari) get no button for it.
     if (!document.documentElement.requestFullscreen) $('fullscreen').hidden = true;
