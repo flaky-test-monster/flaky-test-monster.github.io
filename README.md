@@ -488,14 +488,22 @@ and needs no backend.
   syllable by syllable; those times are the slide's `sung`.
 - **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
   over the call until they vanish. With reduced motion they only fade in and out.
-- **The rest of the toolbar:** Unmute, Participants, Share screen, Record and End do nothing
-  real; each shows a flaky-test joke instead (a new one on every click). Unmute and Record
-  toggle, and End fails like a flaky test, passing now and then. The lines are `JOKES` in the
-  page.
+- **Karaoke:** the call starts unmuted, with Flaky Santa singing. The call's **Mute** button
+  (or K) is your turn to sing: the vocals go off and the band plays on at the same spot; the
+  button and Flaky Santa's tile show a muted mic. **Unmute** brings the singing back. The page
+  loads both versions when it opens (the one that plays first, then the other), so a switch
+  is instant.
+  Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
+  which has the same timing as the full song. The choice is remembered in that browser;
+  `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
+- **The rest of the toolbar:** Participants, Share screen, Record and End do nothing real;
+  each shows a flaky-test joke instead (a new one on every click). Record toggles, and End
+  fails like a flaky test, passing now and then. The lines are `JOKES` in the page.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
-  song there, Home goes back to the start, F or the **Full screen** button is full screen,
+  song there, Home goes back to the start, K switches the vocals off and on, F or the
+  **Full screen** button is full screen,
   `?` lists the keys.
 - **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
   the previous one; on a touch screen, swipe left or right. The back and next buttons beside

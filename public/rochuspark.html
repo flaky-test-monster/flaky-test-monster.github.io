@@ -110,6 +110,8 @@
     }
     .presenter .name > span { overflow: hidden; text-overflow: ellipsis; }
     .presenter .name svg { width: 1em; height: 1em; fill: currentColor; }
+    /* Flaky Santa muted while you sing (karaoke). */
+    .presenter.mic-off .name svg { color: var(--stop); }
     .presenter.has-video .initials { display: none; }
     /* Resize grip in the tile's free corner (bottom left): drag it, or focus it and use the
        arrow keys; + and - work anywhere. Shown on hover, always on touch screens. */
@@ -421,7 +423,7 @@
       <div class="presenter" id="presenter">
         <div class="initials" id="initials" aria-hidden="true">FS</div>
         <button type="button" class="grip" id="tileGrip" aria-label="Resize the presenter's video (arrow keys) or move it (Shift and arrow keys)"></button>
-        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
+        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="presenterMicSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
       </div>
     </div>
   </main>
@@ -444,7 +446,7 @@
   <footer class="call-bar">
     <span class="left" aria-hidden="true">End</span>
     <div class="group">
-      <button type="button" class="tool muted" id="micButton"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3z"/><path id="micSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg><span id="micLabel">Unmute</span></button>
+      <button type="button" class="tool" id="micButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="micSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="micLabel">Mute</span></button>
       <button type="button" class="tool" id="videoButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/><path id="videoSlash" d="M1.6 1 15 14.4l-.7.7L.9 1.7z" hidden/></svg><span id="videoLabel">Stop video</span></button>
       <button type="button" class="tool" id="participantsButton"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</button>
       <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
@@ -479,6 +481,7 @@
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
       <li><kbd>Home</kbd> back to the start</li>
       <li><kbd>F</kbd> full screen</li>
+      <li><kbd>K</kbd> or <b>Mute</b>: karaoke, Flaky Santa's vocals off, you sing (<b>Unmute</b>: back on)</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
@@ -489,7 +492,8 @@
     </ul>
   </div>
 
-  <audio id="song" preload="auto" src="public/media/songs/flaky-santa-christmas-at-rochuspark.mp3"></audio>
+  <!-- The script sets the song: with vocals or without (SONG_WITH_VOCALS, SONG_INSTRUMENTAL). -->
+  <audio id="song" preload="auto"></audio>
 
   <script>
     'use strict';
@@ -498,6 +502,12 @@
     const LINE_SECONDS = 4;
     /** Share of a line's slot that is sung; the rest is the breath before the next line. */
     const SUNG_SHARE = 0.9;
+    /** The song with Flaky Santa singing, and the band alone for karaoke (same length and
+     * timing, so the slides fit both). */
+    const SONG_WITH_VOCALS = 'public/media/songs/flaky-santa-christmas-at-rochuspark.mp3';
+    const SONG_INSTRUMENTAL = 'public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3';
+    /** localStorage key for the vocals switch: '0' when they were switched off. */
+    const VOCALS_KEY = 'rochuspark-vocals';
     /** localStorage key for timings tapped in by hand (see tap mode). */
     const STORAGE_KEY = 'rochuspark-slide-times-v3';
     /** Where the photos are, by name: public/media/rochuspark/<name>.jpg. */
@@ -960,6 +970,77 @@
       button.setAttribute('aria-label', text);
     }
 
+    // ---- Vocals: the full song, or the band alone to sing along. ----
+
+    /** Whether the song should be playing, by the last play or pause (button, key, media
+     * keys) or vocals switch. A failed load resumes the song only when this says so; while
+     * the new song loads, the element alone cannot tell. */
+    let wantsToPlay = false;
+    audio.addEventListener('play', () => { wantsToPlay = true; });
+    audio.addEventListener('pause', () => { wantsToPlay = false; });
+    /** Whether Flaky Santa sings (null until the page picks the song at start); switched with
+     * the call's Mute / Unmute button or K.
+     * Muting the voice is your turn to sing: the vocals go off and the band plays on. */
+    let vocals = null;
+
+    /** Swaps the song for the one with or without vocals, at the same time and still playing
+     * if it was. Both files have the same timing, so the slides stay where they are. */
+    function setVocals(on, { remember = true, announce = true } = {}) {
+      if (remember) {
+        try { localStorage.setItem(VOCALS_KEY, on ? '1' : '0'); } catch { /* not kept, fine */ }
+      }
+      updateMic(on);
+      if (on === vocals) return;
+      vocals = on;
+      const t = songTime();
+      // Right after a failed load the element reads paused; the last play or pause knows better.
+      const playing = !audio.paused || (audio.error !== null && wantsToPlay);
+      wantsToPlay = playing;
+      // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
+      // then songTime() reports it, so the slide does not jump back to the title.
+      pendingTime = t > 0 ? t : null;
+      audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+      if (playing) audio.play().catch(() => {});
+      if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
+    }
+
+    /** Hidden players that have loaded a song, by file, so a switch plays from the browser's
+     * media cache. Without them the switch waits for the network: a second or more of
+     * silence on a slow connection, measured against a few dozen milliseconds with them. */
+    const warmSongs = new Map();
+
+    /** Loads the song the mic button would switch to, at page start, so even the first switch
+     * is instant. Switching back needs nothing: the song just left is in the cache already. */
+    function warmOtherSong() {
+      const src = vocals ? SONG_INSTRUMENTAL : SONG_WITH_VOCALS;
+      if (warmSongs.has(src)) return;
+      const player = new Audio();
+      player.preload = 'auto';
+      player.src = src;
+      warmSongs.set(src, player);
+    }
+
+    // The instrumental did not load (offline, file missing): back to the song with vocals, so
+    // the deck does not wait forever for a song that never comes.
+    audio.addEventListener('error', () => {
+      if (vocals) return;
+      setVocals(true, { remember: false, announce: false });
+      flash('The karaoke track did not load: Flaky Santa sings');
+    });
+
+    /** The call's mic button is Flaky Santa's voice: live while the vocals play (the button
+     * offers Mute), muted for karaoke (it offers Unmute), and the presenter tile matches. */
+    function updateMic(on) {
+      const button = $('micButton');
+      button.setAttribute('aria-pressed', String(!on));
+      button.classList.toggle('muted', !on);
+      button.title = on ? 'Mute (K): Flaky Santa stops singing, you sing' : 'Unmute (K): Flaky Santa sings again';
+      $('micSlash').toggleAttribute('hidden', on);
+      $('micLabel').textContent = on ? 'Mute' : 'Unmute';
+      $('presenter').classList.toggle('mic-off', !on);
+      $('presenterMicSlash').toggleAttribute('hidden', on);
+    }
+
     // ---- Tap mode: tap the start of each line while the song plays. ----
 
     function setTapping(on) {
@@ -978,7 +1059,7 @@
 
     function tapLine() {
       const times = deck.slice(1, -1).map((s) => s.t);
-      times[tapIndex] = Math.round(audio.currentTime * 100) / 100;
+      times[tapIndex] = Math.round(songTime() * 100) / 100;
       tapIndex++;
       for (let i = tapIndex; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + 0.5);
       tappedTimes = times;
@@ -1031,6 +1112,7 @@
         case 'Home': go(0); break;
         case 'End': go(deck.length - 1); break;
         case 'f': case 'F': toggleFullscreen(); break;
+        case 'k': case 'K': if (!e.repeat) setVocals(!vocals); break;
         case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
         case 'v': case 'V': toggleVideo(); break;
         case 'm': case 'M': if (!e.repeat) react(); break;
@@ -1068,6 +1150,7 @@
     $('prev').addEventListener('click', () => go(current - 1));
     $('next').addEventListener('click', () => go(current + 1));
     $('fullscreen').addEventListener('click', toggleFullscreen);
+    $('micButton').addEventListener('click', () => setVocals(!vocals));
     $('helpButton').addEventListener('click', toggleHelp);
     document.addEventListener('fullscreenchange', updateFullscreenButton);
     audio.addEventListener('play', updatePlayButton);
@@ -1293,8 +1376,12 @@
       if (!video) return;
       const ends = video.duration || Infinity;  // unknown until the metadata is in
       if (video.readyState > 0 && Math.abs(video.currentTime - t) > VIDEO_DRIFT && t < ends) video.currentTime = t;
-      if (audio.paused && !video.paused) video.pause();
-      if (!audio.paused && video.paused && t < ends) video.play().catch(() => {});
+      // A song that is loading (after a vocals switch, a seek or a stall) is not paused but not
+      // heard either; the video waits with it instead of running ahead and being pulled back.
+      const running = !audio.paused && pendingTime === null && !audio.seeking
+        && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      if (!running && !video.paused) video.pause();
+      if (running && video.paused && t < ends) video.play().catch(() => {});
     }
 
     /** The playback bar and the help sit right above the call toolbar, whatever its height. */
@@ -1374,16 +1461,6 @@
     const JOKE_MS = 3600;
     /** Each button walks through its own lines in order, so clicking again gives a new one. */
     const JOKES = {
-      unmute: [
-        'Unmuted. Echo cancellation passes 3 runs out of 5.',
-        'Unmuted. Your mic works on my machine.',
-        'Unmuted. Audio is eventually consistent: the others will hear you soon.',
-      ],
-      mute: [
-        'Muted again. You were on mute the whole time anyway.',
-        'Muted. Marked as @Ignore until next sprint.',
-        'Muted. The jury can still read your lips.',
-      ],
       participants: [
         'Participants: you, 39 integration tests, a race condition and the Flaky Test Monster',
         'Participants: Heisenbug left the meeting as soon as you looked',
@@ -1425,13 +1502,6 @@
       return lines[jokeAt[kind]];
     }
 
-    $('micButton').addEventListener('click', () => {
-      const button = $('micButton');
-      const muted = button.classList.toggle('muted');
-      $('micSlash').toggleAttribute('hidden', !muted);
-      $('micLabel').textContent = muted ? 'Unmute' : 'Mute';
-      flash(joke(muted ? 'mute' : 'unmute'), JOKE_MS);
-    });
     $('participantsButton').addEventListener('click', () => flash(joke('participants'), JOKE_MS));
     $('shareButton').addEventListener('click', () => flash(joke('share'), JOKE_MS));
     $('recordButton').addEventListener('click', () => {
@@ -1688,6 +1758,17 @@
     if (!document.documentElement.requestFullscreen) $('fullscreen').hidden = true;
     updateFullscreenButton();
     updatePlayButton();
+    // Vocals switched off on an earlier visit stay off; ?vocals=0 or ?karaoke opens without them.
+    let vocalsSaved = null;
+    try { vocalsSaved = localStorage.getItem(VOCALS_KEY); } catch { /* none kept */ }
+    const params = new URLSearchParams(location.search);
+    const vocalsAsked = params.has('karaoke') ? false
+      : params.has('vocals') ? params.get('vocals') !== '0' : null;
+    setVocals(vocalsAsked ?? vocalsSaved !== '0', { remember: false, announce: false });
+    // The other song loads right after this one, not beside it: on a slow connection the
+    // song that plays first gets the whole bandwidth.
+    if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) warmOtherSong();
+    else audio.addEventListener('canplaythrough', warmOtherSong, { once: true });
     buildDeck();
     const linked = linkedSlide();
     if (linked === null) show(0); else go(linked);
