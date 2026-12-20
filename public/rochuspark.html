@@ -764,7 +764,8 @@
      * The slides, in song order. `line` is the lyric, `image` the photo's name, `label` and
      * `note` the key takeaway, `sung` when each syllable is sung when the line does not run
      * evenly, see coCoTimes. Times are in DEFAULT_TIMES below. `cues` are words that bring
-     * a new picture when they are sung, see coworkingCues.
+     * a new picture when they are sung, see coworkingCues. `focusY` is which part of the
+     * photo stays in view when it is cropped: 0 its top, 1 its bottom (default 0.5).
      */
     const SLIDES = [
       { section: 'Chorus', image: 'rochuspark-plants', line: 'Ho ho Rochuspark',
@@ -906,9 +907,9 @@
       } catch { /* storage blocked or garbled: keep the defaults */ }
       if (tappedTimes) times = tappedTimes;
       deck = [
-        { cover: 'title', image: 'flaky-bauble', t: 0 },
+        { cover: 'title', image: 'flaky-bauble', focusY: 1, t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
-        { cover: 'closing', image: 'flaky-bauble', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
+        { cover: 'closing', image: 'flaky-bauble', focusY: 1, t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
       ];
       drawMarks();
     }
@@ -954,7 +955,8 @@
     /** The inner HTML of slide `index`. */
     function slideHtml(index) {
       const s = deck[index];
-      const photo = `<div class="photo"><img src="${PHOTO_DIR}${esc(s.image)}.jpg" alt="">${(s.cues ?? []).map((cue) =>
+      const focus = Number.isFinite(s.focusY) ? ` style="object-position: 50% ${s.focusY * 100}%"` : '';
+      const photo = `<div class="photo"><img src="${PHOTO_DIR}${esc(s.image)}.jpg" alt=""${focus}>${(s.cues ?? []).map((cue) =>
         `<img class="cue" data-at="${cue.at}" src="${PHOTO_DIR}${esc(cue.image)}.jpg" alt="">`).join('')}</div>`;
       const footer = `
         <div class="footer">

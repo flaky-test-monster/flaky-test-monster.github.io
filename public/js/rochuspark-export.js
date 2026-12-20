@@ -266,7 +266,7 @@ export class Renderer {
     const since = t - s.t;
     const img = this.images.get(s.image);
     if (img) {
-      this.cover(img, img.naturalWidth, img.naturalHeight, p);
+      this.cover(img, img.naturalWidth, img.naturalHeight, p, s.focusY);
     } else {
       const g = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y + p.h);
       g.addColorStop(0, C.brand);
@@ -281,13 +281,16 @@ export class Renderer {
     }
   }
 
-  /** Draws `source` to fill rectangle `r`, cropped, like object-fit: cover. */
-  cover(source, sw, sh, r) {
+  /**
+   * Draws `source` to fill rectangle `r`, cropped, like object-fit: cover. `focusY` is which
+   * part stays in view when the top or bottom is cropped: 0 the top, 1 the bottom.
+   */
+  cover(source, sw, sh, r, focusY = 0.5) {
     if (!sw || !sh) return;
     const scale = Math.max(r.w / sw, r.h / sh);
     const w = r.w / scale;
     const h = r.h / scale;
-    this.ctx.drawImage(source, (sw - w) / 2, (sh - h) / 2, w, h, r.x, r.y, r.w, r.h);
+    this.ctx.drawImage(source, (sw - w) / 2, (sh - h) * focusY, w, h, r.x, r.y, r.w, r.h);
   }
 
   drawFooter(index, L) {
