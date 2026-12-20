@@ -573,13 +573,13 @@
      * usual. Times are in DEFAULT_TIMES below.
      */
     const SLIDES = [
-      { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
+      { section: 'Chorus', image: 'rochuspark-plants', line: 'Ho ho Rochuspark',
         label: 'Erdbergstraße 10, 1030 Wien', note: 'Built at the end of the 19th century as a smithy. Today we forge only invoices, ideas and the occasional pun.' },
-      { section: 'Chorus', image: 'night-office', line: 'Santa Mike comes in dark',
+      { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark',
         label: 'Founder & Hausmeister', note: 'Nobody has ever seen Mike arrive. Leading theories: “very early” and “has had a key since 2007”.' },
-      { section: 'Chorus', image: 'microphone', line: 'Flaky Santa starts to sing',
+      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Passes the soundcheck two out of three times. Flaky by name, flaky by nature.' },
-      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking',
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
         label: 'Definition', note: 'Like working, but someone else’s lunch is in your fridge.' },
 
       { section: 'Verse 1', image: 'vegetables', line: 'Some sell food, analyze soil',
@@ -608,9 +608,9 @@
         label: 'Release notes', note: 'Festive edition. New: more tinsel. Known issue: same printer.' },
       { section: 'Chorus', image: 'string-lights', line: 'Teo adding light to dark',
         label: 'Also Hausmeister', note: 'Fairy lights in every corner. Meeting room booked, beamer warm, flipchart full of hearts.' },
-      { section: 'Chorus', image: 'microphone', line: 'Flaky Santa starts to sing',
+      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Retry #2. Mostly green.' },
-      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking',
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
         label: 'Definition, continued', note: 'Like a family, except everyone brings their own laptop charger. Allegedly.' },
 
       { section: 'Verse 2', image: 'new-york', line: 'Send au pairs to USA',
@@ -645,16 +645,16 @@
         label: 'Still unconfirmed', note: 'The lights were on when the first person arrived. They always are. Coworking here since before it was a word.' },
       { section: 'Chorus', image: 'plants', line: 'Does his beloved gardening',
         label: 'Wellbeing survey', note: 'The office plants have never been happier. The coworkers are working on it.' },
-      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking',
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
         label: 'Encore', note: 'Because the build got re-triggered.' },
 
       { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Reminder', note: 'Same desks next year. Probably the same mugs in the sink, too.' },
       { section: 'Chorus', image: 'string-lights', line: 'Theo adding light to dark',
         label: 'Facility update', note: 'A second string of lights. Just to be safe.' },
-      { section: 'Chorus', image: 'microphone', line: 'Flaky Santa starts to sing',
+      { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Third attempt. Green. Merged before anyone could ask questions.' },
-      { section: 'Chorus', image: 'shared-desk', line: 'Co co coworking', sing: 6,
+      { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sing: 6,
         label: 'Definition, final', note: 'Strangers who share a kitchen, a printer and, once a year, a song.' },
 
       { section: 'Bridge', image: 'team', line: 'What unites us is one thing',
@@ -712,7 +712,7 @@
       } catch { /* storage blocked or garbled: keep the defaults */ }
       if (tappedTimes) times = tappedTimes;
       deck = [
-        { cover: 'title', image: 'coworking', t: 0 },
+        { cover: 'title', image: 'rochuspark', t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
         { cover: 'closing', image: 'vienna', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
       ];

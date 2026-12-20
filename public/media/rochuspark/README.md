@@ -1,7 +1,9 @@
 # Photos for the Christmas at Rochuspark slides
 
 `rochuspark.html` shows one photo per slide, from this folder, by name. A missing photo
-shows a plain blue panel, so the deck works without any of them. The photos here are free
+shows a plain blue panel, so the deck works without any of them. Except for our
+own (`rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`,
+`santa-mike.jpg`, `flaky-santa.jpg`), the photos here are free
 stock photos from Unsplash, taken from Wikimedia Commons, where each is marked CC0 (public
 domain dedication); see the credits below. To swap one, use a photo you may use, as a
 landscape JPEG about 1280 px wide and under 250 KB. The slide crops them to fill the right side.
@@ -11,10 +13,15 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 
 | File                  | Slides                                   | Suggested photo                        |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
-| `coworking.jpg`       | title, “Ho ho Rochuspark”                | a bright coworking space               |
-| `night-office.jpg`    | “Santa Mike comes in dark”               | an office or street before sunrise     |
-| `microphone.jpg`      | “Flaky Santa starts to sing”             | a microphone on a stage                |
-| `shared-desk.jpg`     | “Co co coworking”                        | people working at one long desk        |
+| `rochuspark.jpg`      | title                                    | the Rochuspark space itself            |
+| `rochuspark-plants.jpg` | “Ho ho Rochuspark”, the first time     | the Rochuspark space itself            |
+| `coworking.jpg`       | “Ho ho Rochuspark”, the other times      | a bright coworking space               |
+| `santa-mike.jpg`      | “Santa Mike comes in dark”, the first time | Mike's card among the coworkers      |
+| `night-office.jpg`    | “Santa Mike comes in dark”, the second time | an office or street before sunrise     |
+| `flaky-santa.jpg`     | “Flaky Santa starts to sing”             | Flaky Santa at the microphone          |
+| `microphone.jpg`      | none at the moment                       | a microphone on a stage                |
+| `rochuspark-kitchen.jpg` | “Co co coworking”                     | the kitchen bar at Rochuspark          |
+| `shared-desk.jpg`     | none at the moment                       | people working at one long desk        |
 | `vegetables.jpg`      | “Some sell food, analyze soil”           | fresh produce, or soil in hands        |
 | `gifts.jpg`           | “Flaky Santa loves to spoil”             | wrapped presents                       |
 | `laptop.jpg`          | “Touring food, do IT”                  | a laptop with code                     |
@@ -41,9 +48,16 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 
 ## Credits
 
-All photos are CC0, from Unsplash via Wikimedia Commons. No attribution is required; the
-sources are listed so they can be checked.
+All photos except our own, listed first, are CC0, from Unsplash via Wikimedia
+Commons. Those need no attribution; the sources are listed so they can be checked.
 
+- `rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`: the hall and the
+  kitchen bar at Rochuspark, cropped from photos
+  supplied for this page; not from Wikimedia Commons and not marked CC0
+- `santa-mike.jpg`: part of a screenshot of the Rochuspark coworker list, supplied for this
+  page, with everyone but Mike faded; not marked CC0. It shows real people and their names
+- `flaky-santa.jpg`: Flaky Santa with headphones and a microphone, cropped from a photo
+  supplied for this page; not marked CC0
 - `coworking.jpg`: [Desks in an open office space (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3ADesks_in_an_open_office_space_%28Unsplash%29.jpg)
 - `night-office.jpg`: [Illuminated offices in Moscow (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3AIlluminated_offices_in_Moscow_%28Unsplash%29.jpg)
 - `microphone.jpg`: [Elegant steel microphone (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3AElegant_steel_microphone_%28Unsplash%29.jpg)

@@ -479,7 +479,8 @@ and needs no backend.
   is `public/js/rochuspark-llm.js`; the personas are `PERSONAS` in the page.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
   folder's README lists the file for each slide and the credits (free CC0 stock photos from
-  Unsplash, via Wikimedia Commons). A missing photo shows a plain blue panel.
+  Unsplash, via Wikimedia Commons, except the photos of Rochuspark and Flaky
+  Santa). A missing photo shows a plain blue panel.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F or the **Full screen** button is full screen,
   `?` lists the keys.
