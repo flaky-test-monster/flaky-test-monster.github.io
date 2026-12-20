@@ -36,6 +36,12 @@ const CHAT_FADE = 0.35;
 /** Bits per second of the song in the video. */
 const AUDIO_BITRATE = 192_000;
 
+/** The presenter tile's width in percent of the slide, when the page gives none. */
+const TILE_WIDTH_PCT = 20;
+/** Reel mode's tile is this many times its width setting, up to REEL_TILE_MAX_PCT (page CSS). */
+const REEL_TILE_SCALE = 1.6;
+const REEL_TILE_MAX_PCT = 70;
+
 /**
  * The formats, one per use case. `layout` is 'side' (text left, photo right, as on the
  * page) or 'stack' (photo on top, text below, as in reel mode); `photo` is the stacked
@@ -43,9 +49,9 @@ const AUDIO_BITRATE = 192_000;
  */
 export const FORMATS = {
   landscape: { width: 1920, height: 1080, layout: 'side', bitrate: 8_000_000 },
-  reel: { width: 1080, height: 1920, layout: 'stack', photo: 0.38, bitrate: 8_000_000 },
-  portrait: { width: 1080, height: 1350, layout: 'stack', photo: 0.34, bitrate: 7_000_000 },
-  square: { width: 1080, height: 1080, layout: 'stack', photo: 0.32, bitrate: 6_000_000 },
+  reel: { width: 1080, height: 1920, layout: 'stack', photo: 0.5, bitrate: 8_000_000 },
+  portrait: { width: 1080, height: 1350, layout: 'stack', photo: 0.44, bitrate: 7_000_000 },
+  square: { width: 1080, height: 1080, layout: 'stack', photo: 0.4, bitrate: 6_000_000 },
 };
 
 /**
@@ -525,14 +531,28 @@ export class Renderer {
 
   // ---- The presenter, the chat and the call. ----
 
-  /** Draws the presenter's video tile over the photo; returns where it is. */
+  /** Draws the presenter's video tile over the photo, at the size and place it has on the
+      page (wide layout or reel mode); returns where it is. */
   drawPresenter(slide) {
     const { ctx, s } = this;
     const stacked = this.format.layout === 'stack';
-    const w = slide.w * (stacked ? 0.48 : 0.2);
+    const kept = this.page.tile?.(stacked) ?? { width: TILE_WIDTH_PCT, place: null };
+    // As in the page's CSS: reel mode shows the tile REEL_TILE_SCALE times as wide.
+    const pct = stacked ? Math.min(REEL_TILE_MAX_PCT, kept.width * REEL_TILE_SCALE) : kept.width;
+    const w = (slide.w * pct) / 100;
     const h = (w * 9) / 16;
-    const x = slide.x + slide.w - w - slide.w * (stacked ? 0.03 : 0.011);
-    const y = slide.y + this.topH + 10 * s;
+    const top = slide.y + this.topH + 10 * s;
+    let x = slide.x + slide.w - w - slide.w * (stacked ? 0.03 : 0.011);
+    let y = top;
+    if (kept.place) {
+      x = slide.x + slide.w * (1 - kept.place.right / 100) - w;
+      y = slide.y + (slide.h * kept.place.top) / 100;
+    }
+    // Stacked, the tile stays on the photo: a place kept in reel mode would put it on the
+    // text in the shorter formats.
+    const floor = stacked ? (({ photo }) => photo.y + photo.h)(this.slideLayout(slide)) : slide.y + slide.h;
+    x = Math.max(slide.x, Math.min(slide.x + slide.w - w, x));
+    y = Math.max(top, Math.min(floor - h, y));
     const r = 6 * s;
     ctx.save();
     ctx.shadowColor = 'rgb(0 0 0 / .45)';
@@ -592,9 +612,15 @@ export class Renderer {
     const margin = 12 * s;
     const width = photo.w * (stacked ? 0.8 : 0.86);
     const x = photo.x + margin;
-    const ceiling = tile && tile.x < x + width ? tile.y + tile.h + margin : photo.y + this.topH + margin;
-    const due = this.page.chat.filter((m) => m.t <= t && t - m.t < CHAT_SECONDS).slice(-CHAT_MAX);
+    // The bubbles keep out of the tile's way: below it when it is in the photo's upper half,
+    // above it when it was dragged down.
+    let ceiling = photo.y + this.topH + margin;
     let bottom = photo.y + photo.h - margin;
+    if (tile && tile.x < x + width && tile.y < photo.y + photo.h) {
+      if (tile.y + tile.h / 2 < photo.y + photo.h / 2) ceiling = Math.max(ceiling, tile.y + tile.h + margin);
+      else bottom = Math.min(bottom, tile.y - margin);
+    }
+    const due = this.page.chat.filter((m) => m.t <= t && t - m.t < CHAT_SECONDS).slice(-CHAT_MAX);
     for (const m of due.reverse()) {
       const bubble = this.bubble(m, width, k);
       const top = bottom - bubble.h;

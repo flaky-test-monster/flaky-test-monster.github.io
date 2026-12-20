@@ -430,16 +430,15 @@
     .reel .call-top .pill svg { width: 1em; height: 1em; }
     .reel .stage { padding: 6px; }
     .reel .share-frame { width: 100%; height: 100%; aspect-ratio: auto; }
-    /* The presenter sits in the photo's corner, below the top bar. Its place is fixed here:
-       a tile dragged in the wide layout would land anywhere in the narrow one. */
-    .reel .presenter {
-      top: 44px !important; right: 3% !important; width: min(92%, calc(var(--tile-w, 20%) * 2.4));
-      cursor: default;
-    }
+    /* The presenter starts in the photo's corner, below the top bar, small enough to leave
+       the photo in view. It can be dragged anywhere; reel mode keeps its own place for it
+       (see tilePlaceKey), since a place in the wide layout means nothing in the narrow one.
+       The grip is hidden: + and - resize it here. */
+    .reel .presenter { top: 44px; right: 3%; width: min(70%, calc(var(--tile-w, 20%) * 1.6)); }
     .reel .presenter .grip { display: none; }
     /* The slide upright: photo on top, the lyric in the middle, the takeaway under it. Sizes
        are in cqw of the narrow column, so about twice the wide layout's numbers. */
-    .reel .slide { grid-template-columns: 1fr; grid-template-rows: 38% 1fr auto; }
+    .reel .slide { grid-template-columns: 1fr; grid-template-rows: 50% 1fr auto; }
     .reel .photo { grid-column: 1; grid-row: 1; }
     .reel .content { grid-column: 1; grid-row: 2; padding: 6cqw 7cqw 3cqw; gap: 3cqw; }
     .reel .kicker { font-size: 2.8cqw; gap: 2cqw; }
@@ -1137,6 +1136,9 @@
         presenterName: $('presenterName').textContent,
         initials: $('initials').textContent,
         chat: CHAT, singer: SINGER, meetingStart: MEETING_START, lineCount: SLIDES.length,
+        // The tile's size and where it was dragged, upright (reel mode's) or wide, so the
+        // video shows it where the page does.
+        tile: (upright) => ({ width: tileWidth, place: keptTilePlace(upright) }),
         audioTrack: () => {
           // Routing the element through Web Audio is for good: the song plays on through it,
           // and the recording gets a copy.
@@ -1280,6 +1282,7 @@
     function setReel(on, quiet = false) {
       document.documentElement.classList.toggle('reel', on);
       $('reelButton').setAttribute('aria-pressed', String(on));
+      loadTilePlace();
       try { localStorage.setItem(REEL_KEY, on ? '1' : ''); } catch { /* not kept, fine */ }
       if (!quiet) flash(on ? 'Reel mode: record the 9:16 column' : 'Reel mode off');
     }
@@ -1498,13 +1501,36 @@
        in percent of the screen's width and height. Null while it is in its usual place. */
     let tilePlace = null;
 
-    /** Puts the tile at tilePlace, inside the shared screen. The tile and the screen are both
-       16:9, so the tile's height in percent is the same number as its width. */
+    /** Puts the tile at tilePlace, inside the shared screen. The tile's share of the screen
+       is measured, since in reel mode the screen is upright and the tile is not. */
     function placeTile() {
-      const { style } = $('presenter');
-      const inside = (pct) => `${Math.max(0, Math.min(100 - tileWidth, pct))}%`;
-      style.right = tilePlace ? inside(tilePlace.right) : '';
-      style.top = tilePlace ? inside(tilePlace.top) : '';
+      const tile = $('presenter');
+      const frame = tile.offsetParent;
+      const wide = frame?.offsetWidth ? (tile.offsetWidth / frame.offsetWidth) * 100 : tileWidth;
+      const high = frame?.offsetHeight ? (tile.offsetHeight / frame.offsetHeight) * 100 : tileWidth;
+      const inside = (pct, size) => `${Math.max(0, Math.min(100 - size, pct))}%`;
+      tile.style.right = tilePlace ? inside(tilePlace.right, wide) : '';
+      tile.style.top = tilePlace ? inside(tilePlace.top, high) : '';
+    }
+
+    /** Where the tile's place is kept: reel mode has its own (see the CSS). */
+    function tilePlaceKey() {
+      return reelOn() ? `${TILE_PLACE_KEY}-reel` : TILE_PLACE_KEY;
+    }
+
+    /** The tile's kept place in reel mode (`upright`) or the wide layout, or null. */
+    function keptTilePlace(upright) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(upright ? `${TILE_PLACE_KEY}-reel` : TILE_PLACE_KEY));
+        if (Number.isFinite(saved?.right) && Number.isFinite(saved?.top)) return saved;
+      } catch { /* none kept, or garbled */ }
+      return null;
+    }
+
+    /** Reads the tile's kept place for the layout in use and puts it there. */
+    function loadTilePlace() {
+      tilePlace = keptTilePlace(reelOn());
+      placeTile();
     }
 
     /** Moves the tile's top left corner to `left`, `top` (px in the shared screen), as far as it
@@ -1524,24 +1550,22 @@
     /** Remembers the tile's place, or forgets it when it is back in its usual one. */
     function keepTilePlace() {
       try {
-        if (tilePlace) localStorage.setItem(TILE_PLACE_KEY, JSON.stringify(tilePlace));
-        else localStorage.removeItem(TILE_PLACE_KEY);
+        if (tilePlace) localStorage.setItem(tilePlaceKey(), JSON.stringify(tilePlace));
+        else localStorage.removeItem(tilePlaceKey());
       } catch { /* not kept, fine */ }
     }
 
     /** The tile moves by dragging it (mouse or finger), or with Shift and the arrow keys on its
        grip. A double-click puts it back in its usual place and size. */
     function setUpTileMove() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(TILE_PLACE_KEY));
-        if (Number.isFinite(saved?.right) && Number.isFinite(saved?.top)) tilePlace = saved;
-      } catch { /* none kept, or garbled */ }
-      placeTile();
+      loadTilePlace();
       const tile = $('presenter');
       let start = null;
       tile.addEventListener('pointerdown', (e) => {
-        // In reel mode the tile has a fixed place (see the CSS).
-        if (start || e.button !== 0 || onGrip(e) || reelOn()) return;
+        if (start || e.button !== 0 || onGrip(e)) return;
+        // Else a mouse press starts the browser's own drag of an image under the tile (or of
+        // the video), which cancels the pointer after its first move.
+        e.preventDefault();
         tile.setPointerCapture(e.pointerId);
         start = { id: e.pointerId, x: e.clientX, y: e.clientY, left: tile.offsetLeft, top: tile.offsetTop };
       });
