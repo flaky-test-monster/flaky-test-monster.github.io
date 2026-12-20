@@ -24,8 +24,8 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `flaky-mouse.jpg`     | “Flaky Santa hides their mouse”          | Flaky Santa and the little monsters around a mouse |
 | `coaches-and-nerds.jpg` | “Some are coaches, some are nerds”     | the coaches and two nerds among the coworkers |
 | `lovely-birds.jpg`    | “Quite a bunch of lovely birds”, “All those folks are very smart” | all the coworkers                      |
-| `unity.jpg`           | “What unites us is one thing”            | all the coworkers' faces, as “UNITY”   |
-| `coworking-0.jpg` to `-3.jpg` | “The C, the O, the coworking”    | the faces as “COWORKING”: outlines, then C, O and WORKING filled in, each when it is sung |
+| `unity.jpg`           | “What unites us is one thing”            | letter magnets on a fridge, black and white except “unites” |
+| `coworking-0.jpg` to `-3.jpg` | “The C, the O, the coworking”    | the same fridge: black and white, then the C, the O and all of “Coworking” in color, each when it is sung |
 | `teo.jpg`             | “Teo adding light to dark”, the first time | Teo's card among the coworkers       |
 | `teo-lights.jpg`      | “Teo adding light to dark”, the second time | the fairy lights at Rochuspark at night |
 | `au-pairs.jpg`        | “Send au pairs to USA”                   | the AIFS people among the coworkers    |
@@ -74,8 +74,9 @@ marked CC0.
   Marketing category in full color; not marked CC0. It shows real people and their names
 - `lovely-birds.jpg`: the cards of everyone on the same page, none faded, some repeated behind
   the presenter tile; not marked CC0. It shows real people and their names
-- `unity.jpg`, `coworking-0.jpg` to `coworking-3.jpg`: the portraits from the same page as a
-  mosaic that spells “UNITY” and “COWORKING”; not marked CC0. They show real people
+- `unity.jpg`, `coworking-0.jpg` to `coworking-3.jpg`: letter magnets on a fridge, turned,
+  cropped and turned black and white except for one word, from a photo supplied for this deck;
+  not marked CC0
 - `a-la-carte.jpg`: cards from the same page in the same way, with Ulrich Hahnkamper in full
   color; not marked CC0. It shows real people and their names
 - `nik-hummer.jpg`: cards from the same page in the same way, with Nik Hummer in full color and
