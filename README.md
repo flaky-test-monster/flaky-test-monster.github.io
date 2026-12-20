@@ -489,9 +489,17 @@ and needs no backend.
   over the call until they vanish. With reduced motion they only fade in and out.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
+- **Reel mode (9:16):** the **Reel 9:16** button in the playback bar (or P) puts the whole
+  call into an upright 9:16 column, for a screen recording to post as an Instagram reel. The
+  slides stand upright: photo on top, the lyric in the middle, the takeaway below; the call's
+  bars sit at the top and bottom, where Instagram puts its own name, caption and buttons. The
+  column fits the window's height; record the window and crop to the column (a 1080 × 1920
+  video is the same shape). Start the song and rest the mouse: the playback bar and the pointer
+  fade out. The presenter's video has a fixed place here (+ and - still resize it). The mode
+  is kept in that browser; `?reel` in the address turns it on, `?reel=0` off.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F or the **Full screen** button is full screen,
-  `?` lists the keys.
+  P is reel mode, `?` lists the keys.
 - **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
   the previous one; on a touch screen, swipe left or right. The back and next buttons beside
   play do the same. The song always jumps to the slide.

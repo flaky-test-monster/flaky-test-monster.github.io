@@ -309,7 +309,7 @@
     /* They are plain white; the shadow keeps them visible on the white slides. */
     .reactions img { position: absolute; left: 0; top: 0; opacity: 0; filter: drop-shadow(0 1px 4px rgb(0 0 0 / .55)); }
     .toast {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 45;
       background: var(--brand); color: #fff; padding: .5em 1em; font-weight: 700; font-size: .95rem;
     }
     .help {
@@ -379,6 +379,64 @@
     @media (max-aspect-ratio: 1 / 1) {
       .presenter { top: 3%; right: 2%; }
     }
+
+    /* ---- Reel mode (P, or ?reel in the address): the whole call in a 9:16 column, for a
+       screen recording to post as an Instagram reel. The column fits the window's height;
+       record just the column (crop to it). Its top and bottom are the call's own bars, where
+       Instagram puts its name, caption and buttons; the lyric sits in the free middle. ---- */
+    html.reel { background: #000; }
+    /* The transform makes the column the box that the fixed parts (playback bar, help,
+       reactions, toast) are placed in, so they stay inside the recording. */
+    .reel body { width: min(100%, 56.25dvh); margin: 0 auto; transform: translateZ(0); }
+    .reel .call-main { grid-template-columns: 1fr; }
+    .reel .call-top { gap: 8px; padding: 6px 10px; font-size: .72rem; }
+    .reel .call-top .pill svg { width: 1em; height: 1em; }
+    .reel .stage { padding: 6px; }
+    .reel .share-frame { width: 100%; height: 100%; aspect-ratio: auto; }
+    /* The presenter sits in the photo's corner, below the top bar. Its place is fixed here:
+       a tile dragged in the wide layout would land anywhere in the narrow one. */
+    .reel .presenter {
+      top: 44px !important; right: 3% !important; width: min(92%, calc(var(--tile-w, 20%) * 2.4));
+      cursor: default;
+    }
+    .reel .presenter .grip { display: none; }
+    /* The slide upright: photo on top, the lyric in the middle, the takeaway under it. Sizes
+       are in cqw of the narrow column, so about twice the wide layout's numbers. */
+    .reel .slide { grid-template-columns: 1fr; grid-template-rows: 38% 1fr auto; }
+    .reel .photo { grid-column: 1; grid-row: 1; }
+    .reel .content { grid-column: 1; grid-row: 2; padding: 6cqw 7cqw 3cqw; gap: 3cqw; }
+    .reel .kicker { font-size: 2.8cqw; gap: 2cqw; }
+    .reel .kicker::before { width: 5cqw; height: .7cqw; }
+    .reel .lyric { margin-top: 1cqw; font-size: 9.5cqw; }
+    .reel .next { font-size: 3.6cqw; }
+    .reel .takeaway { border-left-width: .9cqw; padding: 3cqw 4cqw; font-size: 3.6cqw; }
+    .reel .footer { gap: 3cqw; padding: 2.4cqw 7cqw; font-size: 2.6cqw; }
+    .reel .footer > * { white-space: nowrap; }
+    .reel .footer .address { display: none; }
+    .reel .slide.cover .content { padding-top: 5cqw; }
+    .reel .slide.cover .lyric { font-size: 11cqw; }
+    .reel .sub { font-size: 4cqw; }
+    .reel .start { margin-top: 3cqw; padding: 2.2cqw 5cqw; font-size: 3.6cqw; }
+    .reel .agenda { margin-top: 2cqw; font-size: 3.4cqw; }
+    .reel .agenda li { padding: 1.2cqw 0; }
+    .reel .agenda li::before { margin-right: 3cqw; }
+    /* The call's chrome as on a phone: compact, the chat over the whole stage. */
+    .reel .chat {
+      position: fixed; top: 0; right: 0; bottom: var(--call-bar-h); width: 100%; z-index: 30;
+      border-left: 0;
+    }
+    .reel body.chat-open .call-top { right: 0; }
+    .reel body.chat-open .bar { display: none; }
+    .reel .call-bar { padding: 4px 6px; font-size: .62rem; }
+    .reel .call-bar .tool { min-width: 0; padding: 5px 6px; }
+    .reel .call-bar .tool.share, .reel .call-bar .tool.optional, .reel .call-bar .left { display: none; }
+    .reel .call-bar .end { padding: .5em .9em; }
+    .reel .badge { right: 2px; }
+    .reel .bar { right: 0; gap: 8px; padding: 8px 10px 10px; font-size: .8rem; }
+    .reel .bar button { padding: .35em .6em; }
+    .reel .bar .label, .reel #time { display: none; }
+    .reel .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + 52px); }
+    #reelButton[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
 
     @media (prefers-reduced-motion: reduce) {
       .slide.in { animation: fade-in var(--push) both; }
@@ -457,6 +515,7 @@
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
     <span class="tabular" id="time">0:00</span>
     <span class="tabular" id="count">1 / 1</span>
+    <button type="button" id="reelButton" aria-pressed="false" title="Upright 9:16 layout, for a screen recording to post as a reel (P)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 11 15H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 1zm0 1.5v11h6v-11zM7 12h2v1H7z"/></svg><span class="label">Reel 9:16</span></button>
     <button type="button" id="fullscreen"></button>
     <button type="button" id="helpButton" aria-expanded="false" aria-controls="help">Keys</button>
   </div>
@@ -469,6 +528,7 @@
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
       <li><kbd>Home</kbd> back to the start</li>
       <li><kbd>F</kbd> full screen</li>
+      <li><kbd>P</kbd> reel mode: upright 9:16, to screen-record for Instagram</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
@@ -585,6 +645,8 @@
     const TILE_DRAG_PX = 4;
     /** This much of the tile (px) stays above the playback bar, so it can be picked up again. */
     const TILE_PEEK_PX = 28;
+    /** Whether reel mode (9:16, see the CSS) was on, kept in this browser. */
+    const REEL_KEY = 'rochuspark-reel';
     /** Resync the presenter video when it drifts more than this from the song, in seconds. */
     const VIDEO_DRIFT = 0.25;
 
@@ -819,7 +881,7 @@
       const footer = `
         <div class="footer">
           <span class="brand">ROCHUSPARK</span>
-          <span>Coworking · Erdbergstraße 10, 1030 Wien</span>
+          <span class="address">Coworking · Erdbergstraße 10, 1030 Wien</span>
           <span class="tag">Internal · Christmas 2026</span>
           <span>${index + 1}</span>
         </div>`;
@@ -977,6 +1039,18 @@
       else document.documentElement.requestFullscreen?.().catch(() => {});
     }
 
+    function reelOn() {
+      return document.documentElement.classList.contains('reel');
+    }
+
+    /** Switches reel mode, the upright 9:16 layout for a screen recording (see the CSS). */
+    function setReel(on, quiet = false) {
+      document.documentElement.classList.toggle('reel', on);
+      $('reelButton').setAttribute('aria-pressed', String(on));
+      try { localStorage.setItem(REEL_KEY, on ? '1' : ''); } catch { /* not kept, fine */ }
+      if (!quiet) flash(on ? 'Reel mode: record the 9:16 column' : 'Reel mode off');
+    }
+
     function updateFullscreenButton() {
       const on = Boolean(document.fullscreenElement);
       const button = $('fullscreen');
@@ -1053,6 +1127,7 @@
         case 'Home': go(0); break;
         case 'End': go(deck.length - 1); break;
         case 'f': case 'F': toggleFullscreen(); break;
+        case 'p': case 'P': setReel(!reelOn()); break;
         case 'g': case 'G': $('presenter').classList.toggle('chroma'); break;
         case 'v': case 'V': toggleVideo(); break;
         case 'm': case 'M': if (!e.repeat) react(); break;
@@ -1230,7 +1305,8 @@
       const tile = $('presenter');
       let start = null;
       tile.addEventListener('pointerdown', (e) => {
-        if (start || e.button !== 0 || onGrip(e)) return;
+        // In reel mode the tile has a fixed place (see the CSS).
+        if (start || e.button !== 0 || onGrip(e) || reelOn()) return;
         tile.setPointerCapture(e.pointerId);
         start = { id: e.pointerId, x: e.clientX, y: e.clientY, left: tile.offsetLeft, top: tile.offsetTop };
       });
@@ -1634,6 +1710,14 @@
     if (!document.documentElement.requestFullscreen) $('fullscreen').hidden = true;
     updateFullscreenButton();
     updatePlayButton();
+    $('reelButton').addEventListener('click', () => setReel(!reelOn()));
+    {
+      // ?reel in the address starts in reel mode, ?reel=0 without; else as last time.
+      const asked = new URLSearchParams(location.search).get('reel');
+      let kept = false;
+      try { kept = Boolean(localStorage.getItem(REEL_KEY)); } catch { /* none kept */ }
+      setReel(asked === null ? kept : asked !== '0', true);
+    }
     buildDeck();
     const linked = linkedSlide();
     if (linked === null) show(0); else go(linked);
