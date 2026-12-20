@@ -86,7 +86,7 @@
        one; otherwise it is a placeholder to put a video over in an editor (G turns it
        chroma green for keying). */
     .presenter {
-      position: absolute; top: 44px; right: 14px; width: var(--tile-w, 26%); aspect-ratio: 16 / 9; z-index: 5;
+      position: absolute; top: 44px; right: 14px; width: var(--tile-w, 20%); aspect-ratio: 16 / 9; z-index: 5;
       background: var(--tile); border-radius: 6px; overflow: hidden;
       box-shadow: 0 6px 20px rgb(0 0 0 / .45); outline: 2px solid var(--share-frame);
       display: grid; place-items: center;
@@ -559,7 +559,7 @@
     /** A tap on this share of the slide's width, from the left, goes back a slide. */
     const BACK_ZONE = 0.25;
     /** The presenter tile's width in percent of the shared screen: default, limits, step. */
-    const TILE_DEFAULT = 26;
+    const TILE_DEFAULT = 20;
     const TILE_MIN = 12;
     const TILE_MAX = 75;
     const TILE_STEP = 4;
