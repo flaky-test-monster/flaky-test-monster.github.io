@@ -1044,7 +1044,10 @@
       switch (e.key) {
         case 'ArrowRight': case 'PageDown': go(current + 1); break;
         case 'ArrowLeft': case 'PageUp': go(current - 1); break;
-        case 'ArrowDown': if (tapping) tapLine(); else go(current + 1); break;
+        case 'ArrowDown':
+          // A held key repeats: in timing mode that would save several lines from one press.
+          if (tapping) { if (!e.repeat) tapLine(); } else go(current + 1);
+          break;
         case 'ArrowUp': if (!tapping) go(current - 1); break;
         case ' ': togglePlay(); break;
         case 'Home': go(0); break;
@@ -1280,7 +1283,10 @@
       grip.addEventListener('pointermove', (e) => {
         if (!start) return;
         // The tile's top right corner stays put, so moving the corner left or down makes it bigger.
-        const grow = Math.max(start.x - e.clientX, (e.clientY - start.y) * 16 / 9);
+        // Whichever direction the corner moved most decides, so it can also shrink the tile.
+        const dx = start.x - e.clientX;
+        const dy = ((e.clientY - start.y) * 16) / 9;
+        const grow = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
         setTileWidth(((start.width + grow) / start.frame) * 100);
       });
       const end = () => { start = null; tile.classList.remove('resizing'); };
@@ -1586,15 +1592,23 @@
       // Double quotes, so the Pages build adds its ?v= cache buster to the worker's URL.
       ai.worker = new Worker("public/js/rochuspark-llm.js", { type: 'module' });
       const fail = (message) => {
+        // Start from scratch, so turning it on again loads a new worker.
         ai.on = false;
+        ai.ready = false;
+        clearTimeout(ai.timer);
         ai.worker?.terminate();
         ai.worker = null;
+        for (const done of ai.pending.values()) done(''); // clears their "is typing"
+        ai.pending.clear();
+        ai.busy = false;
         setAiButton('Local AI', false, false);
         aiNotice(`Local AI could not start: ${message}`);
       };
       ai.worker.addEventListener('error', (e) => fail(e.message || 'the model did not load (offline?)'));
       ai.worker.addEventListener('message', ({ data }) => {
         if (data.type === 'progress') {
+          // Turned off while it downloads: the button stays off.
+          if (!ai.on) return;
           const pct = Math.floor((data.loaded / data.total) * 100);
           setAiButton(`Local AI ${pct}%`, true, true);
         } else if (data.type === 'ready') {
@@ -1609,6 +1623,7 @@
         } else if (data.type === 'result') {
           ai.pending.get(data.id)?.(data.text);
           ai.pending.delete(data.id);
+          if (data.error && ai.on) aiNotice(`Local AI could not answer: ${data.error}`);
         }
       });
       ai.worker.postMessage({ type: 'load' });

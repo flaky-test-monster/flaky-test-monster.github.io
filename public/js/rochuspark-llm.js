@@ -22,28 +22,47 @@ env.allowLocalModels = false;
 /** @type {Promise<Function> | null} */
 let generatorPromise = null;
 
-/** Loads the model once, on the GPU when the browser has WebGPU, else on the CPU. */
+/**
+ * Loads the model once: on the GPU when the browser has WebGPU, else on the CPU. A graphics
+ * card can still fail to run the model (some lack the 16-bit floats it needs), so a failure
+ * there falls back to the CPU.
+ */
 function load() {
   generatorPromise ??= (async () => {
-    const device = (await navigator.gpu?.requestAdapter?.()) ? 'webgpu' : 'wasm';
-    // Download progress per file, summed up for one percentage on the page.
-    const files = new Map();
-    const generator = await pipeline('text-generation', MODEL, {
-      device,
-      dtype: DTYPE[device],
-      progress_callback: (p) => {
-        if (p.status !== 'progress' || !p.total) return;
-        files.set(p.file, { loaded: p.loaded, total: p.total });
-        let loaded = 0;
-        let total = 0;
-        for (const f of files.values()) { loaded += f.loaded; total += f.total; }
-        postMessage({ type: 'progress', loaded, total });
-      },
-    });
-    postMessage({ type: 'ready', device });
-    return generator;
+    const hasGpu = Boolean(await navigator.gpu?.requestAdapter?.().catch(() => null));
+    if (hasGpu) {
+      try {
+        return await loadOn('webgpu');
+      } catch {
+        // Fall through to the CPU.
+      }
+    }
+    return loadOn('wasm');
   })();
   return generatorPromise;
+}
+
+/**
+ * Loads the model on one device and tells the page when it is ready.
+ * @param {'webgpu' | 'wasm'} device
+ */
+async function loadOn(device) {
+  // Download progress per file, summed up for one percentage on the page.
+  const files = new Map();
+  const generator = await pipeline('text-generation', MODEL, {
+    device,
+    dtype: DTYPE[device],
+    progress_callback: (p) => {
+      if (p.status !== 'progress' || !p.total) return;
+      files.set(p.file, { loaded: p.loaded, total: p.total });
+      let loaded = 0;
+      let total = 0;
+      for (const f of files.values()) { loaded += f.loaded; total += f.total; }
+      postMessage({ type: 'progress', loaded, total });
+    },
+  });
+  postMessage({ type: 'ready', device });
+  return generator;
 }
 
 /**
