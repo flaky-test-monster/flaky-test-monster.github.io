@@ -300,7 +300,8 @@
     .help kbd { font: inherit; font-weight: 700; background: var(--brand-tint); padding: 0 .45em; }
     [hidden] { display: none !important; }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    body.idle .bar, body.idle .help { opacity: 0; }
+    /* Faded controls must not catch taps meant for the slide. */
+    body.idle .bar, body.idle .help { opacity: 0; pointer-events: none; }
     body.idle { cursor: none; }
 
     /* Tablets and small laptops: the chat floats over the stage instead of squeezing the
@@ -796,7 +797,10 @@
 
     /** Moves to slide `index` and the song with it. */
     function go(index) {
+      const wanted = index;
       index = Math.max(0, Math.min(deck.length - 1, index));
+      // Back on the first slide or on past the last: nothing to do, the song plays on.
+      if (index !== wanted && index === current) return;
       if (!tapping) {
         if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
         else pendingTime = deck[index].t; // the song has not loaded yet: seek once it has
@@ -891,10 +895,12 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(times)); } catch { /* kept for this visit only */ }
       buildDeck();
       show(tapIndex);
-      $('toast').textContent = tapIndex < SLIDES.length
-        ? `Timing mode: line ${tapIndex} of ${SLIDES.length} saved · ↓ for the next · Esc to stop`
-        : 'All lines timed and saved in this browser. Press C to copy them.';
-      if (tapIndex >= SLIDES.length) tapping = false;
+      if (tapIndex < SLIDES.length) {
+        $('toast').textContent = `Timing mode: line ${tapIndex} of ${SLIDES.length} saved · ↓ for the next · Esc to stop`;
+      } else {
+        tapping = false;
+        flash('All lines timed and saved in this browser. Press C to copy them.');
+      }
     }
 
     async function copyTimes() {
@@ -983,7 +989,10 @@
     $('progress').addEventListener('click', (e) => seekTo(e.clientX));
     $('progress').addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        audio.currentTime += e.key === 'ArrowRight' ? 5 : -5;
+        const to = Math.max(0, songTime() + (e.key === 'ArrowRight' ? 5 : -5));
+        // Before the song has loaded, a seek has to wait for it (see pendingTime).
+        if (Number.isFinite(audio.duration)) { audio.currentTime = to; pendingTime = null; }
+        else pendingTime = to;
         e.stopPropagation(); e.preventDefault();
       }
     });
@@ -1129,6 +1138,8 @@
 
     /** How many CHAT messages are shown; the user's own messages stay below them. */
     let chatShown = 0;
+    /** How many messages have ever been shown (counted for the unread badge), rewinds included. */
+    let chatCounted = 0;
     let chatUnread = 0;
 
     /** One chat line: a message `{ from, text, kind }` (see CHAT), mine when `me`. */
@@ -1150,13 +1161,17 @@
       const due = CHAT.filter((m) => m.t <= t).length;
       if (due === chatShown) return;
       const log = $('chatLog');
+      // Only messages never shown before count as unread: after a rewind, the earlier ones
+      // come back without counting again.
+      const arrived = Math.max(0, due - chatCounted);
+      chatCounted = Math.max(chatCounted, due);
       if (due < chatShown) {
         log.querySelectorAll('li:not(.me)').forEach((li) => li.remove());
         chatShown = 0;
       }
       const firstMine = log.querySelector('li.me');
       for (const m of CHAT.slice(chatShown, due)) log.insertBefore(chatItem(m), firstMine);
-      if ($('chat').hidden) setUnread(chatUnread + (due - chatShown));
+      if ($('chat').hidden) setUnread(chatUnread + arrived);
       chatShown = due;
       log.scrollTop = log.scrollHeight;
     }
