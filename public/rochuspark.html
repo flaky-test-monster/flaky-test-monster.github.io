@@ -436,7 +436,7 @@
   <footer class="call-bar">
     <span class="left" aria-hidden="true">End</span>
     <div class="group">
-      <button type="button" class="tool muted" id="micButton" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="micSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg><span id="micLabel">Unmute</span></button>
+      <button type="button" class="tool" id="micButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="micSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="micLabel">Mute</span></button>
       <button type="button" class="tool" id="videoButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/><path id="videoSlash" d="M1.6 1 15 14.4l-.7.7L.9 1.7z" hidden/></svg><span id="videoLabel">Stop video</span></button>
       <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
       <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
@@ -471,7 +471,7 @@
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
       <li><kbd>Home</kbd> back to the start</li>
       <li><kbd>F</kbd> full screen</li>
-      <li><kbd>K</kbd> or <b>Unmute</b>: karaoke, Flaky Santa's vocals off, you sing (<b>Mute</b>: back on)</li>
+      <li><kbd>K</kbd> or <b>Mute</b>: karaoke, Flaky Santa's vocals off, you sing (<b>Unmute</b>: back on)</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
@@ -996,8 +996,8 @@
 
     // ---- Vocals: the full song, or the band alone to sing along. ----
 
-    /** Whether Flaky Santa sings; switched with the call's Unmute / Mute button or K.
-     * Unmuting yourself is your turn to sing: the vocals go off and the band plays on. */
+    /** Whether Flaky Santa sings; switched with the call's Mute / Unmute button or K.
+     * Muting the voice is your turn to sing: the vocals go off and the band plays on. */
     let vocals = true;
 
     /** Swaps the song for the one with or without vocals, at the same time and still playing
@@ -1016,18 +1016,18 @@
       pendingTime = t > 0 ? t : null;
       audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
       if (playing) audio.play().catch(() => {});
-      if (announce) flash(on ? 'Muted: Flaky Santa sings again' : 'You are unmuted: your turn to sing');
+      if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
     }
 
-    /** The call's mic button shows you muted while Flaky Santa sings, and the presenter
-     * tile shows a muted mic while you do. */
+    /** The call's mic button is Flaky Santa's voice: live while the vocals play (the button
+     * offers Mute), muted for karaoke (it offers Unmute), and the presenter tile matches. */
     function updateMic(on) {
       const button = $('micButton');
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('muted', on);
-      button.title = on ? 'Unmute (K): Flaky Santa stops singing, you sing' : 'Mute (K): Flaky Santa sings again';
-      $('micSlash').toggleAttribute('hidden', !on);
-      $('micLabel').textContent = on ? 'Unmute' : 'Mute';
+      button.setAttribute('aria-pressed', String(!on));
+      button.classList.toggle('muted', !on);
+      button.title = on ? 'Mute (K): Flaky Santa stops singing, you sing' : 'Unmute (K): Flaky Santa sings again';
+      $('micSlash').toggleAttribute('hidden', on);
+      $('micLabel').textContent = on ? 'Mute' : 'Unmute';
       $('presenter').classList.toggle('mic-off', !on);
       $('presenterMicSlash').toggleAttribute('hidden', on);
     }
