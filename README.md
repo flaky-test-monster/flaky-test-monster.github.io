@@ -496,6 +496,9 @@ and needs no backend.
   Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
   which has the same timing as the full song. The choice is remembered in that browser;
   `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
+- **The rest of the toolbar:** Participants, Share screen, Record and End do nothing real;
+  each shows a flaky-test joke instead (a new one on every click). Record toggles, and End
+  fails like a flaky test, passing now and then. The lines are `JOKES` in the page.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
 - **Reel mode (9:16):** the **Reel 9:16** button in the playback bar (or P) puts the whole

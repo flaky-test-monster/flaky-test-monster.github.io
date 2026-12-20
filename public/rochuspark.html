@@ -203,6 +203,11 @@
       margin-left: auto; font: inherit; font-weight: 700; font-size: .8rem; color: #fff;
       background: var(--stop); border: 0; border-radius: 6px; padding: .55em 1.2em; cursor: pointer;
     }
+    .call-bar .tool.recording svg { color: var(--stop); }
+    @media (prefers-reduced-motion: no-preference) {
+      .call-bar .tool.recording svg { animation: rec-blink 1.2s steps(2, jump-none) infinite; }
+    }
+    @keyframes rec-blink { 50% { opacity: .25; } }
     .call-bar .left { margin-right: auto; visibility: hidden; padding: .55em 1.2em; font-size: .8rem; }
 
     /* The deck keeps 16:9 and fills the share frame; sizes inside are in cqw, so the
@@ -317,6 +322,7 @@
     .toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 45;
       background: var(--brand); color: #fff; padding: .5em 1em; font-weight: 700; font-size: .95rem;
+      max-width: min(40em, calc(100vw - 32px)); text-align: center; z-index: 50;
     }
     .help {
       position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + 58px); background: #fff; color: var(--ink);
@@ -557,13 +563,13 @@
     <div class="group">
       <button type="button" class="tool" id="micButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="micSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="micLabel">Mute</span></button>
       <button type="button" class="tool" id="videoButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/><path id="videoSlash" d="M1.6 1 15 14.4l-.7.7L.9 1.7z" hidden/></svg><span id="videoLabel">Stop video</span></button>
-      <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
+      <button type="button" class="tool" id="participantsButton"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</button>
       <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
-      <span aria-hidden="true" class="tool share"><svg viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</span>
-      <span aria-hidden="true" class="tool optional"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.5"/></svg>Record</span>
+      <button type="button" class="tool share" id="shareButton"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9v1.5h2v1H5v-1h2V12H2a1 1 0 0 1-1-1zm7 1.5L5 7.5h2V10h2V7.5h2z"/></svg>Share screen</button>
+      <button type="button" class="tool optional" id="recordButton"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.5"/></svg><span id="recordLabel">Record</span></button>
       <button type="button" class="tool" id="reactionsButton"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z"/></svg>Reactions</button>
     </div>
-    <span class="end" aria-hidden="true">End</span>
+    <button type="button" class="end" id="endButton">End</button>
   </footer>
 
   <dialog class="export" id="exportDialog" aria-labelledby="exportTitle">
@@ -1447,11 +1453,14 @@
       }
     }
 
-    function flash(text) {
+    let flashTimer;
+    /** Shows `text` in the toast for `ms` milliseconds; a newer flash replaces an older one. */
+    function flash(text, ms = 1600) {
       const toast = $('toast');
       toast.textContent = text;
       toast.hidden = false;
-      setTimeout(() => { if (!tapping) toast.hidden = true; }, 1600);
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => { if (!tapping) toast.hidden = true; }, ms);
     }
 
     // ---- Keys, buttons, mouse. ----
@@ -1842,6 +1851,65 @@
       }
     }
     $('reactionsButton').addEventListener('click', react);
+
+    // ---- The rest of the made-up toolbar: nothing real happens, only flaky-test jokes. ----
+
+    /** How long the jokes stay up: they are longer than the timing-mode notices. */
+    const JOKE_MS = 3600;
+    /** Each button walks through its own lines in order, so clicking again gives a new one. */
+    const JOKES = {
+      participants: [
+        'Participants: you, 39 integration tests, a race condition and the Flaky Test Monster',
+        'Participants: Heisenbug left the meeting as soon as you looked',
+        'Participants: Schrödinger’s QA is here and not here',
+        'Participants: CI bot (retrying 3/3), Santa (on call), off-by-one (two of them)',
+      ],
+      share: [
+        'You are already sharing this screen. Inside this screen. RangeError: Maximum call stack size exceeded',
+        'Screen sharing is disabled: the screenshot test diffs by one pixel',
+        'Sharing… done. The slides were shared. You are welcome.',
+      ],
+      recordOn: [
+        'Recording to /dev/null. Nothing will be lost that was ever kept.',
+        'Recording. This meeting will be replayed until it passes.',
+      ],
+      recordOff: [
+        'Recording stopped. 0 bytes written, 0 bytes regretted.',
+        'Recording stopped. Saved as final_final_v3_REALLY.mp4',
+      ],
+      endFail: [
+        'Cannot end the meeting: 3 tests are still retrying',
+        'End failed: TimeoutError after 30000 ms. Retrying…',
+        'End failed: works locally, though',
+        'End failed: the Flaky Test Monster has not finished singing',
+      ],
+      endPass: [
+        'Meeting ended ✓ … re-run in CI: meeting resumed ✗',
+        'Passed! (on attempt 4). Merging the meeting into main… merge conflict.',
+      ],
+    };
+    /** The chance that End passes: like any good flaky test, sometimes it does. */
+    const END_PASS_CHANCE = 0.25;
+    const jokeAt = {};
+
+    /** The next line for button `kind`, from JOKES. */
+    function joke(kind) {
+      const lines = JOKES[kind];
+      jokeAt[kind] = ((jokeAt[kind] ?? -1) + 1) % lines.length;
+      return lines[jokeAt[kind]];
+    }
+
+    $('participantsButton').addEventListener('click', () => flash(joke('participants'), JOKE_MS));
+    $('shareButton').addEventListener('click', () => flash(joke('share'), JOKE_MS));
+    $('recordButton').addEventListener('click', () => {
+      const button = $('recordButton');
+      const on = button.classList.toggle('recording');
+      $('recordLabel').textContent = on ? 'Stop' : 'Record';
+      flash(joke(on ? 'recordOn' : 'recordOff'), JOKE_MS);
+    });
+    $('endButton').addEventListener('click', () => {
+      flash(joke(Math.random() < END_PASS_CHANCE ? 'endPass' : 'endFail'), JOKE_MS);
+    });
 
     setUpPresenter();
     setUpTileResize();
