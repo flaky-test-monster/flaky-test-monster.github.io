@@ -31,7 +31,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `au-pairs.jpg`        | “Send au pairs to USA”                   | the AIFS people among the coworkers    |
 | `flaky-blocks.jpg`    | “Flaky blocks the other way”             | Flaky Santa in front of the AIFS door  |
 | `promo-and-pr.jpg`    | “Some do promo, some PR”                 | the PR and marketing people among the coworkers |
-| `no-car.jpg`          | “Flaky Santa needs no car”               | a scooter ride to the U-Bahn at sunset |
+| `no-car.jpg`          | “Flaky Santa needs no car”               | the U3 station sign at Rochusgasse     |
 | `consultants.jpg`     | “Some consult, lease real estate”        | everyone in the Beratung category      |
 | `flaky-late.jpg`      | “Santa has to skip, it’s late”           | a little monster with its Santa hat over its eyes |
 | `tonstudio.jpg`       | “In the cellar, Santa Nick”              | the Tonstudio (recording studio) in the cellar |
@@ -87,8 +87,8 @@ marked CC0.
   and brightened from a photo supplied for this deck; not marked CC0
 - `flaky-late.jpg`: a painted 3D-printed monster in a Santa hat, cropped and brightened from a
   photo supplied for this deck; not marked CC0
-- `no-car.jpg`: a child on a scooter, seen from behind, on the way to the U-Bahn, cropped from
-  a photo supplied for this deck; not marked CC0
+- `no-car.jpg`: the Rochusgasse U3 station sign, cropped and brightened from a photo supplied
+  for this deck; not marked CC0
 - `flaky-bauble.jpg`: Flaky Santa mirrored in a bauble on the Rochuspark Christmas tree, turned,
   cropped and brightened from a photo supplied for this deck; not marked CC0
 - `gardening.jpg`: watering the plants at Rochuspark, turned, cropped and brightened from a
