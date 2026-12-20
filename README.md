@@ -488,6 +488,10 @@ and needs no backend.
   syllable by syllable; those times are the slide's `sung`.
 - **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
   over the call until they vanish. With reduced motion they only fade in and out.
+- **The rest of the toolbar:** Unmute, Participants, Share screen, Record and End do nothing
+  real; each shows a flaky-test joke instead (a new one on every click). Unmute and Record
+  toggle, and End fails like a flaky test, passing now and then. The lines are `JOKES` in the
+  page.
 - **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
   that line. The address follows the slide being shown, so it can be copied at any time.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
