@@ -108,6 +108,8 @@
     }
     .presenter .name > span { overflow: hidden; text-overflow: ellipsis; }
     .presenter .name svg { width: 1em; height: 1em; fill: currentColor; }
+    /* Flaky Santa muted while you sing (karaoke). */
+    .presenter.mic-off .name svg { color: var(--stop); }
     .presenter.has-video .initials { display: none; }
     /* Resize grip in the tile's free corner (bottom left): drag it, or focus it and use the
        arrow keys; + and - work anywhere. Shown on hover, always on touch screens. */
@@ -299,8 +301,6 @@
     }
     .bar button:hover { background: rgb(255 255 255 / .2); }
     .bar svg { width: 1em; height: 1em; fill: currentColor; }
-    /* Vocals off: the button looks switched off, so it reads at a glance and in high contrast. */
-    .bar button[aria-pressed="false"] { color: #c9ced6; background: transparent; border-style: dashed; }
     .progress { flex: 1; height: 6px; background: rgb(255 255 255 / .15); position: relative; cursor: pointer; }
     .progress span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--brand-bright); }
     .progress i { position: absolute; top: -3px; width: 1px; height: 12px; background: rgb(255 255 255 / .35); }
@@ -413,7 +413,7 @@
       <div class="presenter" id="presenter">
         <div class="initials" id="initials" aria-hidden="true">FS</div>
         <button type="button" class="grip" id="tileGrip" aria-label="Resize the presenter's video (arrow keys) or move it (Shift and arrow keys)"></button>
-        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
+        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="presenterMicSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
       </div>
     </div>
   </main>
@@ -436,7 +436,7 @@
   <footer class="call-bar">
     <span class="left" aria-hidden="true">End</span>
     <div class="group">
-      <span aria-hidden="true" class="tool muted"><svg viewBox="0 0 16 16"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zM2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg>Unmute</span>
+      <button type="button" class="tool muted" id="micButton" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="micSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z"/></svg><span id="micLabel">Unmute</span></button>
       <button type="button" class="tool" id="videoButton" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4.5A1.5 1.5 0 0 1 2.5 3h7A1.5 1.5 0 0 1 11 4.5v7A1.5 1.5 0 0 1 9.5 13h-7A1.5 1.5 0 0 1 1 11.5zM12 6.5 15 4.5v7l-3-2z"/><path id="videoSlash" d="M1.6 1 15 14.4l-.7.7L.9 1.7z" hidden/></svg><span id="videoLabel">Stop video</span></button>
       <span aria-hidden="true" class="tool"><svg viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6c0-2.8 2.2-5 5-5s5 2.2 5 5zM11.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 9.1c1.8.4 3 2 3 3.9v1h-3c0-1.9-.7-3.6-1.9-4.8.6-.1 1.2-.1 1.9-.1z"/></svg>Participants</span>
       <button type="button" class="tool" id="chatButton" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-4 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
@@ -459,7 +459,6 @@
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
     <span class="tabular" id="time">0:00</span>
     <span class="tabular" id="count">1 / 1</span>
-    <button type="button" id="vocals" aria-pressed="true" aria-label="Vocals"></button>
     <button type="button" id="fullscreen"></button>
     <button type="button" id="helpButton" aria-expanded="false" aria-controls="help">Keys</button>
   </div>
@@ -472,7 +471,7 @@
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
       <li><kbd>Home</kbd> back to the start</li>
       <li><kbd>F</kbd> full screen</li>
-      <li><kbd>K</kbd> karaoke: vocals off / on (the band plays on)</li>
+      <li><kbd>K</kbd> or <b>Unmute</b>: karaoke, Flaky Santa's vocals off, you sing (<b>Mute</b>: back on)</li>
       <li><kbd>T</kbd> tap the timing in: play, then press <kbd>↓</kbd> when each line starts</li>
       <li><kbd>C</kbd> copy the timings · <kbd>R</kbd> reset them</li>
       <li><kbd>G</kbd> presenter tile chroma green, for keying in a video</li>
@@ -747,8 +746,6 @@
       pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>',
       enter: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg>',
       exit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h2v5H2V5h3zM9 2h2v3h3v2H9zM2 9h5v5H5v-3H2zM9 9h5v2h-3v3H9z"/></svg>',
-      mic: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-5 0v-4A2.5 2.5 0 0 1 8 1zM3.5 7h1.5a3 3 0 0 0 6 0h1.5a4.5 4.5 0 0 1-3.75 4.44V13.5H11V15H5v-1.5h2.25v-2.06A4.5 4.5 0 0 1 3.5 7z"/></svg>',
-      micOff: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-5 0v-4A2.5 2.5 0 0 1 8 1zM3.5 7h1.5a3 3 0 0 0 6 0h1.5a4.5 4.5 0 0 1-3.75 4.44V13.5H11V15H5v-1.5h2.25v-2.06A4.5 4.5 0 0 1 3.5 7z"/><path d="M1.5 2.5l1-1 12 12-1 1z"/></svg>',
     };
 
     const $ = (id) => document.getElementById(id);
@@ -999,7 +996,8 @@
 
     // ---- Vocals: the full song, or the band alone to sing along. ----
 
-    /** Whether Flaky Santa sings; switched with the Vocals button or K. */
+    /** Whether Flaky Santa sings; switched with the call's Unmute / Mute button or K.
+     * Unmuting yourself is your turn to sing: the vocals go off and the band plays on. */
     let vocals = true;
 
     /** Swaps the song for the one with or without vocals, at the same time and still playing
@@ -1008,7 +1006,7 @@
       if (remember) {
         try { localStorage.setItem(VOCALS_KEY, on ? '1' : '0'); } catch { /* not kept, fine */ }
       }
-      updateVocalsButton(on);
+      updateMic(on);
       if (on === vocals) return;
       vocals = on;
       const t = songTime();
@@ -1018,14 +1016,20 @@
       pendingTime = t > 0 ? t : null;
       audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
       if (playing) audio.play().catch(() => {});
-      if (announce) flash(on ? 'Vocals on' : 'Vocals off: your turn to sing');
+      if (announce) flash(on ? 'Muted: Flaky Santa sings again' : 'You are unmuted: your turn to sing');
     }
 
-    function updateVocalsButton(on) {
-      const button = $('vocals');
-      button.innerHTML = `${on ? ICONS.mic : ICONS.micOff}<span class="label">Vocals</span>`;
+    /** The call's mic button shows you muted while Flaky Santa sings, and the presenter
+     * tile shows a muted mic while you do. */
+    function updateMic(on) {
+      const button = $('micButton');
       button.setAttribute('aria-pressed', String(on));
-      button.title = on ? 'Vocals on: K switches them off for karaoke' : 'Vocals off (karaoke): K switches them on';
+      button.classList.toggle('muted', on);
+      button.title = on ? 'Unmute (K): Flaky Santa stops singing, you sing' : 'Mute (K): Flaky Santa sings again';
+      $('micSlash').toggleAttribute('hidden', !on);
+      $('micLabel').textContent = on ? 'Unmute' : 'Mute';
+      $('presenter').classList.toggle('mic-off', !on);
+      $('presenterMicSlash').toggleAttribute('hidden', on);
     }
 
     // ---- Tap mode: tap the start of each line while the song plays. ----
@@ -1134,7 +1138,7 @@
     $('prev').addEventListener('click', () => go(current - 1));
     $('next').addEventListener('click', () => go(current + 1));
     $('fullscreen').addEventListener('click', toggleFullscreen);
-    $('vocals').addEventListener('click', () => setVocals(!vocals));
+    $('micButton').addEventListener('click', () => setVocals(!vocals));
     $('helpButton').addEventListener('click', toggleHelp);
     document.addEventListener('fullscreenchange', updateFullscreenButton);
     audio.addEventListener('play', updatePlayButton);

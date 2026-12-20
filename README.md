@@ -487,8 +487,9 @@ and needs no backend.
   syllable by syllable; those times are the slide's `sung`.
 - **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
   over the call until they vanish. With reduced motion they only fade in and out.
-- **Karaoke:** the **Vocals** button in the playback bar (or K) switches Flaky Santa's
-  singing off and on; the band plays on at the same spot, so you can sing the lines yourself.
+- **Karaoke:** the call's **Unmute** button (or K) is your turn to sing: Flaky Santa's
+  vocals go off and the band plays on at the same spot; Flaky Santa's tile shows a muted mic. **Mute**
+  brings the singing back.
   Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
   which has the same timing as the full song. The choice is remembered in that browser;
   `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
