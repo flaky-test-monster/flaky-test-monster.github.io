@@ -996,6 +996,8 @@
 
     // ---- Vocals: the full song, or the band alone to sing along. ----
 
+    /** Whether the song was playing at the last vocals switch: a failed load resumes it. */
+    let playingAtSwitch = false;
     /** Whether Flaky Santa sings; switched with the call's Mute / Unmute button or K.
      * Muting the voice is your turn to sing: the vocals go off and the band plays on. */
     let vocals = true;
@@ -1010,14 +1012,43 @@
       if (on === vocals) return;
       vocals = on;
       const t = songTime();
-      const playing = !audio.paused;
+      // Right after a failed load the element reads paused; the switch before it knows better.
+      const playing = !audio.paused || (audio.error !== null && playingAtSwitch);
+      playingAtSwitch = playing;
       // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
       // then songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
       audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
-      if (playing) audio.play().catch(() => {});
+      if (playing) {
+        audio.play().catch(() => {});
+        warmOtherSong();
+      }
       if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
     }
+
+    /** Hidden players that have loaded a song, by file, so a switch plays from the browser's
+     * media cache. Without them the switch waits for the network: a second or more of
+     * silence on a slow connection, measured against a few dozen milliseconds with them. */
+    const warmSongs = new Map();
+
+    /** Loads the song the mic button would switch to. Only once the song plays, so a visitor
+     * who never presses play does not download both. */
+    function warmOtherSong() {
+      const src = vocals ? SONG_INSTRUMENTAL : SONG_WITH_VOCALS;
+      if (warmSongs.has(src)) return;
+      const player = new Audio();
+      player.preload = 'auto';
+      player.src = src;
+      warmSongs.set(src, player);
+    }
+
+    // The instrumental did not load (offline, file missing): back to the song with vocals, so
+    // the deck does not wait forever for a song that never comes.
+    audio.addEventListener('error', () => {
+      if (vocals) return;
+      setVocals(true, { remember: false, announce: false });
+      flash('The karaoke track did not load: Flaky Santa sings');
+    });
 
     /** The call's mic button is Flaky Santa's voice: live while the vocals play (the button
      * offers Mute), muted for karaoke (it offers Unmute), and the presenter tile matches. */
@@ -1050,7 +1081,7 @@
 
     function tapLine() {
       const times = deck.slice(1, -1).map((s) => s.t);
-      times[tapIndex] = Math.round(audio.currentTime * 100) / 100;
+      times[tapIndex] = Math.round(songTime() * 100) / 100;
       tapIndex++;
       for (let i = tapIndex; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + 0.5);
       tappedTimes = times;
@@ -1142,6 +1173,7 @@
     $('helpButton').addEventListener('click', toggleHelp);
     document.addEventListener('fullscreenchange', updateFullscreenButton);
     audio.addEventListener('play', updatePlayButton);
+    audio.addEventListener('play', warmOtherSong);
     audio.addEventListener('pause', updatePlayButton);
     audio.addEventListener('loadedmetadata', () => {
       if (pendingTime !== null) audio.currentTime = Math.min(pendingTime, audio.duration - 0.1);
@@ -1364,8 +1396,12 @@
       if (!video) return;
       const ends = video.duration || Infinity;  // unknown until the metadata is in
       if (video.readyState > 0 && Math.abs(video.currentTime - t) > VIDEO_DRIFT && t < ends) video.currentTime = t;
-      if (audio.paused && !video.paused) video.pause();
-      if (!audio.paused && video.paused && t < ends) video.play().catch(() => {});
+      // A song that is loading (after a vocals switch, a seek or a stall) is not paused but not
+      // heard either; the video waits with it instead of running ahead and being pulled back.
+      const running = !audio.paused && pendingTime === null && !audio.seeking
+        && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      if (!running && !video.paused) video.pause();
+      if (running && video.paused && t < ends) video.play().catch(() => {});
     }
 
     /** The playback bar and the help sit right above the call toolbar, whatever its height. */
