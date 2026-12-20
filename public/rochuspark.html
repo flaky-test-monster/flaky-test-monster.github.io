@@ -278,6 +278,8 @@
     .slide.cover .lyric { font-size: 5.6cqw; color: var(--ink); }
     .slide.cover .lyric em { font-style: normal; color: var(--brand); }
     .sub { margin: 0; font-size: 1.8cqw; color: var(--ink-2); line-height: 1.4; }
+    .sub a { color: var(--brand); text-underline-offset: .15em; }
+    .sub a:hover { color: var(--brand-dark); }
     .start {
       align-self: flex-start; margin-top: 1.5cqw; font: inherit; font-size: 1.4cqw; font-weight: 700;
       color: #fff; background: var(--brand); border: 0; padding: .9cqw 2.2cqw; cursor: pointer;
@@ -622,6 +624,9 @@
     /** How long the last word of a line with cues is sung, in seconds. */
     const LAST_CUE_SECONDS = 1;
 
+    /** The coworking space's website, linked from the title slide. */
+    const ROCHUSPARK_URL = 'https://www.rochuspark.at/';
+
     /*
      * The slides, in song order. `line` is the lyric, `image` the photo's name, `takeaway`
      * the key takeaway (one short, deadpan line about coworking life), `sung` when
@@ -790,8 +795,9 @@
       if (s.cover === 'title') {
         content = `
           <div class="kicker"><b>All-hands</b> Q4 2026</div>
-          <h1 class="lyric">Christmas at <em>Rochuspark</em></h1>
-          <p class="sub">A coworking carol in ${SLIDES.length} lines, featuring Flaky Santa</p>
+          <h1 class="lyric">Merry flaky <em>CoWoChristmas!</em></h1>
+          <p class="sub">A coworking carol in ${SLIDES.length} lines for
+            <a href="${ROCHUSPARK_URL}" target="_blank" rel="noopener">Rochus Park</a>, featuring Flaky Santa</p>
           <ol class="agenda">
             <li>The song</li>
             <li>Cookies</li>
@@ -1097,7 +1103,7 @@
     deckEl.addEventListener('pointercancel', () => { swipe = null; });
     deckEl.addEventListener('click', (e) => {
       if (swiped) { swiped = false; return; }
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button, a')) return;
       const box = deckEl.getBoundingClientRect();
       go(current + (e.clientX - box.left < box.width * BACK_ZONE ? -1 : 1));
     });
