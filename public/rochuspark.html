@@ -984,6 +984,36 @@
       return `<div class="content">${content}</div>${photo}${footer}`;
     }
 
+    /** How many photos load at once while preloading, so the song and video keep priority. */
+    const PRELOAD_AT_ONCE = 3;
+    /** The preloaded photos, kept so the browser keeps them decoded in memory. */
+    const preloaded = new Map();
+
+    /**
+     * Loads and decodes every slide's photo (and the coworking cue pictures) ahead of time,
+     * the slides nearest to `from` first, so no photo pops in late when its slide comes.
+     */
+    function preloadPhotos(from) {
+      const names = [];
+      const order = deck.map((_, i) => i).sort((a, b) => Math.abs(a - from) - Math.abs(b - from) || a - b);
+      for (const i of order) {
+        for (const name of [deck[i].image, ...(deck[i].cues ?? []).map((cue) => cue.image)]) {
+          if (name && !preloaded.has(name) && !names.includes(name)) names.push(name);
+        }
+      }
+      const next = async () => {
+        const name = names.shift();
+        if (!name) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = `${PHOTO_DIR}${name}.jpg`;
+        preloaded.set(name, img);
+        try { await img.decode(); } catch { /* a missing photo shows the gradient instead */ }
+        await next();
+      };
+      for (let n = 0; n < PRELOAD_AT_ONCE; n++) next();
+    }
+
     /** Shows slide `index`, pushing the old one out to the side it came from. */
     function show(index) {
       index = Math.max(0, Math.min(deck.length - 1, index));
@@ -1979,6 +2009,9 @@
     buildDeck();
     const linked = linkedSlide();
     if (linked === null) show(0); else go(linked);
+    // Once the first slide's own photo has had its turn, fetch the rest in the background.
+    if (document.readyState === 'complete') preloadPhotos(current);
+    else addEventListener('load', () => preloadPhotos(current), { once: true });
     // A link to another slide, opened or typed while the deck is already open.
     addEventListener('hashchange', () => {
       const index = linkedSlide();
