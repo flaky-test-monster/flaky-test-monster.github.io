@@ -63,14 +63,14 @@ const SIZES = {
     split: 0.56, padTop: 5.5, padRight: 4.5, padBottom: 2, padLeft: 5, gap: 1.6,
     kicker: 1.05, rule: [2.4, 0.3], kickerGap: 1, lyric: 4.6, lyricTop: 1, next: 1.5,
     takeaway: 1.45, takeawayPad: [1.2, 1.6], takeawayBar: 0.35,
-    coverPadTop: 3, coverLyric: 5.6, sub: 1.8, agenda: 1.35, agendaPad: 0.45, agendaGap: 1.2,
+    coverPadTop: 3, coverLyric: 5, sub: 1.8, agenda: 1.35, agendaPad: 0.45, agendaGap: 1.2,
     footer: 0.95, footerPad: [1, 5], footerGap: 2,
   },
   stack: {
     padTop: 6, padRight: 7, padBottom: 3, padLeft: 7, gap: 3,
     kicker: 2.8, rule: [5, 0.7], kickerGap: 2, lyric: 9.5, lyricTop: 1, next: 3.6,
     takeaway: 3.6, takeawayPad: [3, 4], takeawayBar: 0.9,
-    coverPadTop: 5, coverLyric: 11, sub: 4, agenda: 3.4, agendaPad: 1.2, agendaGap: 3,
+    coverPadTop: 5, coverLyric: 9, sub: 4, agenda: 3.4, agendaPad: 1.2, agendaGap: 3,
     footer: 2.6, footerPad: [2.4, 7], footerGap: 3,
   },
 };

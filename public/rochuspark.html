@@ -275,7 +275,7 @@
 
     /* Title and closing slides. */
     .slide.cover .content { justify-content: center; padding-top: 3cqw; }
-    .slide.cover .lyric { font-size: 5.6cqw; color: var(--ink); }
+    .slide.cover .lyric { font-size: 5cqw; color: var(--ink); }
     .slide.cover .lyric em { font-style: normal; color: var(--brand); }
     .sub { margin: 0; font-size: 1.8cqw; color: var(--ink-2); line-height: 1.4; }
     .sub a { color: var(--brand); text-underline-offset: .15em; }
@@ -459,7 +459,8 @@
     /* The title slide holds the most, so its photo and gaps are a little smaller. */
     .reel .slide.cover { grid-template-rows: 45% 1fr auto; }
     .reel .slide.cover .content { padding-top: 5cqw; gap: 2.4cqw; }
-    .reel .slide.cover .lyric { font-size: 11cqw; }
+    /* 9cqw keeps "CoWoChristmas!" inside the column in wide fonts too (Helvetica Neue on iOS). */
+    .reel .slide.cover .lyric { font-size: 9cqw; }
     .reel .sub { font-size: 4cqw; }
     /* The start button is the first thing to press, so in reel mode it is big, full width and
        right under the title, above the agenda, where the playback bar cannot cover it. */
