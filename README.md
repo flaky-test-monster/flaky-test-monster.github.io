@@ -450,7 +450,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 `rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
 mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
 fills with green while it is sung, the next line waits underneath, and a “key takeaway” box
-adds a satirical note. Slides push in from the side, like a presentation. The song is
+adds one short, deadpan line about coworking life (“Who ate my chocolate?”). Slides push
+in from the side, like a presentation. The song is
 `public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
 and needs no backend.
 
