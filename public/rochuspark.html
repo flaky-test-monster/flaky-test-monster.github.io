@@ -697,7 +697,7 @@
         label: 'Kitchen update', note: 'Final chorus energy. Someone already took the last Lebkuchen.' },
       { section: 'Chorus', image: 'santa-mike', line: 'Santa Mike comes in dark',
         label: 'Still unconfirmed', note: 'The lights were on when the first person arrived. They always are. Coworking here since before it was a word.' },
-      { section: 'Chorus', image: 'rochuspark-plants', line: 'Does his beloved gardening',
+      { section: 'Chorus', image: 'gardening', line: 'Does his beloved gardening',
         label: 'Wellbeing survey', note: 'The office plants have never been happier. The coworkers are working on it.' },
       { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking', sung: coCoTimes([0.18, 0.68, 1.16, 1.5, 1.96], 3.1),
         label: 'Encore', note: 'Because the build got re-triggered.' },
@@ -768,7 +768,7 @@
       deck = [
         { cover: 'title', image: 'rochuspark', t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
-        { cover: 'closing', image: 'santa-mike', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
+        { cover: 'closing', image: 'flaky-bauble', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
       ];
       drawMarks();
     }
@@ -838,7 +838,7 @@
       } else if (s.cover === 'closing') {
         content = `
           <div class="kicker"><b>Wrap-up</b> Thank you</div>
-          <h1 class="lyric">Merry <em>CoWoChristmas!</em></h1>
+          <h1 class="lyric">Merry flaky <em>CoWoChristmas!</em></h1>
           <p class="sub">Coaches, nerds, architects, foodies, landscape ecologists, PR people,
             consultants, Santa Mike, Teo, Santa Nick and every lovely bird in between.</p>
           <div class="takeaway"><h2>Questions?</h2><p>Please hold them until next Christmas.</p></div>`;

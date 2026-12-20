@@ -10,6 +10,7 @@ own (`rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`,
 `nik-hummer.jpg`, `a-la-carte.jpg`, `flaky-mouse.jpg`,
 `flaky-late.jpg`, `no-car.jpg`, `consultants.jpg`,
 `rochuspark-tree.jpg`, `au-pairs.jpg`, `flaky-blocks.jpg`,
+`gardening.jpg`, `flaky-bauble.jpg`,
 `coworking-0.jpg` to `coworking-3.jpg`), the photos here are free
 stock photos from Unsplash, taken from Wikimedia Commons, where each is marked CC0 (public
 domain dedication); see the credits below. To swap one, use a photo you may use, as a
@@ -21,10 +22,10 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | File                  | Slides                                   | Suggested photo                        |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
 | `rochuspark.jpg`      | title                                    | the Rochuspark space itself            |
-| `rochuspark-plants.jpg` | “Ho ho Rochuspark”, the first time, “Does his beloved gardening” | the Rochuspark space itself            |
+| `rochuspark-plants.jpg` | “Ho ho Rochuspark”, the first time     | the Rochuspark space itself            |
 | `rochuspark-tree.jpg` | “Ho ho Rochuspark”, the other times      | the Rochuspark Christmas tree          |
 | `coworking.jpg`       | none at the moment                       | a bright coworking space               |
-| `santa-mike.jpg`      | “Santa Mike comes in dark”, the closing slide | Mike's card among the coworkers      |
+| `santa-mike.jpg`      | “Santa Mike comes in dark” | Mike's card among the coworkers      |
 | `night-office.jpg`    | none at the moment                          | an office or street before sunrise     |
 | `flaky-santa.jpg`     | “Flaky Santa starts to sing”             | Flaky Santa at the microphone          |
 | `microphone.jpg`      | none at the moment                       | a microphone on a stage                |
@@ -72,7 +73,9 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `a-la-carte.jpg`      | “Some sell cities à la carte”            | Ulrich Hahnkamper of Vienna à la carte among the coworkers |
 | `city-map.jpg`        | none at the moment                       | a city map                             |
 | `lightbulb.jpg`       | none at the moment                       | a light bulb                           |
+| `gardening.jpg`       | “Does his beloved gardening”             | watering the plants at Rochuspark      |
 | `plants.jpg`          | none at the moment                       | office plants                          |
+| `flaky-bauble.jpg`    | closing slide                            | Flaky Santa mirrored in a bauble       |
 | `vienna.jpg`          | none at the moment                       | Vienna at Christmas                    |
 | `flaky-reaction.svg`  | the Reactions button                     | the Flaky Test Monster in pixels, our own |
 
@@ -123,6 +126,10 @@ Commons. Those need no attribution; the sources are listed so they can be checke
   photo supplied for this deck; not marked CC0
 - `no-car.jpg`: a child on a scooter, seen from behind, on the way to the U-Bahn, cropped from
   a photo supplied for this deck; not marked CC0
+- `flaky-bauble.jpg`: Flaky Santa mirrored in a bauble on the Rochuspark Christmas tree, turned,
+  cropped and brightened from a photo supplied for this deck; not marked CC0
+- `gardening.jpg`: watering the plants at Rochuspark, turned, cropped and brightened from a
+  photo supplied for this deck; not marked CC0. It shows a real person
 - `flaky-blocks.jpg`: Flaky Santa in front of the AIFS door, turned, cropped and brightened
   from a photo supplied for this deck; not marked CC0
 - `rochuspark-tree.jpg`: the Christmas tree at Rochuspark, cropped and brightened from a photo
