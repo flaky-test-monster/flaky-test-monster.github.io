@@ -480,9 +480,8 @@ and needs no backend.
   arrive while the song plays, marked **AI**. Nothing you type leaves the device. The worker
   is `public/js/rochuspark-llm.js`; the personas are `PERSONAS` in the page.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
-  folder's README lists the file for each slide and the credits (free CC0 stock photos from
-  Unsplash, via Wikimedia Commons, except the photos of Rochuspark and Flaky
-  Santa). A missing photo shows a plain green panel.
+  folder's README lists the file for each slide and the credits. A missing photo shows a
+  plain green panel.
 - **Pictures in time with a word:** on “The C, the O, the coworking” the picture builds up as
   each word is sung. The times are the slide's `cues` in the page. “Co co coworking” fills
   syllable by syllable; those times are the slide's `sung`.
