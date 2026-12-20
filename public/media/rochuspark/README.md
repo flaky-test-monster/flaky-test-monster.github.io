@@ -17,7 +17,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `flaky-santa.jpg`     | “Flaky Santa starts to sing”             | Flaky Santa at the microphone          |
 | `rochuspark-kitchen.jpg` | “Co co coworking”                     | the kitchen bar at Rochuspark          |
 | `food-and-soil.jpg`   | “Some sell food, analyze soil”           | the food and soil people among the coworkers |
-| `flaky-spoil.jpg`     | “Flaky Santa loves to spoil”             | Flaky and a human in a Flaky mask      |
+| `flaky-spoil.jpg`     | “Flaky likes to spoil”                   | Flaky and a human in a Flaky mask      |
 | `food-and-it.jpg`     | “Touring food, do IT”                    | the food tour and IT people among the coworkers |
 | `food-tour.jpg`       | “Flaky Santa food tour: Christmas tree”  | a sketch of the tour and its price     |
 | `architects.jpg`      | “Architects are in the house”            | the architects among the coworkers     |
