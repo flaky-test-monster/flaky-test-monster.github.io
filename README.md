@@ -450,7 +450,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 `rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
 mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
 fills with green while it is sung, the next line waits underneath, and a “key takeaway” box
-adds a satirical note. Slides push in from the side, like a presentation. The song is
+adds one short, deadpan line about coworking life (“Who ate my chocolate?”). Slides push
+in from the side, like a presentation. The song is
 `public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
 and needs no backend.
 
@@ -526,6 +527,11 @@ and needs no backend.
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
   the list starts, skipping any song that cannot be loaded; after the last song it stops.
+- **The music page announces the top three of the vote.** Spain won, France came second and
+  the international version third. The section under the title shows the French version
+  performed live (`public/media/winner-french.mp4`, with `winner-french.jpg` as its poster);
+  the other two show a work-in-progress note until their videos are made. The three songs
+  are marked with their place in the list. The vote itself stays open.
 - **The karaoke video shows the lyrics.** They are a WebVTT file next to the video
   (`public/media/from-flaky-with-love.vtt`), one cue per line, timed to the music, with the
   stanza and line as the cue id (`3.2`). The page shows the line being sung over the video,

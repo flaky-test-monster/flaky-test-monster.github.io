@@ -360,9 +360,11 @@ export class Renderer {
     let bottom = null;
     if (s.cover === 'title') {
       add(this.kickerBlock([['ALL-HANDS', true], ['Q4 2026', false]], u));
-      add(this.lyricBlock(`title:${u}:${width}`, [['Christmas at', C.ink], ['Rochuspark', C.brand]], S.coverLyric * u, width), gap + S.lyricTop * u);
-      add(this.paragraphBlock(`A coworking carol in ${this.page.lineCount} lines, featuring Flaky Santa`, S.sub * u, width, C.ink2));
-      add(this.agendaBlock(['The song', 'Cookies', 'Dishwasher ausräumen (postponed to next year)'], u, width));
+      add(this.lyricBlock(`title:${u}:${width}`, [['Merry flaky', C.ink], ['CoWoChristmas!', C.brand]], S.coverLyric * u, width), gap + S.lyricTop * u);
+      add(this.paragraphBlock(`A coworking carol in ${this.page.lineCount} lines for Rochuspark, featuring Flaky Santa`, S.sub * u, width, C.ink2));
+      // Shortened in the upright formats, as in reel mode.
+      const dishes = this.format.layout === 'stack' ? 'Dishwasher' : 'Dishwasher ausräumen (postponed to next year)';
+      add(this.agendaBlock(['The song', 'Cookies', dishes], u, width));
     } else if (s.cover === 'closing') {
       add(this.kickerBlock([['WRAP-UP', true], ['THANK YOU', false]], u));
       add(this.lyricBlock(`closing:${u}:${width}`, [['Merry flaky', C.ink], ['CoWoChristmas!', C.brand]], S.coverLyric * u, width), gap + S.lyricTop * u);
@@ -374,7 +376,7 @@ export class Renderer {
       add(this.lyricBlock(`line:${index}:${u}:${width}`, [[s.line, null]], S.lyric * u, width, share), gap + S.lyricTop * u);
       const next = this.page.deck[index + 1];
       if (next?.line) add(this.nextBlock(next.line, u, width));
-      bottom = this.takeawayBlock(`KEY TAKEAWAY: ${s.label.toUpperCase()}`, s.note, u, width);
+      bottom = this.takeawayBlock('KEY TAKEAWAY', s.takeaway ?? '', u, width);
     }
     const height = blocks.reduce((sum, b) => sum + b.before + b.h, 0) + (bottom ? gap + bottom.h : 0);
     // The widest line, in case one word alone is wider than the column.
