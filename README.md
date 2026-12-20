@@ -462,8 +462,10 @@ and needs no backend.
   initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Lte Super Intelligence). G turns the
   tile chroma green, for keying a video over it in an editor. The call's **Stop video** button
   (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
-  The video tile scales: drag its bottom-left corner (mouse or finger), or press + and -;
-  double-click it for the default size. The size is remembered.
+  The video tile moves: drag it anywhere on the shared screen (mouse or finger). It also scales:
+  drag its bottom-left corner, or press + and -. With the corner focused, the arrow keys scale
+  it and Shift with the arrow keys moves it. Double-click it for the usual place and size. Both
+  are remembered.
   On tablets the chat floats over the slide; on phones (upright or sideways) the call gets
   compact and the chat covers the screen. Touch screens hide the key list.
 - **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
