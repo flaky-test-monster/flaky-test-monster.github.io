@@ -22,16 +22,18 @@
   -->
   <style>
     :root {
-      --brand: #0b4f9c;
-      --brand-dark: #083a73;
-      --brand-tint: #e8f0f9;
-      --ink: #1c2430;
-      --ink-2: #5b6573;
-      --ink-3: #6b7480;
-      --line: #dfe3e8;
+      /* The colors of rochuspark.at: its green on white and neutral grays. The green itself
+         is too pale for text on white, so text and buttons use a darker shade of it. */
+      --brand-bright: #7bbd4f;
+      --brand: #2d6614;
+      --brand-dark: #1f4a0d;
+      --brand-tint: #f0f7eb;
+      --ink: #222222;
+      --ink-2: #555555;
+      --ink-3: #707070;
+      --line: #e4e4e4;
       --paper: #ffffff;
       --backdrop: #14171c;
-      --accent: #c8102e;
       --focus: #ffbf47;
       --font: "Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif;
       --call-bg: #1c1c1e;
@@ -93,7 +95,7 @@
     }
     .presenter video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .presenter .initials {
-      width: 28%; aspect-ratio: 1; border-radius: 50%; background: #3b5b8a; color: #fff;
+      width: 28%; aspect-ratio: 1; border-radius: 50%; background: var(--brand); color: #fff;
       display: grid; place-items: center; font-weight: 700; font-size: clamp(.8rem, 2.2cqw, 2rem);
     }
     .presenter .name {
@@ -222,7 +224,7 @@
       font-size: 1.05cqw; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2);
     }
     .kicker b { color: var(--brand); font-weight: 700; }
-    .kicker::before { content: ""; width: 2.4cqw; height: .3cqw; background: var(--brand); }
+    .kicker::before { content: ""; width: 2.4cqw; height: .3cqw; background: var(--brand-bright); }
     .lyric {
       margin: 1cqw 0 0; font-size: 4.6cqw; line-height: 1.12; font-weight: 700;
       letter-spacing: -.01em; text-wrap: balance;
@@ -238,7 +240,7 @@
     .next { margin: 0; font-size: 1.5cqw; color: var(--ink-3); }
     .next span { font-size: .8em; letter-spacing: .12em; text-transform: uppercase; margin-right: .6em; }
     .takeaway {
-      margin-top: auto; border-left: .35cqw solid var(--brand); background: var(--brand-tint);
+      margin-top: auto; border-left: .35cqw solid var(--brand-bright); background: var(--brand-tint);
       padding: 1.2cqw 1.6cqw; font-size: 1.45cqw; line-height: 1.4; color: var(--ink);
     }
     .takeaway h2 {
@@ -247,7 +249,7 @@
     .takeaway p { margin: 0; }
 
     .photo {
-      position: relative; grid-column: 2; grid-row: 1; background: linear-gradient(160deg, var(--brand) 0%, #4a78ad 60%, #a9bfd8 100%);
+      position: relative; grid-column: 2; grid-row: 1; background: linear-gradient(160deg, var(--brand) 0%, var(--brand-bright) 60%, #cfe6c0 100%);
       overflow: hidden;
     }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -262,7 +264,7 @@
       border-top: 1px solid var(--line); padding: 1cqw 5cqw; font-size: .95cqw; color: var(--ink-2);
     }
     .footer .brand { font-weight: 700; color: var(--brand); letter-spacing: .04em; }
-    .footer .tag { margin-left: auto; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+    .footer .tag { margin-left: auto; text-transform: uppercase; letter-spacing: .12em; color: var(--brand); }
 
     /* Title and closing slides. */
     .slide.cover .content { justify-content: center; padding-top: 3cqw; }
@@ -293,7 +295,7 @@
     .bar button:hover { background: rgb(255 255 255 / .2); }
     .bar svg { width: 1em; height: 1em; fill: currentColor; }
     .progress { flex: 1; height: 6px; background: rgb(255 255 255 / .15); position: relative; cursor: pointer; }
-    .progress span { position: absolute; inset: 0 auto 0 0; width: 0; background: #6fa3dc; }
+    .progress span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--brand-bright); }
     .progress i { position: absolute; top: -3px; width: 1px; height: 12px; background: rgb(255 255 255 / .35); }
     .tabular { font-variant-numeric: tabular-nums; min-width: 5.5ch; text-align: right; white-space: nowrap; }
     .progress { min-width: 48px; }
@@ -304,7 +306,7 @@
     .help {
       position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + 58px); background: #fff; color: var(--ink);
       max-height: calc(100dvh - var(--call-bar-h) - 76px); overflow-y: auto;
-      border-top: 4px solid var(--brand); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
+      border-top: 4px solid var(--brand-bright); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
       box-shadow: 0 10px 30px rgb(0 0 0 / .35);
     }
     .help h2 { font-size: 1rem; margin: 0 0 .3em; color: var(--brand); }
@@ -582,15 +584,15 @@
       { section: 'Chorus', image: 'rochuspark-kitchen', line: 'Co co coworking',
         label: 'Definition', note: 'Like working, but someone else’s lunch is in your fridge.' },
 
-      { section: 'Verse 1', image: 'vegetables', line: 'Some sell food, analyze soil',
+      { section: 'Verse 1', image: 'food-and-soil', line: 'Some sell food, analyze soil',
         label: 'Fridge notice', note: 'Products upstairs, landscape ecology next door. Please label which jar is lunch and which is a soil sample.' },
-      { section: 'Verse 1', image: 'gifts', line: 'Flaky Santa loves to spoil.',
+      { section: 'Verse 1', image: 'flaky-spoil', line: 'Flaky Santa loves to spoil.',
         label: 'Spoiler alert', note: 'Already leaked: the party menu, the Secret Santa list and the ending of every series you are watching.' },
       { section: 'Verse 1', image: 'laptop', line: 'Touring food, do IT',
         label: 'Gusto Guerilla & the IT corner', note: 'One takes you on a food tour of Vienna. The other asks if you tried turning it off and on again.' },
-      { section: 'Verse 1', image: 'christmas-tree', line: 'Flaky Santa food tour: Christmas tree.',
-        label: 'Tour itinerary', note: 'Stop 1: the cookie plate. Stop 2: the cookie plate, again. Final stop: the tree. Duration: until the cookies run out.' },
-      { section: 'Verse 1', image: 'blueprints', line: 'Architects are in the house',
+      { section: 'Verse 1', image: 'food-tour', line: 'Flaky Santa food tour: Christmas tree.',
+        label: 'Tour itinerary', note: 'From Christmas tree to Christmas tree, via Schokoschirme, Lebkuchen and every other sweet on the way. Duration: until the trees are bare.' },
+      { section: 'Verse 1', image: 'architects', line: 'Architects are in the house',
         label: 'Design review', note: '“The most sustainable architecture is the kind that lasts.” Like the smithy. Unlike the printer toner.' },
       { section: 'Verse 1', image: 'computer-mouse', line: 'Flaky Santa hides their mouse.',
         label: 'Ticket #4711', note: '“Mouse missing.” Assigned to IT. IT is currently on a food tour.' },
@@ -606,7 +608,7 @@
 
       { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Release notes', note: 'Festive edition. New: more tinsel. Known issue: same printer.' },
-      { section: 'Chorus', image: 'string-lights', line: 'Teo adding light to dark',
+      { section: 'Chorus', image: 'teo-lights', line: 'Teo adding light to dark',
         label: 'Also Hausmeister', note: 'Fairy lights in every corner. Meeting room booked, beamer warm, flipchart full of hearts.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Retry #2. Mostly green.' },
@@ -650,7 +652,7 @@
 
       { section: 'Chorus', image: 'coworking', line: 'Ho ho Rochuspark',
         label: 'Reminder', note: 'Same desks next year. Probably the same mugs in the sink, too.' },
-      { section: 'Chorus', image: 'string-lights', line: 'Theo adding light to dark',
+      { section: 'Chorus', image: 'teo-lights', line: 'Theo adding light to dark',
         label: 'Facility update', note: 'A second string of lights. Just to be safe.' },
       { section: 'Chorus', image: 'flaky-santa', line: 'Flaky Santa starts to sing',
         label: 'Build status', note: 'Third attempt. Green. Merged before anyone could ask questions.' },
@@ -800,6 +802,24 @@
         setTimeout(() => old.remove(), PUSH_MS + 50);
       }
       $('count').textContent = `${index + 1} / ${deck.length}`;
+      linkTo(index);
+    }
+
+    /** Puts slide `index` in the address (#6 is the sixth slide, the first has no hash), so it
+       can be copied as a link. Replaces the entry: Back should leave the page, not step
+       through the slides. */
+    function linkTo(index) {
+      const hash = index ? `#${index + 1}` : '';
+      if (location.hash === hash) return;
+      try {
+        history.replaceState(history.state, '', location.pathname + location.search + hash);
+      } catch { /* browsers limit how often the address may change; the deck goes on */ }
+    }
+
+    /** Index of the slide the address links to, or null when it names none. */
+    function linkedSlide() {
+      const number = /^#(\d+)$/.exec(location.hash)?.[1];
+      return number >= 1 && number <= deck.length ? number - 1 : null;
     }
 
     /** Index of the slide that belongs at song time `t`. */
@@ -1380,7 +1400,13 @@
     updateFullscreenButton();
     updatePlayButton();
     buildDeck();
-    show(0);
+    const linked = linkedSlide();
+    if (linked === null) show(0); else go(linked);
+    // A link to another slide, opened or typed while the deck is already open.
+    addEventListener('hashchange', () => {
+      const index = linkedSlide();
+      if (index !== null) go(index);
+    });
     requestAnimationFrame(tick);
   </script>
 </body>

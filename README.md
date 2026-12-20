@@ -449,7 +449,7 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 
 `rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
 mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
-fills with blue while it is sung, the next line waits underneath, and a “key takeaway” box
+fills with green while it is sung, the next line waits underneath, and a “key takeaway” box
 adds a satirical note. Slides push in from the side, like a presentation. The song is
 `public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
 and needs no backend.
@@ -480,7 +480,9 @@ and needs no backend.
 - **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
   folder's README lists the file for each slide and the credits (free CC0 stock photos from
   Unsplash, via Wikimedia Commons, except the photos of Rochuspark and Flaky
-  Santa). A missing photo shows a plain blue panel.
+  Santa). A missing photo shows a plain green panel.
+- **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
+  that line. The address follows the slide being shown, so it can be copied at any time.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, F or the **Full screen** button is full screen,
   `?` lists the keys.

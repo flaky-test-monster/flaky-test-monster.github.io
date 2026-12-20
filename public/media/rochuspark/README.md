@@ -1,9 +1,11 @@
 # Photos for the Christmas at Rochuspark slides
 
 `rochuspark.html` shows one photo per slide, from this folder, by name. A missing photo
-shows a plain blue panel, so the deck works without any of them. Except for our
+shows a plain green panel, so the deck works without any of them. Except for our
 own (`rochuspark.jpg`, `rochuspark-plants.jpg`, `rochuspark-kitchen.jpg`,
-`santa-mike.jpg`, `flaky-santa.jpg`), the photos here are free
+`santa-mike.jpg`, `food-and-soil.jpg`, `flaky-santa.jpg`,
+`flaky-spoil.jpg`, `food-tour.jpg`, `architects.jpg`,
+`teo-lights.jpg`), the photos here are free
 stock photos from Unsplash, taken from Wikimedia Commons, where each is marked CC0 (public
 domain dedication); see the credits below. To swap one, use a photo you may use, as a
 landscape JPEG about 1280 px wide and under 250 KB. The slide crops them to fill the right side.
@@ -22,17 +24,22 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `microphone.jpg`      | none at the moment                       | a microphone on a stage                |
 | `rochuspark-kitchen.jpg` | “Co co coworking”                     | the kitchen bar at Rochuspark          |
 | `shared-desk.jpg`     | none at the moment                       | people working at one long desk        |
-| `vegetables.jpg`      | “Some sell food, analyze soil”           | fresh produce, or soil in hands        |
-| `gifts.jpg`           | “Flaky Santa loves to spoil”             | wrapped presents                       |
+| `food-and-soil.jpg`   | “Some sell food, analyze soil”           | the food and soil people among the coworkers |
+| `vegetables.jpg`      | none at the moment                       | fresh produce, or soil in hands        |
+| `flaky-spoil.jpg`     | “Flaky Santa loves to spoil”             | Flaky and a human in a Flaky mask      |
+| `gifts.jpg`           | none at the moment                       | wrapped presents                       |
 | `laptop.jpg`          | “Touring food, do IT”                  | a laptop with code                     |
-| `christmas-tree.jpg`  | “Flaky Santa food tour: Christmas tree”  | a decorated Christmas tree             |
-| `blueprints.jpg`      | “Architects are in the house”            | floor plans on a desk                  |
+| `food-tour.jpg`       | “Flaky Santa food tour: Christmas tree”  | a map of the tour and its sweets       |
+| `christmas-tree.jpg`  | none at the moment                       | a decorated Christmas tree             |
+| `architects.jpg`      | “Architects are in the house”            | the architects among the coworkers     |
+| `blueprints.jpg`      | none at the moment                       | floor plans on a desk                  |
 | `computer-mouse.jpg`  | “Flaky Santa hides their mouse”          | a computer mouse                       |
 | `workshop.jpg`        | “Some are coaches, some are nerds”       | a workshop at a whiteboard             |
 | `birds.jpg`           | “Quite a bunch of lovely birds”          | birds on a wire                        |
 | `team.jpg`            | “What unites us is one thing”            | a team, hands together                 |
 | `coffee.jpg`          | “The C, the O, the coworking”            | a cup of coffee                        |
-| `string-lights.jpg`   | “Teo / Theo adding light to dark”        | fairy lights                           |
+| `teo-lights.jpg`      | “Teo / Theo adding light to dark”        | the fairy lights at Rochuspark at night |
+| `string-lights.jpg`   | none at the moment                       | fairy lights                           |
 | `new-york.jpg`        | “Send au pairs to USA”                   | New York skyline                       |
 | `hallway.jpg`         | “Flaky blocks the other way”             | an office hallway or doorway           |
 | `megaphone.jpg`       | “Some do promo, some PR”                 | a megaphone                            |
@@ -56,8 +63,20 @@ Commons. Those need no attribution; the sources are listed so they can be checke
   supplied for this page; not from Wikimedia Commons and not marked CC0
 - `santa-mike.jpg`: part of a screenshot of the Rochuspark coworker list, supplied for this
   page, with everyone but Mike faded; not marked CC0. It shows real people and their names
+- `food-and-soil.jpg`: cards from [rochuspark.at/people](https://www.rochuspark.at/people/),
+  rearranged in the style of that page, with everyone but Roland Rochelt, Sabine Preis and
+  Hans Unterfrauner faded; not marked CC0. It shows real people and their names
+- `architects.jpg`: cards from the same page in the same way, with everyone but Anna Schweiger
+  and Benedikt Frass, Giacomo Dodich and Nik Hummer faded; not marked CC0. It shows real
+  people and their names
 - `flaky-santa.jpg`: Flaky Santa with headphones and a microphone, cropped from a photo
   supplied for this page; not marked CC0
+- `flaky-spoil.jpg`: the monster and a human in a monster mask, cropped from a photo supplied
+  for this page; not marked CC0
+- `teo-lights.jpg`: the fairy lights at Rochuspark at night, cropped from a photo supplied for
+  this page; not marked CC0
+- `food-tour.jpg`: a drawing made for this page, in colors inspired by
+  [gustoguerilla.at](https://www.gustoguerilla.at); the tour is made up
 - `coworking.jpg`: [Desks in an open office space (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3ADesks_in_an_open_office_space_%28Unsplash%29.jpg)
 - `night-office.jpg`: [Illuminated offices in Moscow (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3AIlluminated_offices_in_Moscow_%28Unsplash%29.jpg)
 - `microphone.jpg`: [Elegant steel microphone (Unsplash).jpg](https://commons.wikimedia.org/wiki/File%3AElegant_steel_microphone_%28Unsplash%29.jpg)
