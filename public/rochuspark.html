@@ -455,7 +455,18 @@
     .reel .slide.cover .content { padding-top: 5cqw; }
     .reel .slide.cover .lyric { font-size: 11cqw; }
     .reel .sub { font-size: 4cqw; }
-    .reel .start { margin-top: 3cqw; padding: 2.2cqw 5cqw; font-size: 3.6cqw; }
+    /* The start button is the first thing to press, so in reel mode it is big, full width and
+       right under the title, above the agenda, where the playback bar cannot cover it. */
+    .reel .start {
+      order: 1; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 3cqw;
+      margin-top: 2cqw; padding: 4cqw 5cqw; border-radius: 2cqw; font-size: 6cqw;
+      box-shadow: 0 1.5cqw 4cqw rgb(0 0 0 / .25);
+    }
+    .reel .start::before {
+      content: ""; width: 0; height: 0; border-style: solid; border-width: 2.4cqw 0 2.4cqw 4cqw;
+      border-color: transparent transparent transparent currentColor;
+    }
+    .reel .slide.cover .agenda { order: 2; }
     .reel .agenda { margin-top: 2cqw; font-size: 3.4cqw; }
     .reel .agenda li { padding: 1.2cqw 0; }
     .reel .agenda li::before { margin-right: 3cqw; }
