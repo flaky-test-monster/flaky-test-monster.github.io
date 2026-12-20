@@ -906,7 +906,7 @@
       } catch { /* storage blocked or garbled: keep the defaults */ }
       if (tappedTimes) times = tappedTimes;
       deck = [
-        { cover: 'title', image: 'rochuspark', t: 0 },
+        { cover: 'title', image: 'flaky-bauble', t: 0 },
         ...SLIDES.map((s, i) => ({ ...s, t: times[i] })),
         { cover: 'closing', image: 'flaky-bauble', t: Math.max(CLOSING_TIME, times[times.length - 1] + 1) },
       ];

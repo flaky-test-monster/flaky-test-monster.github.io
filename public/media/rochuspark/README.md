@@ -10,7 +10,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 
 | File                  | Slides                                   | Suggested photo                        |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
-| `rochuspark.jpg`      | title                                    | the Rochuspark space itself            |
+| `rochuspark.jpg`      | none at the moment (was the title)       | the Rochuspark space itself            |
 | `rochuspark-plants.jpg` | “Ho ho Rochuspark”, the first time     | the Rochuspark space itself            |
 | `rochuspark-tree.jpg` | “Ho ho Rochuspark”, the other times      | the Rochuspark Christmas tree          |
 | `santa-mike.jpg`      | “Santa Mike comes in dark” | Mike's card among the coworkers      |
@@ -38,7 +38,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `nik-hummer.jpg`      | “Christmas music with a click”           | Nik Hummer, Christmas Music Equipment Provider |
 | `a-la-carte.jpg`      | “Some sell cities à la carte”            | Ulrich Hahnkamper of Vienna à la carte among the coworkers |
 | `gardening.jpg`       | “Does his beloved gardening”             | watering the plants at Rochuspark      |
-| `flaky-bauble.jpg`    | closing slide                            | Flaky Santa mirrored in a bauble       |
+| `flaky-bauble.jpg`    | title and closing slide                  | Flaky Santa mirrored in a bauble       |
 | `flaky-reaction.svg`  | the Reactions button                     | the Flaky Test Monster in pixels, our own |
 
 ## Credits
