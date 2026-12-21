@@ -34,7 +34,7 @@ muted, in step with the song (so it should start with the song), cropped to 16:9
 | `no-car.jpg`          | “Flaky Santa needs no car”               | the U3 station sign at Rochusgasse     |
 | `consultants.jpg`     | “Some consult, lease real estate”        | everyone in the Beratung category      |
 | `flaky-late.jpg`      | “Santa has to skip, it’s late”           | a little monster with its Santa hat over its eyes |
-| `tonstudio.jpg`       | “In the cellar, Santa Nick”              | the Tonstudio (recording studio) in the cellar |
+| `tonstudio.jpg`       | “In the cellar, Santa Nik”              | the Tonstudio (recording studio) in the cellar |
 | `nik-hummer.jpg`      | “Christmas music with a click”           | Nik Hummer, Christmas Music Equipment Provider |
 | `a-la-carte.jpg`      | “Some sell cities à la carte”            | Ulrich Hahnkamper of Vienna à la carte among the coworkers |
 | `gardening.jpg`       | “Does his beloved gardening”             | watering the plants at Rochuspark      |

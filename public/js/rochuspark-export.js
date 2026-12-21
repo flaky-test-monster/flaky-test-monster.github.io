@@ -368,7 +368,7 @@ export class Renderer {
     } else if (s.cover === 'closing') {
       add(this.kickerBlock([['WRAP-UP', true], ['THANK YOU', false]], u));
       add(this.lyricBlock(`closing:${u}:${width}`, [['Merry flaky', C.ink], ['CoWoChristmas!', C.brand]], S.coverLyric * u, width), gap + S.lyricTop * u);
-      add(this.paragraphBlock('Coaches, nerds, architects, foodies, landscape ecologists, PR people, consultants, Santa Mike, Teo, Santa Nick and every lovely bird in between.', S.sub * u, width, C.ink2));
+      add(this.paragraphBlock('Coaches, nerds, architects, foodies, landscape ecologists, PR people, consultants, Santa Mike, Teo, Santa Nik and every lovely bird in between.', S.sub * u, width, C.ink2));
       add(this.takeawayBlock('QUESTIONS?', 'Please hold them until next Christmas.', u, width));
     } else {
       add(this.kickerBlock([[s.section.toUpperCase(), true]], u));
