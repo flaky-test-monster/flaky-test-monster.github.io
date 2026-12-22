@@ -470,7 +470,7 @@ and needs no backend.
   On tablets the chat floats over the slide; on phones (upright or sideways) the call gets
   compact and the chat covers the screen. Touch screens hide the key list.
 - **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
-  the show in time with the song (lame jokes, the singing, “it's all AI generated”); a badge
+  the show in time with the song (lame jokes, the singing, the forced rhymes, “it's all AI generated”); a badge
   counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
   `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
   The messages are `CHAT` in the page.
