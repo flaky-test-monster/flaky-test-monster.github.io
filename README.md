@@ -460,7 +460,7 @@ and needs no backend.
   and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
   the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
   (muted, in step with the song) when there is one, and otherwise shows the presenter's
-  initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Lte Super Intelligence). G turns the
+  initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Ltd Super Intelligence). G turns the
   tile chroma green, for keying a video over it in an editor. The call's **Stop video** button
   (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
   The video tile moves: drag it anywhere on the shared screen (mouse or finger). It also scales:
