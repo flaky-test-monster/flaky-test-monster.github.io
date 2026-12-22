@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Christmas at Rochuspark · Flaky Santa</title>
   <meta name="description" content="Christmas at Rochuspark: Flaky Santa's coworking Christmas song as a corporate slide deck, one line per slide, in time with the music.">
+  <!-- The link preview in WhatsApp and other chats: the deck's opening screen, as a still. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Christmas at Rochuspark · Flaky Santa">
+  <meta property="og:description" content="Merry flaky CoWoChristmas! Flaky Santa's coworking carol as a corporate slide deck. Press play and sing along.">
+  <meta property="og:url" content="https://kertal.github.io/flakifier/rochuspark.html">
+  <meta property="og:image" content="https://kertal.github.io/flakifier/public/media/rochuspark-share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The opening slide, “Merry flaky CoWoChristmas!”, in a video call with Flaky Santa singing, and a play button">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#14171c">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
   <!-- The Supabase project of the music page, for counting QR code scans (qr-track.js); filled in by the Pages build. -->
@@ -553,7 +564,7 @@
       <div class="presenter" id="presenter">
         <div class="initials" id="initials" aria-hidden="true">FS</div>
         <button type="button" class="grip" id="tileGrip" aria-label="Resize the presenter's video (arrow keys) or move it (Shift and arrow keys)"></button>
-        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="presenterMicSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="presenterName">Flaky Santa Lte Super Intelligence</span></span>
+        <span class="name"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10a3 3 0 0 0 3-3V4a3 3 0 1 0-6 0v3a3 3 0 0 0 3 3zm4.5-3a.5.5 0 0 0-1 0 3.5 3.5 0 0 1-7 0 .5.5 0 0 0-1 0 4.5 4.5 0 0 0 4 4.47V13H6a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H8.5v-1.53A4.5 4.5 0 0 0 12.5 7z"/><path id="presenterMicSlash" d="M2.6 1.9l11.5 11.5-.7.7L1.9 2.6z" hidden/></svg><span id="presenterName">Flaky Santa Ltd Super Intelligence</span></span>
       </div>
     </div>
   </main>
@@ -725,7 +736,7 @@
       { t: 59, from: SINGER, text: 'Feedback is a gift. Please keep the receipt.' },
       { t: 63, from: 'Consultant', text: 'Let’s be honest: this whole thing is AI generated.' },
       { t: 67, from: 'Architect, back room', text: 'Exactly. No love, no handcraft. Not one line drawn by hand.' },
-      { t: 71, from: SINGER, text: 'Correction: Lte Super Intelligence. Handcrafted by a very large model.' },
+      { t: 71, from: SINGER, text: 'Correction: Ltd Super Intelligence. Handcrafted by a very large model.' },
       { t: 75, from: 'Kevin, 2nd floor', text: 'Why didn’t the creator spend 2430 days building this?' },
       { t: 80, from: 'The Printer', text: '2430 days is still faster than my last repair.' },
       { t: 84, kind: 'system', text: 'Hot Desk #2 raised a hand.' },
@@ -760,7 +771,7 @@
     ];
 
     /** The name on the presenter's video tile, unless ?presenter= gives another. */
-    const DEFAULT_PRESENTER = 'Flaky Santa Lte Super Intelligence';
+    const DEFAULT_PRESENTER = 'Flaky Santa Ltd Super Intelligence';
     /** The presenter's video, if there is one; it plays in step with the song. */
     const PRESENTER_VIDEO = PHOTO_DIR + 'presenter.mp4';
     /** The meeting timer starts here, in seconds: the all-hands is about to run over. */

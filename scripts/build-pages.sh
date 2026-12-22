@@ -69,7 +69,8 @@ page about "$(project)"
 # Nor does the spooky story; its link preview points at this build, like the music page's.
 page spooky "$(project)$(site)"
 # The Christmas slides are one self-contained page; the song is in public/media/songs/.
-page rochuspark "$(project)"
+# Their link preview points at this build too.
+page rochuspark "$(project)$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
@@ -94,6 +95,8 @@ test -s _site/public/media/songs/flaky-santa-christmas-at-rochuspark-instrumenta
 grep -q "qr-track.js?v=$VERSION" _site/rochuspark.html
 grep -q "rochuspark-llm.js?v=$VERSION" _site/rochuspark.html
 grep -q "rochuspark-export.js?v=$VERSION" _site/rochuspark.html
+grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
+test -s _site/public/media/rochuspark-share.jpg
 test -s _site/public/js/rochuspark-llm.js
 test -s _site/public/js/rochuspark-export.js
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
