@@ -783,11 +783,14 @@
     const TILE_PEEK_PX = 28;
     /** Whether reel mode (9:16, see the CSS) was on, kept in this browser. */
     const REEL_KEY = 'rochuspark-reel';
-    /** The song has arrived at the slide it was sent to when it is this close, in seconds. */
-    const SEEK_TOLERANCE = 0.75;
+    /** The song is near the spot it was sent to when it is this close, in seconds. */
+    const SEEK_TOLERANCE = 1.5;
+    /** It has arrived once it has played on from there for this long, in seconds: a browser
+     * may report the new time for a moment and still start at 0. */
+    const SEEK_SETTLED = 0.3;
     /** While it has not, try again this often (ms), and this many times. */
     const SEEK_RETRY_MS = 200;
-    const SEEK_TRIES = 10;
+    const SEEK_TRIES = 5;
     /** Resync the presenter video when it drifts more than this from the song, in seconds. */
     const VIDEO_DRIFT = 0.25;
 
@@ -1127,7 +1130,9 @@
 
     /** The song's time, or where it will be once it plays. */
     function songTime() {
-      return pendingTime ?? audio.currentTime;
+      if (pendingTime === null) return audio.currentTime;
+      const arriving = !audio.paused && Math.abs(audio.currentTime - seekTarget()) < SEEK_TOLERANCE;
+      return arriving ? audio.currentTime : pendingTime;
     }
 
     /** pendingTime, kept just before the end of the song so that there is something to play. */
@@ -1149,14 +1154,52 @@
       if (pendingTime === null || audio.paused || audio.seeking
         || audio.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
       const target = seekTarget();
-      if (Math.abs(audio.currentTime - target) < SEEK_TOLERANCE) { pendingTime = null; return; }
+      const ahead = audio.currentTime - target;
+      if (Math.abs(ahead) < SEEK_TOLERANCE) {
+        if (ahead >= SEEK_SETTLED) pendingTime = null;
+        return;
+      }
       const now = performance.now();
       if (now - lastSeekCheck < SEEK_RETRY_MS) return;
       lastSeekCheck = now;
-      // A song that cannot be moved plays on from where it is, and the slides follow it.
-      if (++seekMisses > SEEK_TRIES) { pendingTime = null; return; }
+      if (!canSeekTo(target) || ++seekMisses > SEEK_TRIES) loadWholeSong();
+      else audio.currentTime = target;
+    }
+
+    /** Whether the browser can move the loaded song to `t`. */
+    function canSeekTo(t) {
       const { seekable } = audio;
-      if (seekable.length && seekable.end(seekable.length - 1) >= target) audio.currentTime = target;
+      return seekable.length > 0 && seekable.end(seekable.length - 1) >= t;
+    }
+
+    /** Songs downloaded whole, as blob addresses by file (null while one is on its way). */
+    const wholeSongs = new Map();
+
+    /** Downloads the song and plays it from memory, at the time it was sent to: there every
+     * browser can move it, also when it could not in the file on the web server. */
+    async function loadWholeSong() {
+      const src = vocals ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+      if (wholeSongs.has(src)) {
+        // In memory already and still not movable: play on from here, the slides follow.
+        if (wholeSongs.get(src)) pendingTime = null;
+        return;
+      }
+      wholeSongs.set(src, null);
+      try {
+        const response = await fetch(src);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        wholeSongs.set(src, URL.createObjectURL(await response.blob()));
+      } catch {
+        wholeSongs.delete(src);
+        pendingTime = null;
+        return;
+      }
+      // The vocals may have been switched meanwhile, or the song may have got there itself.
+      if (pendingTime === null || src !== (vocals ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL)) return;
+      const playing = !audio.paused;
+      seekMisses = 0;
+      audio.src = wholeSongs.get(src);
+      if (playing) audio.play().catch(() => {});
     }
 
     function togglePlay() {
@@ -1420,7 +1463,8 @@
       // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
       // it plays there songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
-      audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+      const src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+      audio.src = wholeSongs.get(src) ?? src;
       if (playing) audio.play().catch(() => {});
       if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
     }
@@ -1586,6 +1630,10 @@
       drawMarks();
     });
     for (const type of ['playing', 'timeupdate']) audio.addEventListener(type, settleSeek);
+    // Better to find out before the song is started that it cannot be moved.
+    audio.addEventListener('canplaythrough', () => {
+      if (pendingTime > 0 && !canSeekTo(seekTarget())) loadWholeSong();
+    });
     audio.addEventListener('ended', () => { pendingTime = null; show(deck.length - 1); });
 
     function seekTo(clientX) {
