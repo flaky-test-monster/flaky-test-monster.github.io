@@ -299,7 +299,8 @@
     /* Controls under the slide: hidden while the song plays and the mouse rests. */
     .bar {
       position: fixed; left: 0; right: 0; bottom: var(--call-bar-h); padding: 10px 18px 12px;
-      display: flex; align-items: center; gap: 14px; font-size: .9rem; color: #c9ced6;
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+      gap: 10px 14px; font-size: .9rem; color: #c9ced6; container-type: inline-size;
       background: linear-gradient(transparent, rgb(20 23 28 / .92) 40%);
       transition: opacity .6s;
     }
@@ -315,6 +316,22 @@
     .progress i { position: absolute; top: -3px; width: 1px; height: 12px; background: rgb(255 255 255 / .35); }
     .tabular { font-variant-numeric: tabular-nums; min-width: 5.5ch; text-align: right; white-space: nowrap; }
     .progress { min-width: 48px; }
+    /* These go by the bar's own width, which the chat and reel mode narrow too: first the
+       buttons lose their labels, then the song's progress gets its own line above them. */
+    @container (max-width: 950px) {
+      .bar .label { display: none; }
+    }
+    @container (max-width: 680px) {
+      .bar .progress { order: -1; flex: 1 0 100%; }
+    }
+    @container (max-width: 480px) {
+      #time { display: none; }
+      .bar button { padding: .35em .5em; }
+      .bar .tabular { min-width: 0; }
+    }
+    @container (max-width: 335px) {
+      #count { display: none; }
+    }
     /* The monsters of the Reactions button fly over everything and never catch a click. */
     .reactions { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
     /* They are plain white; the shadow keeps them visible on the white slides. */
@@ -325,8 +342,8 @@
       max-width: min(40em, calc(100vw - 32px)); text-align: center; z-index: 50;
     }
     .help {
-      position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + 58px); background: #fff; color: var(--ink);
-      max-height: calc(100dvh - var(--call-bar-h) - 76px); overflow-y: auto;
+      position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + var(--bar-h, 52px) + 6px); background: #fff; color: var(--ink);
+      max-height: calc(100dvh - var(--call-bar-h) - var(--bar-h, 52px) - 24px); overflow-y: auto;
       border-top: 4px solid var(--brand-bright); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
       box-shadow: 0 10px 30px rgb(0 0 0 / .35);
     }
@@ -340,16 +357,15 @@
     body.idle { cursor: none; }
 
     /* Tablets and small laptops: the chat floats over the stage instead of squeezing the
-       slide, and the playback bar shows icons only. */
+       slide. */
     @media (max-width: 1000px) {
       .chat {
         position: fixed; top: 0; right: 0; bottom: var(--call-bar-h); width: min(340px, 100%);
         z-index: 30; box-shadow: -8px 0 24px rgb(0 0 0 / .35);
       }
       body.chat-open .call-top { right: 0; }
-      body.chat-open .bar { right: min(340px, 100%); }
+      body.chat-open .bar { right: min(340px, 100%); gap: 10px 6px; padding: 12px 10px; }
       body.chat-open .help { right: 358px; }
-      .bar .label { display: none; }
     }
     /* Phones, upright or sideways: the call's chrome gets compact, the chat covers the whole
        stage, and the made-up toolbar keeps only its main buttons. */
@@ -368,14 +384,13 @@
       .call-bar .tool.share, .call-bar .tool.optional, .call-bar .left { display: none; }
       .call-bar .end { padding: .5em .9em; }
       .badge { right: 2px; }
-      .bar { bottom: var(--call-bar-h); gap: 8px; padding: 8px 10px 10px; font-size: .8rem; }
+      .bar { bottom: var(--call-bar-h); gap: 10px 8px; padding: 12px 10px 10px; font-size: .8rem; }
       .bar button { padding: .35em .6em; }
-      .bar .label { display: none; }
-      .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + 52px); }
+      .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + var(--bar-h, 52px) + 6px); }
     }
     /* Very narrow phones: the playback bar keeps play, back, next, progress and the slide count. */
     @media (max-width: 480px) {
-      .bar { gap: 6px; padding: 8px 6px 10px; }
+      .bar { gap: 10px 4px; padding: 12px 6px 10px; }
       .bar button { padding: .35em .5em; }
       #time { display: none; }
       .tabular { min-width: 0; }
@@ -501,10 +516,10 @@
     .reel .call-bar .tool.share, .reel .call-bar .tool.optional, .reel .call-bar .left { display: none; }
     .reel .call-bar .end { padding: .5em .9em; }
     .reel .badge { right: 2px; }
-    .reel .bar { right: 0; gap: 8px; padding: 8px 10px 10px; font-size: .8rem; }
-    .reel .bar button { padding: .35em .6em; }
+    .reel .bar { right: 0; gap: 10px 4px; padding: 12px 6px 10px; font-size: .8rem; }
+    .reel .bar button { padding: .35em .5em; }
     .reel .bar .label, .reel #time { display: none; }
-    .reel .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + 52px); }
+    .reel .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + var(--bar-h, 52px) + 6px); }
     #reelButton[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
 
     @media (prefers-reduced-motion: reduce) {
@@ -617,9 +632,11 @@
   <div class="toast" id="toast" role="status" hidden></div>
 
   <div class="bar" id="bar">
-    <button type="button" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM14 2.5v11L6 8z"/></svg></button>
+    <button type="button" id="toStart" aria-label="Skip to the start" title="Skip to the start (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM14 2.5v11L6 8z"/></svg></button>
+    <button type="button" id="prev" aria-label="Previous slide" title="Previous slide (←)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 12 3.5 7.5 8l4.5 4.5-1.5 1.5-6-6z"/></svg></button>
     <button type="button" id="play" aria-label="Play"></button>
-    <button type="button" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2 2.5v11L10 8z"/></svg></button>
+    <button type="button" id="next" aria-label="Next slide" title="Next slide (→)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 4 3.5 8.5 8 4 12.5 5.5 14l6-6z"/></svg></button>
+    <button type="button" id="toEnd" aria-label="Skip to the end" title="Skip to the end (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2 2.5v11L10 8z"/></svg></button>
     <div class="progress" id="progress" role="slider" tabindex="0" aria-label="Position in the song"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
     <span class="tabular" id="time">0:00</span>
@@ -636,7 +653,7 @@
       <li><kbd>Space</kbd> play / pause</li>
       <li><kbd>→</kbd> <kbd>←</kbd> next / previous slide (the song follows)</li>
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
-      <li><kbd>Home</kbd> back to the start</li>
+      <li><kbd>Home</kbd> <kbd>End</kbd> skip to the start / the end</li>
       <li><kbd>F</kbd> full screen</li>
       <li><kbd>E</kbd> export as a video file (MP4) in a format for YouTube, reels, posts</li>
       <li><kbd>P</kbd> reel mode: upright 9:16, to screen-record for Instagram</li>
@@ -766,6 +783,14 @@
     const TILE_PEEK_PX = 28;
     /** Whether reel mode (9:16, see the CSS) was on, kept in this browser. */
     const REEL_KEY = 'rochuspark-reel';
+    /** The song is near the spot it was sent to when it is this close, in seconds. */
+    const SEEK_TOLERANCE = 1.5;
+    /** It has arrived once it has played on from there for this long, in seconds: a browser
+     * may report the new time for a moment and still start at 0. */
+    const SEEK_SETTLED = 0.3;
+    /** While it has not, try again this often (ms), and this many times. */
+    const SEEK_RETRY_MS = 200;
+    const SEEK_TRIES = 5;
     /** Resync the presenter video when it drifts more than this from the song, in seconds. */
     const VIDEO_DRIFT = 0.25;
 
@@ -1093,19 +1118,98 @@
       index = Math.max(0, Math.min(deck.length - 1, index));
       // Back on the first slide or on past the last: nothing to do, the song plays on.
       if (index !== wanted && index === current) return;
-      if (!tapping) {
-        if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
-        else pendingTime = deck[index].t; // the song has not loaded yet: seek once it has
-      }
+      if (!tapping) seekSong(deck[index].t);
       show(index);
     }
 
-    /** Where the song should be once it has loaded, when a slide was picked before that. */
+    /** Where the song was sent, until it is really playing there (see settleSeek). */
     let pendingTime = null;
+    /** How often the song was found somewhere else since it was sent to pendingTime. */
+    let seekMisses = 0;
+    let lastSeekCheck = 0;
 
-    /** The song's time, or where it will be once it has loaded. */
+    /** The song's time, or where it will be once it plays. */
     function songTime() {
-      return pendingTime ?? audio.currentTime;
+      if (pendingTime === null) return audio.currentTime;
+      const arriving = !audio.paused && Math.abs(audio.currentTime - seekTarget()) < SEEK_TOLERANCE;
+      return arriving ? audio.currentTime : pendingTime;
+    }
+
+    /** pendingTime, kept just before the end of the song so that there is something to play. */
+    function seekTarget() {
+      return Number.isFinite(audio.duration) ? Math.min(pendingTime, audio.duration - 0.1) : pendingTime;
+    }
+
+    /** Sends the song to `t` seconds: now, or as soon as it has loaded. */
+    function seekSong(t) {
+      pendingTime = t;
+      seekMisses = 0;
+      if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) audio.currentTime = seekTarget();
+    }
+
+    /** Checks that the playing song is where it was sent, and sends it there again if not.
+     * A browser may drop a seek made before the first play and start at 0; without this, the
+     * deck would then jump back to the title instead of starting at the slide shown. */
+    function settleSeek() {
+      if (pendingTime === null || audio.paused || audio.seeking
+        || audio.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      const target = seekTarget();
+      const ahead = audio.currentTime - target;
+      if (Math.abs(ahead) < SEEK_TOLERANCE) {
+        if (ahead >= SEEK_SETTLED) pendingTime = null;
+        return;
+      }
+      const now = performance.now();
+      if (now - lastSeekCheck < SEEK_RETRY_MS) return;
+      lastSeekCheck = now;
+      if (!canSeekTo(target) || ++seekMisses > SEEK_TRIES) loadWholeSong();
+      else audio.currentTime = target;
+    }
+
+    /** Whether the browser can move the loaded song to `t`. */
+    function canSeekTo(t) {
+      const { seekable } = audio;
+      return seekable.length > 0 && seekable.end(seekable.length - 1) >= t;
+    }
+
+    /** The file of the song that is playing: with vocals or without. */
+    function songFile() {
+      return vocals ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+    }
+
+    /** Songs downloaded whole, as blob addresses by file (null while one is on its way). */
+    const wholeSongs = new Map();
+
+    /** Downloads the song and plays it from memory, at the time it was sent to: there every
+     * browser can move it, also when it could not in the file on the web server. */
+    async function loadWholeSong() {
+      const src = songFile();
+      if (!wholeSongs.has(src)) {
+        wholeSongs.set(src, null);
+        try {
+          const response = await fetch(src);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          wholeSongs.set(src, URL.createObjectURL(await response.blob()));
+        } catch {
+          wholeSongs.delete(src);
+          // After a vocals switch, pendingTime belongs to the other song, which still needs it.
+          if (src === songFile()) pendingTime = null;
+          return;
+        }
+        // The vocals may have been switched meanwhile, or the song may have got there itself.
+        if (pendingTime === null || src !== songFile()) return;
+      }
+      const whole = wholeSongs.get(src);
+      if (!whole) return; // still on its way
+      if (audio.src === whole) {
+        // Playing from memory already and still not movable: play on, the slides follow.
+        pendingTime = null;
+        return;
+      }
+      const playing = !audio.paused;
+      seekMisses = 0;
+      audio.src = whole;
+      if (playing) audio.play().catch(() => {});
     }
 
     function togglePlay() {
@@ -1271,6 +1375,7 @@
       $('exportProgress').hidden = false;
       $('exportProgress').value = 0;
       $('exportStatus').textContent = 'Recording…';
+      pendingTime = null; // the recorder moves the song itself
       try {
         const { blob, ext } = await exporter.recordVideo({
           page: exportPage(), format, show, from, to, canvas: $('exportCanvas'), signal: run.signal,
@@ -1366,9 +1471,9 @@
       const playing = !audio.paused || (audio.error !== null && wantsToPlay);
       wantsToPlay = playing;
       // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
-      // then songTime() reports it, so the slide does not jump back to the title.
+      // it plays there songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
-      audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+      audio.src = wholeSongs.get(songFile()) ?? songFile();
       if (playing) audio.play().catch(() => {});
       if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
     }
@@ -1496,7 +1601,7 @@
         case 'r': case 'R':
           tappedTimes = null;
           try { localStorage.removeItem(STORAGE_KEY); } catch { /* nothing kept */ }
-          buildDeck(); current = -1; show(indexAt(audio.currentTime)); flash('Timings reset');
+          buildDeck(); current = -1; show(indexAt(songTime())); flash('Timings reset');
           break;
         case '?': case 'h': case 'H': toggleHelp(); break;
         default: return;
@@ -1519,6 +1624,8 @@
     }
 
     $('play').addEventListener('click', togglePlay);
+    $('toStart').addEventListener('click', () => go(0));
+    $('toEnd').addEventListener('click', () => go(deck.length - 1));
     $('prev').addEventListener('click', () => go(current - 1));
     $('next').addEventListener('click', () => go(current + 1));
     $('fullscreen').addEventListener('click', toggleFullscreen);
@@ -1528,23 +1635,24 @@
     audio.addEventListener('play', updatePlayButton);
     audio.addEventListener('pause', updatePlayButton);
     audio.addEventListener('loadedmetadata', () => {
-      if (pendingTime !== null) audio.currentTime = Math.min(pendingTime, audio.duration - 0.1);
-      pendingTime = null;
+      if (pendingTime !== null) seekSong(pendingTime);
       drawMarks();
     });
-    audio.addEventListener('ended', () => show(deck.length - 1));
+    for (const type of ['playing', 'timeupdate']) audio.addEventListener(type, settleSeek);
+    // Better to find out before the song is started that it cannot be moved.
+    audio.addEventListener('canplaythrough', () => {
+      if (pendingTime > 0 && !canSeekTo(seekTarget())) loadWholeSong();
+    });
+    audio.addEventListener('ended', () => { pendingTime = null; show(deck.length - 1); });
 
     function seekTo(clientX) {
       const r = $('progress').getBoundingClientRect();
-      if (audio.duration) { pendingTime = null; audio.currentTime = ((clientX - r.left) / r.width) * audio.duration; }
+      if (audio.duration) seekSong(((clientX - r.left) / r.width) * audio.duration);
     }
     $('progress').addEventListener('click', (e) => seekTo(e.clientX));
     $('progress').addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        const to = Math.max(0, songTime() + (e.key === 'ArrowRight' ? 5 : -5));
-        // Before the song has loaded, a seek has to wait for it (see pendingTime).
-        if (Number.isFinite(audio.duration)) { audio.currentTime = to; pendingTime = null; }
-        else pendingTime = to;
+        seekSong(Math.max(0, songTime() + (e.key === 'ArrowRight' ? 5 : -5)));
         e.stopPropagation(); e.preventDefault();
       }
     });
@@ -1785,6 +1893,11 @@
     new ResizeObserver(([entry]) => {
       document.documentElement.style.setProperty('--call-bar-h', `${Math.round(entry.borderBoxSize[0].blockSize)}px`);
     }).observe(document.querySelector('.call-bar'));
+    new ResizeObserver(([entry]) => {
+      const height = Math.round(entry.borderBoxSize[0].blockSize);
+      // 0 while the chat covers the bar: keep the last height.
+      if (height) document.documentElement.style.setProperty('--bar-h', `${height}px`);
+    }).observe($('bar'));
 
     /** The meeting timer counts up from MEETING_START. */
     const meetingStarted = Date.now();
