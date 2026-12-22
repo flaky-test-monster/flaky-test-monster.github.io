@@ -299,7 +299,8 @@
     /* Controls under the slide: hidden while the song plays and the mouse rests. */
     .bar {
       position: fixed; left: 0; right: 0; bottom: var(--call-bar-h); padding: 10px 18px 12px;
-      display: flex; align-items: center; gap: 14px; font-size: .9rem; color: #c9ced6;
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+      gap: 10px 14px; font-size: .9rem; color: #c9ced6; container-type: inline-size;
       background: linear-gradient(transparent, rgb(20 23 28 / .92) 40%);
       transition: opacity .6s;
     }
@@ -315,6 +316,22 @@
     .progress i { position: absolute; top: -3px; width: 1px; height: 12px; background: rgb(255 255 255 / .35); }
     .tabular { font-variant-numeric: tabular-nums; min-width: 5.5ch; text-align: right; white-space: nowrap; }
     .progress { min-width: 48px; }
+    /* These go by the bar's own width, which the chat and reel mode narrow too: first the
+       buttons lose their labels, then the song's progress gets its own line above them. */
+    @container (max-width: 950px) {
+      .bar .label { display: none; }
+    }
+    @container (max-width: 680px) {
+      .bar .progress { order: -1; flex: 1 0 100%; }
+    }
+    @container (max-width: 480px) {
+      #time { display: none; }
+      .bar button { padding: .35em .5em; }
+      .bar .tabular { min-width: 0; }
+    }
+    @container (max-width: 335px) {
+      #count { display: none; }
+    }
     /* The monsters of the Reactions button fly over everything and never catch a click. */
     .reactions { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
     /* They are plain white; the shadow keeps them visible on the white slides. */
@@ -325,8 +342,8 @@
       max-width: min(40em, calc(100vw - 32px)); text-align: center; z-index: 50;
     }
     .help {
-      position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + 58px); background: #fff; color: var(--ink);
-      max-height: calc(100dvh - var(--call-bar-h) - 76px); overflow-y: auto;
+      position: fixed; right: 18px; bottom: calc(var(--call-bar-h) + var(--bar-h, 52px) + 6px); background: #fff; color: var(--ink);
+      max-height: calc(100dvh - var(--call-bar-h) - var(--bar-h, 52px) - 24px); overflow-y: auto;
       border-top: 4px solid var(--brand-bright); padding: 14px 18px; font-size: .9rem; line-height: 1.7;
       box-shadow: 0 10px 30px rgb(0 0 0 / .35);
     }
@@ -340,16 +357,15 @@
     body.idle { cursor: none; }
 
     /* Tablets and small laptops: the chat floats over the stage instead of squeezing the
-       slide, and the playback bar shows icons only. */
+       slide. */
     @media (max-width: 1000px) {
       .chat {
         position: fixed; top: 0; right: 0; bottom: var(--call-bar-h); width: min(340px, 100%);
         z-index: 30; box-shadow: -8px 0 24px rgb(0 0 0 / .35);
       }
       body.chat-open .call-top { right: 0; }
-      body.chat-open .bar { right: min(340px, 100%); }
+      body.chat-open .bar { right: min(340px, 100%); gap: 10px 6px; padding: 12px 10px; }
       body.chat-open .help { right: 358px; }
-      .bar .label { display: none; }
     }
     /* Phones, upright or sideways: the call's chrome gets compact, the chat covers the whole
        stage, and the made-up toolbar keeps only its main buttons. */
@@ -368,14 +384,13 @@
       .call-bar .tool.share, .call-bar .tool.optional, .call-bar .left { display: none; }
       .call-bar .end { padding: .5em .9em; }
       .badge { right: 2px; }
-      .bar { bottom: var(--call-bar-h); gap: 8px; padding: 8px 10px 10px; font-size: .8rem; }
+      .bar { bottom: var(--call-bar-h); gap: 10px 8px; padding: 12px 10px 10px; font-size: .8rem; }
       .bar button { padding: .35em .6em; }
-      .bar .label { display: none; }
-      .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + 52px); }
+      .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + var(--bar-h, 52px) + 6px); }
     }
     /* Very narrow phones: the playback bar keeps play, back, next, progress and the slide count. */
     @media (max-width: 480px) {
-      .bar { gap: 6px; padding: 8px 6px 10px; }
+      .bar { gap: 10px 4px; padding: 12px 6px 10px; }
       .bar button { padding: .35em .5em; }
       #time { display: none; }
       .tabular { min-width: 0; }
@@ -501,10 +516,10 @@
     .reel .call-bar .tool.share, .reel .call-bar .tool.optional, .reel .call-bar .left { display: none; }
     .reel .call-bar .end { padding: .5em .9em; }
     .reel .badge { right: 2px; }
-    .reel .bar { right: 0; gap: 8px; padding: 8px 10px 10px; font-size: .8rem; }
-    .reel .bar button { padding: .35em .6em; }
+    .reel .bar { right: 0; gap: 10px 4px; padding: 12px 6px 10px; font-size: .8rem; }
+    .reel .bar button { padding: .35em .5em; }
     .reel .bar .label, .reel #time { display: none; }
-    .reel .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + 52px); }
+    .reel .help { right: 10px; left: 10px; bottom: calc(var(--call-bar-h) + var(--bar-h, 52px) + 6px); }
     #reelButton[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
 
     @media (prefers-reduced-motion: reduce) {
@@ -617,9 +632,11 @@
   <div class="toast" id="toast" role="status" hidden></div>
 
   <div class="bar" id="bar">
-    <button type="button" id="prev" aria-label="Previous slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM14 2.5v11L6 8z"/></svg></button>
+    <button type="button" id="toStart" aria-label="Skip to the start" title="Skip to the start (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM14 2.5v11L6 8z"/></svg></button>
+    <button type="button" id="prev" aria-label="Previous slide" title="Previous slide (←)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 12 3.5 7.5 8l4.5 4.5-1.5 1.5-6-6z"/></svg></button>
     <button type="button" id="play" aria-label="Play"></button>
-    <button type="button" id="next" aria-label="Next slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2 2.5v11L10 8z"/></svg></button>
+    <button type="button" id="next" aria-label="Next slide" title="Next slide (→)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 4 3.5 8.5 8 4 12.5 5.5 14l6-6z"/></svg></button>
+    <button type="button" id="toEnd" aria-label="Skip to the end" title="Skip to the end (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2 2.5v11L10 8z"/></svg></button>
     <div class="progress" id="progress" role="slider" tabindex="0" aria-label="Position in the song"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
     <span class="tabular" id="time">0:00</span>
@@ -636,7 +653,7 @@
       <li><kbd>Space</kbd> play / pause</li>
       <li><kbd>→</kbd> <kbd>←</kbd> next / previous slide (the song follows)</li>
       <li>Click / tap the slide: next (its left edge: previous) · swipe left / right on touch</li>
-      <li><kbd>Home</kbd> back to the start</li>
+      <li><kbd>Home</kbd> <kbd>End</kbd> skip to the start / the end</li>
       <li><kbd>F</kbd> full screen</li>
       <li><kbd>E</kbd> export as a video file (MP4) in a format for YouTube, reels, posts</li>
       <li><kbd>P</kbd> reel mode: upright 9:16, to screen-record for Instagram</li>
@@ -1554,6 +1571,8 @@
     }
 
     $('play').addEventListener('click', togglePlay);
+    $('toStart').addEventListener('click', () => go(0));
+    $('toEnd').addEventListener('click', () => go(deck.length - 1));
     $('prev').addEventListener('click', () => go(current - 1));
     $('next').addEventListener('click', () => go(current + 1));
     $('fullscreen').addEventListener('click', toggleFullscreen);
@@ -1817,6 +1836,11 @@
     new ResizeObserver(([entry]) => {
       document.documentElement.style.setProperty('--call-bar-h', `${Math.round(entry.borderBoxSize[0].blockSize)}px`);
     }).observe(document.querySelector('.call-bar'));
+    new ResizeObserver(([entry]) => {
+      const height = Math.round(entry.borderBoxSize[0].blockSize);
+      // 0 while the chat covers the bar: keep the last height.
+      if (height) document.documentElement.style.setProperty('--bar-h', `${height}px`);
+    }).observe($('bar'));
 
     /** The meeting timer counts up from MEETING_START. */
     const meetingStarted = Date.now();
