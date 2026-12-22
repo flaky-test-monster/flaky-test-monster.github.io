@@ -316,8 +316,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to
 the first deploy.
 
 The site works from any account: the workflows build it for this repository's own Pages
-address, `https://<owner>.github.io/<repo>/`, which the absolute links need (the music
-page's link preview image). A repository named `<owner>.github.io` is served at the root,
+address, `https://<owner>.github.io/<repo>/`, which the absolute links need (the
+link preview images). A repository named `<owner>.github.io` is served at the root,
 `https://<owner>.github.io/`, and the workflows build for that. If the site is served
 somewhere else, such as a custom domain, set the repository variable `SITE_URL` (**Settings → Secrets and variables → Actions → Variables**) to that address,
 for example `https://flaky.example.com/`. To build locally for another address, run
@@ -523,6 +523,9 @@ and needs no backend.
   it. Chrome, Edge and Safari save an MP4; Firefox can only save WebM, which most apps also
   take (convert with `ffmpeg -i in.webm out.mp4` if one does not). The drawing is
   `public/js/rochuspark-export.js`.
+- **Link preview:** a link shared in WhatsApp or another chat shows the opening screen with a
+  play button, `public/media/rochuspark-share.jpg` (1200 × 630). It is a still picture, since
+  WhatsApp does not play videos in link previews; make a new one when the first slide changes.
 - **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
   song there, Home goes back to the start, K switches the vocals off and on, F or the
   **Full screen** button is full screen, P is reel mode, E exports a video, `?` lists the keys.
