@@ -528,7 +528,8 @@ and needs no backend.
   **Full screen** button is full screen, P is reel mode, E exports a video, `?` lists the keys.
 - **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
   the previous one; on a touch screen, swipe left or right. The back and next buttons beside
-  play do the same. The song always jumps to the slide.
+  play do the same. The song always jumps to the slide, also before it has been started: Play
+  then begins at the slide shown.
 - **Timing:** the line start times come from Whisper word timestamps on the recording. To
   adjust them, press T: the song starts from the top, and you press ↓ as each line starts.
   The times are kept in that browser; C copies them, R resets them. To make them the

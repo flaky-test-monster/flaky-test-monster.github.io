@@ -766,6 +766,11 @@
     const TILE_PEEK_PX = 28;
     /** Whether reel mode (9:16, see the CSS) was on, kept in this browser. */
     const REEL_KEY = 'rochuspark-reel';
+    /** The song has arrived at the slide it was sent to when it is this close, in seconds. */
+    const SEEK_TOLERANCE = 0.75;
+    /** While it has not, try again this often (ms), and this many times. */
+    const SEEK_RETRY_MS = 200;
+    const SEEK_TRIES = 10;
     /** Resync the presenter video when it drifts more than this from the song, in seconds. */
     const VIDEO_DRIFT = 0.25;
 
@@ -1093,19 +1098,48 @@
       index = Math.max(0, Math.min(deck.length - 1, index));
       // Back on the first slide or on past the last: nothing to do, the song plays on.
       if (index !== wanted && index === current) return;
-      if (!tapping) {
-        if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(deck[index].t, audio.duration - 0.1);
-        else pendingTime = deck[index].t; // the song has not loaded yet: seek once it has
-      }
+      if (!tapping) seekSong(deck[index].t);
       show(index);
     }
 
-    /** Where the song should be once it has loaded, when a slide was picked before that. */
+    /** Where the song was sent, until it is really playing there (see settleSeek). */
     let pendingTime = null;
+    /** How often the song was found somewhere else since it was sent to pendingTime. */
+    let seekMisses = 0;
+    let lastSeekCheck = 0;
 
-    /** The song's time, or where it will be once it has loaded. */
+    /** The song's time, or where it will be once it plays. */
     function songTime() {
       return pendingTime ?? audio.currentTime;
+    }
+
+    /** pendingTime, kept just before the end of the song so that there is something to play. */
+    function seekTarget() {
+      return Number.isFinite(audio.duration) ? Math.min(pendingTime, audio.duration - 0.1) : pendingTime;
+    }
+
+    /** Sends the song to `t` seconds: now, or as soon as it has loaded. */
+    function seekSong(t) {
+      pendingTime = t;
+      seekMisses = 0;
+      if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) audio.currentTime = seekTarget();
+    }
+
+    /** Checks that the playing song is where it was sent, and sends it there again if not.
+     * A browser may drop a seek made before the first play and start at 0; without this, the
+     * deck would then jump back to the title instead of starting at the slide shown. */
+    function settleSeek() {
+      if (pendingTime === null || audio.paused || audio.seeking
+        || audio.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      const target = seekTarget();
+      if (Math.abs(audio.currentTime - target) < SEEK_TOLERANCE) { pendingTime = null; return; }
+      const now = performance.now();
+      if (now - lastSeekCheck < SEEK_RETRY_MS) return;
+      lastSeekCheck = now;
+      // A song that cannot be moved plays on from where it is, and the slides follow it.
+      if (++seekMisses > SEEK_TRIES) { pendingTime = null; return; }
+      const { seekable } = audio;
+      if (seekable.length && seekable.end(seekable.length - 1) >= target) audio.currentTime = target;
     }
 
     function togglePlay() {
@@ -1271,6 +1305,7 @@
       $('exportProgress').hidden = false;
       $('exportProgress').value = 0;
       $('exportStatus').textContent = 'Recording…';
+      pendingTime = null; // the recorder moves the song itself
       try {
         const { blob, ext } = await exporter.recordVideo({
           page: exportPage(), format, show, from, to, canvas: $('exportCanvas'), signal: run.signal,
@@ -1366,7 +1401,7 @@
       const playing = !audio.paused || (audio.error !== null && wantsToPlay);
       wantsToPlay = playing;
       // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
-      // then songTime() reports it, so the slide does not jump back to the title.
+      // it plays there songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
       audio.src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
       if (playing) audio.play().catch(() => {});
@@ -1496,7 +1531,7 @@
         case 'r': case 'R':
           tappedTimes = null;
           try { localStorage.removeItem(STORAGE_KEY); } catch { /* nothing kept */ }
-          buildDeck(); current = -1; show(indexAt(audio.currentTime)); flash('Timings reset');
+          buildDeck(); current = -1; show(indexAt(songTime())); flash('Timings reset');
           break;
         case '?': case 'h': case 'H': toggleHelp(); break;
         default: return;
@@ -1528,23 +1563,20 @@
     audio.addEventListener('play', updatePlayButton);
     audio.addEventListener('pause', updatePlayButton);
     audio.addEventListener('loadedmetadata', () => {
-      if (pendingTime !== null) audio.currentTime = Math.min(pendingTime, audio.duration - 0.1);
-      pendingTime = null;
+      if (pendingTime !== null) seekSong(pendingTime);
       drawMarks();
     });
-    audio.addEventListener('ended', () => show(deck.length - 1));
+    for (const type of ['playing', 'timeupdate']) audio.addEventListener(type, settleSeek);
+    audio.addEventListener('ended', () => { pendingTime = null; show(deck.length - 1); });
 
     function seekTo(clientX) {
       const r = $('progress').getBoundingClientRect();
-      if (audio.duration) { pendingTime = null; audio.currentTime = ((clientX - r.left) / r.width) * audio.duration; }
+      if (audio.duration) seekSong(((clientX - r.left) / r.width) * audio.duration);
     }
     $('progress').addEventListener('click', (e) => seekTo(e.clientX));
     $('progress').addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        const to = Math.max(0, songTime() + (e.key === 'ArrowRight' ? 5 : -5));
-        // Before the song has loaded, a seek has to wait for it (see pendingTime).
-        if (Number.isFinite(audio.duration)) { audio.currentTime = to; pendingTime = null; }
-        else pendingTime = to;
+        seekSong(Math.max(0, songTime() + (e.key === 'ArrowRight' ? 5 : -5)));
         e.stopPropagation(); e.preventDefault();
       }
     });
