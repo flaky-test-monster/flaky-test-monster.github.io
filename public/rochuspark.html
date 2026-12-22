@@ -1172,33 +1172,43 @@
       return seekable.length > 0 && seekable.end(seekable.length - 1) >= t;
     }
 
+    /** The file of the song that is playing: with vocals or without. */
+    function songFile() {
+      return vocals ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
+    }
+
     /** Songs downloaded whole, as blob addresses by file (null while one is on its way). */
     const wholeSongs = new Map();
 
     /** Downloads the song and plays it from memory, at the time it was sent to: there every
      * browser can move it, also when it could not in the file on the web server. */
     async function loadWholeSong() {
-      const src = vocals ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
-      if (wholeSongs.has(src)) {
-        // In memory already and still not movable: play on from here, the slides follow.
-        if (wholeSongs.get(src)) pendingTime = null;
-        return;
+      const src = songFile();
+      if (!wholeSongs.has(src)) {
+        wholeSongs.set(src, null);
+        try {
+          const response = await fetch(src);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          wholeSongs.set(src, URL.createObjectURL(await response.blob()));
+        } catch {
+          wholeSongs.delete(src);
+          // After a vocals switch, pendingTime belongs to the other song, which still needs it.
+          if (src === songFile()) pendingTime = null;
+          return;
+        }
+        // The vocals may have been switched meanwhile, or the song may have got there itself.
+        if (pendingTime === null || src !== songFile()) return;
       }
-      wholeSongs.set(src, null);
-      try {
-        const response = await fetch(src);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        wholeSongs.set(src, URL.createObjectURL(await response.blob()));
-      } catch {
-        wholeSongs.delete(src);
+      const whole = wholeSongs.get(src);
+      if (!whole) return; // still on its way
+      if (audio.src === whole) {
+        // Playing from memory already and still not movable: play on, the slides follow.
         pendingTime = null;
         return;
       }
-      // The vocals may have been switched meanwhile, or the song may have got there itself.
-      if (pendingTime === null || src !== (vocals ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL)) return;
       const playing = !audio.paused;
       seekMisses = 0;
-      audio.src = wholeSongs.get(src);
+      audio.src = whole;
       if (playing) audio.play().catch(() => {});
     }
 
@@ -1463,8 +1473,7 @@
       // A new source starts at 0: the loadedmetadata handler seeks to pendingTime, and until
       // it plays there songTime() reports it, so the slide does not jump back to the title.
       pendingTime = t > 0 ? t : null;
-      const src = on ? SONG_WITH_VOCALS : SONG_INSTRUMENTAL;
-      audio.src = wholeSongs.get(src) ?? src;
+      audio.src = wholeSongs.get(songFile()) ?? songFile();
       if (playing) audio.play().catch(() => {});
       if (announce) flash(on ? 'Unmuted: Flaky Santa sings again' : 'Muted: your turn to sing');
     }
