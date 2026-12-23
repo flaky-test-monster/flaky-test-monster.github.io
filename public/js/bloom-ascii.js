@@ -325,9 +325,10 @@ export function createScreen(canvas) {
 
     /**
      * A flower head, over whatever is behind it. turn squeezes it sideways, as when it is
-     * turned: 1 faces the viewer, 0 is edge-on, -1 faces away.
+     * turned: 1 faces the viewer, 0 is edge-on, -1 faces away. A flower with a heart color
+     * has a center of that color, core wide, and hides what is behind its gaps.
      */
-    flower({ kind, petals }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
+    flower({ kind, petals, heart, core }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
       if (radius < 2) return;
       const facing = (turn < 0 ? -1 : 1) * Math.max(0.16, Math.abs(turn));
       const cx = x * scaleX;
@@ -347,9 +348,17 @@ export function createScreen(canvas) {
           const v = (dy * cos - dx * sin) / squash;
           const away = Math.sqrt(u * u + v * v);
           if (kind === 4 ? Math.abs(u) > 1 || Math.abs(v) > 1 : away > 1) continue;
-          const shade = petal(kind, petals, u, v, away);
-          if (shade < 0) continue;
+          let shade = petal(kind, petals, u, v, away);
           const i = (py * across + px) * 3;
+          if (heart) {
+            if (away < core) {
+              const glow = 1.05 - 0.35 * (away / core) ** 2;
+              for (let k = 0; k < 3; k++) scene[i + k] = heart[k] * glow;
+              continue;
+            }
+            shade = shade < 0 ? 0 : Math.max(shade, 0.7);
+          }
+          if (shade < 0) continue;
           const lit = shade * light;
           scene[i] += (r * lit - scene[i]) * cover;
           scene[i + 1] += (g * lit - scene[i + 1]) * cover;

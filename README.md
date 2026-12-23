@@ -547,6 +547,8 @@ over pipes, crates and mushrooms for the coins above them: every jump starts and
 beat. They open one by one, then their heads lift off and burst into colorful fireworks in the shape of the flower they were, always on a beat. The big fireworks
 are at 2:30 and 3:01, marked `*` on the seek bar.
 
+- **The little flower:** a white daisy with a yellow heart is always in the center. It takes one
+  step per beat, never turns into a firework, and grows from the start of the song to the end.
 - **Camera:** from 1:46 the view slowly turns from the side into a 3D scene: by 2:12 the
   flowers are seen from behind, walking in five lanes toward the horizon, and so are the big
   fireworks. At 3:34 it turns back. With reduced motion it stays at the side.
