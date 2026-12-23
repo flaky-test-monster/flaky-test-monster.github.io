@@ -562,8 +562,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Equalizer:** each flower listens to its own part of the sound, from big dahlias for the bass
   to small dandelions for the treble. Its bloom opens and closes, and its stem stretches, with
   how loud that part is.
-- **Stars:** they stand still and are an equalizer across the whole sky, the bass on the left and
-  the treble on the right: the louder, the higher they light up, and they flare on every beat.
+- **Stars:** the big ones are small round equalizers that stay in place: a ray for each part of the
+  sound, longer the louder it is.
 - **Speed:** it walks at first, one step per beat, and runs from 0:35.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
   behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
