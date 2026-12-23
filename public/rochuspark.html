@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Christmas at Rochuspark · Flaky Santa</title>
+  <title>RoRoRochuspark - The Flaky Santa Monster</title>
   <meta name="description" content="Christmas at Rochuspark: Flaky Santa's coworking Christmas song as a corporate slide deck, one line per slide, in time with the music.">
   <!-- The link preview in WhatsApp and other chats: the deck's opening screen, as a still. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Christmas at Rochuspark · Flaky Santa">
+  <meta property="og:title" content="RoRoRochuspark - The Flaky Santa Monster">
   <meta property="og:description" content="Merry flaky CoWoChristmas! Flaky Santa's coworking carol as a corporate slide deck. Press play and sing along.">
   <meta property="og:url" content="https://kertal.github.io/flakifier/rochuspark.html">
   <meta property="og:image" content="https://kertal.github.io/flakifier/public/media/rochuspark-share.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The opening slide, “Merry flaky CoWoChristmas!”, in a video call with Flaky Santa singing, and a play button">
+  <meta property="og:image:alt" content="The opening slide, “Flaky Santa RoRoRochuspark”, in a video call with Flaky Santa singing, and a play button">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#14171c">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
@@ -23,6 +23,9 @@
   <meta name="flaky-supabase-key" content="">
   <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
   <script type="module" src="public/js/qr-track.js"></script>
+  <!-- Page-view counts (GoatCounter: no cookies, no personal data), and how many chat messages are sent (countChatMessage). -->
+  <script data-goatcounter="https://kertal.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
   <!--
     A self-contained slide deck in the style of a corporate all-hands: one lyric line per
     slide, shown in time with the song, with a photo on each slide. Each slide has a start
@@ -154,12 +157,6 @@
       font: inherit; font-size: 1.1rem; line-height: 1; background: none; border: 0; cursor: pointer; color: #6e6e73;
     }
     .chat header > span { flex: 1; }
-    .chat header .ai-toggle {
-      font-size: .72rem; font-weight: 700; margin-right: 10px; padding: .3em .6em; border-radius: 999px;
-      border: 1px solid #c7c7cc; color: #3a3a3c; background: #fff; white-space: nowrap;
-    }
-    .chat header .ai-toggle[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
-    .chat header .ai-toggle[aria-busy="true"] { background: var(--brand-tint); color: var(--brand); }
     .chat .ai-tag {
       font-size: .62rem; font-weight: 700; color: var(--brand); border: 1px solid currentColor;
       padding: 0 .35em; border-radius: 3px;
@@ -184,9 +181,23 @@
     }
     .chat form { padding: 10px 14px; border-top: 1px solid #dcdce0; }
     .chat .to { font-size: .72rem; color: #6e6e73; margin-bottom: 4px; }
-    .chat input {
-      width: 100%; font: inherit; padding: .55em .7em; border: 1px solid #c7c7cc; border-radius: 6px;
+    /* One box for the message and the Local AI button at its end. */
+    .chat .message {
+      display: flex; align-items: center; background: #fff; border: 1px solid #8e8e93; border-radius: 8px;
     }
+    .chat .message:has(input:focus) { border-color: var(--brand); outline: 1px solid var(--brand); }
+    .chat input {
+      flex: 1; min-width: 0; font: inherit; color: inherit; padding: .7em; background: none; border: 0; outline: 0;
+    }
+    /* Off it is solid green, to be found; on it is quiet, and its label says so. */
+    .chat .ai-toggle {
+      flex: none; display: flex; align-items: center; gap: .4em; margin: 4px; padding: .55em .75em;
+      font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+      color: #fff; background: var(--brand); border: 1px solid var(--brand); border-radius: 6px; cursor: pointer;
+    }
+    .chat .ai-toggle svg { width: 1.1em; height: 1.1em; fill: currentColor; }
+    .chat .ai-toggle:hover { background: var(--brand-dark); }
+    .chat .ai-toggle[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
     body.chat-open .bar { right: 320px; }
     body.chat-open .call-top { right: 320px; }
     body.chat-open .help { right: 338px; }
@@ -493,7 +504,7 @@
     /* The title slide holds the most, so its photo and gaps are a little smaller. */
     .reel .slide.cover { grid-template-rows: 45% 1fr auto; }
     .reel .slide.cover .content { padding-top: 5cqw; gap: 2.4cqw; }
-    /* 9cqw keeps "CoWoChristmas!" inside the column in wide fonts too (Helvetica Neue on iOS). */
+    /* 9cqw keeps "RoRoRochuspark" and "CoWoChristmas!" inside the column in wide fonts too (Helvetica Neue on iOS). */
     .reel .slide.cover .lyric { font-size: 9cqw; }
     .reel .sub { font-size: 4cqw; }
     /* The start button is the first thing to press, so in reel mode it is big, full width and
@@ -572,14 +583,16 @@
   <aside class="chat" id="chat" aria-label="Meeting chat" hidden>
     <header>
       <span>Meeting chat</span>
-      <button type="button" class="ai-toggle" id="aiButton" aria-pressed="false"
-              title="Hecklers written by a small language model running in this browser">Local AI</button>
       <button type="button" id="chatClose" aria-label="Close the chat">&times;</button>
     </header>
     <ol id="chatLog" aria-live="polite"></ol>
     <form id="chatForm">
       <div class="to">To: Everyone</div>
-      <input id="chatInput" type="text" autocomplete="off" placeholder="Type message here…" aria-label="Message to everyone">
+      <div class="message">
+        <input id="chatInput" type="text" autocomplete="off" placeholder="Type message here…" aria-label="Message to everyone">
+        <button type="button" class="ai-toggle" id="aiButton" aria-pressed="false"
+                title="Hecklers written by a small language model running in this browser"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2l1.5 4.5L12 8l-4.5 1.5L6 14l-1.5-4.5L0 8l4.5-1.5zM12.5 0l.8 2.7L16 3.5l-2.7.8-.8 2.7-.8-2.7L9 3.5l2.7-.8z"/></svg><span id="aiLabel">Local AI</span></button>
+      </div>
     </form>
   </aside>
   </div>
@@ -1018,9 +1031,10 @@
       if (s.cover === 'title') {
         content = `
           <div class="kicker"><b>All-hands</b> Q4 2026</div>
-          <h1 class="lyric">Merry flaky <em>CoWoChristmas!</em></h1>
-          <p class="sub">A coworking carol in ${SLIDES.length} lines for
-            <a href="${ROCHUSPARK_URL}" target="_blank" rel="noopener">Rochuspark</a>, featuring Flaky Santa</p>
+          <h1 class="lyric">Flaky Santa<br><em>RoRoRochuspark</em></h1>
+          <p class="sub">A coworking carol for
+            <a href="${ROCHUSPARK_URL}" target="_blank" rel="noopener">Rochuspark</a>, the home of the Flaky Santa
+            Monster and its minion for more than a decade. Thank you!</p>
           <ol class="agenda">
             <li>The song</li>
             <li>Cookies</li>
@@ -1296,7 +1310,7 @@
         video: $('presenter').classList.contains('video-off') ? null : $('presenter').querySelector('video'),
         presenterName: $('presenterName').textContent,
         initials: $('initials').textContent,
-        chat: CHAT, singer: SINGER, meetingStart: MEETING_START, lineCount: SLIDES.length,
+        chat: CHAT, singer: SINGER, meetingStart: MEETING_START,
         vocals: () => vocals,
         // The tile's size and where it was dragged, upright (reel mode's) or wide, so the
         // video shows it where the page does.
@@ -2108,6 +2122,19 @@
 
     $('chatButton').addEventListener('click', () => toggleChat());
     $('chatClose').addEventListener('click', () => toggleChat(false));
+
+    /**
+     * Counts a sent chat message as a GoatCounter event: only that one was sent, never its
+     * text. `no_session` counts every message, not just a visitor's first in eight hours.
+     */
+    function countChatMessage() {
+      try {
+        window.goatcounter?.count?.({
+          path: 'rochuspark-chat-message', title: 'Rochuspark: chat message sent', event: true, no_session: true,
+        });
+      } catch { /* Counting is optional; the chat works without it. */ }
+    }
+
     $('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const text = $('chatInput').value.trim();
@@ -2119,6 +2146,7 @@
       }
       $('chatInput').value = '';
       $('chatLog').scrollTop = $('chatLog').scrollHeight;
+      countChatMessage();
       if (ai.on) aiReply(text);
     });
 
@@ -2211,7 +2239,7 @@
     /** Shows the toggle's state: off, loading (with a percentage) or on. */
     function setAiButton(label, pressed, busy) {
       const button = $('aiButton');
-      button.textContent = label;
+      $('aiLabel').textContent = label;
       button.setAttribute('aria-pressed', String(pressed));
       button.setAttribute('aria-busy', String(busy));
     }

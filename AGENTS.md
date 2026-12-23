@@ -28,7 +28,8 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     vote working when no project is configured. The same project counts QR code scans:
     `public/js/qr-track.js`, on every public page, calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
-  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html` and `about.html`.
+  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html`, `about.html`,
+    `spooky.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
   `await`, `process.loadEnvFile()`; no CommonJS.

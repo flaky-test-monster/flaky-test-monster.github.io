@@ -474,7 +474,7 @@ and needs no backend.
   counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
   `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
   The messages are `CHAT` in the page.
-- **Local AI in the chat:** the chat's **Local AI** button loads a small language model
+- **Local AI in the chat:** the **Local AI** button in the message box loads a small language model
   (Qwen2.5-0.5B-Instruct, about 500 MB, once; the browser caches it) with Transformers.js and
   runs it in the browser: on the graphics card with WebGPU, otherwise on the CPU, slowly.
   Then one of the hecklers answers what you type, and new heckles about the line being sung
@@ -582,8 +582,10 @@ and needs no backend.
 - The 3D viewer loads Three.js from the jsDelivr CDN through an import map, so the result
   page needs internet access. The in-browser pipeline also loads Transformers.js from
   jsDelivr and its models from Hugging Face. Everything else is served locally.
-- The app page and the music page count page views with
+- The app, music, about, spooky and Rochuspark pages count page views with
   [GoatCounter](https://www.goatcounter.com/) (`gc.zgo.at/count.js`): no cookies and no
-  personal data. Blocking it changes nothing else.
+  personal data. The Rochuspark page also counts each message a visitor sends in the chat, as
+  the event `rochuspark-chat-message`; the text is never sent. Visits from localhost are not
+  counted. Blocking it changes nothing else.
 - The printed model is only as good as the photo: face the camera, use even lighting and
   keep the background plain.
