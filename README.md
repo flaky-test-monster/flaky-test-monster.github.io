@@ -565,6 +565,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Pointer:** flowers lean toward it, fast moves make wind, and it drops small blossoms. Left
   to right picks the colors, higher makes the jumps higher and the bursts wider. A click or tap sends a flower
   there, which bursts on the next beat.
+- **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
+  so it always stands in a clear space.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap or swipe up to jump,
   swipe down to duck. One finger can drag while another taps. A tap also starts the song. The
   screen stays on while the song plays, where the browser allows it.

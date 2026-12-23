@@ -29,13 +29,13 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
  */
 const ACTS = [
   { from: 0, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
-  { from: 35, every: 4, count: 1, soak: 0, power: 0.8, hop: 4 },
-  { from: 67, every: 2, count: 1, soak: 0.12, power: 0.95, hop: 4 },
+  { from: 35, every: 8, count: 1, soak: 0, power: 0.8, hop: 4 },
+  { from: 67, every: 4, count: 1, soak: 0.12, power: 0.95, hop: 4 },
   { from: 114.5, every: 8, count: 1, soak: 0.05, power: 0.8, hop: 4 },
-  { from: 150, every: 1, count: 1, soak: 0.45, power: 1.2, hop: 4 },
+  { from: 150, every: 2, count: 1, fan: 4, soak: 0.45, power: 1.2, hop: 4 },
   { from: 166, every: 4, count: 1, soak: 0.2, power: 0.9, hop: 4 },
-  { from: 181.5, every: 1, count: 2, soak: 0.75, power: 1.3, hop: 4 },
-  { from: 213.3, every: 2, count: 1, soak: 0.4, power: 1.1, hop: 4 },
+  { from: 181.5, every: 1, count: 1, fan: 4, soak: 0.75, power: 1.3, hop: 4 },
+  { from: 213.3, every: 4, count: 1, soak: 0.4, power: 1.1, hop: 4 },
   { from: 229, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
 ];
 /** Where the fireworks peak, marked on the seek bar (seconds). */
@@ -64,6 +64,10 @@ const MIDDLE_LANE = 2;
  *  part of the window's height. */
 const YELLOW = [1, 0.8, 0.1];
 const HERO_TALL = 0.36;
+
+/** Room around the little flower, in sizes of its head: no light of the fireworks closer than
+ *  the first, all of it from the second on. */
+const ROOM = [1.3, 2.3];
 
 /** Beats a rocket flies before it bursts. */
 const FLIGHT_BEATS = 3;
@@ -184,7 +188,7 @@ const spark = {
   vx: new Float32Array(MAX_SPARKS), vy: new Float32Array(MAX_SPARKS),
   age: new Float32Array(MAX_SPARKS).fill(1), life: new Float32Array(MAX_SPARKS).fill(1),
   hue: new Float32Array(MAX_SPARKS), drag: new Float32Array(MAX_SPARKS),
-  fall: new Float32Array(MAX_SPARKS), glow: new Float32Array(MAX_SPARKS),
+  fall: new Float32Array(MAX_SPARKS), glow: new Float32Array(MAX_SPARKS), shy: new Uint8Array(MAX_SPARKS),
 };
 let nextSpark = 0;
 
@@ -393,6 +397,7 @@ function collect(cell, lane) {
 const hero = {
   kind: DAISY, petals: 9, heart: YELLOW, core: 0.4, order: 0, foot: 0, lift: 0,
   x: 0, z: 0, up: 0, leg: 0, tall: 0, radius: 0, small: 1, reach: 0, air: 0, crouch: 0, lean: 0, grown: 0,
+  headX: 0, headY: 0, head: 0, footY: 0, // on the screen
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0,
 };
 const keys = { left: false, right: false, down: false, last: -Infinity, jumpAsked: -Infinity };
@@ -496,6 +501,20 @@ function moveHero(dt, music, jump) {
   const sway = Math.sin((music.beat * Math.PI) / 2) * mix(0.16, 0.07, run);
   hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view)) * hero.tall, 7, dt)
     + Math.sin(clock * 24) * hero.stumble * 5 * size + random(1, -1) * charge * 2 * size;
+  const hip = project(hero.x, hero.up, hero.z);
+  hero.headX = hip.x + hero.lean * hip.s;
+  hero.headY = hip.y - hero.tall * hip.s;
+  hero.footY = Math.max(hero.headY + 1, project(hero.x, 0, hero.z).y);
+  hero.head = Math.max(1, hero.radius * hip.s);
+}
+
+/** How much light may be at a point of the screen, 0 to 1, to keep the little flower clear. */
+function room(x, y) {
+  // Down to the feet, the room around the stem is half as wide as around the head.
+  const below = clamp((y - hero.headY) / (hero.footY - hero.headY));
+  const wide = hero.head * (1 - 0.5 * below);
+  const away = Math.hypot(x - hero.headX, y - clamp(y, hero.headY, hero.footY)) / wide;
+  return smooth((away - ROOM[0]) / (ROOM[1] - ROOM[0]));
 }
 
 function drawHero(music) {
@@ -580,12 +599,7 @@ function launch(flight, aim = null, power = 1) {
   const x = from ? from.tipX : random(width);
   // From the grass; seen from behind, from far away.
   const base = mix(ground, camera.horizon + 30, view);
-  // When several go up at once they share the sky instead of all meeting at the pointer.
-  const reach = (rockets.length > 3 ? 0.3 : 0.6) * pointer.pull;
-  const target = aim ?? {
-    x: clamp(mix(random(width * 0.92, width * 0.08), pointer.x + random(260, -260), reach), 40, width - 40),
-    y: clamp(mix(random(height * 0.46, height * 0.12), pointer.y + random(140, -140), reach * 0.7), height * 0.1, height * 0.62),
-  };
+  const target = aim ?? openSky(burstRadius(power));
   rockets.push({
     x, y: from ? from.tipY : base, fromX: x, fromY: from ? from.tipY : base, target,
     kind: from ? from.kind : KINDS[Math.floor(random(KINDS.length))],
@@ -603,19 +617,37 @@ function launch(flight, aim = null, power = 1) {
   }
 }
 
-function addSpark(x, y, vx, vy, life, hue, drag, fall, glow) {
+/** Size of a burst: the higher the pointer, the wider it opens. */
+const burstRadius = (power) => Math.min(width * 0.32, height * 0.24) * power * mix(1, 1.3 - 0.55 * (pointer.y / height), pointer.pull);
+
+/** A place for a burst of this size, near the pointer if it moves, beside the little flower
+ *  and the bursts already on their way rather than on top of them. */
+function openSky(radius) {
+  let best = null;
+  for (let i = 0; i < 14; i++) {
+    const x = random(width * 0.95, width * 0.05);
+    const y = random(height * 0.5, height * 0.1);
+    let score = random(0.2);
+    score -= clamp(1 - (Math.hypot(x - width / 2, y - hero.headY) - hero.head * ROOM[0]) / radius) * 3;
+    for (const { target } of rockets) score -= clamp(1 - Math.hypot(x - target.x, y - target.y) / (radius * 1.6));
+    score -= (Math.hypot(x - pointer.x, y - pointer.y) / width) * pointer.pull * 0.8;
+    if (!best || score > best.score) best = { x, y, score };
+  }
+  return best;
+}
+
+/** @param {number} [shy] 1 for light that keeps away from the little flower, see room() */
+function addSpark(x, y, vx, vy, life, hue, drag, fall, glow, shy = 0) {
   const i = nextSpark;
   nextSpark = (nextSpark + 1) % MAX_SPARKS;
   spark.x[i] = x; spark.y[i] = y; spark.vx[i] = vx; spark.vy[i] = vy;
   spark.age[i] = 0; spark.life[i] = life; spark.hue[i] = hue;
-  spark.drag[i] = drag; spark.fall[i] = fall; spark.glow[i] = glow;
+  spark.drag[i] = drag; spark.fall[i] = fall; spark.glow[i] = glow; spark.shy[i] = shy;
 }
 
 /** Bursts a rocket into sparks that draw the flower it was. */
 function burst({ target: { x, y }, kind, petals, power, hue, angle }) {
-  // The higher the pointer, the wider the fireworks open.
-  const lift = mix(1, 1.3 - 0.55 * (pointer.y / height), pointer.pull);
-  const radius = Math.min(width * 0.36, height * 0.27) * power * lift * random(1.15, 0.85);
+  const radius = burstRadius(power) * random(1.12, 0.85);
   const count = Math.round(clamp(radius * 1.05, 90, 260));
   const tilt = random(1, 0.62);
   const turn = random(TAU);
@@ -653,7 +685,7 @@ function burst({ target: { x, y }, kind, petals, power, hue, angle }) {
     const speed = radius * drag;
     const c = Math.cos(turn) * (flat === 1 ? 0 : 1);
     const s = flat === 1 ? 1 : Math.sin(turn);
-    addSpark(x, y, (ux * c - uy * s) * speed, (ux * s + uy * c) * speed, life, hue + tint, drag, fall, random(1.5, 0.9));
+    addSpark(x, y, (ux * c - uy * s) * speed, (ux * s + uy * c) * speed, life, hue + tint, drag, fall, random(1.5, 0.9), 1);
   }
   lights.push({ x, y, hue, power: Math.min(1, power), age: 0 });
 }
@@ -665,10 +697,12 @@ function onBeat(index) {
   const act = actAt(BEATS[due] + 0.05);
   if (act.every && due % act.every === 0) {
     const flight = BEATS[due] - time;
-    // Each four bars of the big acts open with a fan across the whole sky.
-    const fan = act.every === 1 && due % 16 === 0 ? 5 : 0;
+    // Each four bars of the big acts open with a fan across the whole sky, open in the middle.
+    const fan = due % 16 === 0 ? act.fan ?? 0 : 0;
     for (let i = 0; i < fan; i++) {
-      launch(flight, { x: width * (0.1 + 0.2 * i), y: height * (0.34 - 0.14 * Math.sin((Math.PI * i) / 4)) }, act.power * 0.8);
+      const out = i < fan / 2 ? i : fan - 1 - i; // 0 at the edges
+      const x = 0.08 + 0.17 * out;
+      launch(flight, { x: width * (i < fan / 2 ? x : 1 - x), y: height * (0.36 - 0.18 * out) }, act.power * 0.7);
     }
     const count = REDUCED.matches ? 1 : act.count;
     if (!fan) for (let i = 0; i < count; i++) launch(flight, null, act.power * (due % 4 === 0 ? 1.12 : 0.9));
@@ -762,7 +796,7 @@ function move(dt, music) {
     rocket.angle += rocket.spin * dt * (0.4 + p);
     for (let i = 0; i < 2; i++) {
       addSpark(mix(rocket.x, x, i / 2) + random(4, -4), mix(rocket.y, y, i / 2) + random(4, -4),
-        random(24, -24), random(50, 10), random(0.8, 0.3), rocket.hue + 0.08, 1.5, 40, 0.5 * p + 0.15);
+        random(24, -24), random(50, 10), random(0.8, 0.3), rocket.hue + 0.08, 1.5, 40, 0.5 * p + 0.15, 1);
     }
     rocket.x = x;
     rocket.y = y;
@@ -1021,7 +1055,7 @@ function drawWarp(dt) {
     }
     const x0 = center.x + star.x / tail;
     const y0 = center.y + star.y / tail;
-    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, 0.72, 0.86, 1, star.shade * warp * clamp((1.6 - star.z) * 1.4, 0.15, 0.9));
+    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, 0.72, 0.86, 1, star.shade * warp * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
   }
 }
 
@@ -1064,7 +1098,7 @@ function draw(dt, music) {
     const p = rocket.age / rocket.flight;
     const c = color(rocket.hue);
     const k = smooth(p * 1.3);
-    screen.flower(rocket, rocket.x, rocket.y, rocket.radius * mix(1, 0.4, smooth(p)), rocket.angle, 0.92, mix(1, c[0], k), mix(1, c[1], k), mix(1, c[2], k), 1);
+    screen.flower(rocket, rocket.x, rocket.y, rocket.radius * mix(1, 0.4, smooth(p)), rocket.angle, 0.92, mix(1, c[0], k), mix(1, c[1], k), mix(1, c[2], k), mix(0.15, 1, room(rocket.x, rocket.y)));
   }
 
   for (let i = 0; i < MAX_SPARKS; i++) {
@@ -1073,6 +1107,8 @@ function draw(dt, music) {
     const c = color(spark.hue[i] + p * 0.05);
     const hot = Math.max(0, 1 - spark.age[i] * 5);
     let glow = spark.glow[i] * (1 - p) ** 0.9;
+    if (spark.shy[i]) glow *= room(spark.x[i], spark.y[i]);
+    if (glow < 0.01) continue;
     if (p > 0.55) glow *= 0.65 + 0.35 * Math.sin(clock * 22 + i * 2.4);
     screen.ember(spark.x[i], spark.y[i], mix(c[0], 1, hot), mix(c[1], 1, hot), mix(c[2], 1, hot), glow);
   }
