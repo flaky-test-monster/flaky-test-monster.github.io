@@ -157,12 +157,6 @@
       font: inherit; font-size: 1.1rem; line-height: 1; background: none; border: 0; cursor: pointer; color: #6e6e73;
     }
     .chat header > span { flex: 1; }
-    .chat header .ai-toggle {
-      font-size: .72rem; font-weight: 700; margin-right: 10px; padding: .3em .6em; border-radius: 999px;
-      border: 1px solid #c7c7cc; color: #3a3a3c; background: #fff; white-space: nowrap;
-    }
-    .chat header .ai-toggle[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
-    .chat header .ai-toggle[aria-busy="true"] { background: var(--brand-tint); color: var(--brand); }
     .chat .ai-tag {
       font-size: .62rem; font-weight: 700; color: var(--brand); border: 1px solid currentColor;
       padding: 0 .35em; border-radius: 3px;
@@ -187,9 +181,23 @@
     }
     .chat form { padding: 10px 14px; border-top: 1px solid #dcdce0; }
     .chat .to { font-size: .72rem; color: #6e6e73; margin-bottom: 4px; }
-    .chat input {
-      width: 100%; font: inherit; padding: .55em .7em; border: 1px solid #c7c7cc; border-radius: 6px;
+    /* One box for the message and the Local AI button at its end. */
+    .chat .message {
+      display: flex; align-items: center; background: #fff; border: 1px solid #8e8e93; border-radius: 8px;
     }
+    .chat .message:has(input:focus) { border-color: var(--brand); outline: 1px solid var(--brand); }
+    .chat input {
+      flex: 1; min-width: 0; font: inherit; color: inherit; padding: .7em; background: none; border: 0; outline: 0;
+    }
+    /* Off it is solid green, to be found; on it is quiet, and its label says so. */
+    .chat .ai-toggle {
+      flex: none; display: flex; align-items: center; gap: .4em; margin: 4px; padding: .55em .75em;
+      font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+      color: #fff; background: var(--brand); border: 1px solid var(--brand); border-radius: 6px; cursor: pointer;
+    }
+    .chat .ai-toggle svg { width: 1.1em; height: 1.1em; fill: currentColor; }
+    .chat .ai-toggle:hover { background: var(--brand-dark); }
+    .chat .ai-toggle[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
     body.chat-open .bar { right: 320px; }
     body.chat-open .call-top { right: 320px; }
     body.chat-open .help { right: 338px; }
@@ -575,14 +583,16 @@
   <aside class="chat" id="chat" aria-label="Meeting chat" hidden>
     <header>
       <span>Meeting chat</span>
-      <button type="button" class="ai-toggle" id="aiButton" aria-pressed="false"
-              title="Hecklers written by a small language model running in this browser">Local AI</button>
       <button type="button" id="chatClose" aria-label="Close the chat">&times;</button>
     </header>
     <ol id="chatLog" aria-live="polite"></ol>
     <form id="chatForm">
       <div class="to">To: Everyone</div>
-      <input id="chatInput" type="text" autocomplete="off" placeholder="Type message here…" aria-label="Message to everyone">
+      <div class="message">
+        <input id="chatInput" type="text" autocomplete="off" placeholder="Type message here…" aria-label="Message to everyone">
+        <button type="button" class="ai-toggle" id="aiButton" aria-pressed="false"
+                title="Hecklers written by a small language model running in this browser"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2l1.5 4.5L12 8l-4.5 1.5L6 14l-1.5-4.5L0 8l4.5-1.5zM12.5 0l.8 2.7L16 3.5l-2.7.8-.8 2.7-.8-2.7L9 3.5l2.7-.8z"/></svg><span id="aiLabel">Local AI</span></button>
+      </div>
     </form>
   </aside>
   </div>
@@ -2229,7 +2239,7 @@
     /** Shows the toggle's state: off, loading (with a percentage) or on. */
     function setAiButton(label, pressed, busy) {
       const button = $('aiButton');
-      button.textContent = label;
+      $('aiLabel').textContent = label;
       button.setAttribute('aria-pressed', String(pressed));
       button.setAttribute('aria-busy', String(busy));
     }
