@@ -8,6 +8,9 @@
  *
  * The world is a row of cells. A flower crosses one cell per beat, so every step and every
  * jump starts and lands on a beat, and what stands in the middle of a cell is jumped over.
+ *
+ * It is seen from the side at first. In the middle of the song the camera slowly swings round
+ * behind the flowers, and the flat picture opens into depth (see project()).
  */
 
 import { BEATS, HIGH, LEVEL_RATE, LOW, MID } from './bloom-score.js';
@@ -35,6 +38,17 @@ const ACTS = [
 ];
 /** Where the fireworks peak, marked on the seek bar (seconds). */
 const PEAKS = [150, 181.5];
+/** When the camera swings behind the flowers, and back to the side (from, to; seconds). */
+const TURN_BEHIND = [106, 132];
+const TURN_BACK = [214, 230];
+/** Distance from the camera at which things are drawn at half size, when seen from behind. */
+const FOCUS = 800;
+/** How far the camera stands back behind the middle of the way. */
+const STAND_BACK = 330;
+/** Lanes side by side that the flowers walk in; from the side they look like one. */
+const LANES = 5;
+const MIDDLE_LANE = 2;
+
 /** Beats a rocket flies before it bursts. */
 const FLIGHT_BEATS = 3;
 /** The flowers open one after the other, this many beats apart, from the first bar on. */
@@ -93,6 +107,8 @@ let lastBeat = -1;
 let soak = 0;
 let size = 1; // scale of everything for the window
 let ground = 0; // height of the ground on the screen
+let view = 0; // 0 from the side, 1 from behind
+let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0 };
 let walk = 0; // how far the flowers have walked, in cells, in step with the beat
 let step = 0; // the whole part of walk
 let going = 0; // 0 standing, 1 walking
@@ -126,7 +142,8 @@ function plant() {
     const kind = KINDS[(i * 5 + (i >> 2)) % KINDS.length];
     return {
       cell: Math.floor((i * loop) / count) - back,
-      x: 0, y: 0, // the hip, where the legs meet the stem
+      x: 0, up: 0, // along the way, and height of the hip, where the legs meet the stem
+      lane: (i * 2 + 1) % LANES, scale: 1, seen: 1, turn: 1,
       jumping: false, landing: false, air: 0, crouch: 0,
       leg: mix(56, 72, tall) * size * mix(0.8, 1, depth),
       tall: height * mix(0.13, 0.33, tall) * mix(0.8, 1, depth),
@@ -144,7 +161,7 @@ function plant() {
     };
   }).sort((a, b) => a.depth - b.depth);
   blades = Array.from({ length: Math.round(width / 5) }, (_, i) => ({
-    x: i * 5 + random(4), tall: random(24, 6) * size * (0.7 + 0.3 * Math.sin(i * 0.09)), phase: random(TAU), shade: random(0.34, 0.14),
+    x: i * 5 + random(4), across: random(2.6, -2.6), tall: random(24, 6) * size * (0.7 + 0.3 * Math.sin(i * 0.09)), phase: random(TAU), shade: random(0.34, 0.14),
   }));
   stars = Array.from({ length: Math.round((width * height) / 9000) }, () => ({
     x: random(width), y: random(height * 0.85), phase: random(TAU), shade: random(0.4, 0.12),
@@ -161,6 +178,46 @@ const chance = (cell, salt = 0) => {
 /** Never two in a row, so there is always a cell to land and step in. */
 const isObstacle = (cell) => cell % 2 === 0 && chance(cell) < 2 / OBSTACLE_EVERY;
 const cellX = (cell) => (cell * CELL - walk * CAMERA) * size;
+
+// ---------------------------------------------------------------- camera
+
+/** Where the camera should be at a time in the song. With reduced motion it stays put. */
+const viewAt = (t) => (REDUCED.matches ? 0
+  : smooth((t - TURN_BEHIND[0]) / (TURN_BEHIND[1] - TURN_BEHIND[0])) - smooth((t - TURN_BACK[0]) / (TURN_BACK[1] - TURN_BACK[0])));
+
+function moveCamera(dt) {
+  view = ease(view, viewAt(time), 1.6, dt);
+  if (view < 0.0005) view = 0;
+  // From behind, the pointer looks around a little.
+  const yaw = view * (Math.PI / 2 + (pointer.x / width - 0.5) * 0.22 * pointer.pull);
+  camera = {
+    cos: Math.cos(yaw), sin: Math.sin(yaw),
+    near: view / FOCUS, back: STAND_BACK * view,
+    // A narrow window has a short way; from behind it needs the depth all the same.
+    stretch: mix(1, Math.max(1.1, 1200 / width), view),
+    horizon: height * (0.47 + 0.05 * view * pointer.pull * (0.5 - pointer.y / height)),
+    lane: Math.min(width * 0.18, 230 * size),
+  };
+}
+
+/**
+ * Puts a point of the world on the screen. From the side there is no perspective at all, so
+ * the picture is the flat one; it grows in as the camera turns.
+ * @param {number} x along the way @param {number} up above the ground
+ * @param {number} z across the way, away from the viewer at first
+ * @returns {{ x: number, y: number, s: number }} s is the scale, 0 behind the camera
+ */
+function project(x, up, z) {
+  const along = (x - width / 2) * camera.stretch;
+  const right = along * camera.cos - z * camera.sin;
+  const away = 1 + (along * camera.sin + z * camera.cos + camera.back) * camera.near;
+  const s = away < 0.4 ? 0 : 1 / away;
+  return { x: width / 2 + right * s, y: camera.horizon + (ground - camera.horizon - up) * s, s };
+}
+
+/** Things fade in the distance, and when they come too close to the camera. */
+const haze = (s) => mix(1, clamp((s - 0.27) * 1.7) * clamp((2.1 - s) * 2), view);
+const laneZ = (lane) => (lane - MIDDLE_LANE) * camera.lane;
 
 /** Takes the flowers forward in step with the beat, and lets them stop on both feet. */
 function advance(dt, music) {
@@ -251,7 +308,7 @@ const pickHue = () => hueDrift + (pointer.x / width) * 0.8 + random(0.22, -0.22)
  * @param {number} [power]
  */
 function launch(flight, aim = null, power = 1) {
-  const ready = flowers.filter((flower) => flower.open > 0.8 && flower.bare <= 0);
+  const ready = flowers.filter((flower) => flower.open > 0.8 && flower.bare <= 0 && flower.seen > 0.6);
   const spare = ready.length > flowers.length * 0.55;
   let from = null;
   if (spare) {
@@ -260,6 +317,8 @@ function launch(flight, aim = null, power = 1) {
       : ready[Math.floor(random(ready.length))];
   }
   const x = from ? from.tipX : random(width);
+  // From the grass; seen from behind, from far away.
+  const base = mix(ground, camera.horizon + 30, view);
   // When several go up at once they share the sky instead of all meeting at the pointer.
   const reach = (rockets.length > 3 ? 0.3 : 0.6) * pointer.pull;
   const target = aim ?? {
@@ -267,10 +326,10 @@ function launch(flight, aim = null, power = 1) {
     y: clamp(mix(random(height * 0.46, height * 0.12), pointer.y + random(140, -140), reach * 0.7), height * 0.1, height * 0.62),
   };
   rockets.push({
-    x, y: from ? from.tipY : ground, fromX: x, fromY: from ? from.tipY : ground, target,
+    x, y: from ? from.tipY : base, fromX: x, fromY: from ? from.tipY : base, target,
     kind: from ? from.kind : KINDS[Math.floor(random(KINDS.length))],
     petals: from ? from.petals : 5 + Math.floor(random(7)),
-    radius: from ? from.radius : random(40, 26),
+    radius: from ? from.radius * from.scale : random(40, 26),
     angle: from ? from.angle : 0,
     spin: random(5, 2) * (Math.random() < 0.5 ? -1 : 1),
     age: 0, flight, power, hue: pickHue(),
@@ -370,6 +429,8 @@ function move(dt, music) {
   pointer.y = ease(pointer.y, pointer.ty, 9, dt);
   pointer.wind = ease(pointer.wind, clamp((pointer.x - before) / Math.max(dt, 0.004), -1600, 1600) * calm, 4, dt);
 
+  moveCamera(dt);
+
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
   advance(dt, music);
   const part = walk - step;
@@ -388,16 +449,26 @@ function move(dt, music) {
     if (part > 0.72 && jumpsIn(flower, 1, music)) flower.crouch = Math.sin(((part - 0.72) / 0.28) * Math.PI);
     if (part < 0.3 && flower.landing) flower.crouch = Math.max(flower.crouch, Math.sin((part / 0.3) * Math.PI));
     const bob = Math.abs(Math.sin(walk * TAU)) * 5 * size * going * (1 - flower.air);
-    flower.y = ground - flower.leg * (1 - 0.4 * flower.crouch) - flower.air * jump - bob;
+    flower.up = flower.leg * (1 - 0.4 * flower.crouch) + flower.air * jump + bob;
+    const foot = project(flower.x, 0, laneZ(flower.lane));
+    flower.scale = foot.s;
+    // From behind, the ends of the way are in sight: fade there, where flowers come and go.
+    const ends = clamp((width + 110 * size - flower.x) / (200 * size)) * clamp((1.75 - foot.s) * 2.5);
+    flower.seen = foot.s ? mix(1, ends, smooth(view * 3)) : 0;
+    // The heads turn from the viewer to where they are going.
+    flower.turn = Math.cos(Math.PI * smooth((view - 0.1) / 0.8));
     // At the top of a jump, the coin over the obstacle turns into sparks.
     const cell = flower.cell + step;
-    if (flower.jumping && part > 0.5 && isObstacle(cell) && !taken.has(cell)) {
-      taken.set(cell, walk);
+    const lane = view > 0.3 ? flower.lane : MIDDLE_LANE;
+    const coin = cell * LANES + lane;
+    if (flower.jumping && part > 0.5 && isObstacle(cell) && !taken.has(coin) && (view < 0.3 || chance(cell, lane + 20) < 0.5)) {
+      taken.set(coin, walk);
+      const at = project(cellX(cell + 0.5), coinUp(), laneZ(lane));
       const hue = pickHue();
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 26 * haze(at.s); i++) {
         const a = (i / 26) * TAU;
-        const speed = random(190, 120) * size;
-        addSpark(cellX(cell + 0.5), coinY(), Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), hue + (i % 2) * 0.1, 2.4, 160, 1);
+        const speed = random(190, 120) * size * at.s;
+        addSpark(at.x, at.y, Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), hue + (i % 2) * 0.1, 2.4, 160, 1);
       }
     }
     const awake = opened > 3 + flower.order * OPENING_BEATS;
@@ -409,15 +480,16 @@ function move(dt, music) {
     flower.openSpeed += ((target - flower.open) * 38 - flower.openSpeed * 7.5) * dt;
     flower.open = Math.max(0, flower.open + flower.openSpeed * dt);
 
-    const distance = (pointer.x - flower.x) / 260;
+    const distance = (pointer.x - foot.x) / 260;
     const toward = distance * Math.exp(-distance * distance * 0.5) * 95 * pointer.pull;
     const gust = pointer.wind * 0.16 * Math.exp(-distance * distance * 0.35);
     const rhythm = (sway * mix(12, 34, music.low) + Math.sin(clock * 0.7 + flower.phase) * 9) * calm;
     const lean = (rhythm * (flower.order % 2 ? 1 : 0.75) + toward + gust) * mix(0.6, 1, flower.depth);
     flower.leanSpeed += ((lean - flower.lean) * 30 - flower.leanSpeed * 6) * dt;
     flower.lean += flower.leanSpeed * dt;
-    flower.tipX = flower.x + flower.lean;
-    flower.tipY = flower.y - flower.tall * flower.grown * (1 + music.pulse * 0.035 + flower.air * 0.06 - flower.crouch * 0.12) + Math.abs(flower.lean) * 0.12;
+    flower.tipX = foot.x + flower.lean * foot.s;
+    const top = flower.up + flower.tall * flower.grown * (1 + music.pulse * 0.035 + flower.air * 0.06 - flower.crouch * 0.12);
+    flower.tipY = foot.y - (top - Math.abs(flower.lean) * 0.12) * foot.s;
     flower.angle = flower.lean * 0.006 + Math.sin(clock * 0.3 + flower.phase) * 0.12;
   }
 
@@ -476,62 +548,114 @@ function tintAt(x, y, own) {
   return [r, g, b];
 }
 
-/** Height of the coins: where a jumping flower's stem passes. */
-const coinY = () => ground - clamp(height * 0.17, 80, 170) - 34 * size;
+/** Height of the coins above the ground: where a jumping flower's stem passes. */
+const coinUp = () => clamp(height * 0.17, 80, 170) + 34 * size;
 
 /** Hills far away, the ground, and in every few cells something to jump over. */
 function drawWay(music) {
   const [r, g, b] = tintAt(width / 2, ground, hueDrift + 0.3);
+  // The hills are too far off for perspective: they slide past as the camera turns, and
+  // stand on the horizon once it is behind.
+  const foot = mix(ground, camera.horizon + 14 * size, view);
+  const slide = view * width * 1.3;
   for (let x = 0; x < width; x += 2.5) {
-    const far = x + walk * CAMERA * 0.25 * size;
-    const near = x + walk * CAMERA * 0.5 * size;
-    screen.dot(x, ground - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17);
-    screen.dot(x, ground - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24);
-    screen.dot(x, ground + 2, r, g, b, 0.75);
+    const far = x + slide + walk * CAMERA * 0.25 * size * (1 - view);
+    const near = x + slide * 1.4 + walk * CAMERA * 0.5 * size * (1 - view);
+    screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17);
+    screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24);
   }
-  const line = (x0, y0, x1, y1, light) => screen.curve(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2, x1, y1, r, g, b, light);
-  const first = Math.floor((walk * CAMERA) / CELL) - 1;
-  const last = first + Math.ceil(width / (CELL * size)) + 2;
+
+  /** A straight line in the world. */
+  const line = (x0, up0, z0, x1, up1, z1, light) => {
+    const a = project(x0, up0, z0);
+    const c = project(x1, up1, z1);
+    const seen = a.s && c.s ? light * haze((a.s + c.s) / 2) : 0;
+    if (seen > 0.02) screen.curve(a.x, a.y, (a.x + c.x) / 2, (a.y + c.y) / 2, c.x, c.y, r, g, b, seen);
+  };
+  // From the side all lanes lie on top of each other, so only one is drawn; the others come
+  // in with the depth.
+  const depth = smooth(view * 4);
+  const first = Math.floor((walk * CAMERA) / CELL) - 1 - Math.ceil(view * 2);
+  const last = first + Math.ceil(width / (CELL * size)) + 3 + Math.ceil(view * 16);
+  const edge = (LANES / 2) * camera.lane;
   for (let cell = first; cell <= last; cell++) {
+    const start = cellX(cell);
+    const end = cellX(cell + 1);
+    line(start, -2, 0, end, -2, 0, 0.75 * (1 - depth));
+    if (depth > 0) {
+      for (let lane = 0; lane <= LANES; lane++) {
+        const z = lane * camera.lane - edge;
+        line(start, -2, z, end, -2, z, (lane % LANES ? 0.16 : 0.6) * depth);
+      }
+      // One line across per beat, coming toward the viewer.
+      line(start, -2, -edge, start, -2, edge, (0.17 + music.pulse * 0.2) * depth);
+    }
     // Pebbles in the earth show how fast the way goes by.
-    for (let i = 0; i < 7; i++) {
-      screen.dot(cellX(cell + (i + chance(cell, i)) / 7), ground + 10 + chance(cell, i + 9) * 40, r, g, b, 0.35);
+    for (let i = 0; i < 7 && depth < 1; i++) {
+      screen.dot(cellX(cell + (i + chance(cell, i)) / 7), ground + 10 + chance(cell, i + 9) * 40, r, g, b, 0.35 * (1 - depth));
     }
     if (!isObstacle(cell)) continue;
-    const x = cellX(cell + 0.5);
-    const high = mix(34, 54, chance(cell, 1)) * size;
-    const wide = mix(17, 25, chance(cell, 2)) * size;
-    const top = ground - high;
-    const look = Math.floor(chance(cell, 3) * 3);
-    if (look === 0) { // a pipe
-      const lip = high * 0.3;
-      for (const side of [-1, 1]) {
-        line(x + side * wide * 0.8, ground, x + side * wide * 0.8, top + lip, 0.8);
-        line(x + side * wide, top, x + side * wide, top + lip, 0.9);
-      }
-      line(x - wide, top, x + wide, top, 0.9);
-      line(x - wide, top + lip, x + wide, top + lip, 0.9);
-      line(x - wide * 0.4, top + lip, x - wide * 0.4, ground, 0.35);
-    } else if (look === 1) { // a crate
-      line(x - wide, top, x + wide, top, 0.9);
-      for (const side of [-1, 1]) {
-        line(x + side * wide, top, x + side * wide, ground, 0.9);
-        line(x - side * wide, top, x + side * wide, ground, 0.45);
-      }
-    } else { // a mushroom, that swells on the beat
-      const cap = wide * (1.2 + music.pulse * 0.12);
-      screen.curve(x - cap, top + high * 0.5, x, top - high * 0.6, x + cap, top + high * 0.5, r, g, b, 0.95);
-      line(x - cap, top + high * 0.5, x + cap, top + high * 0.5, 0.8);
-      for (const side of [-1, 1]) line(x + side * wide * 0.4, top + high * 0.5, x + side * wide * 0.4, ground, 0.7);
-      for (const spot of [-0.45, 0, 0.45]) screen.dot(x + cap * spot, top + high * 0.24, r, g, b, 0.9);
+    for (let lane = 0; lane < LANES; lane++) {
+      // With depth, a row has gaps, and steps back so that the flowers stand out.
+      const there = chance(cell, lane + 20) < 0.5 ? 1 : 0;
+      const light = mix(lane === MIDDLE_LANE ? 1 : 0, there * 0.55, depth);
+      if (light > 0.02) drawObstacle(cell, lane, light, music, line, [r, g, b]);
     }
-    if (!taken.has(cell)) { // the coin turns, once every two beats
-      const turn = Math.cos(music.beat * Math.PI) * 11 * size;
-      const y = coinY() - music.pulse * 5;
-      const tall = 15 * size;
-      screen.curve(x, y - tall, x + turn * 2, y, x, y + tall, 1, 1, 1, 0.9);
-      screen.curve(x, y - tall, x - turn * 2, y, x, y + tall, 1, 1, 1, 0.9);
+  }
+}
+
+/** A pipe, a crate or a mushroom, and the coin over it. A row of them crosses all lanes. */
+function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
+  const x = cellX(cell + 0.5);
+  const z = laneZ(lane);
+  const at = project(x, 0, z);
+  const seen = at.s ? light * haze(at.s) : 0;
+  if (seen < 0.02) return;
+  const { s } = at;
+  const high = mix(34, 54, chance(cell, 1)) * size;
+  const wide = mix(17, 25, chance(cell, 2)) * size;
+  const look = Math.floor(chance(cell, 3) * 3);
+  // Round things look the same from everywhere, so they are drawn facing the viewer.
+  const flat = (x0, up0, x1, up1, x2, up2, k) => screen.curve(
+    at.x + x0 * s, at.y - up0 * s, at.x + x1 * s, at.y - up1 * s, at.x + x2 * s, at.y - up2 * s, r, g, b, k * seen,
+  );
+  const straight = (x0, up0, x1, up1, k) => flat(x0, up0, (x0 + x1) / 2, (up0 + up1) / 2, x1, up1, k);
+  if (look === 0) { // a pipe, whose opening shows once the camera looks down on it
+    const lip = high * 0.7;
+    const opening = 9 * size * view;
+    for (const side of [-1, 1]) {
+      straight(side * wide * 0.8, 0, side * wide * 0.8, lip, 0.8);
+      straight(side * wide, high, side * wide, lip, 0.9);
     }
+    flat(-wide, high, 0, high - opening, wide, high, 0.9);
+    if (view > 0.05) flat(-wide, high, 0, high + opening * 2, wide, high, 0.7 * view);
+    flat(-wide, lip, 0, lip - opening, wide, lip, 0.9);
+    straight(-wide * 0.4, lip, -wide * 0.4, 0, 0.35);
+  } else if (look === 1) { // a crate, a real box
+    for (const face of [-1, 1]) {
+      const k = (face < 0 ? 1 : view) * light;
+      const far = z + face * wide * view;
+      line(x - wide, high, far, x + wide, high, far, 0.9 * k);
+      for (const side of [-1, 1]) {
+        line(x + side * wide, high, far, x + side * wide, 0, far, 0.9 * k);
+        line(x - side * wide, high, far, x + side * wide, 0, far, 0.45 * k * (1 - view));
+        if (face < 0) line(x + side * wide, high, z - wide * view, x + side * wide, high, z + wide * view, 0.9 * light * view);
+      }
+    }
+    // The planks on the side that faces the viewer from behind.
+    for (const side of [-1, 1]) line(x - wide, high, z - side * wide, x - wide, 0, z + side * wide, 0.45 * light * view);
+  } else { // a mushroom, that swells on the beat
+    const cap = wide * (1.2 + music.pulse * 0.12);
+    flat(-cap, high * 0.5, 0, high * 1.6, cap, high * 0.5, 0.95);
+    straight(-cap, high * 0.5, cap, high * 0.5, 0.8);
+    for (const side of [-1, 1]) straight(side * wide * 0.4, high * 0.5, side * wide * 0.4, 0, 0.7);
+    for (const spot of [-0.45, 0, 0.45]) screen.dot(at.x + cap * spot * s, at.y - high * 0.76 * s, r, g, b, 0.9 * seen);
+  }
+  if (!taken.has(cell * LANES + lane)) { // the coin turns, once every two beats
+    const turn = Math.cos(music.beat * Math.PI) * 22 * size * s;
+    const y = at.y - (coinUp() + music.pulse * 5) * s;
+    const tall = 15 * size * s;
+    for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, 1, 1, 1, 0.9 * seen);
   }
 }
 
@@ -547,12 +671,22 @@ function drawLegs(flower, r, g, b, light) {
     const stand = (side ? 9 : -9) * size;
     // In the air: one leg stretched ahead, the other behind.
     const leap = (side ? 26 : -30) * size;
-    const footX = flower.x + mix(mix(stand, swing * reach, going), leap, Math.min(1, flower.air * 1.4));
-    const footY = mix(ground - lift * going, flower.y + flower.leg * (side ? 0.6 : 0.8), Math.min(1, flower.air * 3));
-    const kneeX = (flower.x + footX) / 2 + (10 + flower.crouch * 16) * size;
-    const kneeY = (flower.y + footY) / 2;
-    for (const wide of [0, 3]) screen.curve(flower.x + wide, flower.y, kneeX + wide, kneeY, footX + wide, footY - 2, r, g, b, light * 0.8);
-    for (const high of [1, 5]) screen.curve(footX - 3, footY - high, footX + 5, footY - high, footX + (high > 1 ? 9 : 14) * size, footY - high, r, g, b, light);
+    const airborne = Math.min(1, flower.air * 3);
+    const ahead = mix(mix(stand, swing * reach, going), leap, Math.min(1, flower.air * 1.4));
+    const footUp = mix(lift * going, flower.up - flower.leg * (side ? 0.6 : 0.8), airborne);
+    // Side by side across the way: seen from behind, that is what tells the legs apart.
+    const z = laneZ(flower.lane) + (side ? 13 : -13) * size * view;
+    const hip = project(flower.x, flower.up, laneZ(flower.lane));
+    const knee = project(flower.x + ahead / 2 + (10 + flower.crouch * 16) * size, (flower.up + footUp) / 2, z);
+    const foot = project(flower.x + ahead, footUp, z);
+    if (!foot.s || !hip.s) return;
+    for (const wide of [0, 3 * foot.s]) screen.curve(hip.x + wide, hip.y, knee.x + wide, knee.y, foot.x + wide, foot.y - 2, r, g, b, light * 0.8);
+    // Shoes: long from the side, short and round from behind.
+    const heel = mix(3, 6 * size, view) * foot.s;
+    for (const high of [1, 5]) {
+      const toe = mix((high > 1 ? 9 : 14) * size, 7 * size, view) * foot.s;
+      screen.curve(foot.x - heel, foot.y - high * foot.s, foot.x + 2, foot.y - high * foot.s, foot.x + toe, foot.y - high * foot.s, r, g, b, light);
+    }
   }
 }
 
@@ -572,33 +706,47 @@ function draw(dt, music) {
   for (const blade of blades) {
     const x = (((blade.x - shift) % field) + field) % field;
     const wave = Math.sin(x * 0.009 - (music.beat * Math.PI) / 2 + blade.phase * 0.12);
-    const distance = (x - pointer.x) / 200;
-    const bend = wave * mix(4, 10, music.low) + pointer.wind * 0.03 * Math.exp(-distance * distance);
-    const [r, g, b] = tintAt(x, ground, hueDrift + 0.3);
-    screen.curve(x, ground, x, ground - blade.tall * 0.6, x + bend, ground - blade.tall * (1 + music.pulse * 0.12), r, g, b, blade.shade);
+    const root = project(x, 0, blade.across * camera.lane);
+    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) : 0;
+    if (light < 0.02) continue;
+    const distance = (root.x - pointer.x) / 200;
+    const bend = (wave * mix(4, 10, music.low) + pointer.wind * 0.03 * Math.exp(-distance * distance)) * root.s;
+    const tall = blade.tall * root.s;
+    const [r, g, b] = tintAt(root.x, ground, hueDrift + 0.3);
+    screen.curve(root.x, root.y, root.x, root.y - tall * 0.6, root.x + bend, root.y - tall * (1 + music.pulse * 0.12), r, g, b, light);
   }
 
-  flowers.forEach((flower, i) => {
-    const { x, y, tipX, tipY, depth, grown } = flower;
-    const near = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
-    const light = mix(0.5, 0.92, (depth - 0.6) / 0.4) + near * 0.3 + music.pulse * 0.1;
-    const own = hueDrift + i * 0.19;
+  // The far ones first: from the side by their given depth, from behind by the real one.
+  const near = (flower) => mix(flower.depth, flower.scale, view);
+  [...flowers].sort((a, b) => near(a) - near(b)).forEach((flower) => {
+    if (flower.seen < 0.02) return;
+    const { tipX, tipY, depth, grown, scale } = flower;
+    const { x, y } = project(flower.x, flower.up, laneZ(flower.lane));
+    const lit = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
+    const light = (mix(mix(0.5, 0.92, (depth - 0.6) / 0.4), clamp(scale * 1.15, 0.55, 1), view) + lit * 0.3 + music.pulse * 0.1) * flower.seen;
+    const own = hueDrift + flower.order * 0.19;
     const [r, g, b] = tintAt(tipX, tipY, own);
     const bendY = mix(y, tipY, 0.62);
     drawLegs(flower, r, g, b, light);
     screen.curve(x, y, x, bendY, tipX, tipY, r, g, b, light * 0.62);
-    if (depth > 0.8) screen.curve(x + 3.5, y, x + 3.5, bendY, tipX, tipY, r, g, b, light * 0.4);
+    if (depth > 0.8 || view > 0.5) screen.curve(x + 3.5, y, x + 3.5, bendY, tipX, tipY, r, g, b, light * 0.4);
     // Two leaves, that swing like arms and go up in a jump.
     for (const side of [-1, 1]) {
       const at = side < 0 ? 0.34 : 0.5;
       const leafX = mix(x, tipX, at * at);
       const leafY = mix(y, tipY, at);
       const arm = Math.sin(walk * TAU + flower.order * Math.PI) * side * 0.22 * going * (1 - flower.air) + flower.air * 0.5;
-      const long = flower.radius * 0.8 * grown;
+      const long = flower.radius * 0.8 * grown * scale;
       screen.leaf(leafX, leafY, side * long, -long * (0.35 + arm + music.pulse * 0.08 + side * flower.lean * 0.003), r, g, b, light * 0.6);
     }
-    const head = flower.radius * mix(0.16, 1, Math.min(1.25, flower.open)) * (1 + music.pulse * 0.13);
-    if (flower.open > 0.03) screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, r, g, b, light);
+    const head = flower.radius * scale * mix(0.16, 1, Math.min(1.25, flower.open)) * (1 + music.pulse * 0.13);
+    if (flower.open <= 0.03) return;
+    const round = flower.kind === TULIP || flower.kind === DANDELION;
+    screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, r, g, b, light, round ? 1 : flower.turn);
+    // The back of a flower: the darker leaves that hold it.
+    if (!round && flower.turn < 0) {
+      screen.flower({ kind: LILY, petals: 6 }, tipX, tipY, head * 0.42, flower.angle, flower.squash, r, g, b, light * 0.5, flower.turn);
+    }
   });
 
   for (const blossom of blossoms) {

@@ -323,9 +323,13 @@ export function createScreen(canvas) {
       }
     },
 
-    /** A flower head, over whatever is behind it. */
-    flower({ kind, petals }, x, y, radius, angle, squash, r, g, b, light) {
+    /**
+     * A flower head, over whatever is behind it. turn squeezes it sideways, as when it is
+     * turned: 1 faces the viewer, 0 is edge-on, -1 faces away.
+     */
+    flower({ kind, petals }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
       if (radius < 2) return;
+      const facing = (turn < 0 ? -1 : 1) * Math.max(0.16, Math.abs(turn));
       const cx = x * scaleX;
       const cy = (kind === 4 ? y - radius * 0.8 : y) * scaleY;
       const cos = Math.cos(angle);
@@ -338,7 +342,7 @@ export function createScreen(canvas) {
       for (let py = top; py <= bottom; py++) {
         const dy = (py - cy) / scaleY / radius;
         for (let px = left; px <= right; px++) {
-          const dx = (px - cx) / scaleX / radius;
+          const dx = (px - cx) / scaleX / radius / facing;
           const u = dx * cos + dy * sin;
           const v = (dy * cos - dx * sin) / squash;
           const away = Math.sqrt(u * u + v * v);
