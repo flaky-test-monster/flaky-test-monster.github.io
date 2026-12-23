@@ -557,6 +557,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
   has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
   crash. From behind they come in the five lanes and can be dodged.
+- **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
+  sixteenths; held down, space fires on every half beat. Mute silences them too.
 - **Score:** a flower shot gives 50 points, yellow pollen 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
@@ -570,8 +572,9 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Speed:** it walks at first, one step per beat, and runs from 0:35.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
   behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
-  first beat after it (2:31) shoot off at warp speed: stars become streaks and the way rushes
-  by, faster still from 3:01. At 3:34 the view turns back and they slow down to a walk. With
+  first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there
+  it only gets faster, to 17 times the speed of the start. Everything that does not show the
+  speed is gone by then: hills, grass, the round stars and most fireworks. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait and no warp.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
   Left to right picks the colors, higher makes the bursts wider.

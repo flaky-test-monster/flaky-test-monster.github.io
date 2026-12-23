@@ -75,7 +75,8 @@ public/
     rochuspark-export.js  draws the Rochuspark deck on a canvas and records it as MP4/WebM
     bloom.js            the ASCII garden: player and choreography
     bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
-    bloom-score.js      beats and loudness of elias2.mp3, measured once; a new mix needs a new one
+    bloom-sound.js      its shots and hits as notes, with Web Audio
+    bloom-score.js      beats, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
