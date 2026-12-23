@@ -13,7 +13,7 @@
  * behind the flowers, and the flat picture opens into depth (see project()).
  */
 
-import { BEATS, HIGH, LEVEL_RATE, LOW, MID } from './bloom-score.js';
+import { BEATS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 
 const TAU = Math.PI * 2;
@@ -59,7 +59,16 @@ const FLIGHT_BEATS = 3;
 const OPENING_BEATS = 1.5;
 
 const DAISY = 0, ROSE = 1, DAHLIA = 2, DANDELION = 3, TULIP = 4, LILY = 5;
-const KINDS = [DAISY, DANDELION, ROSE, LILY, DAHLIA, TULIP];
+/** The flower of each band of the spectrum, from the bass to the treble. */
+const KINDS = [DAHLIA, ROSE, LILY, DAISY, DANDELION, TULIP, LILY, DANDELION];
+/** Head size of the lowest and the highest band. */
+const HEAD_SIZES = [92, 56];
+/** How far the music opens and closes a flower: head size and stem, silent and at full level. */
+const BLOOM = [0.42, 1.3];
+const STEM = [0.78, 1.28];
+/** How fast a bloom follows its band up and down, per second: quick to jump, slow to sink. */
+const RISE = 32;
+const SINK = 7;
 
 /** Cell width, and how far the camera follows per beat; the flowers gain the difference. */
 const CELL = 130;
@@ -145,7 +154,9 @@ function plant() {
     const depth = [1, 0.62, 0.84, 0.7][i % 4];
     // The golden ratio spreads heights evenly without a visible pattern.
     const tall = (i * 0.618 + 0.3) % 1;
-    const kind = KINDS[(i * 5 + (i >> 2)) % KINDS.length];
+    // Side by side like the bars of an equalizer, from the bass to the treble.
+    const band = Math.floor(((i + 0.5) * SPECTRUM.length) / count);
+    const kind = KINDS[band];
     return {
       cell: Math.floor((i * loop) / count) - back,
       x: 0, up: 0, // along the way, and height of the hip, where the legs meet the stem
@@ -154,8 +165,8 @@ function plant() {
       jumping: false, landing: false, air: 0, crouch: 0,
       leg: mix(56, 72, tall) * size * mix(0.8, 1, depth),
       tall: height * mix(0.13, 0.33, tall) * mix(0.8, 1, depth),
-      radius: mix(56, 84, (i * 0.37) % 1) * size * depth * (kind === TULIP ? 0.8 : 1),
-      depth, kind,
+      radius: mix(...HEAD_SIZES, band / (SPECTRUM.length - 1)) * size * mix(0.75, 1, depth) * (kind === TULIP ? 0.8 : 1),
+      depth, kind, band, level: old[i]?.level ?? 0,
       petals: 8 + (i * 3) % 6,
       phase: i * 1.7,
       order: (i * 7) % count,
@@ -544,6 +555,10 @@ function move(dt, music) {
     const cell = flower.cell + step;
     const lane = view > 0.3 ? flower.lane : MIDDLE_LANE;
     if (flower.jumping && part > 0.5 && isObstacle(cell) && (view < 0.3 || hasLane(cell, lane))) collect(cell, lane);
+    // Its band of the spectrum opens and closes the flower. In silence it breathes.
+    const heard = song.paused ? 0.4 + 0.15 * Math.sin(clock * 1.4 + flower.phase) : level(SPECTRUM[flower.band], time);
+    const wanted = REDUCED.matches ? mix(0.5, heard, 0.35) : heard;
+    flower.level = ease(flower.level, wanted, wanted > flower.level ? RISE : SINK, dt);
     const awake = opened > 3 + flower.order * OPENING_BEATS;
     flower.grown = ease(flower.grown, awake ? 1 : 0.5, 1.5, dt);
     flower.bare -= dt;
@@ -561,7 +576,7 @@ function move(dt, music) {
     flower.leanSpeed += ((lean - flower.lean) * 30 - flower.leanSpeed * 6) * dt;
     flower.lean += flower.leanSpeed * dt;
     flower.tipX = foot.x + flower.lean * foot.s;
-    const top = flower.up + flower.tall * flower.grown * (1 + music.pulse * 0.035 + flower.air * 0.06 - flower.crouch * 0.12);
+    const top = flower.up + flower.tall * flower.grown * (mix(...STEM, flower.level) + flower.air * 0.06 - flower.crouch * 0.12);
     flower.tipY = foot.y - (top - Math.abs(flower.lean) * 0.12) * foot.s;
     flower.angle = flower.lean * 0.006 + Math.sin(clock * 0.3 + flower.phase) * 0.12;
   }
@@ -798,7 +813,7 @@ function draw(dt, music) {
     const { tipX, tipY, depth, grown, scale } = flower;
     const { x, y } = project(flower.x, flower.up, laneZ(flower.lane));
     const lit = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
-    const light = (mix(mix(0.5, 0.92, (depth - 0.6) / 0.4), clamp(scale * 1.15, 0.55, 1), view) + lit * 0.3 + music.pulse * 0.1) * flower.seen;
+    const light = (mix(mix(0.5, 0.92, (depth - 0.6) / 0.4), clamp(scale * 1.15, 0.55, 1), view) * mix(0.72, 1.2, flower.level) + lit * 0.3) * flower.seen;
     const own = hueDrift + flower.order * 0.19;
     const [r, g, b] = tintAt(tipX, tipY, own);
     const bendY = mix(y, tipY, 0.62);
@@ -814,7 +829,7 @@ function draw(dt, music) {
       const long = flower.radius * 0.8 * grown * scale;
       screen.leaf(leafX, leafY, side * long, -long * (0.35 + arm + music.pulse * 0.08 + side * flower.lean * 0.003), r, g, b, light * 0.6);
     }
-    const head = flower.radius * scale * mix(0.16, 1, Math.min(1.25, flower.open)) * (1 + music.pulse * 0.13);
+    const head = flower.radius * scale * mix(0.16, 1, Math.min(1.25, flower.open)) * mix(...BLOOM, flower.level);
     if (flower.open <= 0.03) return;
     const round = flower.kind === TULIP || flower.kind === DANDELION;
     screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, r, g, b, light, round ? 1 : flower.turn);
