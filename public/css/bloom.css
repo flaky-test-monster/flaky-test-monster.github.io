@@ -94,6 +94,25 @@ button, .key {
 #bar { width: 100%; overflow: hidden; white-space: pre; }
 .seek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
+/* The score stays when the controls fade. */
+#score {
+  position: fixed;
+  top: 19px;
+  inset-inline: 0;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  white-space: pre;
+  pointer-events: none;
+  visibility: hidden;
+}
+.playing #score { visibility: visible; }
+#score b { font-weight: 700; }
+#times { display: inline-block; min-width: 2ch; }
+#won { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.won { position: absolute; font-weight: 700; font-size: 18px; transform: translate(-50%, -100%); animation: won .9s ease-out forwards; }
+@keyframes won { to { transform: translate(-50%, -100%) translateY(-48px); opacity: 0; } }
+
 #intro {
   position: fixed;
   inset: 10vh 0 auto;
@@ -126,16 +145,19 @@ button, .key {
 @media (max-width: 640px) {
   .chrome { gap: 10px; }
   #full { display: none; }
+  #score { top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
+  .won { animation-name: won-still; }
+  @keyframes won-still { to { transform: translate(-50%, -100%); opacity: 0; } }
   #intro, .chrome { transition: none; }
 }
 /* A phone on its side. */
 @media (max-height: 480px) {
-  #intro { top: 48px; }
+  #intro { top: 40px; }
   #intro h1 { font-size: 13px; }
   /* The words lie over the garden here. */
-  #intro p { width: fit-content; margin: 10px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
+  #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
   #intro .hint { font-size: 13px; }
 }

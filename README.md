@@ -543,8 +543,8 @@ and needs no backend.
 
 `bloom.html` (`/bloom` with `npm start`) plays the song elias2 in a black and white terminal.
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
-pipes, crates and mushrooms for the coins above them. It is always in front and grows until the
-song ends. A few other flowers follow in the background, dim and slower; they open one by one,
+pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
+collects. A few other flowers follow in the background, dim and slower; they open one by one,
 then their heads lift off and burst into fireworks in the shape of the flower they were, always
 on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
 are there and at 3:01, marked `*` on the seek bar.
@@ -553,6 +553,12 @@ are there and at 3:01, marked `*` on the seek bar.
   arrow key or space hands it to you: left and right move it (from behind they change the lane),
   space or up jumps, down ducks and falls faster. Obstacles you hit break, and it stumbles; you
   cannot lose. After 10 seconds without a key it walks by itself again.
+- **Score:** yellow pollen gives 5 points, a coin over an obstacle 10, and landing on an obstacle
+  25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
+  little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
+  ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
+  less of it. Skipping in the song keeps the score, starting it from the beginning resets it, and
+  the best score is kept in the browser.
 - **Equalizer:** each flower listens to its own part of the sound, from big dahlias for the bass
   to small dandelions for the treble. Its bloom opens and closes, and its stem stretches, with
   how loud that part is.

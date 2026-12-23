@@ -117,8 +117,18 @@ const WHITE = 90;
 const GROUND_HEIGHT = 74;
 /** Every how many cells something stands in the way, about. */
 const OBSTACLE_EVERY = 4;
-/** Beats after which a coin is back, for the next flower. */
-const COIN_BACK = 2.5;
+/** The game: points for what the little flower gets, and how much each feeds it. FULL is the
+ *  food that makes it as big as it can be; a crash costs some. */
+const POLLEN = { points: 5, food: 1 };
+const COIN = { points: 10, food: 2 };
+const STOMP = { points: 25, food: 3 };
+const CRASH_FOOD = 4;
+const FULL = 230;
+/** Every so many things in a row without a crash multiply the points once more, up to a most.
+ *  Only for those who steer: the flower alone does not play for the best score. */
+const STREAK = 8;
+const MOST_TIMES = 5;
+const BEST_KEY = 'bloom-best';
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
 
@@ -178,7 +188,9 @@ let warp = 0;
 let warpStars = [];
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
-const taken = new Map(); // cells whose coin is gone, and the walk at which it went
+const taken = new Set(); // coins and pollen that are gone, by cell and lane
+const squashed = new Map(); // obstacles it landed on, and when
+const game = { score: 0, food: 0, streak: 0, best: 0 };
 let hueDrift = Math.random();
 
 const pointer = { x: 0, y: 0, tx: 0, ty: 0, wind: 0, pull: 0, moved: -99, trail: 0 };
@@ -323,7 +335,7 @@ function advance(dt, music) {
     step = now;
     const steps = CADENCE.findLast(([from]) => time >= from)[1];
     cadence = REDUCED.matches ? Math.min(steps, 2) : steps;
-    for (const [cell, when] of taken) if (walk - when > COIN_BACK) taken.delete(cell);
+    for (const gone of [taken, squashed]) for (const key of gone.keys()) if (key / LANES < walk / 2 - 20) gone.delete(key);
     for (const key of broken) if (key / LANES < walk / 2 - 20) broken.delete(key);
   }
   // A foot comes down on every beat, also right after the steps have become faster.
@@ -372,33 +384,88 @@ function kickDust(x, z, strength) {
   }
 }
 
-/** Turns the coin over an obstacle into sparks. */
-function collect(cell, lane) {
-  const coin = cell * LANES + lane;
-  if (taken.has(coin)) return;
-  taken.set(coin, walk);
-  const at = project(cellX(cell + 0.5), coinUp(), laneZ(lane));
+/** The things in the way: how high they are, and which: a pipe, a crate or a mushroom. */
+const lookOf = (cell) => Math.floor(chance(cell, 3) * 3);
+const highOf = (cell) => mix(34, 54, chance(cell, 1)) * size * (lookOf(cell) === 2 ? 1.5 : 1);
+
+/** Where there is pollen: between the obstacles, from behind in one lane for a few cells. */
+const hasPollen = (cell, lane) => !isObstacle(cell) && chance(cell, 80) < 0.62
+  && (view < 0.3 || lane === Math.floor(chance(Math.floor(cell / 4), 81) * LANES));
+/** Some of it hangs high, so only a jump gets it. The flower alone leaves that. */
+const isHigh = (cell) => chance(cell, 82) < 0.35;
+const pollenUp = (cell) => (isHigh(cell) ? coinUp() : 30 * size);
+
+/** Takes the coin or pollen of a cell, in sparks. */
+function collect(cell, lane, thing) {
+  const key = cell * LANES + lane;
+  if (taken.has(key)) return;
+  taken.add(key);
+  const at = project(cellX(cell + 0.5), thing === COIN ? coinUp() : pollenUp(cell), laneZ(lane));
   const hue = pickHue();
-  for (let i = 0; i < 26 * haze(at.s); i++) {
-    const a = (i / 26) * TAU;
-    const speed = random(190, 120) * size * at.s;
+  const count = thing === COIN ? 26 : 12;
+  for (let i = 0; i < count * haze(at.s); i++) {
+    const a = (i / count) * TAU;
+    const speed = random(190, 120) * size * at.s * (thing === COIN ? 1 : 0.6);
     addSpark(at.x, at.y, Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), hue + (i % 2) * 0.1, 2.4, 160, 1);
   }
+  reward(thing);
+}
+
+/** Points on the screen, and food for the flower. */
+function reward({ points, food }) {
+  if (song.paused) return; // it also walks behind the start screen, for show
+  game.food = Math.min(FULL, game.food + food);
+  hero.gulp = 1;
+  game.streak = hero.steered ? game.streak + 1 : 0;
+  const won = points * times();
+  game.score += won;
+  showScore();
+  floatUp(`+${won}`);
+}
+
+const times = () => Math.min(MOST_TIMES, 1 + Math.floor(game.streak / STREAK));
+
+/** A word that rises from the flower and fades. */
+function floatUp(text) {
+  const word = document.createElement('span');
+  word.className = 'won';
+  word.textContent = text;
+  word.style.left = `${hero.headX}px`;
+  word.style.top = `${Math.max(70, hero.headY - hero.head * 1.3)}px`;
+  word.addEventListener('animationend', () => word.remove());
+  $('won').append(word);
+}
+
+const digits = (number) => String(number).padStart(5, '0');
+
+function showScore() {
+  $('points').textContent = digits(game.score);
+  $('times').textContent = times() > 1 ? `x${times()}` : '';
+  if (game.score > game.best) {
+    game.best = game.score;
+    // Storage can be switched off; the best score then lasts as long as the page.
+    try { localStorage.setItem(BEST_KEY, game.best); } catch { /* not kept */ }
+  }
+  $('best').textContent = digits(game.best);
+}
+
+function newGame() {
+  Object.assign(game, { score: 0, food: 0, streak: 0 });
+  showScore();
 }
 
 // ---------------------------------------------------------------- the little flower
 
 /**
  * A small white daisy with a yellow heart, the one flower in front. It walks one step per
- * beat, then runs, then flies at warp speed, and grows from the first second of the song to
- * the last. It never goes up as a firework, and no light colors it. It walks by itself, jumps
+ * beat, then runs, then flies at warp speed, and grows with what it collects. It never goes up as a firework, and no light colors it. It walks by itself, jumps
  * and all, until somebody presses a key.
  */
 const hero = {
   kind: DAISY, petals: 9, heart: YELLOW, core: 0.4, order: 0, foot: 0, lift: 0,
   x: 0, z: 0, up: 0, leg: 0, tall: 0, radius: 0, small: 1, reach: 0, air: 0, crouch: 0, lean: 0, grown: 0,
   headX: 0, headY: 0, head: 0, footY: 0, // on the screen
-  steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0,
+  steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
 };
 const keys = { left: false, right: false, down: false, last: -Infinity, jumpAsked: -Infinity };
 /** Fingers on the garden, by pointer id, and how far they still have to drag the flower. */
@@ -451,24 +518,51 @@ function steer(dt) {
   hero.crouch = ease(hero.crouch, keys.down && hero.air === 0 ? 1 : 0, 14, dt);
 }
 
-/** What happens as it passes the middle of a cell: a coin, or a crash that breaks things. */
+/** The lane it is in; from the side there is only the one in the middle. */
+const heroLane = () => (view > 0.3 ? MIDDLE_LANE + Math.round(hero.z / camera.lane) : MIDDLE_LANE);
+const inTheWay = (cell, lane) => isObstacle(cell) && (view < 0.3 || hasLane(cell, lane))
+  && !broken.has(cell * LANES + lane) && !squashed.has(cell * LANES + lane);
+
+/** Coming down on an obstacle squashes it and throws the flower up again. */
+function land(jump) {
+  if (!hero.steered || hero.jump <= 0.5 || hero.jump >= 1) return;
+  const cell = Math.floor(hero.at / 2);
+  const lane = heroLane();
+  // At speed an obstacle is under it for a moment only, so a bit of the way counts as well.
+  const near = Math.abs(hero.at / 2 - cell - 0.5) < Math.max(0.13, (45 * size) / cellWidth);
+  if (!near || !inTheWay(cell, lane) || hero.air * jump > highOf(cell) + 16 * size) return;
+  squashed.set(cell * LANES + lane, clock);
+  // On from where it is, on the way up.
+  hero.jump = (1 - Math.sqrt(1 - hero.air)) / 2;
+  kickDust(hero.x, hero.z, 1);
+  kickDust(hero.x, hero.z, 1);
+  reward(STOMP);
+}
+
+/** What happens as it passes the middle of a cell: a find, or a crash that breaks things. */
 function meet(cell, jump) {
-  const lane = view > 0.3 ? MIDDLE_LANE + Math.round(hero.z / camera.lane) : MIDDLE_LANE;
-  const key = cell * LANES + lane;
-  if (!isObstacle(cell) || (view > 0.3 && !hasLane(cell, lane)) || broken.has(key)) return;
-  if (hero.air * jump > 34 * size) {
-    if (hero.air > 0.45) collect(cell, lane);
+  const lane = heroLane();
+  if (hasPollen(cell, lane)) {
+    if (isHigh(cell) === hero.air > 0.5) collect(cell, lane, POLLEN);
     return;
   }
-  broken.add(key);
+  if (!inTheWay(cell, lane)) return;
+  if (hero.air * jump > 34 * size) {
+    if (hero.air > 0.45) collect(cell, lane, COIN);
+    return;
+  }
+  broken.add(cell * LANES + lane);
   hero.stumble = 1;
+  game.food = Math.max(0, game.food - CRASH_FOOD);
+  game.streak = 0;
+  showScore();
   const at = project(cellX(cell + 0.5), 20 * size, hero.z);
   for (let i = 0; i < 40; i++) addSpark(at.x, at.y, random(260, -200) * size, random(60, -320) * size, random(1.1, 0.4), WHITE, 1.6, 420, 1);
 }
 
 function moveHero(dt, music, jump) {
-  const age = song.ended ? 1 : clamp(time / songLength());
-  hero.grown = ease(hero.grown, age, 2.5, dt);
+  hero.grown = ease(hero.grown, game.food / FULL, 2.5, dt);
+  hero.gulp = ease(hero.gulp, 0, 6, dt);
   steer(dt);
   hero.x = width / 2 + hero.offset;
   hero.z = ease(hero.z, -hero.lane * camera.lane * smooth(view * 2), 11, dt);
@@ -476,7 +570,7 @@ function moveHero(dt, music, jump) {
   const fit = size / project(width / 2, 0, 0).s;
   hero.leg = mix(20, 74, hero.grown) * fit;
   hero.tall = mix(26 * size, height * HERO_TALL, hero.grown) * (fit / size);
-  hero.radius = mix(25, 92, hero.grown) * fit;
+  hero.radius = mix(25, 92, hero.grown) * fit * (1 + hero.gulp * 0.16);
   hero.core = mix(0.42, 0.3, hero.grown);
   hero.small = hero.leg / (64 * size);
   hero.reach = Math.min(cellWidth / 4, hero.leg * mix(0.75, 1.05, run));
@@ -484,6 +578,7 @@ function moveHero(dt, music, jump) {
   const before = Math.floor(hero.at / 2 + 0.5);
   hero.at = walk + (hero.offset / cellWidth) * 2;
   const passed = Math.floor(hero.at / 2 + 0.5);
+  land(jump);
   if (passed === before + 1) meet(before, jump);
 
   hero.stumble = Math.max(0, hero.stumble - dt * 1.5);
@@ -902,7 +997,18 @@ function drawWay(music) {
     for (let i = 0; i < 7 && depth < 1; i++) {
       screen.dot(cellX(cell + (i + chance(cell, i)) / 7), ground + 10 + chance(cell, i + 9) * 40, r, g, b, 0.35 * (1 - depth));
     }
-    if (!isObstacle(cell)) continue;
+    if (!isObstacle(cell)) {
+      for (let lane = 0; lane < LANES; lane++) {
+        if ((view < 0.3 && lane !== MIDDLE_LANE) || !hasPollen(cell, lane) || taken.has(cell * LANES + lane)) continue;
+        const at = project(cellX(cell + 0.5), pollenUp(cell) + Math.sin(clock * 3 + cell) * 4 * size, laneZ(lane));
+        const light = at.s ? haze(at.s) : 0;
+        if (light < 0.02) continue;
+        const wide = (8 + music.pulse * 3) * size * at.s;
+        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...YELLOW, light);
+        screen.dot(at.x, at.y, ...YELLOW, light);
+      }
+      continue;
+    }
     for (let lane = 0; lane < LANES; lane++) {
       // With depth, a row has gaps, and steps back so that the flowers stand out.
       const there = hasLane(cell, lane) ? 1 : 0;
@@ -920,9 +1026,12 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
   const seen = at.s ? light * haze(at.s) : 0;
   if (seen < 0.02) return;
   const { s } = at;
-  const high = mix(34, 54, chance(cell, 1)) * size;
+  // Flat, once the little flower has landed on it, with a wobble.
+  const since = clock - (squashed.get(cell * LANES + lane) ?? Infinity);
+  const press = since >= 0 ? 0.28 + Math.exp(-since * 7) * 0.5 * Math.cos(since * 26) : 1;
+  const high = mix(34, 54, chance(cell, 1)) * size * press;
   const wide = mix(17, 25, chance(cell, 2)) * size;
-  const look = Math.floor(chance(cell, 3) * 3);
+  const look = lookOf(cell);
   // Round things look the same from everywhere, so they are drawn facing the viewer.
   const flat = (x0, up0, x1, up1, x2, up2, k) => screen.curve(
     at.x + x0 * s, at.y - up0 * s, at.x + x1 * s, at.y - up1 * s, at.x + x2 * s, at.y - up2 * s, r, g, b, k * seen,
@@ -959,7 +1068,7 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
     for (const side of [-1, 1]) straight(side * wide * 0.4, high * 0.5, side * wide * 0.4, 0, 0.7);
     for (const spot of [-0.45, 0, 0.45]) screen.dot(at.x + cap * spot * s, at.y - high * 0.76 * s, r, g, b, 0.9 * seen);
   }
-  if (!taken.has(cell * LANES + lane)) { // the coin turns, once every two beats
+  if (!taken.has(cell * LANES + lane) && press === 1) { // the coin turns, once every two beats
     const turn = Math.cos(music.beat * Math.PI) * 22 * size * s;
     const y = at.y - (coinUp() + music.pulse * 5) * s;
     const tall = 15 * size * s;
@@ -1186,6 +1295,8 @@ async function play(asked) {
   }
 }
 
+let over = false; // the song has ended, so the next start is a new game
+
 const toggle = () => (song.paused ? play(true) : song.pause());
 
 function seekTo(seconds) {
@@ -1194,6 +1305,9 @@ function seekTo(seconds) {
   rockets = [];
   showPosition();
 }
+
+try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
+showScore();
 
 $('start').addEventListener('click', () => { play(true); $('start').blur(); });
 $('toggle').addEventListener('click', toggle);
@@ -1213,6 +1327,8 @@ if (document.fullscreenEnabled) {
 }
 
 song.addEventListener('play', () => {
+  if (over || song.currentTime < 0.5) newGame();
+  over = false;
   document.body.classList.add('playing');
   $('toggle').textContent = 'pause';
   lastBeat = -1;
@@ -1220,7 +1336,8 @@ song.addEventListener('play', () => {
 song.addEventListener('pause', () => { $('toggle').textContent = 'play'; });
 song.addEventListener('ended', () => {
   time = 0;
-  $('message').textContent = 'The garden is quiet again.';
+  over = true;
+  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}`}`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
 });
