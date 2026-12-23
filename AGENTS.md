@@ -65,7 +65,7 @@ public/
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
-  bloom.html            ASCII garden that plays elias2.mp3: flowers become fireworks on the beat
+  bloom.html            ASCII garden that plays elias2.mp3: flowers walk, jump and become fireworks on the beat
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css, bloom.css
   js/                   ES modules, imported with relative './x.js' paths

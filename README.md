@@ -542,12 +542,13 @@ and needs no backend.
 ## ASCII garden (elias2)
 
 `bloom.html` (`/bloom` with `npm start`) plays the song elias2 in a black and white terminal.
-ASCII flowers open one by one, sway and swell to the beat, then lift off and burst into
-colorful fireworks in the shape of the flower they were, always on a beat. The big fireworks
+ASCII flowers walk from left to right as in a jump and run, one step pair per beat, and jump
+over pipes, crates and mushrooms for the coins above them: every jump starts and lands on a
+beat. They open one by one, then their heads lift off and burst into colorful fireworks in the shape of the flower they were, always on a beat. The big fireworks
 are at 2:30 and 3:01, marked `*` on the seek bar.
 
 - **Pointer:** flowers lean toward it, fast moves make wind, and it drops small blossoms. Left
-  to right picks the colors, higher makes the bursts wider. A click or tap sends a flower
+  to right picks the colors, higher makes the jumps higher and the bursts wider. A click or tap sends a flower
   there, which bursts on the next beat.
 - **Keys:** space plays and pauses, left and right skip 5 seconds, `m` mutes, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed
