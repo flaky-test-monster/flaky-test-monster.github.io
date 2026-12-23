@@ -549,6 +549,11 @@ burst into fireworks in the shape of the flower they were. More fireworks go up 
 on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
 are there and at 3:01, marked `*` on the seek bar.
 
+- **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
+  something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:35), the first
+  flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
+  The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
+  (3:01) has everything, and at the end the daisy is alone on its line.
 - **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
   beat. The first key hands it to you: left and right move it (from behind they change the lane),
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.

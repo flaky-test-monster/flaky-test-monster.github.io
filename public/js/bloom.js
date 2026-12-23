@@ -30,14 +30,34 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
  */
 const ACTS = [
   { from: 0, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
-  { from: 35, every: 16, count: 1, soak: 0, power: 0.8, hop: 4 },
-  { from: 67, every: 8, count: 1, soak: 0.12, power: 0.95, hop: 4 },
-  { from: 114.5, every: 8, count: 1, soak: 0.05, power: 0.8, hop: 4 },
+  { from: 67, every: 16, count: 1, soak: 0.06, power: 0.8, hop: 4 },
+  { from: 83, every: 8, count: 1, soak: 0.12, power: 0.95, hop: 4 },
+  { from: 113, every: 0, count: 0, soak: 0.05, power: 0.8, hop: 4 },
   { from: 150, every: 16, count: 1, soak: 0.2, power: 1.2, hop: 4 },
-  { from: 166, every: 16, count: 1, soak: 0.2, power: 0.9, hop: 4 },
-  { from: 181.5, every: 16, count: 2, soak: 0.3, power: 1.3, hop: 4 },
-  { from: 213.3, every: 4, count: 1, soak: 0.4, power: 1.1, hop: 4 },
-  { from: 229, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
+  { from: 166, every: 0, count: 0, soak: 0.1, power: 0.9, hop: 4 },
+  { from: 181.5, every: 8, count: 2, soak: 0.3, power: 1.3, hop: 4 },
+  { from: 213.3, every: 8, count: 1, soak: 0.3, power: 1, hop: 4 },
+  { from: 222, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
+];
+/**
+ * The garden builds up with the song: it starts with the little flower on a line, every section
+ * adds something, the bridge and the quiet bars before the finale take most of it away, and at
+ * the end it is alone again. How much there is of each, 0 to 1, as [seconds, amount].
+ */
+const BUILD = {
+  dust: [[17, 0], [22, 1], [229, 1], [240, 0.3]],
+  stars: [[18, 0], [34, 0.3], [51, 0.3], [67, 0.5], [83, 0.6], [99, 1], [213, 1], [236, 0]],
+  hills: [[35, 0], [40, 1], [221, 1], [230, 0]],
+  grass: [[67, 0], [71, 1], [113, 1], [119, 0.3], [212, 0.3], [217, 0]],
+  streaks: [[150, 0.4], [165, 0.6], [167, 0.15], [180, 0.15], [182, 1]],
+  nova: [[115, 0.45], [148, 0.6], [151, 1], [165, 1], [167, 0.5], [180, 0.5], [182, 1.15]],
+};
+/** How many of the other flowers come, as a part of them, from when on (seconds). */
+const COMING = [[0, 0], [51, 0.25], [67, 0.5], [83, 1], [115, 0.25], [150, 1], [166, 0.25], [181, 1], [213, 0.25], [221, 0]];
+/** What lies on the way, from when on (seconds). It comes into view at the edge just then. */
+const ON_THE_WAY = [
+  [0, { pollen: false, obstacles: false }], [8, { pollen: true, obstacles: false }], [35, { pollen: true, obstacles: true }],
+  [213, { pollen: true, obstacles: false }], [225, { pollen: false, obstacles: false }],
 ];
 /** Where the fireworks peak, marked on the seek bar (seconds). */
 const PEAKS = [150, 181.5];
@@ -159,7 +179,7 @@ const COIN = { points: 10, food: 2 };
 const STOMP = { points: 25, food: 3 };
 const SHOT = { points: 50, food: 3 };
 const CRASH_FOOD = 4;
-const FULL = 390;
+const FULL = 345;
 /** Every so many things in a row without a crash multiply the points once more, up to a most.
  *  Only for those who steer: the flower alone does not play for the best score. */
 const STREAK = 8;
@@ -315,8 +335,35 @@ const chance = (cell, salt = 0) => {
 };
 /** From behind, a row of obstacles has gaps, but never in the little flower's lane. */
 const hasLane = (cell, lane) => lane === MIDDLE_LANE || chance(cell, lane + 20) < 0.3;
+/** What lies on the way from a cell on. A new section starts beyond the edge of the window, so
+ *  that nothing appears or goes away in sight. */
+let way = [{ from: -Infinity, has: ON_THE_WAY[0][1] }];
+let builtAt = 0; // the time in the song at the last frame
+const wayAt = (cell) => {
+  let i = way.length - 1;
+  while (i > 0 && cell < way[i].from) i--;
+  return way[i].has;
+};
+const isComing = (flower) => flower.order < Math.ceil(COMING.findLast(([from]) => time >= from)[1] * flowers.length);
+/** Where a flower waits until its section starts: out of sight, one behind the other. */
+const waitingPlace = (flower) => sight() + 60 * size + flower.order * FOE_GAP[1] * foeStep();
+
+/** Keeps what is on the way in step with the song. */
+function build() {
+  const has = ON_THE_WAY.findLast(([from]) => time >= from)[1];
+  const jumped = time < builtAt || time > builtAt + 1;
+  builtAt = time;
+  if (jumped) {
+    // After a jump in the song everything is as it would be there.
+    way = [{ from: -Infinity, has }];
+    for (const flower of flowers) if (!isComing(flower)) flower.ahead = waitingPlace(flower);
+  } else if (way.at(-1).has !== has) {
+    way = [...way.slice(-2), { from: Math.ceil(walk / 2 + sight() / cellWidth) + 1, has }];
+  }
+}
+
 /** Never two in a row, so there is always a cell to land and step in. */
-const isObstacle = (cell) => cell % 2 === 0 && chance(cell) < 2 / OBSTACLE_EVERY;
+const isObstacle = (cell) => wayAt(cell).obstacles && cell % 2 === 0 && chance(cell) < 2 / OBSTACLE_EVERY;
 const cellX = (cell) => width / 2 + (cell - walk / 2) * cellWidth;
 
 // ---------------------------------------------------------------- camera
@@ -365,6 +412,7 @@ const laneZ = (lane) => (lane - MIDDLE_LANE) * camera.lane;
 
 /** Takes the flowers forward in step with the beat, and lets them stop on both feet. */
 function advance(dt, music) {
+  build();
   const before = walk;
   const beatNow = beatAt(time);
   waiting = !song.paused && !REDUCED.matches && time >= WAIT_FROM && beatNow < WARP_BEAT;
@@ -410,6 +458,7 @@ function advance(dt, music) {
   for (const flower of flowers) {
     flower.stepped = moved * foeStep();
     flower.ahead -= flower.stepped;
+    if (!isComing(flower) && flower.ahead > sight() + 50 * size) flower.ahead = Math.max(flower.ahead, waitingPlace(flower));
     if (flower.ahead < -mix(width / 2 + 160 * size, 420 * size, view)) sendAgain(flower);
   }
 }
@@ -454,7 +503,7 @@ const lookOf = (cell) => Math.floor(chance(cell, 3) * 3);
 const highOf = (cell) => mix(34, 54, chance(cell, 1)) * size * (lookOf(cell) === 2 ? 1.5 : 1);
 
 /** Where there is pollen: between the obstacles, from behind in one lane for a few cells. */
-const hasPollen = (cell, lane) => !isObstacle(cell) && chance(cell, 80) < 0.62
+const hasPollen = (cell, lane) => wayAt(cell).pollen && !isObstacle(cell) && chance(cell, 80) < 0.62
   && (view < 0.3 || lane === Math.floor(chance(Math.floor(cell / 4), 81) * LANES));
 /** Some of it hangs high, so only a jump gets it. The flower alone leaves that. */
 const isHigh = (cell) => chance(cell, 82) < 0.35;
@@ -611,7 +660,7 @@ function moveShots(dt) {
 
 /** A flower that is gone comes again from far ahead, behind the last one on its way. */
 function sendAgain(flower) {
-  const last = Math.max(sight() + 60 * size, ...flowers.map((other) => (other === flower ? 0 : other.ahead + random(...FOE_GAP) * foeStep())));
+  const last = Math.max(sight() + 60 * size, ...flowers.map((other) => (other === flower || !isComing(other) ? 0 : other.ahead + random(...FOE_GAP) * foeStep())));
   Object.assign(flower, {
     ahead: last, above: random(...FOE_ABOVE), passed: false, before: Infinity, open: 0.4,
     // Half of them in the lane of the little flower, so that they cannot be ignored.
@@ -1124,11 +1173,12 @@ function drawWay(music) {
   const slide = view * width * 1.3;
   // At warp speed only what shows the speed is left: the road, the streaks and who is on it.
   const calm = 1 - warp;
-  for (let x = 0; x < width && calm > 0.05; x += 2.5) {
+  const hills = calm * along(BUILD.hills, time);
+  for (let x = 0; x < width && hills > 0.02; x += 2.5) {
     const far = x + slide + distance * 0.25 * (1 - view);
     const near = x + slide * 1.4 + distance * 0.5 * (1 - view);
-    screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17 * calm);
-    screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24 * calm);
+    screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17 * hills);
+    screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24 * hills);
   }
 
   /** A straight line in the world. */
@@ -1163,7 +1213,7 @@ function drawWay(music) {
     }
     // Pebbles in the earth show how fast the way goes by.
     for (let i = 0; i < 7 && depth < 1; i++) {
-      screen.dot(cellX(cell + (i + chance(cell, i)) / 7), ground + 10 + chance(cell, i + 9) * 40, r, g, b, 0.35 * (1 - depth));
+      screen.dot(cellX(cell + (i + chance(cell, i)) / 7), ground + 10 + chance(cell, i + 9) * 40, r, g, b, 0.35 * (1 - depth) * hills);
     }
     if (!isObstacle(cell)) {
       for (let lane = 0; lane < LANES; lane++) {
@@ -1326,7 +1376,7 @@ function skyX(x) {
 function drawNova(music) {
   const x = width / 2 + width * SKY_TURN - sky;
   const y = camera.horizon - height * NOVA_UP;
-  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush);
+  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * along(BUILD.nova, time);
   if (view < 0.01 || x - full * 1.3 > width) return;
   const bands = SPECTRUM.length;
   const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
@@ -1370,17 +1420,20 @@ function drawStars(dt, music) {
     skyLevels[band] = ease(skyLevels[band], wanted, wanted > skyLevels[band] ? SKY_RISE : SKY_SINK, dt);
   });
   for (const speck of dust) {
-    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, (1 - warp) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
+    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, (1 - warp) * along(BUILD.dust, time) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
   }
   const bands = SPECTRUM.length;
   if (warp > 0.95) return; // too much beside the streaks
   const nova = width / 2 + width * SKY_TURN - sky;
-  for (const star of stars) {
+  // They light up one after the other.
+  const lit = along(BUILD.stars, time) * stars.length;
+  for (const [i, star] of stars.entries()) {
+    if (lit <= i) break;
     const x = skyX(star.x);
     // Next to the supernova there is no other star.
     const beside = smooth((Math.hypot(x - nova, star.y - camera.horizon + height * NOVA_UP) / Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) - 1.2) / 0.5);
     // They keep to the background: dim, gone at warp speed, dimmer around the little flower.
-    const light = 0.5 * mix(0.2, 1, room(x, star.y)) * beside * (1 - warp);
+    const light = 0.5 * mix(0.2, 1, room(x, star.y)) * beside * (1 - warp) * smooth(lit - i);
     const [r, g, b] = color(star.hue + hueDrift).map((value) => mix(1, value, 0.5));
     const inner = star.radius * 0.36;
     // Characters are coarse: around a small star there is only room for half the rays.
@@ -1402,7 +1455,9 @@ function drawStars(dt, music) {
 function drawWarp(dt) {
   if (warp < 0.02) return;
   const center = project(width / 2 + 1e6, 0, 0);
-  for (const star of warpStars) {
+  const many = along(BUILD.streaks, time) * warpStars.length;
+  for (const [i, star] of warpStars.entries()) {
+    if (many <= i) break;
     star.z -= dt * warp * mix(0.7, 3.2, rush);
     const tail = star.z + 0.03 + mix(0.12, 0.55, rush) * warp;
     const x = center.x + star.x / star.z;
@@ -1417,7 +1472,7 @@ function drawWarp(dt) {
     }
     const x0 = center.x + star.x / tail;
     const y0 = center.y + star.y / tail;
-    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, 0.72, 0.86, 1, star.shade * warp * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
+    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, 0.72, 0.86, 1, star.shade * warp * clamp(many - i) * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
   }
 }
 
@@ -1434,11 +1489,12 @@ function draw(dt, music) {
   // Grass, in waves that travel across the window once a bar.
   const shift = distance;
   const field = blades.length * 5;
+  const grass = along(BUILD.grass, time);
   for (const blade of blades) {
     const x = (((blade.x - shift) % field) + field) % field;
     const wave = Math.sin(x * 0.009 - (music.beat * Math.PI) / 2 + blade.phase * 0.12);
     const root = project(x, 0, blade.across * camera.lane);
-    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) * (1 - warp) : 0;
+    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) * (1 - warp) * grass : 0;
     if (light < 0.02) continue;
     const distance = (root.x - pointer.x) / 200;
     const bend = (wave * mix(4, 10, music.low) + pointer.wind * 0.03 * Math.exp(-distance * distance)) * root.s;
