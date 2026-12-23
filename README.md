@@ -565,6 +565,9 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Pointer:** flowers lean toward it, fast moves make wind, and it drops small blossoms. Left
   to right picks the colors, higher makes the jumps higher and the bursts wider. A click or tap sends a flower
   there, which bursts on the next beat.
+- **Touch:** drag to move the daisy, or to change lanes from behind; tap or swipe up to jump,
+  swipe down to duck. One finger can drag while another taps. A tap also starts the song. The
+  screen stays on while the song plays, where the browser allows it.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed
   and otherwise shows a play button.

@@ -19,6 +19,12 @@ body {
   background: var(--ground);
   color: var(--ink);
   font: 14px/1.5 var(--mono);
+  /* A long press or a fast series of taps is part of the game. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
 
 /* The canvas takes the pointer everywhere the controls do not, and no touch scrolls the page. */
@@ -68,12 +74,17 @@ button, .key {
   font: inherit;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .key { display: inline-flex; align-items: center; padding: 0 4px; white-space: nowrap; }
 .key::before { content: '['; margin-right: .5ch; color: var(--quiet); }
 .key::after { content: ']'; margin-left: .5ch; color: var(--quiet); }
 #toggle { min-width: 9ch; justify-content: space-between; }
-button:hover, .key:hover, .key[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+.key[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+/* On a touch screen hover would stick after a tap. */
+@media (hover: hover) {
+  button:hover, .key:hover { background: var(--ink); color: var(--ground); }
+}
 :is(button, a):focus-visible, .seek:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .time { font-variant-numeric: tabular-nums; color: var(--quiet); }
@@ -97,10 +108,19 @@ button:hover, .key:hover, .key[aria-pressed='true'] { background: var(--ink); co
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro .hint { color: var(--quiet); font-size: 14px; }
 #start { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
-#start:hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
+@media (hover: hover) {
+  #start:hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
+}
+.touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .touch { display: block; }
+  .keys { display: none; }
+}
 
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
 .idle .chrome:not(:focus-within) { opacity: 0; }
+/* A tap must not press what cannot be seen. */
+.idle .chrome:not(:focus-within) > * { pointer-events: none; }
 .idle #stage { cursor: none; }
 
 @media (max-width: 640px) {
@@ -110,4 +130,12 @@ button:hover, .key:hover, .key[aria-pressed='true'] { background: var(--ink); co
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
   #intro, .chrome { transition: none; }
+}
+/* A phone on its side. */
+@media (max-height: 480px) {
+  #intro { top: 48px; }
+  #intro h1 { font-size: 13px; }
+  /* The words lie over the garden here. */
+  #intro p { width: fit-content; margin: 10px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
+  #intro .hint { font-size: 13px; }
 }

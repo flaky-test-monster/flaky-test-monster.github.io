@@ -101,6 +101,12 @@ const AUTO_AFTER = 10;
 const JUMP_SECONDS = 0.8;
 const JUMP_MEMORY = 0.25;
 const SIDE_SPEED = 460;
+/** Touch: how far a finger may move (px) and how long it may rest (ms) to count as a tap, and
+ *  how far it moves for a swipe up or down, or to the next lane. */
+const TAP_MOVE = 14;
+const TAP_TIME = 300;
+const SWIPE = 36;
+const SWIPE_LANE = 48;
 /** A hue that stands for white, for dust. */
 const WHITE = 90;
 /** Room under the ground for the player's controls. */
@@ -390,10 +396,13 @@ const hero = {
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0,
 };
 const keys = { left: false, right: false, down: false, last: -Infinity, jumpAsked: -Infinity };
+/** Fingers on the garden, by pointer id, and how far they still have to drag the flower. */
+const fingers = new Map();
+let drag = 0;
 
 /** Steers with the keys, or walks by itself. Sets how high it is in a jump, from 0 to 1. */
 function steer(dt) {
-  if (keys.left || keys.right || keys.down) keys.last = clock;
+  if (keys.left || keys.right || keys.down || fingers.size) keys.last = clock;
   const wanted = clock - keys.last < AUTO_AFTER;
   const own = jumpAt(hero.at, 0.3);
   // Change hands only with both feet on the ground, and not in front of an obstacle.
@@ -411,9 +420,13 @@ function steer(dt) {
   const sideways = hero.steered ? keys.right - keys.left : 0;
   if (view < 0.3) {
     hero.lane = 0;
-    if (sideways) hero.offset = clamp(hero.offset + sideways * SIDE_SPEED * size * dt, -width * 0.4, width * 0.4);
+    // It follows a finger with a little delay, which hides the steps between touch events.
+    const pulled = hero.steered ? drag * (1 - Math.exp(-22 * dt)) : 0;
+    drag -= pulled;
+    if (sideways || pulled) hero.offset = clamp(hero.offset + pulled + sideways * SIDE_SPEED * size * dt, -width * 0.4, width * 0.4);
     if (!wanted) hero.offset = ease(hero.offset, 0, 1.2, dt);
   } else {
+    drag = 0;
     hero.offset = ease(hero.offset, 0, 2, dt);
     if (!wanted) hero.lane = 0;
   }
@@ -1188,10 +1201,12 @@ function steerKey(key, down, repeated) {
   if (key === ' ' && song.paused) play(true);
   else if (key === ' ' || key === 'ArrowUp') keys.jumpAsked = clock;
   // From behind, left and right change the lane.
-  if (view >= 0.3 && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-    hero.lane = clamp(hero.lane + (key === 'ArrowRight' ? 1 : -1), -MIDDLE_LANE, MIDDLE_LANE);
-  }
+  if (view >= 0.3 && (key === 'ArrowLeft' || key === 'ArrowRight')) changeLane(key === 'ArrowRight' ? 1 : -1);
   return true;
+}
+
+function changeLane(by) {
+  hero.lane = clamp(hero.lane + by, -MIDDLE_LANE, MIDDLE_LANE);
 }
 
 addEventListener('keydown', (event) => {
@@ -1210,7 +1225,7 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
 });
 addEventListener('keyup', (event) => steerKey(event.key, false, false));
-addEventListener('blur', () => { keys.left = keys.right = keys.down = false; });
+addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = false; });
 // After a click on a control the keys go back to the flower. detail is 0 for the keyboard.
 for (const control of document.querySelectorAll('footer button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
@@ -1235,17 +1250,96 @@ addEventListener('pointermove', (event) => {
 });
 
 stage.addEventListener('pointerdown', (event) => {
-  const aim = { x: event.clientX, y: event.clientY };
-  pointer.tx = aim.x;
-  pointer.ty = aim.y;
+  const { clientX: x, clientY: y } = event;
+  pointer.tx = x;
+  pointer.ty = y;
   pointer.moved = clock;
+  if (event.pointerType === 'touch') {
+    fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, since: event.timeStamp, tap: true, ducks: false });
+  } else {
+    sendUp({ x, y });
+  }
+});
+
+/** Sends a flower to where somebody clicked or tapped, to burst on a beat. */
+function sendUp(aim) {
   let flight = 0.8;
   if (!song.paused) {
     const next = BEATS.find((beat) => beat > time + 0.45);
     if (next) flight = next - time;
   }
   launch(flight, aim, 1.05);
+}
+
+// Touch: a tap jumps, dragging moves the little flower, or changes the lane from behind, and
+// swiping up or down jumps or ducks. Every finger counts, so one can drag while another taps.
+stage.addEventListener('pointermove', (event) => {
+  const finger = fingers.get(event.pointerId);
+  if (!finger) return;
+  const { clientX: x, clientY: y } = event;
+  if (finger.tap && Math.hypot(x - finger.fromX, y - finger.fromY) < TAP_MOVE) return;
+  finger.tap = false;
+  if (song.paused) return;
+  if (view < 0.3) drag += x - finger.x;
+  finger.x = x;
+  finger.y = y;
+  // Swipes are measured from the last one, so a finger can stay down for the next.
+  const across = x - finger.fromX;
+  const down = y - finger.fromY;
+  const upright = Math.abs(down) > Math.abs(across);
+  if (upright ? Math.abs(down) < SWIPE : Math.abs(across) < SWIPE_LANE) return;
+  finger.fromX = x;
+  finger.fromY = y;
+  if (upright) {
+    finger.ducks = down > 0;
+    if (down < 0) keys.jumpAsked = clock;
+  } else if (view >= 0.3) {
+    changeLane(Math.sign(across));
+  }
+  keys.down = [...fingers.values()].some((other) => other.ducks);
 });
+
+function liftFinger(event) {
+  const finger = fingers.get(event.pointerId);
+  if (!finger) return;
+  fingers.delete(event.pointerId);
+  keys.last = clock;
+  keys.down = [...fingers.values()].some((other) => other.ducks);
+  if (event.type !== 'pointerup' || !finger.tap || event.timeStamp - finger.since > TAP_TIME) return;
+  if (song.paused) {
+    startsSong = true;
+    return;
+  }
+  keys.jumpAsked = clock;
+  sendUp({ x: event.clientX, y: event.clientY });
+}
+let startsSong = false;
+stage.addEventListener('pointerup', liftFinger);
+stage.addEventListener('pointercancel', liftFinger);
+// A tap also starts a song that is not playing. Browsers allow sound from touchend, not from
+// every pointerup. Without the default there is no click either, which could hit a control
+// that has just come back into view.
+stage.addEventListener('touchend', (event) => {
+  if (event.cancelable) event.preventDefault();
+  if (startsSong) play(true);
+  startsSong = false;
+});
+
+// Nobody has to touch the screen to watch, so keep it from going dark while the song plays.
+let awake = null;
+async function keepAwake() {
+  const wanted = () => !song.paused && document.visibilityState === 'visible';
+  if (!wanted()) {
+    awake?.release().catch(() => {});
+    awake = null;
+  } else if (!awake || awake.released) {
+    // Not every browser can, and a low battery refuses.
+    awake = await navigator.wakeLock?.request('screen').catch(() => null);
+    if (awake && !wanted()) keepAwake();
+  }
+}
+for (const type of ['play', 'pause', 'ended']) song.addEventListener(type, keepAwake);
+document.addEventListener('visibilitychange', keepAwake);
 
 addEventListener('resize', layout);
 pointer.x = pointer.tx = innerWidth / 2;
