@@ -582,8 +582,10 @@ and needs no backend.
 - The 3D viewer loads Three.js from the jsDelivr CDN through an import map, so the result
   page needs internet access. The in-browser pipeline also loads Transformers.js from
   jsDelivr and its models from Hugging Face. Everything else is served locally.
-- The app page and the music page count page views with
+- The app, music, about, spooky and Rochuspark pages count page views with
   [GoatCounter](https://www.goatcounter.com/) (`gc.zgo.at/count.js`): no cookies and no
-  personal data. Blocking it changes nothing else.
+  personal data. The Rochuspark page also counts each message a visitor sends in the chat, as
+  the event `rochuspark-chat-message`; the text is never sent. Visits from localhost are not
+  counted. Blocking it changes nothing else.
 - The printed model is only as good as the photo: face the camera, use even lighting and
   keep the background plain.

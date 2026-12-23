@@ -23,6 +23,9 @@
   <meta name="flaky-supabase-key" content="">
   <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
   <script type="module" src="public/js/qr-track.js"></script>
+  <!-- Page-view counts (GoatCounter: no cookies, no personal data), and how many chat messages are sent (countChatMessage). -->
+  <script data-goatcounter="https://kertal.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
   <!--
     A self-contained slide deck in the style of a corporate all-hands: one lyric line per
     slide, shown in time with the song, with a photo on each slide. Each slide has a start
@@ -2108,6 +2111,19 @@
 
     $('chatButton').addEventListener('click', () => toggleChat());
     $('chatClose').addEventListener('click', () => toggleChat(false));
+
+    /**
+     * Counts a sent chat message as a GoatCounter event: only that one was sent, never its
+     * text. `no_session` counts every message, not just a visitor's first in eight hours.
+     */
+    function countChatMessage() {
+      try {
+        window.goatcounter?.count?.({
+          path: 'rochuspark-chat-message', title: 'Rochuspark: chat message sent', event: true, no_session: true,
+        });
+      } catch { /* Counting is optional; the chat works without it. */ }
+    }
+
     $('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const text = $('chatInput').value.trim();
@@ -2119,6 +2135,7 @@
       }
       $('chatInput').value = '';
       $('chatLog').scrollTop = $('chatLog').scrollHeight;
+      countChatMessage();
       if (ai.on) aiReply(text);
     });
 
