@@ -550,8 +550,11 @@ are at 2:30 and 3:01, marked `*` on the seek bar.
 - **Equalizer:** each flower listens to its own part of the sound, from big dahlias for the bass
   to small dandelions for the treble. Its bloom opens and closes, and its stem stretches, with
   how loud that part is. There are eight bands from 40 Hz to 9 kHz; phones show fewer.
-- **The little flower:** a white daisy with a yellow heart is always in the center. It takes one
-  step per beat, never turns into a firework, and grows from the start of the song to the end.
+- **The little flower:** a white daisy with a yellow heart is always in the center. It never turns into a firework, and grows from the start of the song to the end.
+- **Speed:** the game gets faster with the song. They walk at first, one step per beat for the
+  little flower, run from 0:35, and from behind it is a race at four times the speed, with four
+  steps per beat, wind and dust, in which the flowers overtake each other. At the end they slow
+  down to a walk. Jumps start and land on a beat at any speed.
 - **Camera:** from 1:46 the view slowly turns from the side into a 3D scene: by 2:12 the
   flowers are seen from behind, walking in five lanes toward the horizon, and so are the big
   fireworks. At 3:34 it turns back. With reduced motion it stays at the side.
