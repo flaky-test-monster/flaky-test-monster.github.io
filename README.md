@@ -544,24 +544,27 @@ and needs no backend.
 `bloom.html` (`/bloom` with `npm start`) plays the song elias2 in a black and white terminal.
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
-collects. A few other flowers follow in the background, dim and slower; they open one by one,
-then their heads lift off and burst into fireworks in the shape of the flower they were, always
+collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
+burst into fireworks in the shape of the flower they were. More fireworks go up in the background,
 on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
 are there and at 3:01, marked `*` on the seek bar.
 
-- **Steering:** the daisy walks by itself, and its jumps start and land on a beat. The first
-  arrow key or space hands it to you: left and right move it (from behind they change the lane),
-  space or up jumps, down ducks and falls faster. Obstacles you hit break, and it stumbles; you
-  cannot lose. After 10 seconds without a key it walks by itself again.
-- **Score:** yellow pollen gives 5 points, a coin over an obstacle 10, and landing on an obstacle
-  25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
+- **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
+  beat. The first key hands it to you: left and right move it (from behind they change the lane),
+  up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
+  Obstacles you hit break, and it stumbles; you cannot lose. After 10 seconds without a key it
+  walks by itself again.
+- **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
+  has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
+  crash. From behind they come in the five lanes and can be dodged.
+- **Score:** a flower shot gives 50 points, yellow pollen 5, a coin over an obstacle 10, and
+  landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
   less of it. Skipping in the song keeps the score, starting it from the beginning resets it, and
   the best score is kept in the browser.
-- **Equalizer:** each flower listens to its own part of the sound, from big dahlias for the bass
-  to small dandelions for the treble. Its bloom opens and closes, and its stem stretches, with
-  how loud that part is.
+- **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
+  how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers that stay in place: a ray for each part of the
   sound, longer the louder it is.
 - **Speed:** it walks at first, one step per beat, and runs from 0:35.
@@ -570,13 +573,13 @@ are there and at 3:01, marked `*` on the seek bar.
   first beat after it (2:31) shoot off at warp speed: stars become streaks and the way rushes
   by, faster still from 3:01. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait and no warp.
-- **Pointer:** flowers lean toward it, fast moves make wind, and it drops small blossoms. Left
-  to right picks the colors, higher makes the jumps higher and the bursts wider. A click or tap sends a flower
-  there, which bursts on the next beat.
+- **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
+  Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
-- **Touch:** drag to move the daisy, or to change lanes from behind; tap or swipe up to jump,
-  swipe down to duck. One finger can drag while another taps. A tap also starts the song. The
+- **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
+  and on the right half to shoot; swipe up jumps too, swipe down
+  ducks. One finger can drag while another taps. A tap also starts the song. The
   screen stays on while the song plays, where the browser allows it.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed

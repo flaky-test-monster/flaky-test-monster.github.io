@@ -29,12 +29,12 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
  */
 const ACTS = [
   { from: 0, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
-  { from: 35, every: 8, count: 1, soak: 0, power: 0.8, hop: 4 },
-  { from: 67, every: 4, count: 1, soak: 0.12, power: 0.95, hop: 4 },
+  { from: 35, every: 16, count: 1, soak: 0, power: 0.8, hop: 4 },
+  { from: 67, every: 8, count: 1, soak: 0.12, power: 0.95, hop: 4 },
   { from: 114.5, every: 8, count: 1, soak: 0.05, power: 0.8, hop: 4 },
   { from: 150, every: 2, count: 1, fan: 4, soak: 0.45, power: 1.2, hop: 4 },
   { from: 166, every: 4, count: 1, soak: 0.2, power: 0.9, hop: 4 },
-  { from: 181.5, every: 1, count: 1, fan: 4, soak: 0.75, power: 1.3, hop: 4 },
+  { from: 181.5, every: 2, count: 1, fan: 4, soak: 0.75, power: 1.3, hop: 4 },
   { from: 213.3, every: 4, count: 1, soak: 0.4, power: 1.1, hop: 4 },
   { from: 229, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
 ];
@@ -87,9 +87,8 @@ const DAISY = 0, ROSE = 1, DAHLIA = 2, DANDELION = 3, TULIP = 4, LILY = 5;
 const KINDS = [DAHLIA, ROSE, LILY, DAISY, DANDELION, TULIP, LILY, DANDELION];
 /** Head size of the lowest and the highest band. */
 const HEAD_SIZES = [92, 56];
-/** How far the music opens and closes a flower: head size and stem, silent and at full level. */
+/** How far the music opens and closes a flower: its size, silent and at full level. */
 const BLOOM = [0.2, 1.5];
-const STEM = [0.66, 1.42];
 /** How fast a bloom follows its band up and down, per second: quick to jump, slow to sink. */
 const RISE = 45;
 const SINK = 9;
@@ -102,15 +101,26 @@ const PACE_CALM = 1.4; // the most with reduced motion
 /** Steps per beat, as [from second, steps]: walking, running, slowing down for
  *  the wait, warp, and calming down. */
 const CADENCE = [[0, 1], [35, 2], [116, 1], [150, 4], [214, 2], [229, 1]];
-/** The other flowers are in the background: how large from the side, how bright from the side
- *  and from behind, and how fast they walk compared to the way in front (parallax). */
-const BACK_SCALE = 0.6;
-const BACK_LIGHT = [0.42, 0.55];
-const BACK_SPEED = 0.3;
+/** The other flowers come toward the little one and have to be shot, in the bloom. How large
+ *  and bright they are (from the side, from behind), how fast they walk themselves (px per
+ *  beat), how far apart they come (beats), and how far they can be seen coming from behind. */
+const FOE_SCALE = 0.72;
+const FOE_LIGHT = [0.95, 1];
+const FOE_WALK = 45;
+const FOE_GAP = [4.5, 8];
+const FOE_SIGHT = 2600;
+/** How high their blooms are above that of the little flower, as parts of its jump: always too
+ *  high to hit from the ground. */
+const FOE_ABOVE = [0.34, 0.74];
+/** Shots: px per second from the side and from behind, seconds between two of them, and the
+ *  least size of a bloom to hit (px). */
+const SHOT_SPEED = [1500, 4600];
+const SHOT_EVERY = 0.2;
+const EASY_HIT = 36;
 /** Steering: seconds without a key until the flower walks by itself again, how long its own
  *  jump takes, how long a jump asked for in the air is remembered, and its speed sideways. */
 const AUTO_AFTER = 10;
-const JUMP_SECONDS = 0.8;
+const JUMP_SECONDS = 0.9;
 const JUMP_MEMORY = 0.25;
 const SIDE_SPEED = 460;
 /** Touch: how far a finger may move (px) and how long it may rest (ms) to count as a tap, and
@@ -130,8 +140,9 @@ const OBSTACLE_EVERY = 4;
 const POLLEN = { points: 5, food: 1 };
 const COIN = { points: 10, food: 2 };
 const STOMP = { points: 25, food: 3 };
+const SHOT = { points: 50, food: 3 };
 const CRASH_FOOD = 4;
-const FULL = 230;
+const FULL = 390;
 /** Every so many things in a row without a crash multiply the points once more, up to a most.
  *  Only for those who steer: the flower alone does not play for the best score. */
 const STREAK = 8;
@@ -217,10 +228,11 @@ let nextSpark = 0;
 /** Lays out the garden for the window. Flowers keep their state when only the size changes. */
 function plant() {
   const old = new Map(flowers.map((flower) => [flower.id, flower]));
-  const count = Math.round(clamp(width / 330, 2, 6));
+  const count = Math.round(clamp(width / 400, 2, 4));
   size = clamp(Math.min(width / 900, height / 760), 0.62, 1.35);
   ground = height - GROUND_HEIGHT;
   cellWidth = CELL * size * pace;
+  let next = width / 2 + 150 * size; // where the next one starts
   flowers = Array.from({ length: count }, (_, i) => {
     const depth = [1, 0.62, 0.84, 0.7][i % 4];
     // The golden ratio spreads heights evenly without a visible pattern.
@@ -231,12 +243,13 @@ function plant() {
     const kind = KINDS[band];
     return {
       id: i,
-      way: old.get(i)?.way ?? ((i + 0.3) / count) * (width + 300 * size), // walked, from the left
-      x: 0, z: 0, up: 0, // along and across the way, and height of the hip
-      scale: 1, small: 1, turn: 1, air: 0, crouch: 0,
-      leg: 0, lift: 0,
+      ahead: old.get(i)?.ahead ?? (next += 520 * size), // of the middle, along the way
+      above: old.get(i)?.above ?? random(...FOE_ABOVE),
+      lane: old.get(i)?.lane ?? MIDDLE_LANE, passed: false, before: Infinity,
+      x: 0, z: 0, up: 0, stalk: 0, headUp: 0, // along and across the way, and height of the hip
+      scale: 1, small: 1, air: 0, crouch: 0, dir: -1, // it walks to the left
+      leg: 0,
       longLeg: mix(56, 72, tall) * size * mix(0.8, 1, depth),
-      tall: height * mix(0.13, 0.33, tall) * mix(0.8, 1, depth),
       radius: mix(...HEAD_SIZES, band / (SPECTRUM.length - 1)) * size * mix(0.75, 1, depth) * (kind === TULIP ? 0.8 : 1),
       depth, kind, bands, level: old.get(i)?.level ?? 0,
       petals: 8 + (i * 3) % 6,
@@ -246,7 +259,6 @@ function plant() {
       lean: old.get(i)?.lean ?? 0, leanSpeed: 0,
       grown: old.get(i)?.grown ?? 0,
       open: old.get(i)?.open ?? 0, openSpeed: 0,
-      bare: old.get(i)?.bare ?? 0, // seconds until a stem that sent its flower up grows a new one
       tipX: 0, tipY: 0, angle: 0,
     };
   }).sort((a, b) => a.depth - b.depth);
@@ -370,9 +382,11 @@ function advance(dt, music) {
     strides[who] += moved * pairs - (off - Math.round(off * 2) / 2) * (1 - Math.exp(-6 * dt));
   }
 
-  // Parallax: the ones in the background get ahead more slowly.
+  // The others come closer, by the way that goes by and by their own steps.
   for (const flower of flowers) {
-    flower.way = (flower.way + moved * CELL * size * BACK_SPEED * mix(1, pace, 0.3)) % (width + 300 * size);
+    flower.stepped = moved * foeStep();
+    flower.ahead -= flower.stepped;
+    if (flower.ahead < -mix(width / 2 + 160 * size, 420 * size, view)) sendAgain(flower);
   }
 }
 
@@ -388,12 +402,13 @@ function along(table, t) {
 /**
  * Where the flower is in its own jump over an obstacle when it walks by itself.
  * @param {number} at how far along the way, in beats; a jump takes two
+ * @param {number | null} [leap] a cell it jumps in all the same, to shoot
  * @param {number} bend how long the knees are bent before and after, in the same beats
  */
-function jumpAt(at, bend) {
+function jumpAt(at, bend, leap = null) {
   const cell = Math.floor(at / 2);
   const part = at / 2 - cell; // in the cell, whose middle is the obstacle
-  const air = isObstacle(cell) ? 4 * part * (1 - part) : 0;
+  const air = isObstacle(cell) || cell === leap ? 4 * part * (1 - part) : 0;
   let crouch = 0;
   if (part * 2 < bend && isObstacle(cell - 1)) crouch = Math.sin(((part * 2) / bend) * Math.PI);
   if ((1 - part) * 2 < bend && isObstacle(cell + 1)) crouch = Math.sin((((1 - part) * 2) / bend) * Math.PI);
@@ -488,21 +503,102 @@ function newGame() {
  * and all, until somebody presses a key.
  */
 const hero = {
-  kind: DAISY, petals: 9, heart: YELLOW, core: 0.4, order: 0, foot: 0, lift: 0,
+  kind: DAISY, petals: 9, heart: YELLOW, core: 0.4, order: 0, foot: 0,
   x: 0, z: 0, up: 0, leg: 0, tall: 0, radius: 0, small: 1, reach: 0, air: 0, crouch: 0, lean: 0, grown: 0,
   headX: 0, headY: 0, head: 0, footY: 0, // on the screen
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
+  entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
 };
-const keys = { left: false, right: false, down: false, last: -Infinity, jumpAsked: -Infinity };
+let shots = [];
+const keys = { left: false, right: false, down: false, fire: false, last: -Infinity, jumpAsked: -Infinity };
 /** Fingers on the garden, by pointer id, and how far they still have to drag the flower. */
 const fingers = new Map();
 let drag = 0;
 
+/** How far ahead the flowers that come can be seen. */
+const sight = () => mix(width / 2 + 90 * size, FOE_SIGHT * size, view);
+
+/** The next flower to come, if it is in sight and there is still time to shoot it. */
+function nearestFoe() {
+  let nearest = null;
+  for (const flower of flowers) {
+    const rel = flower.x - hero.x;
+    if (rel > 60 * size && rel < sight() - 60 * size && !(nearest && nearest.x < flower.x)) nearest = flower;
+  }
+  return nearest;
+}
+
+/** Shots come out of its bloom. */
+const muzzle = () => hero.up + hero.tall;
+
+function shoot() {
+  if (hero.reload > 0 || song.paused) return;
+  hero.reload = SHOT_EVERY;
+  hero.recoil = 1;
+  shots.push({ x: hero.x + hero.radius * 0.6, up: muzzle(), z: hero.z });
+}
+
+/** Moves the shots, and lets a bloom that is hit burst. */
+function moveShots(dt) {
+  for (const shot of shots) {
+    const before = shot.x;
+    shot.x += mix(...SHOT_SPEED, view) * size * dt;
+    for (const flower of flowers) {
+      // The flower came closer as well, so look at both sides of its last step.
+      if (flower.passed || flower.x > shot.x || Math.max(flower.x, flower.x + flower.stepped) < before - 4) continue;
+      if (view > 0.3 && Math.abs(flower.z - shot.z) > camera.lane * 0.55) continue;
+      if (Math.abs(flower.headUp - shot.up) > flower.reach) continue;
+      shot.x = Infinity;
+      burst({
+        target: { x: flower.tipX, y: flower.tipY }, kind: flower.kind, petals: flower.petals,
+        power: clamp(flower.scale * 1.1, 0.4, 0.8), hue: pickHue(), angle: flower.angle,
+      });
+      reward(SHOT);
+      sendAgain(flower);
+      break;
+    }
+  }
+  shots = shots.filter((shot) => shot.x < width / 2 + sight() + 60 * size);
+}
+
+/** A flower that is gone comes again from far ahead, behind the last one on its way. */
+function sendAgain(flower) {
+  const last = Math.max(sight() + 60 * size, ...flowers.map((other) => (other === flower ? 0 : other.ahead + random(...FOE_GAP) * foeStep())));
+  Object.assign(flower, {
+    ahead: last, above: random(...FOE_ABOVE), passed: false, before: Infinity, open: 0.4,
+    // Half of them in the lane of the little flower, so that they cannot be ignored.
+    lane: Math.random() < 0.5 ? heroLane() : Math.floor(random(LANES)),
+  });
+}
+
+/** Way that a flower comes closer in a beat. */
+const foeStep = () => cellWidth / 2 + FOE_WALK * size;
+
+/** Draws the shots: white, as fast as they are long. */
+function drawShots() {
+  for (const shot of shots) {
+    const a = project(shot.x - 70 * size * (1 + view * 2), shot.up, shot.z);
+    const b = project(shot.x, shot.up, shot.z);
+    if (!a.s || !b.s) continue;
+    for (const wide of [-2, 2]) {
+      screen.curve(a.x, a.y + wide * a.s, (a.x + b.x) / 2, (a.y + b.y) / 2 + wide * b.s, b.x, b.y + wide * b.s, 1, 1, 1, 1);
+    }
+    for (let i = 0; i < 6; i++) screen.dot(b.x + Math.cos(i) * 5 * b.s, b.y + Math.sin(i) * 5 * b.s, 1, 1, 1, 1);
+  }
+}
+
 /** Steers with the keys, or walks by itself. Sets how high it is in a jump, from 0 to 1. */
 function steer(dt) {
-  if (keys.left || keys.right || keys.down || fingers.size) keys.last = clock;
+  if (keys.left || keys.right || keys.down || keys.fire || fingers.size) keys.last = clock;
   const wanted = clock - keys.last < AUTO_AFTER;
-  const own = jumpAt(hero.at, 0.3);
+  // By itself it also jumps to shoot. It decides that as it enters a cell, to stay on the beat.
+  const entered = Math.floor(hero.at / 2);
+  const foe = nearestFoe();
+  if (entered !== hero.entered) {
+    hero.entered = entered;
+    if (!hero.steered && going > 0.5) hero.leap = foe && Math.abs(foe.z - hero.z) < camera.lane ? entered : null;
+  }
+  const own = jumpAt(hero.at, 0.3, hero.steered ? null : hero.leap);
   // Change hands only with both feet on the ground, and not in front of an obstacle.
   if (wanted && !hero.steered && own.air === 0) hero.steered = true;
   // Back in the center first, since only there its own jumps are on the beat.
@@ -528,7 +624,11 @@ function steer(dt) {
     hero.offset = ease(hero.offset, 0, 2, dt);
     if (!wanted) hero.lane = 0;
   }
+  hero.reload -= dt;
+  if (keys.fire) shoot();
   if (!hero.steered) {
+    if (foe && Math.abs(foe.headUp - muzzle()) < foe.reach * 0.6 && Math.abs(foe.z - hero.z) < camera.lane * 0.4) shoot();
+    if (view >= 0.3) hero.lane = foe ? MIDDLE_LANE - foe.lane : hero.lane;
     hero.jump = 1;
     hero.air = own.air;
     hero.crouch = own.crouch;
@@ -565,6 +665,15 @@ function land(jump) {
   reward(STOMP);
 }
 
+/** It stumbles, shrinks a little and loses its streak. */
+function crash() {
+  hero.stumble = 1;
+  if (song.paused) return;
+  game.food = Math.max(0, game.food - CRASH_FOOD);
+  game.streak = 0;
+  showScore();
+}
+
 /** What happens as it passes the middle of a cell: a find, or a crash that breaks things. */
 function meet(cell, jump) {
   const lane = heroLane();
@@ -578,10 +687,7 @@ function meet(cell, jump) {
     return;
   }
   broken.add(cell * LANES + lane);
-  hero.stumble = 1;
-  game.food = Math.max(0, game.food - CRASH_FOOD);
-  game.streak = 0;
-  showScore();
+  crash();
   const at = project(cellX(cell + 0.5), 20 * size, hero.z);
   for (let i = 0; i < 40; i++) addSpark(at.x, at.y, random(260, -200) * size, random(60, -320) * size, random(1.1, 0.4), WHITE, 1.6, 420, 1);
 }
@@ -589,6 +695,7 @@ function meet(cell, jump) {
 function moveHero(dt, music, jump) {
   hero.grown = ease(hero.grown, game.food / FULL, 2.5, dt);
   hero.gulp = ease(hero.gulp, 0, 6, dt);
+  hero.recoil = ease(hero.recoil, 0, 14, dt);
   steer(dt);
   hero.x = width / 2 + hero.offset;
   hero.z = ease(hero.z, -hero.lane * camera.lane * smooth(view * 2), 11, dt);
@@ -620,7 +727,7 @@ function moveHero(dt, music, jump) {
   const toward = clamp((pointer.x - hero.x) / 400, -1, 1) * pointer.pull * 0.3 * (hero.steered ? 0 : 1);
   const bank = hero.steered ? clamp((-hero.lane * camera.lane - hero.z) / -camera.lane, -1, 1) * 0.5 * view + (keys.right - keys.left) * 0.22 * (1 - view) : 0;
   const sway = Math.sin((music.beat * Math.PI) / 2) * mix(0.16, 0.07, run);
-  hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view)) * hero.tall, 7, dt)
+  hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view) - hero.recoil * 0.12) * hero.tall, 7, dt)
     + Math.sin(clock * 24) * hero.stumble * 5 * size + random(1, -1) * charge * 2 * size;
   const hip = project(hero.x, hero.up, hero.z);
   hero.headX = hip.x + hero.lean * hip.s;
@@ -703,39 +810,25 @@ function listen() {
 const pickHue = () => hueDrift + (pointer.x / width) * 0.8 + random(0.22, -0.22);
 
 /**
- * Sends a flower up, from a stem in full bloom when one can be spared, else from the grass.
+ * Sends a flower up from the grass.
  * @param {number} flight seconds until it bursts
  * @param {{ x: number, y: number } | null} [aim] where it bursts; without it, near the pointer
  * @param {number} [power]
  */
 function launch(flight, aim = null, power = 1) {
-  const ready = flowers.filter((flower) => flower.open > 0.8 && flower.bare <= 0);
-  const spare = ready.length > flowers.length * 0.55;
-  let from = null;
-  if (spare) {
-    from = aim
-      ? ready.reduce((best, flower) => (Math.abs(flower.x - aim.x) < Math.abs(best.x - aim.x) ? flower : best))
-      : ready[Math.floor(random(ready.length))];
-  }
-  const x = from ? from.tipX : random(width);
+  const x = random(width);
   // From the grass; seen from behind, from far away.
   const base = mix(ground, camera.horizon + 30, view);
   const target = aim ?? openSky(burstRadius(power));
   rockets.push({
-    x, y: from ? from.tipY : base, fromX: x, fromY: from ? from.tipY : base, target,
-    kind: from ? from.kind : KINDS[Math.floor(random(KINDS.length))],
-    petals: from ? from.petals : 5 + Math.floor(random(7)),
-    radius: from ? from.radius * from.scale : random(40, 26),
-    angle: from ? from.angle : 0,
+    x, y: base, fromX: x, fromY: base, target,
+    kind: KINDS[Math.floor(random(KINDS.length))],
+    petals: 5 + Math.floor(random(7)),
+    radius: random(40, 26),
+    angle: 0,
     spin: random(5, 2) * (Math.random() < 0.5 ? -1 : 1),
     age: 0, flight, power, hue: pickHue(),
   });
-  if (from) {
-    from.open = 0;
-    from.openSpeed = 0;
-    from.bare = random(1.6, 0.7);
-    from.leanSpeed += random(200, -200);
-  }
 }
 
 /** Size of a burst: the higher the pointer, the wider it opens. */
@@ -851,33 +944,30 @@ function move(dt, music) {
 
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
   advance(dt, music);
-  // The higher the pointer, the higher they jump.
-  const jump = clamp(height * 0.17, 80, 170) * (1 + 0.45 * pointer.pull * (1 - pointer.y / height)) * (REDUCED.matches ? 0.6 : 1);
+  const jump = jumpUp();
   moveHero(dt, music, jump);
+  moveShots(dt);
   const sway = Math.sin((music.beat * Math.PI) / 2);
   for (const flower of flowers) {
-    // From the side they walk on a hill behind the way; from behind, beside the road.
-    const beside = width / 2 + (380 + flower.id * 230 + Math.sin(clock * 0.35 + flower.phase) * 110) * size / camera.stretch;
-    flower.x = mix(flower.way - 150 * size, beside, smooth(view));
-    flower.z = (flower.id % 2 ? 1 : -1) * camera.lane * LANES * (0.62 + flower.id * 0.06) * view;
-    flower.small = mix(BACK_SCALE, 1, view);
+    flower.x = width / 2 + flower.ahead;
+    flower.z = ease(flower.z, laneZ(flower.lane) * smooth(view * 2), 11, dt);
+    flower.small = FOE_SCALE;
     flower.leg = flower.longLeg * flower.small;
-    flower.lift = mix(30 * size, 0, view);
-    // They jump together, to land on the first beat of a bar.
-    const hops = (beat) => Boolean(music.act?.hop) && !waiting && (beat + 1) % music.act.hop === 0;
-    const beat = Math.floor(music.beat);
-    const part = music.beat - beat;
-    const air = hops(beat) ? 4 * part * (1 - part) : 0;
-    flower.air = song.paused ? ease(flower.air, 0, 8, dt) : air;
-    flower.crouch = waiting ? mix(music.pulse * 0.4, 0.9, charge) : 0;
-    if (part > 0.72 && hops(beat + 1)) flower.crouch = Math.sin(((part - 0.72) / 0.28) * Math.PI);
-    if (part < 0.3 && hops(beat - 1)) flower.crouch = Math.sin((part / 0.3) * Math.PI);
+    // They jump over what is in the way too, just high enough.
+    const over = jumpAt(walk + (flower.ahead / cellWidth) * 2, 0.3);
+    flower.air = over.air;
+    flower.crouch = Math.max(over.crouch, waiting ? mix(music.pulse * 0.4, 0.9, charge) : 0);
     const bob = Math.abs(Math.sin(strides.others * TAU)) * mix(5, 10, run) * size * flower.small * going * (1 - flower.air);
-    flower.up = flower.leg * (1 - 0.4 * flower.crouch) + flower.air * jump * 0.7 * flower.small + bob;
-    const foot = project(flower.x, flower.lift, flower.z);
+    flower.up = flower.leg * (1 - 0.4 * flower.crouch) + flower.air * 95 * size + bob;
+    const foot = project(flower.x, 0, flower.z);
     flower.scale = foot.s * flower.small;
-    // The heads turn from the viewer to where they are going.
-    flower.turn = Math.cos(Math.PI * smooth((view - 0.1) / 0.8));
+    // It ran into the little flower, which should have shot it.
+    const rel = flower.x - hero.x;
+    if (!flower.passed && flower.before > 0 && rel <= 0) {
+      flower.passed = true;
+      if (!song.paused && (view < 0.3 || Math.abs(flower.z - hero.z) < camera.lane * 0.5)) crash();
+    }
+    flower.before = rel;
     // Its part of the spectrum opens and closes the flower; smooth() pushes soft and loud
     // further apart. Paused, it breathes.
     const [low, high] = flower.bands;
@@ -888,10 +978,9 @@ function move(dt, music) {
     flower.level = ease(flower.level, wanted, wanted > flower.level ? RISE : SINK, dt);
     const awake = opened > 3 + flower.order * OPENING_BEATS;
     flower.grown = ease(flower.grown, awake ? 1 : 0.5, 1.5, dt);
-    flower.bare -= dt;
     // A spring, a little loose, so a bud pops open and settles.
     const near = Math.exp(-(((flower.tipX - pointer.x) / 190) ** 2) - ((flower.tipY - pointer.y) / 230) ** 2) * pointer.pull;
-    const target = flower.bare > 0 ? 0 : (awake ? 1 : 0.3) + near * 0.24;
+    const target = (awake ? 1 : 0.3) + near * 0.24;
     flower.openSpeed += ((target - flower.open) * 38 - flower.openSpeed * 7.5) * dt;
     flower.open = Math.max(0, flower.open + flower.openSpeed * dt);
 
@@ -899,12 +988,16 @@ function move(dt, music) {
     const toward = distance * Math.exp(-distance * distance * 0.5) * 95 * pointer.pull;
     const gust = pointer.wind * 0.16 * Math.exp(-distance * distance * 0.35);
     const rhythm = (sway * mix(12, 34, music.low) + Math.sin(clock * 0.7 + flower.phase) * 9) * calm;
-    const lean = (rhythm * (flower.order % 2 ? 1 : 0.75) + toward + gust + run * 40 * (1 - view)) * mix(0.6, 1, flower.depth);
+    const lean = (rhythm * (flower.order % 2 ? 1 : 0.75) + toward * 0.4 + gust - run * 30 * (1 - view)) * mix(0.6, 1, flower.depth);
     flower.leanSpeed += ((lean - flower.lean) * 30 - flower.leanSpeed * 6) * dt;
     flower.lean += flower.leanSpeed * dt;
     flower.tipX = foot.x + flower.lean * flower.scale;
-    const top = flower.up / flower.small + flower.tall * flower.grown * (mix(...STEM, flower.level) + flower.air * 0.06 - flower.crouch * 0.12);
-    flower.tipY = foot.y - (top - Math.abs(flower.lean) * 0.12) * flower.scale;
+    // As high as it takes to be out of reach from the ground; the stem still stretches a little.
+    const wantedUp = hero.leg + hero.tall + flower.above * jump;
+    flower.stalk = (wantedUp - flower.leg) * mix(0.8, 1, flower.grown) * mix(0.95, 1.05, flower.level);
+    flower.headUp = flower.up + flower.stalk;
+    flower.reach = Math.max(EASY_HIT * size, flower.radius * flower.small * Math.min(1, flower.open) * mix(...BLOOM, flower.level));
+    flower.tipY = foot.y - flower.headUp * foot.s;
     flower.angle = flower.lean * 0.006 + Math.sin(clock * 0.3 + flower.phase) * 0.12;
   }
 
@@ -964,7 +1057,9 @@ function tintAt(x, y, own) {
 }
 
 /** Height of the coins above the ground: where a jumping flower's stem passes. */
-const coinUp = () => clamp(height * 0.17, 80, 170) + 34 * size;
+const coinUp = () => jumpUp() + 34 * size;
+/** How high the little flower jumps: high enough for the blooms of the others. */
+const jumpUp = () => clamp(height * 0.29, 90, 280) * (REDUCED.matches ? 0.7 : 1);
 
 /** Hills far away, the ground, and in every few cells something to jump over. */
 function drawWay(music) {
@@ -1108,6 +1203,7 @@ function drawLegs(flower, r, g, b, light) {
   const { reach = Math.min(cellWidth / 4, flower.leg * mix(0.6, 0.95, run)), small = 1 } = flower;
   const stride = flower === hero ? strides.hero : strides.others;
   const unit = size * small;
+  const { dir = 1 } = flower; // 1 to the right, -1 to the left
   for (const side of [0, 0.5]) {
     const cycle = (stride + side + flower.order * 0.5) % 1;
     const phase = cycle < 0 ? cycle + 1 : cycle;
@@ -1122,29 +1218,32 @@ function drawLegs(flower, r, g, b, light) {
     const footUp = mix(lift * going, flower.up - flower.leg * (side ? 0.6 : 0.8), airborne);
     // Side by side across the way: seen from behind, that is what tells the legs apart.
     const z = flower.z + (side ? 13 : -13) * unit * view;
-    const hip = project(flower.x, flower.lift + flower.up, flower.z);
-    const knee = project(flower.x + ahead / 2 + (10 + flower.crouch * 16) * unit, flower.lift + (flower.up + footUp) / 2, z);
-    const foot = project(flower.x + ahead, flower.lift + footUp, z);
+    const hip = project(flower.x, flower.up, flower.z);
+    const knee = project(flower.x + dir * (ahead / 2 + (10 + flower.crouch * 16) * unit), (flower.up + footUp) / 2, z);
+    const foot = project(flower.x + dir * ahead, footUp, z);
     if (!foot.s || !hip.s) return;
     for (const wide of small < 0.5 ? [0] : [0, 3 * foot.s]) screen.curve(hip.x + wide, hip.y, knee.x + wide, knee.y, foot.x + wide, foot.y - 2, r, g, b, light * 0.8);
     // Shoes: long from the side, short and round from behind.
     const heel = mix(3 * small, 6 * unit, view) * foot.s;
     for (const high of small < 0.5 ? [1] : [1, 5]) {
       const toe = mix((high > 1 ? 9 : 14) * unit, 7 * unit, view) * foot.s;
-      screen.curve(foot.x - heel, foot.y - high * foot.s, foot.x + 2, foot.y - high * foot.s, foot.x + toe, foot.y - high * foot.s, r, g, b, light);
+      screen.curve(foot.x - dir * heel, foot.y - high * foot.s, foot.x + dir * 2, foot.y - high * foot.s, foot.x + dir * toe, foot.y - high * foot.s, r, g, b, light);
     }
   }
 }
 
-/** The flowers in the background. */
+/** The flowers that come. */
 function drawOthers(music) {
   // The far ones first: from the side by their given depth, from behind by the real one.
   const near = (flower) => mix(flower.depth, flower.scale, view);
   [...flowers].sort((a, b) => near(a) - near(b)).forEach((flower) => {
     const { tipX, tipY, depth, grown, scale } = flower;
-    const { x, y } = project(flower.x, flower.lift + flower.up, flower.z);
+    const { x, y } = project(flower.x, flower.up, flower.z);
     const lit = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
-    const light = (mix(...BACK_LIGHT, view) * mix(0.75, 1, (depth - 0.6) / 0.4) * mix(0.6, 1.3, flower.level) + lit * 0.2) * clamp(2.4 - scale);
+    const light = (mix(...FOE_LIGHT, view) * mix(0.75, 1, (depth - 0.6) / 0.4) * mix(0.6, 1.3, flower.level) + lit * 0.2) * clamp(2.4 - scale)
+      // Behind the little flower they are over, and too close to the camera from behind.
+      * mix(flower.passed ? 0.4 : 1, clamp(1 + (flower.x - hero.x) / (200 * size)), view) * mix(1, clamp((scale - 0.12) * 9), view);
+    if (light < 0.02) return;
     const own = hueDrift + flower.order * 0.19;
     const [r, g, b] = tintAt(tipX, tipY, own);
     const bendY = mix(y, tipY, 0.62);
@@ -1162,12 +1261,7 @@ function drawOthers(music) {
     }
     const head = flower.radius * scale * mix(0.16, 1, Math.min(1.25, flower.open)) * mix(...BLOOM, flower.level);
     if (flower.open <= 0.03) return;
-    const round = flower.kind === TULIP || flower.kind === DANDELION;
-    screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, r, g, b, light, round ? 1 : flower.turn);
-    // The back of a flower: the darker leaves that hold it.
-    if (!round && flower.turn < 0) {
-      screen.flower({ kind: LILY, petals: 6 }, tipX, tipY, head * 0.42, flower.angle, flower.squash, r, g, b, light * 0.5, flower.turn);
-    }
+    screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, r, g, b, light);
   });
 }
 
@@ -1184,7 +1278,7 @@ function drawStars(dt, music) {
   const bands = SPECTRUM.length;
   for (const star of stars) {
     // They stay in the background: dim, more so at warp speed and around the little flower.
-    const light = 0.7 * mix(0.2, 1, room(star.x, star.y)) * (1 - warp * 0.3);
+    const light = 0.5 * mix(0.2, 1, room(star.x, star.y)) * (1 - warp * 0.3);
     const [r, g, b] = color(star.hue + hueDrift).map((value) => mix(1, value, 0.5));
     const inner = star.radius * 0.36;
     // Characters are coarse: around a small star there is only room for half the rays.
@@ -1232,6 +1326,7 @@ function draw(dt, music) {
   drawWarp(dt);
   drawOthers(music);
   drawWay(music);
+  drawShots();
 
   // Grass, in waves that travel across the window once a bar.
   const shift = distance;
@@ -1397,16 +1492,17 @@ song.addEventListener('ended', () => {
 });
 for (const type of ['timeupdate', 'loadedmetadata']) song.addEventListener(type, showPosition);
 
-/** Arrow keys and space steer the little flower. Space also starts a song that is not playing. */
+/** Arrow keys steer the little flower and space shoots. Space also starts a song that is not playing. */
 function steerKey(key, down, repeated) {
   if (key === 'ArrowLeft') keys.left = down;
   else if (key === 'ArrowRight') keys.right = down;
   else if (key === 'ArrowDown') keys.down = down;
-  else if (key !== 'ArrowUp' && key !== ' ') return false;
+  else if (key === ' ') keys.fire = down && !song.paused;
+  else if (key !== 'ArrowUp') return false;
   keys.last = clock;
   if (!down || repeated) return true;
   if (key === ' ' && song.paused) play(true);
-  else if (key === ' ' || key === 'ArrowUp') keys.jumpAsked = clock;
+  else if (key === 'ArrowUp') keys.jumpAsked = clock;
   // From behind, left and right change the lane.
   if (view >= 0.3 && (key === 'ArrowLeft' || key === 'ArrowRight')) changeLane(key === 'ArrowRight' ? 1 : -1);
   return true;
@@ -1432,7 +1528,7 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
 });
 addEventListener('keyup', (event) => steerKey(event.key, false, false));
-addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = false; });
+addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = keys.fire = false; });
 // After a click on a control the keys go back to the flower. detail is 0 for the keyboard.
 for (const control of document.querySelectorAll('footer button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
@@ -1464,21 +1560,12 @@ stage.addEventListener('pointerdown', (event) => {
   if (event.pointerType === 'touch') {
     fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, since: event.timeStamp, tap: true, ducks: false });
   } else {
-    sendUp({ x, y });
+    keys.last = clock;
+    shoot();
   }
 });
 
-/** Sends a flower to where somebody clicked or tapped, to burst on a beat. */
-function sendUp(aim) {
-  let flight = 0.8;
-  if (!song.paused) {
-    const next = BEATS.find((beat) => beat > time + 0.45);
-    if (next) flight = next - time;
-  }
-  launch(flight, aim, 1.05);
-}
-
-// Touch: a tap jumps, dragging moves the little flower, or changes the lane from behind, and
+// Touch: a tap on the left jumps and on the right shoots, dragging moves the little flower, or changes the lane from behind, and
 // swiping up or down jumps or ducks. Every finger counts, so one can drag while another taps.
 stage.addEventListener('pointermove', (event) => {
   const finger = fingers.get(event.pointerId);
@@ -1517,8 +1604,9 @@ function liftFinger(event) {
     startsSong = true;
     return;
   }
-  keys.jumpAsked = clock;
-  sendUp({ x: event.clientX, y: event.clientY });
+  // One thumb for each: the left side jumps, the right side shoots.
+  if (event.clientX < width / 2) keys.jumpAsked = clock;
+  else shoot();
 }
 let startsSong = false;
 stage.addEventListener('pointerup', liftFinger);
