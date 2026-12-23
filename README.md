@@ -542,26 +542,30 @@ and needs no backend.
 ## ASCII garden (elias2)
 
 `bloom.html` (`/bloom` with `npm start`) plays the song elias2 in a black and white terminal.
-ASCII flowers walk from left to right as in a jump and run, one step pair per beat, and jump
-over pipes, crates and mushrooms for the coins above them: every jump starts and lands on a
-beat. They open one by one, then their heads lift off and burst into colorful fireworks in the shape of the flower they were, always on a beat. The big fireworks
-are at 2:30 and 3:01, marked `*` on the seek bar.
+A little white daisy with a yellow heart walks from left to right as in a jump and run, over
+pipes, crates and mushrooms for the coins above them. It is always in front and grows until the
+song ends. A few other flowers follow in the background, dim and slower; they open one by one,
+then their heads lift off and burst into fireworks in the shape of the flower they were, always
+on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
+are there and at 3:01, marked `*` on the seek bar.
 
+- **Steering:** the daisy walks by itself, and its jumps start and land on a beat. The first
+  arrow key or space hands it to you: left and right move it (from behind they change the lane),
+  space or up jumps, down ducks and falls faster. Obstacles you hit break, and it stumbles; you
+  cannot lose. After 10 seconds without a key it walks by itself again.
 - **Equalizer:** each flower listens to its own part of the sound, from big dahlias for the bass
   to small dandelions for the treble. Its bloom opens and closes, and its stem stretches, with
-  how loud that part is. There are eight bands from 40 Hz to 9 kHz; phones show fewer.
-- **The little flower:** a white daisy with a yellow heart is always in the center. It never turns into a firework, and grows from the start of the song to the end.
-- **Speed:** the game gets faster with the song. They walk at first, one step per beat for the
-  little flower, run from 0:35, and from behind it is a race at four times the speed, with four
-  steps per beat, wind and dust, in which the flowers overtake each other. At the end they slow
-  down to a walk. Jumps start and land on a beat at any speed.
-- **Camera:** from 1:46 the view slowly turns from the side into a 3D scene: by 2:12 the
-  flowers are seen from behind, walking in five lanes toward the horizon, and so are the big
-  fireworks. At 3:34 it turns back. With reduced motion it stays at the side.
+  how loud that part is.
+- **Speed:** it walks at first, one step per beat, and runs from 0:35.
+- **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
+  behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
+  first beat after it (2:31) shoot off at warp speed: stars become streaks and the way rushes
+  by, faster still from 3:01. At 3:34 the view turns back and they slow down to a walk. With
+  reduced motion there is no turn, no wait and no warp.
 - **Pointer:** flowers lean toward it, fast moves make wind, and it drops small blossoms. Left
   to right picks the colors, higher makes the jumps higher and the bursts wider. A click or tap sends a flower
   there, which bursts on the next beat.
-- **Keys:** space plays and pauses, left and right skip 5 seconds, `m` mutes, `f` is full screen.
+- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed
   and otherwise shows a play button.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
