@@ -539,9 +539,9 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (elias2)
+## ASCII garden (elias2027)
 
-`bloom.html` (`/bloom` with `npm start`) plays the song elias2 in a black and white terminal.
+`bloom.html` (`/bloom` with `npm start`) plays the song elias2027 (`elias2.mp3`) in a black and white terminal.
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
 collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
@@ -567,9 +567,13 @@ are there and at 3:01, marked `*` on the seek bar.
   the best score is kept in the browser.
 - **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
   how loud that part is, so it is easier to hit when it is loud.
-- **Stars:** the big ones are small round equalizers that stay in place: a ray for each part of the
-  sound, longer the louder it is.
-- **Speed:** it walks at first, one step per beat, and runs from 0:35.
+- **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
+  louder it is. They stay in place until the view turns, and then move to the left with it.
+- **Supernova:** the turn brings it into view, above the end of the road: a large round equalizer
+  that sends out a ring of light on every beat. It is
+  what they fly to at warp speed, and leaves again to the right when the view turns back.
+- **Speed:** it walks at first, one step per beat, and runs from 0:35. The larger the daisy, the
+  longer its strides: it takes fewer steps, still on the beat.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
   behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
   first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there

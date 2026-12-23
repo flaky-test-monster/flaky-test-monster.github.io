@@ -52,6 +52,13 @@ const CHARGE_BEATS = 6;
 /** How much warp there is: the stars become streaks (seconds, 0 to 1). */
 const WARP = [[150.3, 0], [152.2, 1], [212, 1], [216, 0]];
 const WARP_STARS = 110;
+/** How far the sky moves to the left while the camera turns, in widths of the window. */
+const SKY_TURN = 1.3;
+/** The supernova that comes into view with the turn, a large round equalizer above the end of
+ *  the road: its rays (twice from bass to treble and back), its height above the horizon and its size as parts of the window. */
+const NOVA_RAYS = 32;
+const NOVA_UP = 0.21;
+const NOVA_SIZE = [0.34, 0.21]; // of the width, of the height; the smaller one counts
 /** How colorful the fireworks and their light are: nearly black and white at first. */
 const COLORFUL = [[0, 0], [60, 0], [106, 0.25], [148, 0.4], [151, 1], [214, 1], [240, 0.35]];
 /** Distance from the camera at which things are drawn at half size, when seen from behind. */
@@ -66,7 +73,7 @@ const MIDDLE_LANE = 2;
 const YELLOW = [1, 0.8, 0.1];
 const HERO_TALL = 0.36;
 
-/** The big stars are small round equalizers that stay where they are: one ray for each band,
+/** The big stars are small round equalizers that move only when the camera turns: one ray for each band,
  *  longer the louder it is, and where there is room the same again on the other side. Top and bottom of their sky, as parts of the height;
  *  their size, the smallest and the largest; how fast the rays grow and shrink, per second. */
 const SKY = [0.17, 0.56];
@@ -101,6 +108,10 @@ const PACE = [[0, 1], [32, 1], [36, 1.35], [67, 1.6], [100, 1.9], [118, 1.3], [1
 /** The pace at the start and at the end of the warp, between which it only gets faster. */
 const RUSH = [5, 17];
 const PACE_CALM = 1.4; // the most with reduced motion
+/** The larger the little flower, the longer its strides when it runs: from a part of its full
+ *  size on, it takes only every second or fourth step, but at least one per beat. */
+const LONG_STRIDES = [[0, 1], [0.25, 2], [0.6, 4]];
+const LONGEST = 0.75; // how much further its legs reach at full size
 /** Steps per beat, as [from second, steps]: walking, running, slowing down for
  *  the wait, warp, and calming down. */
 const CADENCE = [[0, 1], [35, 2], [116, 1], [150, 4], [214, 2], [229, 1]];
@@ -214,6 +225,7 @@ let charge = 0; // 0 to 1 while they crouch for the warp
 let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
+let sky = 0; // how far the stars have moved to the left, on the screen
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
 const taken = new Set(); // coins and pollen that are gone, by cell and lane
@@ -327,6 +339,9 @@ function moveCamera(dt) {
     horizon: height * (0.47 + 0.05 * view * pointer.pull * (0.5 - pointer.y / height)),
     lane: Math.min(width * 0.18, 230 * size),
   };
+  // The sky is too far off for perspective: it only turns, with the look of the pointer too.
+  const look = view > 0 ? Math.tan(yaw - view * Math.PI / 2) * view / camera.near : 0;
+  sky = view * width * SKY_TURN + look;
 }
 
 /**
@@ -385,7 +400,8 @@ function advance(dt, music) {
     for (const key of broken) if (key / LANES < walk / 2 - 20) broken.delete(key);
   }
   // A foot comes down on every beat, also right after the steps have become faster.
-  for (const [who, pairs] of [['hero', cadence / 2], ['others', Math.max(1, cadence / 2)]]) {
+  const longer = LONG_STRIDES.findLast(([from]) => hero.grown >= from)[1];
+  for (const [who, pairs] of [['hero', Math.max(Math.min(1, cadence), cadence / longer) / 2], ['others', Math.max(1, cadence / 2)]]) {
     const off = strides[who] + moved * pairs - (walk - step) * pairs;
     strides[who] += moved * pairs - (off - Math.round(off * 2) / 2) * (1 - Math.exp(-6 * dt));
   }
@@ -744,7 +760,7 @@ function moveHero(dt, music, jump) {
   hero.radius = mix(25, 92, hero.grown) * fit * (1 + hero.gulp * 0.16);
   hero.core = mix(0.42, 0.3, hero.grown);
   hero.small = hero.leg / (64 * size);
-  hero.reach = Math.min(cellWidth / 4, hero.leg * mix(0.75, 1.05, run));
+  hero.reach = Math.min(cellWidth / 4, hero.leg * mix(0.75, 1.05, run) * (1 + LONGEST * hero.grown * run));
 
   const before = Math.floor(hero.at / 2 + 0.5);
   hero.at = walk + (hero.offset / cellWidth) * 2;
@@ -755,7 +771,7 @@ function moveHero(dt, music, jump) {
   hero.stumble = Math.max(0, hero.stumble - dt * 1.5);
   // Waiting, it bends its knees to the beat, and crouches deep before the start.
   if (waiting) hero.crouch = Math.max(hero.crouch, mix(music.pulse * 0.4, 1.1, charge));
-  const bob = Math.abs(Math.sin(strides.hero * TAU)) * mix(7, 12, run) * hero.small * size * going * (1 - hero.air);
+  const bob = Math.abs(Math.sin(strides.hero * TAU)) * mix(7, 12 + 14 * hero.grown, run) * hero.small * size * going * (1 - hero.air);
   // Dust at every step once it runs.
   const steps = Math.floor(strides.hero * 2);
   if (steps !== hero.foot && run > 0.2 && !hero.air && going > 0.5) kickDust(hero.x - hero.reach * 0.5, hero.z, mix(0.4, 1, run) * mix(0.6, 1, hero.grown));
@@ -1296,7 +1312,57 @@ function drawOthers(music) {
   });
 }
 
-/** The stars: each a round equalizer that stands still, bass on one end, treble on the other. */
+/** Where a star is while the sky turns; what leaves on the left comes in again on the right. */
+function skyX(x) {
+  const edge = Math.max(width * 0.1, 90 * size);
+  const round = width + edge * 2;
+  return ((((x - sky + edge) % round) + round) % round) - edge;
+}
+
+/**
+ * The supernova: rays around a bright heart, as long as their part of the sound is loud, and a
+ * shell of light that leaves it on every beat. It stays at warp speed, as the place they fly to.
+ */
+function drawNova(music) {
+  const x = width / 2 + width * SKY_TURN - sky;
+  const y = camera.horizon - height * NOVA_UP;
+  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush);
+  if (view < 0.01 || x - full * 1.3 > width) return;
+  const bands = SPECTRUM.length;
+  const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
+  /** A stroke along a ray, from one distance to another. */
+  const ray = (a, from, to, [r, g, b], light) => {
+    const [c, d] = [Math.cos(a), Math.sin(a)];
+    const middle = (from + to) / 2;
+    const seen = light * mix(0.12, 1, room(x + c * middle, y + d * middle));
+    screen.curve(x + c * from, y + d * from, x + c * middle, y + d * middle, x + c * to, y + d * to, r, g, b, seen);
+  };
+  for (let i = 0; i < NOVA_RAYS; i++) {
+    // Up and down through the bands, so that it is as round as the sound is full.
+    const a = Math.PI / 2 + ((i + 0.5) / NOVA_RAYS) * TAU + clock * 0.03;
+    const place = i % (bands * 2);
+    const band = place < bands ? place : bands * 2 - 1 - place;
+    const loud = skyLevels[band];
+    const tint = color(hueDrift + 0.05 + (band / bands) * 0.45).map((value) => mix(1, value, 0.75));
+    // A gap around the heart keeps the bars apart; every other one starts further out.
+    const root = heart + full * (i % 2 ? 0.3 : 0.16);
+    ray(a, root, root + full * (0.05 + 0.75 * loud), tint, mix(0.4, 1, loud));
+    // The heart is all light, and warm at its edge.
+    ray(a, 0, heart * 0.55, [1, 1, 1], 0.2 + 0.2 * music.pulse);
+    ray(a, heart * 0.55, heart, [1, 0.85, 0.6], 0.4 + 0.3 * music.pulse);
+  }
+  // The shell, in short pieces across the rays.
+  const phase = ((music.beat % 1) + 1) % 1;
+  const shell = mix(heart, full * 1.25, 1 - (1 - phase) ** 2);
+  const light = song.paused ? 0 : 0.45 * (1 - phase) ** 1.5 * (REDUCED.matches ? 0 : 1);
+  for (let i = 0; i < NOVA_RAYS && light > 0.02; i++) {
+    const [a, b, c] = [i, i + 0.5, i + 1].map((at) => (at / NOVA_RAYS) * TAU);
+    screen.curve(x + Math.cos(a) * shell, y + Math.sin(a) * shell, x + Math.cos(b) * shell, y + Math.sin(b) * shell,
+      x + Math.cos(c) * shell, y + Math.sin(c) * shell, 0.8, 0.88, 1, light * mix(0.1, 1, room(x + Math.cos(b) * shell, y + Math.sin(b) * shell)));
+  }
+}
+
+/** The stars: each a round equalizer, bass on one end, treble on the other. */
 function drawStars(dt, music) {
   SPECTRUM.forEach((curve, band) => {
     const heard = song.paused ? 0.3 + 0.2 * Math.sin(clock * 1.1 + band * 0.8) : level(curve, time) ** 1.4 * (0.85 + 0.45 * music.pulse);
@@ -1304,13 +1370,17 @@ function drawStars(dt, music) {
     skyLevels[band] = ease(skyLevels[band], wanted, wanted > skyLevels[band] ? SKY_RISE : SKY_SINK, dt);
   });
   for (const speck of dust) {
-    screen.dot(speck.x, speck.y, 1, 1, 1, (1 - warp) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
+    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, (1 - warp) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
   }
   const bands = SPECTRUM.length;
   if (warp > 0.95) return; // too much beside the streaks
+  const nova = width / 2 + width * SKY_TURN - sky;
   for (const star of stars) {
-    // They stay in the background: dim, gone at warp speed, dimmer around the little flower.
-    const light = 0.5 * mix(0.2, 1, room(star.x, star.y)) * (1 - warp);
+    const x = skyX(star.x);
+    // Next to the supernova there is no other star.
+    const beside = smooth((Math.hypot(x - nova, star.y - camera.horizon + height * NOVA_UP) / Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) - 1.2) / 0.5);
+    // They keep to the background: dim, gone at warp speed, dimmer around the little flower.
+    const light = 0.5 * mix(0.2, 1, room(x, star.y)) * beside * (1 - warp);
     const [r, g, b] = color(star.hue + hueDrift).map((value) => mix(1, value, 0.5));
     const inner = star.radius * 0.36;
     // Characters are coarse: around a small star there is only room for half the rays.
@@ -1321,10 +1391,10 @@ function drawStars(dt, music) {
       const outer = inner + star.radius * 0.85 * loud;
       const [c, d] = [Math.cos(a), Math.sin(a)];
       const middle = (inner + outer) / 2;
-      screen.curve(star.x + c * inner, star.y + d * inner, star.x + c * middle, star.y + d * middle, star.x + c * outer, star.y + d * outer,
+      screen.curve(x + c * inner, star.y + d * inner, x + c * middle, star.y + d * middle, x + c * outer, star.y + d * outer,
         r, g, b, light * mix(0.35, 1, loud));
     }
-    screen.dot(star.x, star.y, 1, 1, 1, light * (0.5 + music.pulse));
+    screen.dot(x, star.y, 1, 1, 1, light * (0.5 + music.pulse));
   }
 }
 
@@ -1355,6 +1425,7 @@ function draw(dt, music) {
   screen.begin(dt);
 
   drawStars(dt, music);
+  drawNova(music);
   drawWarp(dt);
   drawOthers(music);
   drawWay(music);
