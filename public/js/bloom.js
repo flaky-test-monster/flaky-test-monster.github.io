@@ -65,6 +65,13 @@ const MIDDLE_LANE = 2;
 const YELLOW = [1, 0.8, 0.1];
 const HERO_TALL = 0.36;
 
+/** The stars stand still and are an equalizer: the bass on the left, the treble on the right,
+ *  and the louder, the higher they light up. Top and bottom of the sky, as parts of the
+ *  height; how fast the bars rise and sink, per second. */
+const SKY = [0.07, 0.68];
+const SKY_RISE = 40;
+const SKY_SINK = 5;
+
 /** Room around the little flower, in sizes of its head: no light of the fireworks closer than
  *  the first, all of it from the second on. */
 const ROOM = [1.3, 2.3];
@@ -163,6 +170,7 @@ let height = 0;
 let flowers = [];
 let blades = [];
 let stars = [];
+const skyLevels = SPECTRUM.map(() => 0);
 let rockets = [];
 let blossoms = [];
 let lights = [];
@@ -243,9 +251,20 @@ function plant() {
   blades = Array.from({ length: Math.round(width / 5) }, (_, i) => ({
     x: i * 5 + random(4), across: random(2.6, -2.6), tall: random(24, 6) * size * (0.7 + 0.3 * Math.sin(i * 0.09)), phase: random(TAU), shade: random(0.34, 0.14),
   }));
-  stars = Array.from({ length: Math.round((width * height) / 9000) }, () => ({
-    x: random(width), y: random(height * 0.85), phase: random(TAU), shade: random(0.4, 0.12),
-  }));
+  // Loose columns, so that the sky looks natural and the bars can still be read.
+  const columns = Math.round(clamp(width / 58, 8, 28));
+  const rows = Math.round(clamp(height / 58, 6, 14));
+  stars = Array.from({ length: columns * rows }, (_, i) => {
+    const column = i % columns;
+    const row = Math.floor(i / columns); // from the bottom
+    return {
+      x: ((column + 0.5 + random(0.3, -0.3)) / columns) * width,
+      y: height * mix(SKY[1], SKY[0], (row + 0.5 + random(0.3, -0.3)) / rows),
+      band: (column / (columns - 1)) * (SPECTRUM.length - 1),
+      from: (row + 0.4) / rows, // the loudness at which it lights up
+      phase: random(TAU), shade: random(0.3, 0.1), hue: column / columns,
+    };
+  });
   warpStars = Array.from({ length: WARP_STARS }, () => ({ x: 0, y: 0, z: 0, shade: 1 }));
 }
 
@@ -1145,6 +1164,31 @@ function drawOthers(music) {
   });
 }
 
+/** The sky as an equalizer, which jumps with the beat. */
+function drawStars(dt, music) {
+  SPECTRUM.forEach((curve, band) => {
+    const heard = song.paused ? 0.2 + 0.12 * Math.sin(clock * 1.1 + band * 0.8) : level(curve, time) ** 1.4 * (0.85 + 0.45 * music.pulse);
+    const wanted = REDUCED.matches ? heard * 0.6 : heard;
+    skyLevels[band] = ease(skyLevels[band], wanted, wanted > skyLevels[band] ? SKY_RISE : SKY_SINK, dt);
+  });
+  for (const star of stars) {
+    const band = Math.floor(star.band);
+    const loud = mix(skyLevels[band], skyLevels[Math.min(band + 1, SPECTRUM.length - 1)], star.band - band);
+    const lit = smooth((loud - star.from) * 7 + 0.5);
+    // The top of a bar is bright, what is below only glows, to stay in the background.
+    const crest = lit * Math.exp(-(((loud - star.from) / 0.11) ** 2));
+    const clear = mix(0.25, 1, room(star.x, star.y)) * (1 - warp * 0.45);
+    const light = (star.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + star.phase)) + lit * 0.28 + crest * (0.4 + 0.45 * music.pulse)) * clear;
+    const [r, g, b] = color(star.hue + hueDrift).map((value) => mix(1, value, 0.45));
+    screen.dot(star.x, star.y, r, g, b, light);
+    if (crest < 0.05) continue;
+    // There it gets rays, longer on the beat.
+    const ray = (3 + 4 * crest * (0.5 + music.pulse)) * size;
+    screen.curve(star.x - ray, star.y, star.x, star.y, star.x + ray, star.y, r, g, b, light * crest * 0.8);
+    screen.curve(star.x, star.y - ray, star.x, star.y, star.x, star.y + ray, r, g, b, light * crest * 0.8);
+  }
+}
+
 /** Stars that come out of the vanishing point and stretch into streaks. */
 function drawWarp(dt) {
   if (warp < 0.02) return;
@@ -1171,10 +1215,7 @@ function drawWarp(dt) {
 function draw(dt, music) {
   screen.begin(dt);
 
-  for (const star of stars) {
-    const twinkle = 0.6 + 0.4 * Math.sin(clock * 1.3 + star.phase) + music.high * 0.5 * Math.max(0, Math.sin(clock * 5 + star.phase * 3));
-    screen.dot(star.x, star.y, 1, 1, 1, star.shade * twinkle * (1 - warp * 0.8));
-  }
+  drawStars(dt, music);
   drawWarp(dt);
   drawOthers(music);
   drawWay(music);
