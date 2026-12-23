@@ -64,11 +64,11 @@ const KINDS = [DAHLIA, ROSE, LILY, DAISY, DANDELION, TULIP, LILY, DANDELION];
 /** Head size of the lowest and the highest band. */
 const HEAD_SIZES = [92, 56];
 /** How far the music opens and closes a flower: head size and stem, silent and at full level. */
-const BLOOM = [0.42, 1.3];
-const STEM = [0.78, 1.28];
+const BLOOM = [0.2, 1.5];
+const STEM = [0.66, 1.42];
 /** How fast a bloom follows its band up and down, per second: quick to jump, slow to sink. */
-const RISE = 32;
-const SINK = 7;
+const RISE = 45;
+const SINK = 9;
 
 /** Cell width, and how far the camera follows per beat; the flowers gain the difference. */
 const CELL = 130;
@@ -555,8 +555,9 @@ function move(dt, music) {
     const cell = flower.cell + step;
     const lane = view > 0.3 ? flower.lane : MIDDLE_LANE;
     if (flower.jumping && part > 0.5 && isObstacle(cell) && (view < 0.3 || hasLane(cell, lane))) collect(cell, lane);
-    // Its band of the spectrum opens and closes the flower. In silence it breathes.
-    const heard = song.paused ? 0.4 + 0.15 * Math.sin(clock * 1.4 + flower.phase) : level(SPECTRUM[flower.band], time);
+    // Its band of the spectrum opens and closes the flower; smooth() pushes soft and loud
+    // further apart. Paused, it breathes.
+    const heard = song.paused ? 0.4 + 0.15 * Math.sin(clock * 1.4 + flower.phase) : smooth(level(SPECTRUM[flower.band], time) * 1.08);
     const wanted = REDUCED.matches ? mix(0.5, heard, 0.35) : heard;
     flower.level = ease(flower.level, wanted, wanted > flower.level ? RISE : SINK, dt);
     const awake = opened > 3 + flower.order * OPENING_BEATS;
@@ -813,7 +814,7 @@ function draw(dt, music) {
     const { tipX, tipY, depth, grown, scale } = flower;
     const { x, y } = project(flower.x, flower.up, laneZ(flower.lane));
     const lit = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
-    const light = (mix(mix(0.5, 0.92, (depth - 0.6) / 0.4), clamp(scale * 1.15, 0.55, 1), view) * mix(0.72, 1.2, flower.level) + lit * 0.3) * flower.seen;
+    const light = (mix(mix(0.5, 0.92, (depth - 0.6) / 0.4), clamp(scale * 1.15, 0.55, 1), view) * mix(0.55, 1.3, flower.level) + lit * 0.3) * flower.seen;
     const own = hueDrift + flower.order * 0.19;
     const [r, g, b] = tintAt(tipX, tipY, own);
     const bendY = mix(y, tipY, 0.62);
