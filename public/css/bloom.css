@@ -1,0 +1,113 @@
+/* bloom.html: a black and white terminal around a full-window ASCII canvas. The only color
+   on the page is in the fireworks. */
+:root {
+  color-scheme: dark;
+  --ground: #000;
+  --ink: #fff;
+  --quiet: #a8a8a8;
+  --gutter: clamp(12px, 2vw, 24px);
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font: 14px/1.5 var(--mono);
+}
+
+/* The canvas takes the pointer everywhere the controls do not, and no touch scrolls the page. */
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.chrome {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px var(--gutter);
+  pointer-events: none;
+  transition: opacity .8s;
+}
+.chrome > * { pointer-events: auto; }
+header.chrome { top: 0; justify-content: space-between; }
+footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground) 60%); padding-top: 20px; }
+
+.prompt { margin: 0; white-space: nowrap; pointer-events: none; }
+.user { color: var(--quiet); }
+
+.cursor {
+  display: inline-block;
+  width: .6em;
+  height: 1.1em;
+  margin-left: .5em;
+  vertical-align: text-bottom;
+  background: var(--ink);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+button, .key {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.key { display: inline-flex; align-items: center; padding: 0 4px; white-space: nowrap; }
+.key::before { content: '['; margin-right: .5ch; color: var(--quiet); }
+.key::after { content: ']'; margin-left: .5ch; color: var(--quiet); }
+#toggle { min-width: 9ch; justify-content: space-between; }
+button:hover, .key:hover, .key[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+:is(button, a):focus-visible, .seek:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.time { font-variant-numeric: tabular-nums; color: var(--quiet); }
+
+/* The bar is drawn with characters; the real slider lies over it, invisible. */
+.seek { position: relative; flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; }
+#bar { width: 100%; overflow: hidden; white-space: pre; }
+.seek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+#intro {
+  position: fixed;
+  inset: 10vh 0 auto;
+  z-index: 1;
+  text-align: center;
+  padding: 0 var(--gutter);
+  pointer-events: none;
+  transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
+}
+#intro h1 { margin: 0; font-size: clamp(11px, 2.7vw, 24px); }
+#intro pre { display: inline-block; margin: 0; text-align: left; font: 700 1em/1.15 var(--mono); }
+#intro p { margin: 20px 0; font-size: 16px; }
+#intro .hint { color: var(--quiet); font-size: 14px; }
+#start { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
+#start:hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
+
+.playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
+.idle .chrome:not(:focus-within) { opacity: 0; }
+.idle #stage { cursor: none; }
+
+@media (max-width: 640px) {
+  .chrome { gap: 10px; }
+  #full { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; }
+  #intro, .chrome { transition: none; }
+}

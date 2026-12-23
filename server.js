@@ -315,6 +315,11 @@ async function serveRochuspark(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
 }
 
+/** GET /bloom.html or /bloom: the ASCII garden that plays elias2 */
+async function serveBloom(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'bloom.html'), STATIC_TYPES['.html']);
+}
+
 /** GET /public/* */
 async function serveStatic(req, res, url, [, relative]) {
   const filePath = path.resolve(PUBLIC_DIR, relative);
@@ -413,6 +418,7 @@ const ROUTES = [
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
   { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
+  { pattern: /^\/bloom(\.html)?$/, handlers: { GET: serveBloom } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },

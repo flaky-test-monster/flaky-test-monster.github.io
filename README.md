@@ -539,6 +539,23 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
+## ASCII garden (elias2)
+
+`bloom.html` (`/bloom` with `npm start`) plays the song elias2 in a black and white terminal.
+ASCII flowers open one by one, sway and swell to the beat, then lift off and burst into
+colorful fireworks in the shape of the flower they were, always on a beat. The big fireworks
+are at 2:30 and 3:01, marked `*` on the seek bar.
+
+- **Pointer:** flowers lean toward it, fast moves make wind, and it drops small blossoms. Left
+  to right picks the colors, higher makes the bursts wider. A click or tap sends a flower
+  there, which bursts on the next beat.
+- **Keys:** space plays and pauses, left and right skip 5 seconds, `m` mutes, `f` is full screen.
+- Browsers usually block sound until a click, so the page starts by itself only where allowed
+  and otherwise shows a play button.
+- With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
+  slow computer the characters get larger, to stay smooth.
+- The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
+
 ## Notes
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
@@ -582,7 +599,7 @@ and needs no backend.
 - The 3D viewer loads Three.js from the jsDelivr CDN through an import map, so the result
   page needs internet access. The in-browser pipeline also loads Transformers.js from
   jsDelivr and its models from Hugging Face. Everything else is served locally.
-- The app, music, about, spooky and Rochuspark pages count page views with
+- The app, music, about, spooky, Rochuspark and ASCII garden pages count page views with
   [GoatCounter](https://www.goatcounter.com/) (`gc.zgo.at/count.js`): no cookies and no
   personal data. The Rochuspark page also counts each message a visitor sends in the chat, as
   the event `rochuspark-chat-message`; the text is never sent. Visits from localhost are not

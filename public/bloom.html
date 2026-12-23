@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>elias2 · a garden in ASCII</title>
+  <meta name="description" content="A terminal garden that plays the song elias2: ASCII flowers sway to the beat, lift off and burst into colorful fireworks. Move the mouse to stir them.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <link rel="stylesheet" href="public/css/bloom.css">
+  <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
+  <script data-goatcounter="https://kertal.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+  <!-- The Supabase project of the music page, for counting QR code scans (qr-track.js); filled in by the Pages build. -->
+  <meta name="flaky-supabase-url" content="">
+  <meta name="flaky-supabase-key" content="">
+  <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
+  <script type="module" src="public/js/qr-track.js"></script>
+  <script type="module" src="public/js/bloom.js"></script>
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header class="chrome">
+    <p class="prompt"><span class="user">guest@garden:~$</span> play elias2.mp3<span class="cursor" aria-hidden="true"></span></p>
+    <a class="key" href="music.html" aria-label="Back to the music page">cd ..</a>
+  </header>
+
+  <main id="intro">
+    <h1 aria-label="elias2">
+<pre aria-hidden="true">
+      _ _            ____
+  ___| (_) __ _ ___ |___ \
+ / _ \ | |/ _` / __|  __) |
+|  __/ | | (_| \__ \ / __/
+ \___|_|_|\__,_|___/|_____|
+</pre>
+    </h1>
+    <p id="message">Four minutes in a garden that listens.</p>
+    <button id="start" type="button">[ play ]</button>
+    <p class="hint">Move to stir the flowers. Click to send one up.</p>
+  </main>
+
+  <footer class="chrome">
+    <button id="toggle" class="key" type="button">play</button>
+    <span id="elapsed" class="time">0:00</span>
+    <div class="seek">
+      <span id="bar" aria-hidden="true"></span>
+      <input id="seek" type="range" min="0" max="243" step="1" value="0" aria-label="Position in the song">
+    </div>
+    <span id="total" class="time">4:03</span>
+    <button id="mute" class="key" type="button" aria-pressed="false">mute</button>
+    <button id="full" class="key" type="button">full screen</button>
+  </footer>
+
+  <audio id="song" src="public/media/songs/elias2.mp3" preload="auto"></audio>
+  <noscript><p class="hint">The garden needs JavaScript. The song is <a href="public/media/songs/elias2.mp3">here</a>.</p></noscript>
+</body>
+</html>

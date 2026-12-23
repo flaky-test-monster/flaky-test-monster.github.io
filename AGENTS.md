@@ -29,7 +29,7 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     `public/js/qr-track.js`, on every public page, calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
   - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html`, `about.html`,
-    `spooky.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
+    `spooky.html`, `bloom.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
   `await`, `process.loadEnvFile()`; no CommonJS.
@@ -65,13 +65,17 @@ public/
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
+  bloom.html            ASCII garden that plays elias2.mp3: flowers become fireworks on the beat
   css/                  header.css (the header all pages share), style.css (app), music.css
-                        (music page), about.css (about page), spooky.css
+                        (music page), about.css (about page), spooky.css, bloom.css
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
     rochuspark-export.js  draws the Rochuspark deck on a canvas and records it as MP4/WebM
+    bloom.js            the ASCII garden: player and choreography
+    bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
+    bloom-score.js      beats and loudness of elias2.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
