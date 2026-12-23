@@ -128,7 +128,7 @@ function clock(seconds) {
  * Draws the presentation's frames on a canvas.
  *
  * `page` is what the page shares: `{ deck, sungShare, photoDir, video, presenterName,
- * initials, chat, singer, meetingStart, lineCount }`. `show` says what is in the picture:
+ * initials, chat, singer, meetingStart }`. `show` says what is in the picture:
  * `{ call, presenter, chat }`.
  */
 export class Renderer {
@@ -360,8 +360,8 @@ export class Renderer {
     let bottom = null;
     if (s.cover === 'title') {
       add(this.kickerBlock([['ALL-HANDS', true], ['Q4 2026', false]], u));
-      add(this.lyricBlock(`title:${u}:${width}`, [['Merry flaky', C.ink], ['CoWoChristmas!', C.brand]], S.coverLyric * u, width), gap + S.lyricTop * u);
-      add(this.paragraphBlock(`A coworking carol in ${this.page.lineCount} lines for Rochuspark, featuring Flaky Santa`, S.sub * u, width, C.ink2));
+      add(this.lyricBlock(`title:${u}:${width}`, [['Flaky Santa', C.ink], ['\nRoRoRochuspark', C.brand]], S.coverLyric * u, width), gap + S.lyricTop * u);
+      add(this.paragraphBlock('A coworking carol for Rochuspark, the home of the Flaky Santa Monster and its minion for more than a decade. Thank you!', S.sub * u, width, C.ink2));
       // Shortened in the upright formats, as in reel mode.
       const dishes = this.format.layout === 'stack' ? 'Dishwasher' : 'Dishwasher ausräumen (postponed to next year)';
       add(this.agendaBlock(['The song', 'Cookies', dishes], u, width));
@@ -405,14 +405,19 @@ export class Renderer {
 
   /**
    * A big line in words of a colour (`null`: the karaoke line, grey that fills with green
-   * up to `share`, in reading order through the wrapped lines).
+   * up to `share`, in reading order through the wrapped lines). A run that starts with a
+   * line break always begins a new line.
    */
   lyricBlock(key, runs, px, width, share = 0) {
     this.font(px, 700, -0.01);
     let lines = this.cache.get(key);
     if (!lines) {
-      const words = runs.flatMap(([text, color]) => text.split(/\s+/).map((word) => ({ word, color })));
-      lines = this.balance(words, width);
+      const rows = [[]];
+      for (const [text, color] of runs) {
+        if (text.startsWith('\n')) rows.push([]);
+        rows.at(-1).push(...text.trim().split(/\s+/).map((word) => ({ word, color })));
+      }
+      lines = rows.flatMap((words) => this.balance(words, width));
       this.cache.set(key, lines);
     }
     const lh = px * 1.12;
