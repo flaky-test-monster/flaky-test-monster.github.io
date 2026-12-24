@@ -17,7 +17,7 @@
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
-import { drawOpening, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
+import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter, thanksAt } from './bloom-opening.js';
 import { createSound } from './bloom-sound.js';
 
 const TAU = Math.PI * 2;
@@ -1638,8 +1638,8 @@ function drawBirds(now) {
   const count = Math.round(clamp(width / 90, 6, 14));
   const come = now - FOREST.birds;
   if (come < 0) return;
-  // Behind the words of the end screen they are only faint.
-  const light = ended ? 0.25 : 0.8;
+  // Behind the thanks and the words of the end screen they are only faint.
+  const light = ended ? 0.25 : mix(0.8, 0.2, thanksAt(time));
   // After the song the clock goes on, so they fly on.
   const flown = (come + (ended ? clock - ended : 0)) * 46 * size;
   const round = width * 1.5;
@@ -1814,17 +1814,22 @@ const openingCanvas = $('opening');
 const openingContext = openingCanvas.getContext('2d');
 let opening = false; // whether something may be on that canvas
 
-/** The opening, over the start of the song. It follows the song, so a pause or a jump fits. */
+/** The opening, over the start of the song, and the thanks at its end. It follows the song, so a pause or a jump fits. */
 function showOpening() {
   const now = document.body.classList.contains('playing') ? time : Infinity;
-  const on = now < OPENING_ENDS;
+  const on = now < OPENING_ENDS || thanksAt(now) > 0;
   if (on || opening) {
     const density = Math.min(devicePixelRatio || 1, 2);
     // A new size empties the canvas too.
     openingCanvas.width = Math.round(innerWidth * density);
     openingCanvas.height = Math.round(innerHeight * density);
     openingContext.scale(density, density);
-    if (on) drawOpening(openingContext, { width: innerWidth, height: innerHeight }, now, { title: titleArt, font: pageFont, still: REDUCED.matches });
+    const size = { width: innerWidth, height: innerHeight };
+    const look = { font: pageFont, still: REDUCED.matches };
+    if (on) {
+      drawOpening(openingContext, size, now, { title: titleArt, ...look });
+      drawThanks(openingContext, size, now, look);
+    }
   }
   opening = on;
   const seen = String(scoreAfter(now));
@@ -1946,7 +1951,7 @@ song.addEventListener('ended', () => {
   time = 0;
   over = true;
   ended = clock;
-  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}`}`;
+  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} Thx to Valentin!`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
   if (film) finishFilm();
@@ -2209,7 +2214,7 @@ function filmFrame(dt) {
   const at = Math.max(0, time - start);
   const light = film.rolling ? exporter.fadeAt(at, end - start, start > 0) : start > 0 ? 0.35 : 1;
   sound.fade(film.rolling ? light : 0);
-  picture.draw({ at, dt, light, score: digits(game.score), times: times() > 1 ? `x${times()}` : '' });
+  picture.draw({ at, time, dt, light, score: digits(game.score), times: times() > 1 ? `x${times()}` : '' });
   $('recTime').textContent = `${film.rolling ? 'rec' : 'get ready'} ${clockText(at)} / ${clockText(end - start)}`;
   if (film.rolling && time >= end) finishFilm();
 }

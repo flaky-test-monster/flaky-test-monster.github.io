@@ -5,7 +5,7 @@
  * bloom.js loads this module when its video dialog opens.
  */
 
-import { drawOpening, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
+import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
 import { FPS, videoType } from './rochuspark-export.js';
 
 export { videoType };
@@ -49,7 +49,7 @@ export class Picture {
    * @param {HTMLCanvasElement} canvas what is recorded
    * @param {HTMLCanvasElement} stage the garden's own canvas
    * @param {{ format: keyof FORMATS, title: string, score: boolean, font: string, start: number,
-   *   length: number }} options title is ASCII art, or empty for no opening; start and length
+   *   length: number }} options title is ASCII art, or empty for no opening and no thanks; start and length
    *   are those of the part of the song, in seconds
    */
   constructor(canvas, stage, { format, title, score, font, start, length }) {
@@ -73,10 +73,10 @@ export class Picture {
 
   /**
    * Must be called right after the garden was drawn: its canvas is empty later on.
-   * @param {{ at: number, dt: number, light: number, score: string, times: string }} now
-   *   at is the time in the video, light its brightness, see fadeAt()
+   * @param {{ at: number, time: number, dt: number, light: number, score: string, times: string }} now
+   *   at is the time in the video, time that in the song, light its brightness, see fadeAt()
    */
-  draw({ at, dt, light, score, times }) {
+  draw({ at, time, dt, light, score, times }) {
     const { ctx } = this;
     const { width, height, density } = this.size;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -103,6 +103,7 @@ export class Picture {
     if (this.title) {
       // In the middle of the song there is a lot behind it.
       drawOpening(ctx, this.size, at / this.speed, { title: this.title, font: this.font, shade: this.midSong });
+      drawThanks(ctx, this.size, time, { font: this.font });
     }
     if (light < 1) {
       ctx.globalAlpha = 1 - light;
