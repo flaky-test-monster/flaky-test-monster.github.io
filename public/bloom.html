@@ -20,6 +20,7 @@
 </head>
 <body>
   <canvas id="stage" aria-hidden="true"></canvas>
+  <canvas id="film" aria-hidden="true" hidden></canvas>
 
   <header class="chrome">
     <p class="prompt"><span class="user">guest@garden:~$</span> play elias2027.mp3<span class="cursor" aria-hidden="true"></span></p>
@@ -41,6 +42,7 @@
     </h1>
     <p id="message">The big flowers are coming. Jump up and shoot them in the bloom, and collect pollen and coins to grow.</p>
     <button id="start" type="button">[ play ]</button>
+    <button class="key video" type="button">save as video</button>
     <p class="hint keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
     <p class="hint touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
   </main>
@@ -54,8 +56,44 @@
     </div>
     <span id="total" class="time">4:03</span>
     <button id="mute" class="key" type="button" aria-pressed="false">mute</button>
+    <button id="videoKey" class="key video" type="button">video</button>
     <button id="full" class="key" type="button">full screen</button>
   </footer>
+
+  <p id="rec" hidden><span id="recTime">rec 0:00</span> <button id="recStop" class="key" type="button">stop and save</button></p>
+
+  <dialog id="videoDialog" aria-labelledby="videoTitle">
+    <form id="videoForm">
+      <h2 id="videoTitle">Save as video</h2>
+      <fieldset>
+        <legend>Format</legend>
+        <label><input type="radio" name="format" value="landscape"> <span>Landscape 16:9 <small>1920 × 1080, YouTube</small></span></label>
+        <label><input type="radio" name="format" value="reel"> <span>Upright 9:16 <small>1080 × 1920, Reels, Stories, TikTok, Shorts</small></span></label>
+        <label><input type="radio" name="format" value="portrait"> <span>Portrait 4:5 <small>1080 × 1350, a feed post</small></span></label>
+        <label><input type="radio" name="format" value="square"> <span>Square 1:1 <small>1080 × 1080, anywhere</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Part of the song</legend>
+        <label>Part <select id="videoPart"></select></label>
+        <p class="range">
+          <label>From <input id="videoFrom" type="text" inputmode="numeric" size="5" autocomplete="off"></label>
+          <label>to <input id="videoTo" type="text" inputmode="numeric" size="5" autocomplete="off"></label>
+        </p>
+      </fieldset>
+      <fieldset>
+        <legend>In the picture</legend>
+        <label><input type="checkbox" name="title" checked> <span>The title at the start</span></label>
+        <label><input type="checkbox" name="score" checked> <span>The score</span></label>
+      </fieldset>
+      <p id="videoHint"></p>
+      <p id="videoStatus" role="status"></p>
+      <p class="actions">
+        <a id="videoLink" class="key" hidden>download again</a>
+        <button id="videoClose" class="key" type="button">close</button>
+        <button id="videoStart" class="key" type="submit">record</button>
+      </p>
+    </form>
+  </dialog>
 
   <audio id="song" src="public/media/songs/elias2.mp3" preload="auto"></audio>
   <noscript><p class="hint">The garden needs JavaScript. The song is <a href="public/media/songs/elias2.mp3">here</a>.</p></noscript>

@@ -1,7 +1,8 @@
 /**
  * The sounds of the ASCII garden, made with Web Audio so that they can be part of the song: a
  * short pluck for a shot and a small chord for a hit. The page says when and in which chord;
- * this module only plays. The song itself stays an <audio> element.
+ * this module only plays. The song itself stays an <audio> element, until a video is recorded:
+ * then it goes through here too, for good, because the recording needs both in one track.
  */
 
 /** The notes of the chords of the song, as MIDI numbers around the middle of the keyboard. */
@@ -29,21 +30,28 @@ function pitch(chord, n) {
 export function createSound(echo, given = null) {
   let context = given;
   let out = null;
+  let mix = null; // all there is to hear, for the speakers and a recording
+  let speakers = null;
+  let film = null; // the recording's copy: { gain, track }
   let muted = false;
 
   function connect() {
     out = context.createGain();
-    out.gain.value = muted ? 0 : VOLUME;
+    out.gain.value = VOLUME;
+    mix = context.createGain();
+    speakers = context.createGain();
+    speakers.gain.value = muted ? 0 : 1;
+    mix.connect(speakers).connect(context.destination);
     const delay = context.createDelay(2);
     delay.delayTime.value = echo;
     const wet = context.createGain();
     wet.gain.value = ECHO;
     const again = context.createGain();
     again.gain.value = ECHO_AGAIN;
-    out.connect(context.destination);
+    out.connect(mix);
     out.connect(delay);
     delay.connect(again).connect(delay);
-    delay.connect(wet).connect(context.destination);
+    delay.connect(wet).connect(mix);
   }
   if (context) connect();
 
@@ -84,7 +92,30 @@ export function createSound(echo, given = null) {
 
     mute(on) {
       muted = on;
-      if (out) out.gain.setTargetAtTime(on ? 0 : VOLUME, context.currentTime, 0.02);
+      if (speakers) speakers.gain.setTargetAtTime(on ? 0 : 1, context.currentTime, 0.02);
+    },
+
+    /** Whether the song goes through here, so that mute() silences it as well. */
+    get hasSong() { return Boolean(film); },
+
+    /**
+     * The song and the sounds as a track to record. Muting the speakers does not mute it.
+     * @param {HTMLAudioElement} song
+     */
+    track(song) {
+      if (!film) {
+        const gain = context.createGain();
+        const end = context.createMediaStreamDestination();
+        context.createMediaElementSource(song).connect(mix);
+        mix.connect(gain).connect(end);
+        film = { gain, track: end.stream.getAudioTracks()[0] };
+      }
+      return film.track;
+    },
+
+    /** How loud the recording is, 0 to 1. */
+    fade(loud) {
+      film?.gain.gain.setTargetAtTime(loud, context.currentTime, 0.02);
     },
 
     /**

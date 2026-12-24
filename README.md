@@ -589,6 +589,12 @@ are there and at 3:01, marked `*` on the seek bar.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
+- **Save as video:** the **save as video** button (or V) records the garden with the song and the
+  shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
+  1080 × 1080, the whole song or a part of it, with or without the title and the score. It records
+  in real time, so keep the tab in front; watch it, or play it yourself meanwhile. A pause is left
+  out of the video, and **stop and save** keeps what there is. Muting the page does not mute the
+  video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also starts the song. The

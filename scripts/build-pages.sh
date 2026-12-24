@@ -106,6 +106,8 @@ grep -q "bloom.css?v=$VERSION" _site/bloom.html
 grep -q "bloom-ascii.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-score.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-sound.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-export.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "rochuspark-export.js?v=$VERSION" _site/public/js/bloom-export.js
 test -s _site/public/media/songs/elias2.mp3
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html

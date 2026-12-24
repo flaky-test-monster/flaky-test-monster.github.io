@@ -351,7 +351,7 @@ const waitingPlace = (flower) => sight() + 60 * size + flower.order * FOE_GAP[1]
 /** Keeps what is on the way in step with the song. */
 function build() {
   const has = ON_THE_WAY.findLast(([from]) => time >= from)[1];
-  const jumped = time < builtAt || time > builtAt + 1;
+  const jumped = time < builtAt || time > builtAt + 1; // also after a new size, see layout()'s callers
   builtAt = time;
   if (jumped) {
     // After a jump in the song everything is as it would be there.
@@ -457,8 +457,13 @@ function advance(dt, music) {
   // The others come closer, by the way that goes by and by their own steps.
   for (const flower of flowers) {
     flower.stepped = moved * foeStep();
+    if (!isComing(flower) && flower.ahead > sight() + 50 * size) {
+      // It does not move at all while it waits, or a slow frame could carry it into view.
+      flower.stepped = 0;
+      flower.ahead = waitingPlace(flower);
+      continue;
+    }
     flower.ahead -= flower.stepped;
-    if (!isComing(flower) && flower.ahead > sight() + 50 * size) flower.ahead = Math.max(flower.ahead, waitingPlace(flower));
     if (flower.ahead < -mix(width / 2 + 160 * size, 420 * size, view)) sendAgain(flower);
   }
 }
@@ -541,6 +546,7 @@ const times = () => Math.min(MOST_TIMES, 1 + Math.floor(game.streak / STREAK));
 
 /** A word that rises from the flower and fades. */
 function floatUp(text) {
+  if (film) film.picture.addWord(text, hero.headX, Math.max(70, hero.headY - hero.head * 1.3));
   const word = document.createElement('span');
   word.className = 'won';
   word.textContent = text;
@@ -1556,14 +1562,14 @@ function frame(now) {
   const music = listen();
   move(dt, music);
   draw(dt, music);
+  if (film) filmFrame(dt);
   if (screen.adapt(elapsed)) layout();
   document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST);
 }
 
 function layout() {
-  width = innerWidth;
-  height = innerHeight;
-  screen.resize(width, height);
+  ({ width, height } = film ? film.picture.size : { width: innerWidth, height: innerHeight });
+  screen.resize(width, height, film?.picture.size.density);
   plant();
   showPosition();
 }
@@ -1604,11 +1610,13 @@ async function play(asked) {
   }
 }
 
+let muted = false;
 let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play(true) : song.pause());
 
 function seekTo(seconds) {
+  if (film?.rolling) return; // a video has no jumps
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
@@ -1622,9 +1630,11 @@ $('start').addEventListener('click', () => { play(true); $('start').blur(); });
 $('toggle').addEventListener('click', toggle);
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
 $('mute').addEventListener('click', () => {
-  song.muted = !song.muted;
-  sound.mute(song.muted);
-  $('mute').setAttribute('aria-pressed', song.muted);
+  muted = !muted;
+  // Once the song goes through Web Audio, muting it there keeps it in the video.
+  song.muted = muted && !sound.hasSong;
+  sound.mute(muted);
+  $('mute').setAttribute('aria-pressed', muted);
 });
 if (document.fullscreenEnabled) {
   $('full').addEventListener('click', () => {
@@ -1643,14 +1653,19 @@ song.addEventListener('play', () => {
   document.body.classList.add('playing');
   $('toggle').textContent = 'pause';
   lastBeat = -1;
+  film?.recorder?.resume();
 });
-song.addEventListener('pause', () => { $('toggle').textContent = 'play'; });
+song.addEventListener('pause', () => {
+  $('toggle').textContent = 'play';
+  film?.recorder?.pause();
+});
 song.addEventListener('ended', () => {
   time = 0;
   over = true;
   $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}`}`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
+  if (film) finishFilm();
 });
 for (const type of ['timeupdate', 'loadedmetadata']) song.addEventListener(type, showPosition);
 
@@ -1675,7 +1690,7 @@ function changeLane(by) {
 }
 
 addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
   const control = event.target.closest?.('button, a, input');
   // Buttons keep the space bar and the seek bar its arrows.
   if ((!control || (control.tagName !== 'INPUT' && event.key !== ' ')) && steerKey(event.key, true, event.repeat)) {
@@ -1687,6 +1702,7 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'l') seekTo(song.currentTime + 5);
   else if (event.key === 'j') seekTo(song.currentTime - 5);
   else if (event.key === 'm') $('mute').click();
+  else if (event.key === 'v' && !film) openVideo();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
 });
 // A page that could start by itself may still have to wait for a key or click with its sounds.
@@ -1699,17 +1715,26 @@ for (const control of document.querySelectorAll('footer button')) {
 }
 $('seek').addEventListener('pointerup', () => $('seek').blur());
 
+/** Where the pointer is in the garden, which is smaller or larger while a video is recorded. */
+function placeOf({ clientX, clientY }) {
+  if (!film) return { x: clientX, y: clientY };
+  const box = $('film').getBoundingClientRect();
+  const scale = Math.min(box.width / width, box.height / height);
+  return { x: (clientX - box.left - (box.width - width * scale) / 2) / scale, y: (clientY - box.top - (box.height - height * scale) / 2) / scale };
+}
+
 addEventListener('pointermove', (event) => {
-  const distance = Math.hypot(event.clientX - pointer.tx, event.clientY - pointer.ty);
-  pointer.tx = event.clientX;
-  pointer.ty = event.clientY;
+  const { x, y } = placeOf(event);
+  const distance = Math.hypot(x - pointer.tx, y - pointer.ty);
+  pointer.tx = x;
+  pointer.ty = y;
   pointer.moved = clock;
   // Every so often along the way, the pointer drops a small blossom.
   pointer.trail += Math.min(distance, 120);
   if (pointer.trail > 70 && blossoms.length < 36 && !REDUCED.matches) {
     pointer.trail = 0;
     blossoms.push({
-      x: event.clientX, y: event.clientY, kind: Math.random() < 0.6 ? DAISY : LILY, petals: 5 + Math.floor(random(3)),
+      x, y, kind: Math.random() < 0.6 ? DAISY : LILY, petals: 5 + Math.floor(random(3)),
       radius: random(30, 15), angle: random(TAU), spin: random(1.4, -1.4), phase: random(TAU),
       vx: random(26, -26), vy: random(34, 8), age: 0, life: random(3, 1.8), hue: pickHue(),
     });
@@ -1717,7 +1742,7 @@ addEventListener('pointermove', (event) => {
 });
 
 stage.addEventListener('pointerdown', (event) => {
-  const { clientX: x, clientY: y } = event;
+  const { x, y } = placeOf(event);
   pointer.tx = x;
   pointer.ty = y;
   pointer.moved = clock;
@@ -1734,7 +1759,7 @@ stage.addEventListener('pointerdown', (event) => {
 stage.addEventListener('pointermove', (event) => {
   const finger = fingers.get(event.pointerId);
   if (!finger) return;
-  const { clientX: x, clientY: y } = event;
+  const { x, y } = placeOf(event);
   if (finger.tap && Math.hypot(x - finger.fromX, y - finger.fromY) < TAP_MOVE) return;
   finger.tap = false;
   if (song.paused) return;
@@ -1769,7 +1794,7 @@ function liftFinger(event) {
     return;
   }
   // One thumb for each: the left side jumps, the right side shoots.
-  if (event.clientX < width / 2) keys.jumpAsked = clock;
+  if (placeOf(event).x < width / 2) keys.jumpAsked = clock;
   else shoot();
 }
 let startsSong = false;
@@ -1782,6 +1807,175 @@ stage.addEventListener('touchend', (event) => {
   if (event.cancelable) event.preventDefault();
   if (startsSong) play(true);
   startsSong = false;
+});
+
+// ---------------------------------------------------------------- saving a video
+
+/** The parts of the song to choose from, as [name, from, to] (seconds; none: to its end). */
+const PARTS = [['the whole song', 0], ['turn to 3D and warp', 106, 213.5], ['the warp', 147, 213.5], ['the finale', 180, 213.5], ['the last minute', 181.5]];
+/** The song starts this much earlier (seconds), so that the garden is as it should be. */
+const LEAD = 3;
+
+let film = null; // while a video is made: { picture, start, end, format, recorder, rolling }
+let exporter = null; // bloom-export.js, once it is needed
+let videoUrl = null;
+
+const seconds = (text) => {
+  const [, minutes, rest] = /^\s*(?:(\d+):)?(\d+(?:\.\d+)?)\s*$/.exec(text) ?? [];
+  return rest === undefined ? NaN : Number(minutes ?? 0) * 60 + Number(rest);
+};
+
+/** The range that is chosen, or null if it makes no sense. */
+function videoRange() {
+  const part = PARTS[$('videoPart').value];
+  const start = part ? part[1] : seconds($('videoFrom').value);
+  const end = Math.min(part ? part[2] ?? Infinity : seconds($('videoTo').value), songLength());
+  return end - start >= 1 ? { start, end } : null;
+}
+
+function showVideoHint() {
+  const range = videoRange();
+  const type = exporter.videoType();
+  for (const id of ['videoFrom', 'videoTo']) $(id).setAttribute('aria-invalid', !range);
+  $('videoStart').disabled = !type || !range;
+  $('videoHint').textContent = !type ? 'This browser cannot record video. Chrome, Edge, Safari and Firefox can.'
+    : !range ? 'From and to are times like 2:27, at least a second apart.'
+      : `It records while the song plays: ${clockText(range.end - range.start)}. Watch, or play it yourself. Keep this tab in front.`
+        + (type.ext === 'mp4' ? '' : ' This browser saves WebM; Chrome, Edge and Safari save MP4.')
+        + (REDUCED.matches ? ' Your device asks for less motion, so there is no 3D part.' : '');
+}
+
+function showPart() {
+  const part = PARTS[$('videoPart').value];
+  if (part) {
+    $('videoFrom').value = clockText(part[1]);
+    $('videoTo').value = clockText(part[2] ?? songLength());
+  }
+  showVideoHint();
+}
+
+async function openVideo() {
+  song.pause();
+  try {
+    exporter ??= await import('./bloom-export.js');
+  } catch {
+    $('message').textContent = 'The video export could not be loaded. Check the connection and try again.';
+    return;
+  }
+  if (!$('videoPart').length) {
+    $('videoPart').append(...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own'));
+    $('videoForm').elements.format.value = innerWidth > innerHeight ? 'landscape' : 'reel';
+  }
+  $('videoStatus').textContent = '';
+  showPart();
+  if (!$('videoDialog').open) $('videoDialog').showModal();
+}
+
+/** Plays the song from a little before the part, so that recording can start at its first frame. */
+async function startFilm() {
+  const { start, end } = videoRange();
+  const { format, title, score } = $('videoForm').elements;
+  $('videoDialog').close();
+  sound.unlock();
+  const track = sound.track(song);
+  song.muted = false;
+  sound.mute(muted);
+  const picture = new exporter.Picture($('film'), stage, {
+    format: format.value, score: score.checked, font: getComputedStyle(document.body).fontFamily,
+    title: title.checked ? document.querySelector('#intro pre').textContent.replace(/^\n|\n$/g, '') : '',
+  });
+  seekTo(Math.max(0, start - LEAD));
+  newGame();
+  // In the middle of the song the daisy is as large as it would be by then.
+  game.food = FULL * 0.9 * clamp((start - 40) / 190);
+  over = false;
+  film = { picture, track, start, end, format: format.value, recorder: null, rolling: false, food: game.food };
+  document.body.classList.add('filming');
+  $('film').hidden = $('rec').hidden = false;
+  $('recStop').focus({ preventScroll: true });
+  $('recStop').blur(); // the keys are for the daisy
+  pointer.tx = picture.size.width / 2;
+  pointer.ty = picture.size.height / 3;
+  layout();
+  builtAt = Infinity; // what waits out of sight has to move with the new edge
+  try {
+    await song.play();
+    game.food = film?.food ?? 0; // a start at 0:00 has just made a new game
+  } catch (error) {
+    finishFilm(new Error('the song could not be played', { cause: error }));
+  }
+}
+
+/** Every frame while a video is made, right after the garden was drawn. */
+function filmFrame(dt) {
+  const { picture, start, end } = film;
+  if (!film.rolling && !song.paused && time >= start) {
+    film.rolling = true;
+    game.score = game.streak = 0;
+    showScore();
+    picture.words = [];
+    try {
+      film.recorder = exporter.record($('film'), film.track, film.format, finishFilm);
+    } catch (error) {
+      finishFilm(error);
+      return;
+    }
+  }
+  const at = Math.max(0, time - start);
+  const light = film.rolling ? exporter.fadeAt(at, end - start, start > 0) : start > 0 ? 0.35 : 1;
+  sound.fade(film.rolling ? light : 0);
+  picture.draw({ at, dt, light, score: digits(game.score), times: times() > 1 ? `x${times()}` : '' });
+  $('recTime').textContent = `${film.rolling ? 'rec' : 'get ready'} ${clockText(at)} / ${clockText(end - start)}`;
+  if (film.rolling && time >= end) finishFilm();
+}
+
+/** Ends the video and saves what there is, also when it was stopped early. */
+async function finishFilm(error = null) {
+  if (!film) return;
+  const { recorder, format } = film;
+  film = null;
+  song.pause();
+  // Back to the start screen, where the next video or game begins.
+  seekTo(0);
+  over = true;
+  document.body.classList.remove('filming', 'playing');
+  $('film').hidden = $('rec').hidden = true;
+  layout();
+  await openVideo();
+  if (error || !recorder) {
+    $('videoStatus').textContent = error ? `The video could not be recorded: ${error.message}.` : 'Stopped before the recording began.';
+    recorder?.stop();
+    return;
+  }
+  $('videoStatus').textContent = 'Saving…';
+  const { blob, ext } = await recorder.stop();
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(blob);
+  const link = $('videoLink');
+  link.href = videoUrl;
+  link.download = `elias2027-${format}.${ext}`;
+  link.hidden = false;
+  link.click();
+  $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
+}
+
+for (const button of document.querySelectorAll('.video')) button.addEventListener('click', openVideo);
+$('videoPart').addEventListener('change', showPart);
+for (const id of ['videoFrom', 'videoTo']) {
+  $(id).addEventListener('input', () => { $('videoPart').value = 'own'; showVideoHint(); });
+}
+$('videoClose').addEventListener('click', () => $('videoDialog').close());
+$('videoForm').addEventListener('submit', (event) => { event.preventDefault(); startFilm(); });
+$('recStop').addEventListener('click', () => finishFilm());
+// Hidden pages are not drawn, so the video waits until the tab is back.
+document.addEventListener('visibilitychange', () => {
+  if (!film) return;
+  if (document.hidden) {
+    film.away = !song.paused;
+    song.pause();
+  } else if (film.away) {
+    play(true);
+  }
 });
 
 // Nobody has to touch the screen to watch, so keep it from going dark while the song plays.
@@ -1800,7 +1994,11 @@ async function keepAwake() {
 for (const type of ['play', 'pause', 'ended']) song.addEventListener(type, keepAwake);
 document.addEventListener('visibilitychange', keepAwake);
 
-addEventListener('resize', layout);
+addEventListener('resize', () => {
+  if (film) return;
+  layout();
+  builtAt = Infinity; // build() then puts everything in place again
+});
 pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
 layout();

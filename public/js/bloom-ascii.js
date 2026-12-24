@@ -248,9 +248,11 @@ export function createScreen(canvas) {
   }
 
   const screen = {
-    /** @param {number} width @param {number} height size of the window in CSS pixels */
-    resize(width, height) {
-      const density = Math.min(devicePixelRatio || 1, 2);
+    /**
+     * @param {number} width @param {number} height size of the window in CSS pixels
+     * @param {number} [density] pixels of the canvas for each of them; a video sets its own
+     */
+    resize(width, height, density = Math.min(devicePixelRatio || 1, 2)) {
       let size = (width < 700 ? FONT_SMALL : FONT_LARGE) * coarse;
       size = Math.max(size, width / MAX_COLUMNS / 0.6);
       cellWidth = Math.max(4, Math.round(size * 0.6 * density));

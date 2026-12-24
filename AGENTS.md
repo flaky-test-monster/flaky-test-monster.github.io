@@ -76,6 +76,7 @@ public/
     bloom.js            the ASCII garden: player and choreography
     bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
     bloom-sound.js      its shots and hits as notes, with Web Audio
+    bloom-export.js     records the garden, as it is played, as MP4/WebM
     bloom-score.js      beats, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
