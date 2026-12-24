@@ -2141,6 +2141,7 @@ async function startFilm() {
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: getComputedStyle(document.body).fontFamily,
     title: title.checked ? document.querySelector('#intro pre').textContent.replace(/^\n|\n$/g, '') : '',
+    start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));
   newGame();
@@ -2212,7 +2213,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `elias2027-${christmas ? 'christmas-' : ''}${format}.${ext}`;
+  link.download = `EliasV2.23b-${christmas ? 'christmas-' : ''}${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;

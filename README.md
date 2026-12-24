@@ -539,9 +539,9 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (elias2027)
+## ASCII garden (EliasV2.23b)
 
-`bloom.html` (`/bloom` with `npm start`) plays the song elias2027 (`elias2.mp3`) in a black and white terminal.
+`bloom.html` (`/bloom` with `npm start`) plays the song EliasV2.23b (`elias2.mp3`) in a black and white terminal.
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
 collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
@@ -597,9 +597,11 @@ are there and at 3:01, marked `*` on the seek bar.
   opens this edition.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
-  1080 × 1080, the whole song or a part of it, with or without the title and the score. It records
-  in real time, so keep the tab in front; watch it, or play it yourself meanwhile. A pause is left
-  out of the video, and **stop and save** keeps what there is. Muting the page does not mute the
+  1080 × 1080, the whole song or a part of it, with or without the opening and the score. The
+  opening is that of a trailer: “The Flaky * Monster”, “presents”, and the title on the first
+  bright notes (0:08), while the daisy already walks. A video from the middle of the song has a
+  faster one. It records in real time, so keep the tab in front; watch it, or play it yourself
+  meanwhile. A pause is left out of the video, and **stop and save** keeps what there is. Muting the page does not mute the
   video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
   and on the right half to shoot; swipe up jumps too, swipe down

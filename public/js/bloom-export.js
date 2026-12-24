@@ -1,7 +1,7 @@
 /**
  * Records the ASCII garden as a video file. While it records, the garden is drawn at the size
- * of the chosen format; every frame is copied to a second canvas together with the title and
- * the score, and MediaRecorder records that canvas with the song and the shots, in real time.
+ * of the chosen format; every frame is copied to a second canvas together with an opening
+ * and the score, and MediaRecorder records that canvas with the song and the shots, in real time.
  * bloom.js loads this module when its video dialog opens.
  */
 
@@ -22,9 +22,23 @@ export const FORMATS = {
   portrait: { width: 540, height: 675, density: 2, bitrate: 12_000_000 },
   square: { width: 540, height: 540, density: 2, bitrate: 10_000_000 },
 };
-/** When the title comes, how long it stays and how long it fades (seconds). */
-const TITLE = { from: 0.4, stays: 4.2, fades: 0.8 };
-const TITLE_WIDE = [0.56, 0.84]; // of the picture, wide and upright
+/**
+ * The opening, as in a trailer: two lines of text and the title, as [from, to] in seconds. The
+ * title comes with the first bright notes of the song. A part from the middle of the song has no
+ * quiet start, so there it all goes faster, and in a short one it is over by the middle.
+ */
+const OPENING = { studio: [0.6, 3.7], presents: [4.1, 6.6], title: [8.1, 13.6] };
+const OPENING_FASTER = 0.55;
+const OPENING_PART = 0.5;
+const OPENING_FADES = 0.7;
+const STUDIO = 'The Flaky * Monster';
+const PRESENTS = 'presents';
+/** The star in the studio's name has the yellow of the daisy's heart. */
+const STAR = '#ffcc1a';
+/** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
+const TITLE_WIDE = [0.62, 0.88];
+const STUDIO_WIDE = [0.42, 0.78];
+const GROWS = 0.07;
 /** How long a "+50" is seen (seconds), and how far it rises. */
 const WORD_LIFE = 0.9;
 const WORD_RISE = 48;
@@ -44,10 +58,11 @@ export class Picture {
   /**
    * @param {HTMLCanvasElement} canvas what is recorded
    * @param {HTMLCanvasElement} stage the garden's own canvas
-   * @param {{ format: keyof FORMATS, title: string, score: boolean, font: string }} options
-   *   title is ASCII art, or empty for none
+   * @param {{ format: keyof FORMATS, title: string, score: boolean, font: string, start: number,
+   *   length: number }} options title is ASCII art, or empty for no opening; start and length
+   *   are those of the part of the song, in seconds
    */
-  constructor(canvas, stage, { format, title, score, font }) {
+  constructor(canvas, stage, { format, title, score, font, start, length }) {
     this.size = FORMATS[format];
     canvas.width = this.size.width * this.size.density;
     canvas.height = this.size.height * this.size.density;
@@ -57,6 +72,9 @@ export class Picture {
     this.score = score;
     this.font = font;
     this.words = [];
+    this.midSong = start > 0;
+    const whole = OPENING.title[1];
+    this.speed = this.midSong ? Math.min(OPENING_FASTER, (length * OPENING_PART) / whole) : Math.min(1, length / whole);
   }
 
   /** A "+50" that rises from a place in the garden. */
@@ -78,19 +96,22 @@ export class Picture {
     ctx.scale(density, density);
     ctx.fillStyle = '#fff';
     ctx.textBaseline = 'alphabetic';
-    if (this.score) {
+    // The opening has the picture to itself; the score comes after it.
+    const counts = this.title.length ? clamp((at / this.speed - OPENING.title[1]) / OPENING_FADES) : 1;
+    this.words = this.words.filter((word) => (word.age += dt) < WORD_LIFE);
+    if (this.score && counts) {
       ctx.textAlign = 'center';
       ctx.font = `700 18px ${this.font}`;
-      this.words = this.words.filter((word) => (word.age += dt) < WORD_LIFE);
       for (const { text, x, y, age } of this.words) {
-        ctx.globalAlpha = 1 - (age / WORD_LIFE) ** 2;
+        ctx.globalAlpha = counts * (1 - (age / WORD_LIFE) ** 2);
         ctx.fillText(text, x, y - WORD_RISE * (1 - (1 - age / WORD_LIFE) ** 2));
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = counts;
       // Upright, the apps put their own buttons over the top edge.
       ctx.fillText(`score ${score}${times ? ` ${times}` : ''}`, width / 2, height > width * 1.5 ? height * 0.09 : 34);
     }
-    this.drawTitle(at);
+    ctx.globalAlpha = 1;
+    if (this.title.length) this.drawOpening(at / this.speed);
     if (light < 1) {
       ctx.globalAlpha = 1 - light;
       ctx.fillStyle = '#000';
@@ -98,24 +119,58 @@ export class Picture {
     }
   }
 
-  drawTitle(at) {
-    const shown = Math.min(clamp((at - TITLE.from) / TITLE.fades), clamp((TITLE.from + TITLE.stays - at) / TITLE.fades));
-    if (!this.title.length || !shown) return;
+  /** @param {number} at the time in the opening */
+  drawOpening(at) {
     const { ctx } = this;
     const { width, height } = this.size;
-    // In the middle of the song there is a lot behind it.
-    ctx.globalAlpha = shown * 0.55;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = '#fff';
+    const upright = height >= width ? 1 : 0;
+    const middle = height * (upright ? 0.34 : 0.38);
+    for (const [name, [from, to]] of Object.entries(OPENING)) {
+      const shown = Math.min(clamp((at - from) / OPENING_FADES), clamp((to - at) / OPENING_FADES));
+      if (!shown) continue;
+      if (this.midSong) {
+        // There is a lot behind it then.
+        ctx.globalAlpha = shown * 0.6;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.globalAlpha = shown;
+      ctx.save();
+      // Everything comes slowly closer, as on a cinema screen.
+      const grown = 1 + GROWS * ((at - from) / (to - from));
+      ctx.translate(width / 2, middle);
+      ctx.scale(grown, grown);
+      if (name === 'title') this.drawTitle(width * TITLE_WIDE[upright]);
+      else this.drawLine(name === 'studio' ? STUDIO : PRESENTS, width * STUDIO_WIDE[upright]);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** A line of text with wide spaces, in the middle. wide is that of the studio's name. */
+  drawLine(text, wide) {
+    const { ctx } = this;
+    // Every character has the same width, 0.6 of its height; another 0.3 lets them breathe.
+    ctx.font = `400 10px ${this.font}`;
+    const px = (wide / STUDIO.length / (ctx.measureText('x').width * 1.5)) * 10;
+    ctx.font = `400 ${px}px ${this.font}`;
+    ctx.textAlign = 'center';
+    const step = wide / STUDIO.length;
+    [...text].forEach((character, i) => {
+      ctx.fillStyle = character === '*' ? STAR : '#fff';
+      ctx.fillText(character, (i - (text.length - 1) / 2) * step, px * 0.35);
+    });
+  }
+
+  /** The ASCII art, wide pixels wide, in the middle. */
+  drawTitle(wide) {
+    const { ctx } = this;
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff';
     ctx.font = `700 10px ${this.font}`;
-    const long = Math.max(...this.title.map((line) => ctx.measureText(line).width));
-    const px = (10 * width * TITLE_WIDE[height >= width ? 1 : 0]) / long;
+    const px = (10 * wide) / Math.max(...this.title.map((line) => ctx.measureText(line).width));
     ctx.font = `700 ${px}px ${this.font}`;
-    ctx.globalAlpha = shown;
-    this.title.forEach((line, i) => ctx.fillText(line, (width - (long * px) / 10) / 2, height * 0.24 + i * px * 1.15));
-    ctx.globalAlpha = 1;
+    this.title.forEach((line, i) => ctx.fillText(line, -wide / 2, (i + 1 - this.title.length / 2) * px * 1.15));
   }
 }
 
