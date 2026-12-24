@@ -550,7 +550,7 @@ on a beat. It is nearly black and white until the song breaks loose at 2:31; the
 are there and at 3:01, marked `*` on the seek bar.
 
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
-  something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:35), the first
+  something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:34), the first
   flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
   (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
@@ -578,8 +578,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Supernova:** the turn brings it into view, above the end of the road: a large round equalizer
   that sends out a ring of light on every beat. It is
   what they fly to at warp speed, and leaves again to the right when the view turns back.
-- **Speed:** it walks at first, one step per beat, and runs from 0:35. The larger the daisy, the
-  longer its strides: it takes fewer steps, still on the beat.
+- **Speed:** it walks at first, one step per beat, and runs from 0:34, when the melody sets off.
+  The larger the daisy, the longer its strides: it takes fewer steps, still on the beat.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
   behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
   first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there

@@ -47,7 +47,7 @@ const ACTS = [
 const BUILD = {
   dust: [[17, 0], [22, 1], [243, 1]],
   stars: [[18, 0], [34, 0.3], [51, 0.3], [67, 0.5], [83, 0.6], [99, 1], [213, 1], [236, 0.4]],
-  hills: [[35, 0], [40, 1]],
+  hills: [[33.8, 0], [37, 1]],
   grass: [[67, 0], [71, 1], [113, 1], [119, 0.3], [214, 0.3], [226, 1]],
   streaks: [[150, 0.4], [165, 0.6], [167, 0.15], [180, 0.15], [182, 1]],
   nova: [[115, 0.45], [148, 0.6], [151, 1], [165, 1], [167, 0.5], [180, 0.5], [182, 1.15]],
@@ -56,7 +56,7 @@ const BUILD = {
 const COMING = [[0, 0], [51, 0.25], [67, 0.5], [83, 1], [115, 0.25], [150, 1], [166, 0.25], [181, 1], [213, 0.25], [221, 0]];
 /** What lies on the way, from when on (seconds). It comes into view at the edge just then. */
 const ON_THE_WAY = [
-  [0, { pollen: false, obstacles: false }], [8, { pollen: true, obstacles: false }], [35, { pollen: true, obstacles: true }],
+  [0, { pollen: false, obstacles: false }], [8, { pollen: true, obstacles: false }], [33.8, { pollen: true, obstacles: true }],
   [213, { pollen: true, obstacles: false }], [225, { pollen: false, obstacles: false }],
 ];
 /**
@@ -136,7 +136,7 @@ const SINK = 9;
 /** Width of a cell at the start, before the game gets faster. */
 const CELL = 130;
 /** How fast the game is over the song, as [seconds, times the speed at the start]. */
-const PACE = [[0, 1], [32, 1], [36, 1.35], [67, 1.6], [100, 1.9], [118, 1.3], [150.3, 1.3], [152, 5], [212, 17], [217, 1.5], [243, 1]];
+const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [150.3, 1.3], [152, 5], [212, 17], [217, 1.5], [243, 1]];
 /** The pace at the start and at the end of the warp, between which it only gets faster. */
 const RUSH = [5, 17];
 const PACE_CALM = 1.4; // the most with reduced motion
@@ -144,9 +144,10 @@ const PACE_CALM = 1.4; // the most with reduced motion
  *  size on, it takes only every second or fourth step, but at least one per beat. */
 const LONG_STRIDES = [[0, 1], [0.25, 2], [0.6, 4]];
 const LONGEST = 0.75; // how much further its legs reach at full size
-/** Steps per beat, as [from second, steps]: walking, running, slowing down for
- *  the wait, warp, and calming down. */
-const CADENCE = [[0, 1], [35, 2], [116, 1], [150, 4], [214, 2], [229, 1]];
+/** Steps per beat and how much of a run they are (0 to 1), as [from second, steps, run]:
+ *  walking, running from the beat on which the melody sets off, slowing down for the wait, warp,
+ *  and calming down. */
+const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [214, 2, 0.35], [229, 1, 0]];
 /** The other flowers come toward the little one and have to be shot, in the bloom. How large
  *  and bright they are (from the side, from behind), how fast they walk themselves (px per
  *  beat), how far apart they come (beats), and how far they can be seen coming from behind. */
@@ -251,6 +252,7 @@ let pace = 1; // width of a cell compared to the start
 let cellWidth = CELL; // width of a cell on the screen, from the side
 let distance = 0; // way covered on the screen, for what has no place in a cell
 let cadence = 1; // steps per beat
+let running = 0; // how much of a run they are
 let run = 0; // 0 walking, 1 racing
 let waiting = false; // for the bridge to end
 let charge = 0; // 0 to 1 while they crouch for the warp
@@ -451,12 +453,13 @@ function advance(dt, music) {
   rush = warp * clamp((pace - RUSH[0]) / (RUSH[1] - RUSH[0]));
   cellWidth = CELL * size * pace;
   distance += (moved * cellWidth) / 2;
-  run = ease(run, REDUCED.matches || waiting ? 0 : (cadence - 1) / 3, 1.5, dt);
+  run = ease(run, REDUCED.matches || waiting ? 0 : running, 3.5, dt);
 
   const now = Math.floor(walk);
   if (now !== step) {
     step = now;
-    const steps = CADENCE.findLast(([from]) => time >= from)[1];
+    const [, steps, asRun] = CADENCE.findLast(([from]) => time >= from);
+    running = asRun;
     cadence = REDUCED.matches ? Math.min(steps, 2) : steps;
     for (const gone of [taken, squashed]) for (const key of gone.keys()) if (key / LANES < walk / 2 - 20) gone.delete(key);
     for (const key of broken) if (key / LANES < walk / 2 - 20) broken.delete(key);
