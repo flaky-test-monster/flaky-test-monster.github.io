@@ -589,6 +589,10 @@ are there and at 3:01, marked `*` on the seek bar.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
+- **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
+  is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+  turn, and a star that shines on every beat. The address then ends in `?christmas`, so a link
+  opens this edition.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the title and the score. It records

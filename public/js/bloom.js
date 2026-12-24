@@ -79,6 +79,11 @@ const SKY_TURN = 1.3;
 const NOVA_RAYS = 32;
 const NOVA_UP = 0.21;
 const NOVA_SIZE = [0.34, 0.21]; // of the width, of the height; the smaller one counts
+/** In the Christmas edition a tree stands there instead, one tier of branches for each part of
+ *  the sound. Its width as a part of the supernova's size, and the colors of the baubles. */
+const TREE_WIDE = 0.76;
+const TREE_GREEN = [0.12, 0.85, 0.3];
+const BAUBLES = [[1, 0.2, 0.2], [1, 0.8, 0.2], [0.35, 0.6, 1], [1, 0.45, 0.85]];
 /** How colorful the fireworks and their light are: nearly black and white at first. */
 const COLORFUL = [[0, 0], [60, 0], [106, 0.25], [148, 0.4], [151, 1], [214, 1], [240, 0.35]];
 /** Distance from the camera at which things are drawn at half size, when seen from behind. */
@@ -245,6 +250,7 @@ let charge = 0; // 0 to 1 while they crouch for the warp
 let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
+let christmas = new URLSearchParams(location.search).has('christmas'); // the edition with the tree
 let sky = 0; // how far the stars have moved to the left, on the screen
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
@@ -1380,6 +1386,10 @@ function skyX(x) {
  * shell of light that leaves it on every beat. It stays at warp speed, as the place they fly to.
  */
 function drawNova(music) {
+  if (christmas) {
+    drawTree(music);
+    return;
+  }
   const x = width / 2 + width * SKY_TURN - sky;
   const y = camera.horizon - height * NOVA_UP;
   const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * along(BUILD.nova, time);
@@ -1415,6 +1425,67 @@ function drawNova(music) {
     const [a, b, c] = [i, i + 0.5, i + 1].map((at) => (at / NOVA_RAYS) * TAU);
     screen.curve(x + Math.cos(a) * shell, y + Math.sin(a) * shell, x + Math.cos(b) * shell, y + Math.sin(b) * shell,
       x + Math.cos(c) * shell, y + Math.sin(c) * shell, 0.8, 0.88, 1, light * mix(0.1, 1, room(x + Math.cos(b) * shell, y + Math.sin(b) * shell)));
+  }
+}
+
+/**
+ * The Christmas tree at the end of the road: its tiers are as wide as their part of the sound is
+ * loud, bass at the bottom and treble at the top, with a star that shines on every beat.
+ */
+function drawTree(music) {
+  const x = width / 2 + width * SKY_TURN - sky;
+  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * along(BUILD.nova, time);
+  if (view < 0.01 || x - full * 1.3 > width) return;
+  const foot = camera.horizon;
+  // The star has to stay in the picture, so from some height on the tree only grows wider.
+  const tall = Math.min(full * 1.9, foot * 0.74) * (1 + 0.05 * music.pulse);
+  const trunk = tall * 0.1;
+  const tiers = SPECTRUM.length;
+  /** A stroke, dimmer where the little flower is. */
+  const stroke = (x0, y0, x1, y1, x2, y2, [r, g, b], light) => screen.curve(x0, y0, x1, y1, x2, y2, r, g, b, light * mix(0.12, 1, room(x1, y1)));
+  for (const side of [-1, 0, 1]) stroke(x + side * full * 0.05, foot, x + side * full * 0.05, foot - trunk / 2, x + side * full * 0.05, foot - trunk, [0.75, 0.45, 0.2], 0.7);
+
+  const beat = Math.floor(music.beat);
+  for (let tier = 0; tier < tiers; tier++) {
+    const loud = skyLevels[tier];
+    const up = tier / tiers;
+    const low = foot - trunk - (tall - trunk) * up;
+    const high = low - ((tall - trunk) / tiers) * 1.5;
+    const wide = full * TREE_WIDE * (1 - up * 0.85) * (0.5 + 0.7 * loud);
+    // Branches fan out from the trunk and hang a little; the outer ones are the brightest.
+    const branches = 5;
+    for (const side of [-1, 1]) {
+      for (let i = 1; i <= branches; i++) {
+        const out = (i / branches) * wide * side;
+        const down = low - (low - high) * 0.12 * (1 - i / branches);
+        stroke(x, high, x + out * 0.4, mix(high, down, 0.65), x + out, down, TREE_GREEN, mix(0.22, 0.75, loud) * mix(0.5, 1, i / branches));
+      }
+      // Baubles: one at the tip and one further in, every other one lit with each beat.
+      for (const at of tier < tiers - 2 ? [1, 0.45] : [1]) {
+        const color = BAUBLES[(tier + (side > 0 ? 1 : 0) + (at < 1 ? 2 : 0)) % BAUBLES.length];
+        const lit = (tier + (side > 0 ? 1 : 0) + (at < 1 ? 1 : 0) + beat) % 2 ? 0.55 : 0.75 + 0.6 * music.pulse;
+        const bx = x + side * wide * at;
+        const by = low + full * 0.02;
+        const round = Math.max(3, full * 0.028);
+        for (const dy of [-0.6, 0, 0.6]) stroke(bx - round, by + dy * round, bx, by + dy * round, bx + round, by + dy * round, color, lit);
+      }
+    }
+  }
+
+  // The star: five long rays and five short ones, and a shine that grows with the beat.
+  const top = foot - tall - full * 0.06;
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i / 10) * TAU;
+    const long = full * (i % 2 ? 0.08 : 0.17) * (1 + 0.5 * music.pulse);
+    const [c, d] = [Math.cos(a) * long, Math.sin(a) * long];
+    stroke(x, top, x + c / 2, top + d / 2, x + c, top + d, YELLOW, 0.8 + 0.4 * music.pulse);
+  }
+  const phase = ((music.beat % 1) + 1) % 1;
+  const light = song.paused || REDUCED.matches ? 0 : 0.4 * (1 - phase) ** 1.5;
+  const shell = full * mix(0.2, 0.8, 1 - (1 - phase) ** 2);
+  for (let i = 0; i < NOVA_RAYS && light > 0.02; i++) {
+    const [a, b, c] = [i, i + 0.5, i + 1].map((at) => (at / NOVA_RAYS) * TAU);
+    stroke(x + Math.cos(a) * shell, top + Math.sin(a) * shell, x + Math.cos(b) * shell, top + Math.sin(b) * shell, x + Math.cos(c) * shell, top + Math.sin(c) * shell, [1, 0.9, 0.6], light);
   }
 }
 
@@ -1628,6 +1699,23 @@ showScore();
 
 $('start').addEventListener('click', () => { play(true); $('start').blur(); });
 $('toggle').addEventListener('click', toggle);
+
+/** The switch of the Christmas edition. It is kept in the address, so the edition can be shared. */
+const usualMessage = $('message').textContent;
+function showEdition() {
+  $('edition').setAttribute('aria-pressed', christmas);
+  $('message').textContent = christmas ? 'Christmas edition: shoot the big flowers in the bloom, and run to the tree at the end of the road.' : usualMessage;
+}
+$('edition').addEventListener('click', () => {
+  christmas = !christmas;
+  const address = new URL(location.href);
+  if (christmas) address.searchParams.set('christmas', '');
+  else address.searchParams.delete('christmas');
+  // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
+  try { history.replaceState(null, '', address.href.replace('christmas=', 'christmas')); } catch { /* not kept */ }
+  showEdition();
+});
+showEdition();
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
 $('mute').addEventListener('click', () => {
   muted = !muted;
@@ -1953,7 +2041,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `elias2027-${format}.${ext}`;
+  link.download = `elias2027-${christmas ? 'christmas-' : ''}${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;

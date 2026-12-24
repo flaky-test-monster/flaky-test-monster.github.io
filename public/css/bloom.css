@@ -134,8 +134,11 @@ button, .key {
 
 /* ---- Saving a video: a dialog, then the video itself in front, with a line below it. ---- */
 [hidden] { display: none !important; }
-#intro .video { margin-left: 12px; pointer-events: auto; font-size: 16px; background: var(--ground); }
-#intro .video:hover { background: var(--ink); }
+#intro .key { margin-left: 12px; pointer-events: auto; font-size: 16px; background: var(--ground); }
+#intro .key[aria-pressed='true'] { background: var(--ink); }
+@media (hover: hover) {
+  #intro .key:hover { background: var(--ink); }
+}
 #film {
   position: fixed;
   inset: 0 0 52px;
