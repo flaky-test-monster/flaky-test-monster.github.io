@@ -549,6 +549,8 @@ burst into fireworks in the shape of the flower they were. More fireworks go up 
 on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
 are there and at 3:01, marked `*` on the seek bar.
 
+- **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
+  title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
   something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:34), the first
   flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
@@ -597,12 +599,10 @@ are there and at 3:01, marked `*` on the seek bar.
   opens this edition.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
-  1080 × 1080, the whole song or a part of it, with or without the opening and the score. The
-  opening is that of a trailer: “The Flaky * Monster”, “presents”, and the title on the first
-  bright notes (0:08), while the daisy already walks. A video from the middle of the song has a
-  faster one. It records in real time, so keep the tab in front; watch it, or play it yourself
-  meanwhile. A pause is left out of the video, and **stop and save** keeps what there is. Muting the page does not mute the
-  video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
+  1080 × 1080, the whole song or a part of it, with or without the opening and the score. A
+  video from the middle of the song has a faster opening. It records in real time, so keep the tab
+  in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
+  **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also starts the song. The

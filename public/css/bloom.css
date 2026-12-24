@@ -139,6 +139,8 @@ button, .key {
 @media (hover: hover) {
   #intro .key:hover { background: var(--ink); }
 }
+/* The opening of the song, over the garden. */
+#opening { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #film {
   position: fixed;
   inset: 0 0 52px;
@@ -164,7 +166,7 @@ button, .key {
   font-variant-numeric: tabular-nums;
 }
 #recTime::before { content: '●'; margin-right: 1ch; color: #ff5a5a; }
-.filming :is(.chrome, #score, #won, #intro) { display: none; }
+.filming :is(.chrome, #score, #won, #intro, #opening) { display: none; }
 
 #videoDialog {
   width: min(560px, calc(100vw - 24px));

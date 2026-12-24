@@ -17,6 +17,7 @@
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
+import { drawOpening, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
 import { createSound } from './bloom-sound.js';
 
 const TAU = Math.PI * 2;
@@ -1801,8 +1802,33 @@ function frame(now) {
   move(dt, music);
   draw(dt, music);
   if (film) filmFrame(dt);
+  else showOpening();
   if (screen.adapt(elapsed)) layout();
   document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST);
+}
+
+/** The title as ASCII art, and the font of the page. */
+const titleArt = document.querySelector('#intro pre').textContent.replace(/^\n|\n$/g, '');
+const pageFont = getComputedStyle(document.body).fontFamily;
+const openingCanvas = $('opening');
+const openingContext = openingCanvas.getContext('2d');
+let opening = false; // whether something may be on that canvas
+
+/** The opening, over the start of the song. It follows the song, so a pause or a jump fits. */
+function showOpening() {
+  const now = document.body.classList.contains('playing') ? time : Infinity;
+  const on = now < OPENING_ENDS;
+  if (on || opening) {
+    const density = Math.min(devicePixelRatio || 1, 2);
+    // A new size empties the canvas too.
+    openingCanvas.width = Math.round(innerWidth * density);
+    openingCanvas.height = Math.round(innerHeight * density);
+    openingContext.scale(density, density);
+    if (on) drawOpening(openingContext, { width: innerWidth, height: innerHeight }, now, { title: titleArt, font: pageFont, still: REDUCED.matches });
+  }
+  opening = on;
+  const seen = String(scoreAfter(now));
+  for (const id of ['score', 'won']) if ($(id).style.opacity !== seen) $(id).style.opacity = seen;
 }
 
 function layout() {
@@ -2139,8 +2165,8 @@ async function startFilm() {
   song.muted = false;
   sound.mute(muted);
   const picture = new exporter.Picture($('film'), stage, {
-    format: format.value, score: score.checked, font: getComputedStyle(document.body).fontFamily,
-    title: title.checked ? document.querySelector('#intro pre').textContent.replace(/^\n|\n$/g, '') : '',
+    format: format.value, score: score.checked, font: pageFont,
+    title: title.checked ? titleArt : '',
     start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));
