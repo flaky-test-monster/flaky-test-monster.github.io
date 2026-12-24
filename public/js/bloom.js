@@ -160,6 +160,9 @@ const FOE_SIGHT = 2600;
 /** How high their blooms are above that of the little flower, as parts of its jump: always too
  *  high to hit from the ground. */
 const FOE_ABOVE = [0.34, 0.74];
+/** How far the lower edge of a bloom stays above a shot from the ground (px): more than the
+ *  little flower bobs when it is large and runs. */
+const FOE_CLEAR = 32;
 /** Shots: px per second from the side and from behind, seconds between two of them, and the
  *  least size of a bloom to hit (px). */
 const SHOT_SPEED = [1500, 4600];
@@ -564,7 +567,11 @@ const times = () => Math.min(MOST_TIMES, 1 + Math.floor(game.streak / STREAK));
 
 /** A word that rises from the flower and fades. */
 function floatUp(text) {
-  if (film) film.picture.addWord(text, hero.headX, Math.max(70, hero.headY - hero.head * 1.3));
+  if (film) {
+    // The page is hidden while it records, so there the word would never fade and go.
+    film.picture.addWord(text, hero.headX, Math.max(70, hero.headY - hero.head * 1.3));
+    return;
+  }
   const word = document.createElement('span');
   word.className = 'won';
   word.textContent = text;
@@ -607,7 +614,7 @@ const hero = {
   entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
 };
 let shots = [];
-const keys = { left: false, right: false, down: false, fire: false, fired: null, last: -Infinity, jumpAsked: -Infinity };
+const keys = { left: false, right: false, down: false, fire: false, mouse: false, fired: null, last: -Infinity, jumpAsked: -Infinity };
 /** Fingers on the garden, by pointer id, and how far they still have to drag the flower. */
 const fingers = new Map();
 let drag = 0;
@@ -666,7 +673,8 @@ function moveShots(dt) {
       // The flower came closer as well, so look at both sides of its last step.
       if (flower.passed || flower.x > shot.x || Math.max(flower.x, flower.x + flower.stepped) < before - 4) continue;
       if (view > 0.3 && Math.abs(flower.z - shot.z) > camera.lane * 0.55) continue;
-      if (Math.abs(flower.headUp - shot.up) > flower.reach) continue;
+      // Turned around, so that a flower that has just been planted and has no size yet is not hit.
+      if (!(Math.abs(flower.headUp - shot.up) <= flower.reach)) continue;
       shot.x = Infinity;
       burst({
         target: { x: flower.tipX, y: flower.tipY }, kind: flower.kind, petals: flower.petals,
@@ -710,7 +718,8 @@ function drawShots() {
 
 /** Steers with the keys, or walks by itself. Sets how high it is in a jump, from 0 to 1. */
 function steer(dt) {
-  if (keys.left || keys.right || keys.down || keys.fire || fingers.size) keys.last = clock;
+  const firing = keys.fire || keys.mouse;
+  if (keys.left || keys.right || keys.down || firing || fingers.size) keys.last = clock;
   const wanted = clock - keys.last < AUTO_AFTER;
   // By itself it also jumps to shoot. It decides that as it enters a cell, to stay on the beat.
   const entered = Math.floor(hero.at / 2);
@@ -748,11 +757,11 @@ function steer(dt) {
   hero.reload -= dt;
   // Held down, it fires on every half beat.
   const half = Math.floor(beatAt(time) * 2);
-  if (keys.fire && half !== keys.fired) {
+  if (firing && half !== keys.fired) {
     keys.fired = half;
     shoot();
   }
-  if (!keys.fire) keys.fired = null;
+  if (!firing) keys.fired = null;
   if (!hero.steered) {
     if (foe && Math.abs(foe.headUp - muzzle()) < foe.reach * 0.6 && Math.abs(foe.z - hero.z) < camera.lane * 0.4) shoot();
     if (view >= 0.3) hero.lane = foe ? MIDDLE_LANE - foe.lane : hero.lane;
@@ -1119,16 +1128,20 @@ function move(dt, music) {
     flower.leanSpeed += ((lean - flower.lean) * 30 - flower.leanSpeed * 6) * dt;
     flower.lean += flower.leanSpeed * dt;
     flower.tipX = foot.x + flower.lean * flower.scale;
-    // As high as it takes to be out of reach from the ground; the stem still stretches a little.
     const wantedUp = hero.leg + hero.tall + flower.above * jump;
-    flower.stalk = (wantedUp - flower.leg) * mix(0.8, 1, flower.grown) * mix(0.95, 1.05, flower.level);
-    flower.headUp = flower.up + flower.stalk;
     flower.reach = Math.max(EASY_HIT * size, flower.radius * flower.small * Math.min(1, flower.open) * mix(...BLOOM, flower.level));
+    // The stem stretches a little, but always holds the whole bloom out of reach from the ground.
+    flower.stalk = Math.max(
+      (wantedUp - flower.leg) * mix(0.8, 1, flower.grown) * mix(0.95, 1.05, flower.level),
+      hero.leg + hero.tall + flower.reach + FOE_CLEAR * size - flower.up,
+    );
+    flower.headUp = flower.up + flower.stalk;
     flower.tipY = foot.y - flower.headUp * foot.s;
     flower.angle = flower.lean * 0.006 + Math.sin(clock * 0.3 + flower.phase) * 0.12;
   }
 
-  for (const rocket of rockets) {
+  // They burst on a beat, so in a pause they wait. After the song the last ones still burst.
+  for (const rocket of song.paused && !over ? [] : rockets) {
     rocket.age += dt;
     const p = clamp(rocket.age / rocket.flight);
     const rise = 1 - (1 - p) ** 2.2;
@@ -1997,7 +2010,7 @@ addEventListener('keydown', (event) => {
 // A page that could start by itself may still have to wait for a key or click with its sounds.
 for (const type of ['keydown', 'pointerup', 'touchend']) addEventListener(type, () => sound.unlock());
 addEventListener('keyup', (event) => steerKey(event.key, false, false));
-addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = keys.fire = false; });
+addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = keys.fire = keys.mouse = false; });
 // After a click on a control the keys go back to the flower. detail is 0 for the keyboard.
 for (const control of document.querySelectorAll('footer button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
@@ -2039,9 +2052,16 @@ stage.addEventListener('pointerdown', (event) => {
     fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, since: event.timeStamp, tap: true, ducks: false });
   } else {
     keys.last = clock;
+    // At once, so that a short click counts too; steer() goes on while the button is held.
     shoot();
+    keys.mouse = event.button === 0 && !song.paused;
+    keys.fired = Math.floor(beatAt(time) * 2);
   }
 });
+// The button may come up anywhere, also over a control.
+for (const type of ['pointerup', 'pointercancel']) {
+  addEventListener(type, (event) => { if (event.pointerType !== 'touch') keys.mouse = false; });
+}
 
 // Touch: a tap on the left jumps and on the right shoots, dragging moves the little flower, or changes the lane from behind, and
 // swiping up or down jumps or ducks. Every finger counts, so one can drag while another taps.
@@ -2149,6 +2169,8 @@ async function openVideo() {
     exporter ??= await import('./bloom-export.js');
   } catch {
     $('message').textContent = 'The video export could not be loaded. Check the connection and try again.';
+    // The message is on the start screen; play goes on from the same place.
+    document.body.classList.remove('playing');
     return;
   }
   if (!$('videoPart').length) {
