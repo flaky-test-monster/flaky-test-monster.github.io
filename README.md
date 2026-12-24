@@ -553,7 +553,8 @@ are there and at 3:01, marked `*` on the seek bar.
   something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:35), the first
   flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
-  (3:01) has everything, and at the end the daisy is alone on its line.
+  (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
+  other, birds cross the sky and deer walk along with it, also behind the end screen.
 - **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
   beat. The first key hands it to you: left and right move it (from behind they change the lane),
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
@@ -591,7 +592,8 @@ are there and at 3:01, marked `*` on the seek bar.
   so it always stands in a clear space.
 - **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
   is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
-  turn, and a star that shines on every beat. The address then ends in `?christmas`, so a link
+  turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
+  deer has a red nose. The address then ends in `?christmas`, so a link
   opens this edition.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square

@@ -42,13 +42,13 @@ const ACTS = [
 /**
  * The garden builds up with the song: it starts with the little flower on a line, every section
  * adds something, the bridge and the quiet bars before the finale take most of it away, and at
- * the end it is alone again. How much there is of each, 0 to 1, as [seconds, amount].
+ * the end a forest grows around it. How much there is of each, 0 to 1, as [seconds, amount].
  */
 const BUILD = {
-  dust: [[17, 0], [22, 1], [229, 1], [240, 0.3]],
-  stars: [[18, 0], [34, 0.3], [51, 0.3], [67, 0.5], [83, 0.6], [99, 1], [213, 1], [236, 0]],
-  hills: [[35, 0], [40, 1], [221, 1], [230, 0]],
-  grass: [[67, 0], [71, 1], [113, 1], [119, 0.3], [212, 0.3], [217, 0]],
+  dust: [[17, 0], [22, 1], [243, 1]],
+  stars: [[18, 0], [34, 0.3], [51, 0.3], [67, 0.5], [83, 0.6], [99, 1], [213, 1], [236, 0.4]],
+  hills: [[35, 0], [40, 1]],
+  grass: [[67, 0], [71, 1], [113, 1], [119, 0.3], [214, 0.3], [226, 1]],
   streaks: [[150, 0.4], [165, 0.6], [167, 0.15], [180, 0.15], [182, 1]],
   nova: [[115, 0.45], [148, 0.6], [151, 1], [165, 1], [167, 0.5], [180, 0.5], [182, 1.15]],
 };
@@ -59,6 +59,13 @@ const ON_THE_WAY = [
   [0, { pollen: false, obstacles: false }], [8, { pollen: true, obstacles: false }], [35, { pollen: true, obstacles: true }],
   [213, { pollen: true, obstacles: false }], [225, { pollen: false, obstacles: false }],
 ];
+/**
+ * The forest at the end (seconds): when the first and the last tree starts to grow and how long
+ * one takes, when the birds come, and when the first deer walks in, how far apart they come and
+ * how long each takes to its place.
+ */
+const FOREST = { trees: [214, 231], grows: 3, birds: 219, deer: 224, apart: 2.2, walksIn: 5 };
+const DEER = [0.95, 0.78, 0.45];
 /** Where the fireworks peak, marked on the seek bar (seconds). */
 const PEAKS = [150, 181.5];
 /** When the camera swings behind the flowers, and back to the side (from, to; seconds). */
@@ -251,6 +258,7 @@ let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
 let christmas = new URLSearchParams(location.search).has('christmas'); // the edition with the tree
+let ended = 0; // the clock when the song came to its end; 0 while it plays, and before
 let sky = 0; // how far the stars have moved to the left, on the screen
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
@@ -1185,7 +1193,7 @@ function drawWay(music) {
   const slide = view * width * 1.3;
   // At warp speed only what shows the speed is left: the road, the streaks and who is on it.
   const calm = 1 - warp;
-  const hills = calm * along(BUILD.hills, time);
+  const hills = calm * amountOf(BUILD.hills);
   for (let x = 0; x < width && hills > 0.02; x += 2.5) {
     const far = x + slide + distance * 0.25 * (1 - view);
     const near = x + slide * 1.4 + distance * 0.5 * (1 - view);
@@ -1392,7 +1400,7 @@ function drawNova(music) {
   }
   const x = width / 2 + width * SKY_TURN - sky;
   const y = camera.horizon - height * NOVA_UP;
-  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * along(BUILD.nova, time);
+  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova);
   if (view < 0.01 || x - full * 1.3 > width) return;
   const bands = SPECTRUM.length;
   const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
@@ -1434,7 +1442,7 @@ function drawNova(music) {
  */
 function drawTree(music) {
   const x = width / 2 + width * SKY_TURN - sky;
-  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * along(BUILD.nova, time);
+  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova);
   if (view < 0.01 || x - full * 1.3 > width) return;
   const foot = camera.horizon;
   // The star has to stay in the picture, so from some height on the tree only grows wider.
@@ -1489,6 +1497,161 @@ function drawTree(music) {
   }
 }
 
+// ---------------------------------------------------------------- the forest at the end
+
+/** The time that decides what there is to see. After the song the forest stays. */
+const sceneTime = () => (ended ? songLength() : time);
+const amountOf = (table) => along(table, sceneTime());
+
+/** A stroke of something in the background, dimmer around the little flower. */
+function stroke(x0, y0, x1, y1, x2, y2, [r, g, b], light) {
+  screen.curve(x0, y0, x1, y1, x2, y2, r, g, b, light * mix(0.15, 1, room(x1, y1)));
+}
+
+/** Trees, deer and birds. Everything follows from the time alone, so a jump in the song fits. */
+function drawForest(music) {
+  const now = sceneTime();
+  if (now < FOREST.trees[0]) return;
+  // Like the hills they are too far off for perspective, and slide past as the camera turns.
+  const foot = mix(ground, camera.horizon + 14 * size, view);
+  const deer = deerPlaces(now, foot);
+  drawTrees(now, foot, music, deer);
+  drawDeer(deer, music);
+  drawBirds(now);
+}
+
+function drawTrees(now, foot, music, deer) {
+  /** Light adds up here, so a tree is darker behind a deer; otherwise the two would melt. */
+  const branch = (x0, y0, x1, y1, x2, y2, color, light) => {
+    let behind = 1;
+    for (const { x, u, base } of deer) {
+      const away = Math.hypot((x1 - x - u * 0.05) / (u * 0.62), (y1 - base + u * 0.6) / (u * 0.75));
+      behind = Math.min(behind, mix(0.16, 1, smooth((away - 0.8) / 0.45)));
+    }
+    stroke(x0, y0, x1, y1, x2, y2, color, light * behind);
+  };
+  const count = Math.round(clamp(width / 75, 7, 18));
+  const edge = 90 * size;
+  const round = width + edge * 2;
+  for (let i = 0; i < count; i++) {
+    // They come up in no order, some in front and some behind.
+    const start = mix(...FOREST.trees, ((i * 7) % count) / count);
+    const grown = smooth((now - start) / FOREST.grows);
+    if (!grown) continue;
+    const near = chance(i, 90); // 0 far, 1 near
+    const x = ((((i + chance(i, 91) * 0.7) / count) * round - view * width * SKY_TURN - distance * mix(0.2, 0.55, near)) % round + round) % round - edge;
+    const base = foot - mix(20, 2, near) * size * (1 - view);
+    const tall = height * mix(0.16, 0.36, near) * mix(0.8, 1.15, chance(i, 92)) * grown;
+    const band = i % SPECTRUM.length;
+    const wide = tall * 0.3 * mix(0.8, 1.15, skyLevels[band]);
+    const sway = Math.sin((music.beat * Math.PI) / 2 + i) * tall * 0.012;
+    const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]);
+    const green = [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
+    branch(x, base, x, base - tall * 0.08, x, base - tall * 0.16, [0.7, 0.5, 0.3], light);
+    const tiers = near > 0.4 ? 5 : 4;
+    for (let tier = 0; tier < tiers; tier++) {
+      const low = base - tall * (0.12 + (0.8 * tier) / tiers);
+      const high = base - tall * Math.min(1, 0.12 + (0.8 * (tier + 1.6)) / tiers);
+      const out = wide * (1 - tier / (tiers + 0.6));
+      const lean = sway * tier;
+      for (const side of [-1, 1]) {
+        for (const part of [0.35, 0.7, 1]) {
+          branch(x + lean, high, x + lean + side * out * part * 0.4, mix(high, low, 0.6), x + lean + side * out * part, low, green, light * mix(0.5, 1, part));
+        }
+        if (christmas && near > 0.3) {
+          const lit = (tier + i + (side > 0 ? 1 : 0) + Math.floor(music.beat)) % 2 ? 0.5 : 0.8 + 0.5 * music.pulse;
+          branch(x + lean + side * out - 2, low + 2, x + lean + side * out, low + 2, x + lean + side * out + 2, low + 2, BAUBLES[(tier + i) % BAUBLES.length], lit * grown);
+        }
+      }
+    }
+    if (christmas && near > 0.3) {
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const long = tall * 0.035 * (1 + 0.5 * music.pulse);
+        branch(x + sway * tiers - dx * long, base - tall - dy * long, x + sway * tiers, base - tall, x + sway * tiers + dx * long, base - tall + dy * long, YELLOW, 0.9 * grown);
+      }
+    }
+  }
+}
+
+/** Where each deer is that has come: its feet, and u, its height at the head. */
+function deerPlaces(now, foot) {
+  // On both sides of the little flower, with room around it.
+  const homes = width < 700 ? [0.83, 0.17] : [0.76, 0.17, 0.93];
+  return homes.flatMap((home, i) => {
+    const come = clamp((now - FOREST.deer - i * FOREST.apart) / FOREST.walksIn);
+    if (!come) return [];
+    const u = Math.min(height * 0.24, width * 0.26) * DEER[i];
+    const from = home < 0.5 ? -u : width + u;
+    return [{ i, u, x: mix(from, home * width, 1 - (1 - come) ** 2), base: foot - (1 - DEER[i]) * 30 * size }];
+  });
+}
+
+/** Deer that walk along with the little flower, in step with it. */
+function drawDeer(deer, music) {
+  for (const { i, u, x, base } of deer) {
+    const light = mix(0.45, 0.8, DEER[i]);
+    const coat = [1, 0.8, 0.58];
+    const step = strides.others + i * 0.3;
+    const bob = Math.abs(Math.sin(step * TAU)) * 0.02 * going;
+    /** A stroke in the deer's own measure: 1 is its height at the head, x to the right. */
+    const line = (x0, y0, x1, y1, x2, y2, bright = 1, color = coat) => stroke(x + x0 * u, base - (y0 + bob) * u, x + x1 * u, base - (y1 + bob) * u, x + x2 * u, base - (y2 + bob) * u, color, light * bright);
+    // Legs: two pairs, each with a knee; a foot on the ground goes back as the body passes.
+    for (const [hip, off] of [[-0.36, 0], [-0.3, 0.5], [0.2, 0.25], [0.26, 0.75]]) {
+      const swing = Math.sin((step + off) * TAU) * 0.13 * going;
+      const lift = Math.max(0, Math.cos((step + off) * TAU)) * 0.07 * going;
+      line(hip, 0.42, hip + swing * 0.3 + 0.03, 0.22, hip + swing, lift - bob, 0.85);
+    }
+    // The body, from the back down to the belly, and a short white tail.
+    for (let row = 0; row <= 4; row++) {
+      const p = row / 4;
+      line(-0.42 + p * 0.03, 0.6 - p * 0.18, -0.08, 0.6 - p * 0.24, 0.3 - p * 0.04, 0.62 - p * 0.2, row % 4 ? 0.55 : 0.9);
+    }
+    line(-0.42, 0.6, -0.48, 0.64, -0.5, 0.56, 1.2, [1, 1, 1]);
+    // Neck and head nod with the beat.
+    const nod = Math.sin((music.beat + i) * Math.PI) * 0.018;
+    line(0.18, 0.62, 0.32, 0.72, 0.4, 0.9 + nod);
+    line(0.3, 0.5, 0.42, 0.66, 0.47, 0.84 + nod);
+    line(0.25, 0.56, 0.37, 0.7, 0.43, 0.87 + nod, 0.7);
+    line(0.4, 0.92 + nod, 0.5, 0.93 + nod, 0.62, 0.84 + nod, 1.1);
+    line(0.44, 0.84 + nod, 0.52, 0.83 + nod, 0.62, 0.82 + nod);
+    line(0.4, 0.91 + nod, 0.33, 0.95 + nod, 0.29, 0.93 + nod);
+    // Antlers, two beams with three points each. The smallest is a fawn and has none.
+    for (const back of DEER[i] > 0.5 ? [0, 0.09] : []) {
+      const [ax, ay] = [0.42 - back * 0.5, 0.93 + nod];
+      line(ax, ay, ax - 0.14 - back, ay + 0.12, ax - 0.04 - back, ay + 0.34, 0.9);
+      line(ax - 0.07 - back * 0.6, ay + 0.12, ax + 0.02 - back * 0.6, ay + 0.15, ax + 0.06 - back * 0.6, ay + 0.24, 0.8);
+      line(ax - 0.09 - back, ay + 0.21, ax - 0.16 - back, ay + 0.24, ax - 0.17 - back, ay + 0.33, 0.8);
+    }
+    // In the Christmas edition the first one is known for its nose.
+    if (christmas && i === 0) {
+      for (const dy of [-0.02, 0, 0.02]) line(0.61, 0.83 + nod + dy, 0.63, 0.83 + nod + dy, 0.66, 0.83 + nod + dy, 1.4 + music.pulse, [1, 0.15, 0.15]);
+    }
+  }
+}
+
+/** A flock that crosses the sky, its wings on the beat. */
+function drawBirds(now) {
+  const count = Math.round(clamp(width / 90, 6, 14));
+  const come = now - FOREST.birds;
+  if (come < 0) return;
+  // Behind the words of the end screen they are only faint.
+  const light = ended ? 0.25 : 0.8;
+  // After the song the clock goes on, so they fly on.
+  const flown = (come + (ended ? clock - ended : 0)) * 46 * size;
+  const round = width * 1.5;
+  for (let i = 0; i < count; i++) {
+    const row = i % 7; // two loose arrows, one after the other
+    const wing = Math.ceil(row / 2) * (row % 2 ? 1 : -1);
+    const x = ((flown - Math.floor(i / 7) * width * 0.62 - Math.abs(wing) * 44 * size + chance(i, 95) * 14 * size) % round) - 40 * size;
+    if (x < -40 * size) continue;
+    const y = height * (i < 7 ? 0.2 : 0.32) + wing * 21 * size + Math.sin(clock * 0.9 + i) * 7 * size;
+    const span = mix(15, 21, chance(i, 96)) * size;
+    const flap = Math.sin(strides.others * TAU + i * 0.7);
+    for (const side of [-1, 1]) stroke(x, y, x + side * span * 0.45, y - span * (0.35 + 0.4 * flap), x + side * span, y - span * 0.45 * flap, [1, 1, 1], light);
+    stroke(x - 3 * size, y + 1, x, y + 1, x + 5 * size, y + 1, [1, 1, 1], light);
+  }
+}
+
 /** The stars: each a round equalizer, bass on one end, treble on the other. */
 function drawStars(dt, music) {
   SPECTRUM.forEach((curve, band) => {
@@ -1497,13 +1660,13 @@ function drawStars(dt, music) {
     skyLevels[band] = ease(skyLevels[band], wanted, wanted > skyLevels[band] ? SKY_RISE : SKY_SINK, dt);
   });
   for (const speck of dust) {
-    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, (1 - warp) * along(BUILD.dust, time) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
+    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, (1 - warp) * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
   }
   const bands = SPECTRUM.length;
   if (warp > 0.95) return; // too much beside the streaks
   const nova = width / 2 + width * SKY_TURN - sky;
   // They light up one after the other.
-  const lit = along(BUILD.stars, time) * stars.length;
+  const lit = amountOf(BUILD.stars) * stars.length;
   for (const [i, star] of stars.entries()) {
     if (lit <= i) break;
     const x = skyX(star.x);
@@ -1532,7 +1695,7 @@ function drawStars(dt, music) {
 function drawWarp(dt) {
   if (warp < 0.02) return;
   const center = project(width / 2 + 1e6, 0, 0);
-  const many = along(BUILD.streaks, time) * warpStars.length;
+  const many = amountOf(BUILD.streaks) * warpStars.length;
   for (const [i, star] of warpStars.entries()) {
     if (many <= i) break;
     star.z -= dt * warp * mix(0.7, 3.2, rush);
@@ -1559,6 +1722,7 @@ function draw(dt, music) {
   drawStars(dt, music);
   drawNova(music);
   drawWarp(dt);
+  drawForest(music);
   drawOthers(music);
   drawWay(music);
   drawShots();
@@ -1566,7 +1730,7 @@ function draw(dt, music) {
   // Grass, in waves that travel across the window once a bar.
   const shift = distance;
   const field = blades.length * 5;
-  const grass = along(BUILD.grass, time);
+  const grass = amountOf(BUILD.grass);
   for (const blade of blades) {
     const x = (((blade.x - shift) % field) + field) % field;
     const wave = Math.sin(x * 0.009 - (music.beat * Math.PI) / 2 + blade.phase * 0.12);
@@ -1688,6 +1852,7 @@ const toggle = () => (song.paused ? play(true) : song.pause());
 
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
+  ended = 0;
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
@@ -1737,6 +1902,7 @@ if (document.fullscreenEnabled) {
 song.addEventListener('play', () => {
   if (over || song.currentTime < 0.5) newGame();
   over = false;
+  ended = 0;
   sound.unlock();
   document.body.classList.add('playing');
   $('toggle').textContent = 'pause';
@@ -1750,6 +1916,7 @@ song.addEventListener('pause', () => {
 song.addEventListener('ended', () => {
   time = 0;
   over = true;
+  ended = clock;
   $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}`}`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
@@ -2026,6 +2193,7 @@ async function finishFilm(error = null) {
   // Back to the start screen, where the next video or game begins.
   seekTo(0);
   over = true;
+  ended = 0;
   document.body.classList.remove('filming', 'playing');
   $('film').hidden = $('rec').hidden = true;
   layout();
