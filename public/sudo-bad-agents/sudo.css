@@ -1,0 +1,311 @@
+/* Sudo Bad Agents: a private page, self-contained in this folder (index.html, sudo.js, media/),
+ * so it can change without touching the rest of the site. Its look starts as the music page's,
+ * cream parchment, black and oxblood lettering and the singing monster behind, and turns dark
+ * when the agent becomes root (sudo-root, sudo.js), with the monster as a terminator. Green
+ * belongs to the monster only, never the interface. */
+:root {
+  color-scheme: light;
+  --paper: #f5ead5;
+  --ink: #17130e;
+  --red: #921f1a;
+  --red-hover: #741713;
+  --muted: #5d5145;
+  --border: #564735;
+  /* Panels: parchment over the singer, so the text stays readable. */
+  --panel: rgb(250 243 230 / .9);
+  --rule: rgb(86 71 53 / .22);
+  /* Pills over the singer. */
+  --veil: rgb(245 234 213 / .85);
+  /* Lettering on red and on the dark glass over pictures, the same once dark. */
+  --cream: #fff8ed;
+  --display: 'Bodoni MT', Didot, 'Times New Roman', serif;
+  --body: Georgia, serif;
+  --utility: 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--body); }
+
+/* Root: the page goes dark. Registered colours can be animated, so the whole palette fades. */
+@property --paper { syntax: '<color>'; inherits: true; initial-value: #f5ead5; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #17130e; }
+@property --red { syntax: '<color>'; inherits: true; initial-value: #921f1a; }
+@property --red-hover { syntax: '<color>'; inherits: true; initial-value: #741713; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #5d5145; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: #564735; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: rgb(250 243 230 / .9); }
+@property --rule { syntax: '<color>'; inherits: true; initial-value: rgb(86 71 53 / .22); }
+@property --veil { syntax: '<color>'; inherits: true; initial-value: rgb(245 234 213 / .85); }
+:root {
+  --fade: .8s ease;
+  transition: --paper var(--fade), --ink var(--fade), --red var(--fade), --red-hover var(--fade), --muted var(--fade),
+    --border var(--fade), --panel var(--fade), --rule var(--fade), --veil var(--fade);
+}
+:root.sudo-root {
+  color-scheme: dark;
+  --paper: #0a0807;
+  --ink: #f1e6d2;
+  --red: #c8352c;
+  --red-hover: #a72a22;
+  --muted: #b3a28c;
+  --border: #8a7660;
+  --panel: rgb(16 12 10 / .82);
+  --rule: rgb(241 230 210 / .18);
+  --veil: rgb(16 12 10 / .7);
+}
+
+/* The singers, decorative: the parchment one, and over it the terminator, which fades in at
+ * root. On the right, capped on wide screens, the left edge fading into the paper. The singer
+ * is clipped, not scrolled: clip keeps the page from becoming a scroll container. */
+.page { position: relative; isolation: isolate; min-height: 100svh; overflow: clip; }
+.page::before, .page::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 1400px);
+  background: top right / 100% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 20%);
+  pointer-events: none;
+}
+.page::before { background-image: url('media/music-background.jpg'); }
+.page::after { background-image: url('media/sudo-background.jpg'); opacity: 0; transition: opacity var(--fade); }
+:root.sudo-root .page::after { opacity: 1; }
+.container { width: min(100% - 64px, 1040px); margin: auto; padding: 56px 0 40px; }
+
+em { color: var(--red); }
+/* Links in the text, visited or not, in the oxblood of the lettering. */
+a { color: var(--red); }
+.intro, .thanks p { font-size: 0.875rem; }
+.hero { width: 52%; padding: 36px 0 22px; }
+h1 { font: italic 900 clamp(3.375rem, 8.8vw, 6.625rem)/.88 var(--display); letter-spacing: -.06em; margin: 0 0 20px; }
+/* One word per line, without <br>, so screen readers still hear the spaces. */
+h1 .line { display: block; }
+.subtitle { font-size: clamp(1.0625rem, 2vw, 1.4375rem); font-weight: bold; line-height: 1.25; }
+h2 { font: bold 0.875rem var(--utility); letter-spacing: .12em; text-transform: uppercase; }
+/* Decoration: the empty alt text keeps screen readers from reading out the slashes. */
+h2::before { content: "// "; content: "// " / ""; }
+.thanks { margin-top: 32px; }
+button { font: bold 1rem var(--utility); cursor: pointer; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 4px; }
+/* Notes and live status lines, small and muted. */
+.helper { color: var(--muted); font: 0.75rem/1.6 var(--utility); }
+
+/* The lyrics, folded under the session: a single bar to open, the chorus in italics. */
+.lyrics { margin-bottom: 16px; }
+.lyrics > summary { padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font: bold 0.875rem var(--utility); cursor: pointer; }
+.lyrics > summary:hover { border-color: var(--red); color: var(--red); }
+.lyrics[open] > summary { margin-bottom: 12px; }
+.lyrics-text { padding: 4px 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 12px 32px rgb(23 19 14 / .12); font-size: 0.875rem; line-height: 1.5; }
+.lyrics-chorus { font-style: italic; color: var(--red); }
+
+/* The stage: the frame around the terminal, with dark glass for the controls over it. */
+.stage { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: clip; --scrim: rgb(23 19 14 / .55); --glass-red: rgb(146 31 26 / .85); --glass-edge: rgb(255 248 237 / .45); }
+.stage :focus-visible { outline-color: var(--cream); outline-offset: 2px; }
+.stage:fullscreen { display: grid; place-items: center; border: 0; border-radius: 0; }
+/* The controls, over the bottom of the terminal on a dark fade: round see-through buttons. */
+.video-controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 32px 12px 12px; background: linear-gradient(transparent, rgb(23 19 14 / .75)); color: var(--cream); transition: opacity .25s; pointer-events: none; }
+/* Only the buttons and the seek bar take clicks: the rest of the strip passes them to the
+ * terminal, which plays on a click. */
+.video-controls > button { pointer-events: auto; }
+.video-button { display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--glass-edge); border-radius: 50%; background: var(--scrim); color: var(--cream); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transition: background .15s, border-color .15s; }
+.video-button:not(:disabled):hover { border-color: var(--red); background: var(--red); }
+.video-button:disabled { opacity: .5; cursor: default; }
+.video-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.video-play, .video-button[aria-pressed="true"] { border-color: var(--red); background: var(--glass-red); }
+/* Play and pause, and stop, are drawn here, so Play can turn into Pause while the song plays. */
+.video-play::before { content: ''; width: 12px; height: 14px; margin-left: 3px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.stage.playing .video-play::before { margin: 0; clip-path: none; background: linear-gradient(to right, currentColor 0 4px, transparent 4px 8px, currentColor 8px); }
+.video-stop::before { content: ''; width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
+.video-fullscreen { margin-left: auto; }
+/* While the song plays, the controls step out of the way, back on hover or keyboard focus. On
+ * touch screens (no hover), a tap on the terminal pauses it, and they come back. */
+.stage.playing:not(:has(:focus-visible)) .video-controls { opacity: 0; }
+.stage.playing:not(:has(:focus-visible)) .video-controls > :is(button, .agents-seek) { pointer-events: none; }
+@media (hover: hover) {
+  .stage.playing:hover .video-controls { opacity: 1; }
+  .stage.playing:hover .video-controls > :is(button, .agents-seek) { pointer-events: auto; }
+}
+
+/* Sudo Bad Agents: the prompting session, a terminal in the video's frame. Near-black, the
+ * page's cream for the words and its oxblood for the agent and for root: no green, that is
+ * the monster's. The lines stack from the bottom, like a terminal, and the oldest are clipped
+ * above. The whole look is a function of the song's time (sudo.js), paused and seeked
+ * with it: .root turns the prompt red, .tokens the counter, .idle leaves a blinking cursor at an
+ * empty prompt; the moving looks (the night, the quicksand, the sinking ship, the doom, Skynet's
+ * flicker and the organism's glow) are set from the song's time in the styles and the --doom,
+ * --skynet and --alien properties, not by animations with clocks of their own. */
+.agents { margin-top: 32px; }
+.agent-stage { container-type: inline-size; aspect-ratio: 16 / 9; --term-bg: #0b0908; background: var(--term-bg); --term-fg: var(--cream); --term-dim: rgb(255 248 237 / .55); --term-accent: #d96b62; --term-laser: #ff2a1f; --term-bar: rgb(255 248 237 / .08); }
+/* Its own dark background in full screen too: the players' full screen takes the page's ink,
+ * which is cream once the page turns dark at root. */
+.stage:fullscreen.agent-stage { aspect-ratio: auto; background: var(--term-bg); }
+/* Full screen is the terminal alone, to show it on a big screen: no controls (click or the
+ * keyboard play and pause, sudo.js), the text and the room around it scaled with the
+ * screen instead of capped for the page, and no pointer once the mouse rests (.resting). */
+.agent-stage:fullscreen .agents-controls { display: none; }
+.agent-stage:fullscreen .term { font-size: max(1rem, 1.9cqw); }
+.agent-stage:fullscreen .term-body { padding: 1.2cqw 2cqw 2.4cqw; }
+.agent-stage:fullscreen .term-ship { right: 2.4cqw; bottom: 2.4cqw; }
+.agent-stage:fullscreen.resting, .agent-stage:fullscreen.resting .term { cursor: none; }
+/* The few seconds' hint on entering full screen: how to play, pause and leave. */
+.term-hint { position: absolute; left: 50%; bottom: 3cqw; margin: 0; padding: .6em 1.2em; border-radius: 999px; background: var(--scrim); color: var(--cream); font: 600 max(.875rem, 1.1cqw)/1.3 var(--utility); white-space: nowrap; translate: -50%; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.term-hint.showing { opacity: 1; }
+.term { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--term-fg); font: 500 clamp(0.6875rem, 1.9cqw, 1.25rem)/1.5 var(--utility); cursor: pointer; }
+.term-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--term-bar); color: var(--term-dim); font-size: .85em; white-space: nowrap; }
+/* The three window buttons, in the page's colours. */
+.term-dots { display: inline-flex; gap: 6px; }
+.term-dots::before, .term-dots::after { content: ''; width: .75em; height: .75em; border-radius: 50%; background: var(--term-dim); }
+.term-dots::after { background: var(--term-accent); }
+.term-title { overflow: hidden; text-overflow: ellipsis; }
+.term-clock, .term-tokens { font-variant-numeric: tabular-nums; }
+.term-clock { margin-left: auto; }
+.tokens .term-tokens { color: var(--term-accent); font-weight: bold; }
+.term-body { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; padding: 10px 16px 64px; overflow: hidden; }
+.term-line { margin: 0; overflow-wrap: anywhere; }
+.term-line + .term-line { margin-top: .25em; }
+.term-prefix { display: inline-block; min-width: 1.4em; color: var(--term-dim); }
+/* Only the song's own lines are white: those are what the terminal is really "typing", so they
+ * must read first. Everything else — the agent's chatter between the lines, its tool calls and
+ * the machine's log — is the grey session noise behind them (term-event). The role still picks
+ * the marker: the dev types at the prompt ($, # once root), the agent speaks with a dot, a
+ * plain sung line gets a note, the chorus is large. */
+.term-lyric { color: var(--term-fg); }
+.term-event { color: var(--term-dim); }
+.term-dev .term-prefix::before { content: var(--prompt, '$'); font-weight: bold; }
+.term-lyric.term-dev .term-prefix::before { color: var(--term-fg); }
+.root .term-lyric.term-dev .term-prefix::before { color: var(--term-accent); }
+.term-agent .term-prefix::before { content: '●'; }
+.term-lyric.term-agent .term-prefix::before { color: var(--term-accent); }
+.term-sing .term-prefix::before { content: '♪'; color: var(--term-dim); }
+.term-log .term-prefix::before { content: '·'; }
+.term-tool { font-size: .9em; }
+.term-tool .term-prefix::before { content: '  ⎿'; }
+.term-chorus { font-weight: bold; font-size: 1.15em; }
+.term-chorus .term-prefix::before { content: '»'; color: var(--term-accent); }
+/* Event markers take the grey of their line, so only the lyric lines carry any colour. */
+.term-event .term-prefix::before { color: var(--term-dim); }
+.term-big { font-size: 1.6em; line-height: 1.25; }
+/* The cursor: after the line being typed, or at an empty prompt before the session starts. */
+.term-line.typing .term-text::after { content: ''; display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--term-fg); animation: term-blink 1s steps(1) infinite; }
+.idle .term-body::after { content: '$'; align-self: start; padding-right: .55em; border-right: .55em solid var(--term-fg); font-weight: bold; animation: term-blink-border 1s steps(1) infinite; }
+@keyframes term-blink { 50% { opacity: 0; } }
+@keyframes term-blink-border { 50% { border-color: transparent; } }
+/* The ship, in the corner of the terminal, goes down and tips over when it sinks. */
+.term-ship { position: absolute; right: 24px; bottom: 60px; font-size: 2.2em; line-height: 1; }
+/* The chaos: the characters fly on a canvas over the text; the lines they came from are gone. */
+.term-chaos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.term-line.wiped { display: none; }
+/* From the "tidy up" line on, the dark closes in from the edges. */
+.agent-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--doom, 0) * .7); box-shadow: inset 0 0 120px 40px #000; }
+/* Skynet boots: its red laser scan, the Terminator's vision, flickers over the terminal. */
+.term::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--skynet, 0); background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--term-laser) 40%, transparent) 0 1px, transparent 1px 3px); }
+/* The perfect organism arrives: the room breathes in the page's oxblood (green stays the monster's). */
+.agent-stage { box-shadow: inset 0 0 calc(160px * var(--alien, 0)) calc(10px * var(--alien, 0)) rgb(146 31 26 / calc(.55 * var(--alien, 0))); }
+/* The ad: a video window over the terminal while the song sings of YouTube, playing a pre-roll
+ * ad for a new model sold like washing powder. A loud palette of its own (still no green: that
+ * is the monster's). The window is sized with the stage; everything in it with the window (cqw
+ * of its own container), so it reads the same from a phone to full screen. Set from the song's
+ * time by sudo.js: --open pops the window in, --pop each scene, --twinkle the sparkles. */
+.ad-window {
+  --ad-blue: #1d4fd8; --ad-sky: #dff0ff; --ad-orange: #ff7a1a; --ad-red: #e8321f; --ad-yellow: #ffcc00; --ad-ink: #0d1b3e;
+  --ad-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  container-type: inline-size;
+  position: absolute; top: 9cqw; right: 3cqw; width: 46cqw; overflow: hidden;
+  border: 1px solid rgb(255 255 255 / .25); border-radius: 8px; background: #181818; box-shadow: 0 12px 40px rgb(0 0 0 / .6);
+  color: #fff; pointer-events: none;
+  opacity: var(--open, 1); transform: scale(calc(.9 + .1 * var(--open, 1))); transform-origin: top right;
+}
+.ad-bar { display: flex; align-items: center; gap: 2cqw; padding: 1.2cqw 2.2cqw; background: #2a2a2a; color: rgb(255 255 255 / .7); font: 2.4cqw/1.3 var(--utility); white-space: nowrap; overflow: hidden; }
+.ad-video { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fff, var(--ad-sky) 45%, #8ec5ff); color: var(--ad-ink); font-family: var(--ad-font); }
+.ad-scene { position: absolute; inset: 0 0 4cqw; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.4cqw; padding: 3cqw; text-align: center; }
+.ad-scene.current { display: flex; opacity: var(--pop, 1); transform: scale(calc(.85 + .15 * var(--pop, 1))); }
+.ad-scene p { margin: 0; }
+.ad-big { font: 900 5.6cqw/1.05 var(--ad-font); text-transform: uppercase; letter-spacing: -.02em; }
+.ad-emoji { font-size: 9cqw; line-height: 1; }
+/* The box of powder: orange, white rim, a little tilted, like on the supermarket shelf. */
+.ad-box { position: relative; display: grid; justify-items: center; gap: .6cqw; padding: 2.6cqw 5cqw; border-radius: 1.4cqw; background: linear-gradient(160deg, var(--ad-orange), var(--ad-red)); color: #fff; box-shadow: 0 0 0 .9cqw #fff, 0 1.8cqw 3.5cqw rgb(13 27 62 / .35); transform: rotate(-4deg); }
+.ad-box-small { padding: 1.6cqw 3.6cqw; transform: rotate(-4deg) scale(.8); }
+.ad-brand { font: 900 7.8cqw/1 var(--ad-font); letter-spacing: .02em; }
+.ad-ultra { padding: .2cqw 2.2cqw; border-radius: 99px; background: var(--ad-blue); font: 900 3.4cqw/1.3 var(--ad-font); letter-spacing: .3em; }
+.ad-sub { font: 700 2.6cqw/1.2 var(--ad-font); }
+.ad-new { position: absolute; top: -3.6cqw; right: -4.4cqw; display: grid; place-items: center; width: 9.5cqw; aspect-ratio: 1; border-radius: 50%; background: var(--ad-yellow); color: var(--ad-red); font: 900 2.6cqw var(--ad-font); transform: rotate(12deg); box-shadow: 0 .4cqw 0 rgb(13 27 62 / .25); }
+.ad-sparkle { position: absolute; font-size: 5.2cqw; line-height: 1; opacity: var(--twinkle, .6); }
+.ad-s1 { left: 12%; top: 16%; }
+.ad-s2 { right: 10%; top: 58%; font-size: 3.6cqw; }
+.ad-s3 { left: 18%; bottom: 14%; font-size: 4cqw; }
+/* Before and after: the grey, dull one, and the dazzling one. */
+.ad-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2cqw; width: 100%; }
+.ad-before, .ad-after { display: grid; gap: .6cqw; padding: 2.2cqw; border-radius: 1.4cqw; font: 800 3.3cqw/1.2 var(--ad-font); }
+.ad-before { background: #9a9a9a; color: #3a3a3a; }
+.ad-after { background: #fff; color: var(--ad-blue); box-shadow: 0 0 3cqw rgb(255 255 255 / .95); }
+.ad-before b, .ad-after b { font-size: 2.4cqw; text-transform: uppercase; letter-spacing: .1em; }
+.ad-line { font: 800 3.7cqw/1.2 var(--ad-font); }
+.ad-bubble { padding: 1.3cqw 2.6cqw; border-radius: 2.6cqw; background: #fff; color: var(--ad-blue); font: italic 800 3.9cqw var(--ad-font); box-shadow: 0 .7cqw 0 var(--ad-blue); }
+.ad-small { max-width: 90%; font: 500 2cqw/1.3 var(--ad-font); color: rgb(13 27 62 / .75); }
+/* The player's own bits: the yellow ad badge and progress, and the skip button nobody presses. */
+.ad-badge { position: absolute; left: 2.2cqw; bottom: 3cqw; padding: .4cqw 1.3cqw; border-radius: .6cqw; background: var(--ad-yellow); color: #000; font: 700 2.2cqw var(--ad-font); }
+.ad-skip { position: absolute; right: 0; bottom: 3cqw; padding: 1.3cqw 2.6cqw; border: 1px solid rgb(255 255 255 / .3); border-right: 0; background: rgb(0 0 0 / .7); color: rgb(255 255 255 / .7); font: 600 2.4cqw var(--ad-font); }
+.ad-skip.ready { color: #fff; }
+.ad-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 1.1cqw; background: rgb(255 255 255 / .3); }
+.ad-progress > span { display: block; width: 0; height: 100%; background: var(--ad-yellow); }
+.ad-title { margin: 0; padding: 1.6cqw 2.2cqw; font: 700 2.6cqw/1.3 var(--ad-font); }
+.ad-views { display: block; color: rgb(255 255 255 / .6); font-weight: 500; }
+/* On a small stage the window takes more of its width, so the ad stays readable, and drops the
+ * video's title, so it still fits its height. */
+@container (width < 600px) {
+  .ad-window { top: 9cqw; width: 58cqw; }
+  .ad-title { display: none; }
+}
+/* Our controls over the terminal, like the video's, plus the voice toggle and a thin seek bar. */
+.agents-seek { display: flex; flex: 1; align-items: center; min-width: 40px; pointer-events: auto; }
+.agents-seek input { width: 100%; margin: 0; accent-color: var(--red); cursor: pointer; }
+.agent-stage .video-fullscreen { margin-left: 0; }
+@media (forced-colors: active) {
+  /* The terminal keeps its colours: its cream text on its own dark background, which the stage's
+   * background would otherwise turn into the theme's (white, in a light theme). */
+  .term { forced-color-adjust: none; background: var(--term-bg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-line.typing .term-text::after, .idle .term-body::after { animation: none; }
+}
+
+/* Too narrow for text and singer side by side: the singers fade behind the text, from the top
+ * and across the whole width (at least 680px wide, so they never shrink too small on phones). */
+@media (width <= 960px) {
+  .page::before, .page::after { width: 100%; mask-image: none; background-size: max(100%, 680px) auto; background-position: 38% 0; }
+  .page::before { opacity: .28; transition: opacity var(--fade); }
+  :root.sudo-root .page::before { opacity: 0; }
+  :root.sudo-root .page::after { opacity: .28; }
+}
+@media (width <= 640px) {
+  .container { width: calc(100% - 32px); padding-top: 32px; }
+  .hero { width: 100%; padding-top: 32px; }
+  h1 { max-width: 420px; font-size: clamp(3.625rem, 15vw, 5.625rem); }
+  .video-controls { gap: 6px; padding: 24px 8px 8px; }
+  .lyrics-text { padding: 0 16px; }
+}
+/* High contrast (forced colors) blanks the backgrounds the play, pause and stop icons are drawn
+ * with: paint them in the button text colour, and mark Voice when it is on. */
+@media (forced-colors: active) {
+  .video-button::before { forced-color-adjust: none; color: ButtonText; }
+  .video-button:disabled::before { color: GrayText; }
+  .video-button[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --fade: 0s; }
+  .video-controls, .video-button, .term-hint { transition: none; }
+}

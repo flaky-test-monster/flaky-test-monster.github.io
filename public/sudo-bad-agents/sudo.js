@@ -1,5 +1,5 @@
 /**
- * Sudo Bad Agents, on its own page under the music page: a prompting session that plays along with the song. The
+ * Sudo Bad Agents, on a private page of its own: a prompting session that plays along with the song. The
  * stage is a terminal in which a dev and a coding agent talk. Each line of the lyrics is typed
  * as it is sung, by whoever "says" it: the dev at the prompt, the agent in its answers, or the
  * machine's log. Between the lines the agent does what the song says: reads the secrets,
@@ -10,8 +10,6 @@
  * the lyrics retimes the whole session. Everything drawn is a function of the song's current
  * time, so seeking, pausing and the repeat all just work.
  */
-
-import { canFullscreen, fullscreen, stop as stopMedia, togglePlay as toggleMedia } from './player.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('agents-stage');
@@ -31,7 +29,7 @@ const seek = $('agents-seek');
 const controls = stage.querySelector('.agents-controls');
 /** The two recordings: the whole track, and the voice alone for singing along. */
 const TRACKS = { full: audio.getAttribute('src'), voice: audio.dataset.voice };
-const LYRICS_URL = new URL('../media/sudo-bad-agents.vtt', import.meta.url);
+const LYRICS_URL = new URL('./media/sudo-bad-agents.vtt', import.meta.url);
 
 /** Who says each line of a stanza: the dev at the prompt, the agent, the machine's log, or the
  * chorus, sung by everyone and written large. The ids are the cues' (stanza.line). */
@@ -560,17 +558,31 @@ function animate() {
 
 /** Plays or pauses: the song, or, while a switch of tracks loads, the song once it is there. */
 function togglePlay() {
-  if (!voiceSwitch) toggleMedia(audio);
-  else {
+  if (!voiceSwitch) {
+    if (audio.paused || audio.ended) audio.play().catch(() => {});
+    else audio.pause();
+  } else {
     voiceSwitch.playing = !voiceSwitch.playing;
     render();
   }
 }
 
-/** Stops the song and starts the session over, a switch of tracks too: it goes to the start. */
+/** Stops the song and starts the session over, a switch of tracks too: it goes to the start.
+ * Stop is then disabled, so keyboard focus moves on to Play instead of falling back to the top
+ * of the page. */
 function stop() {
+  const hadFocus = document.activeElement === $('agents-stop');
   if (voiceSwitch) Object.assign(voiceSwitch, { time: 0, playing: false });
-  stopMedia(audio, { play: $('agents-play'), stop: $('agents-stop') }, render);
+  audio.pause();
+  audio.currentTime = 0;
+  render();
+  if (hadFocus) $('agents-play').focus();
+}
+
+/** Full screen for the whole stage: the terminal alone (see sudo.css). */
+function fullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else stage.requestFullscreen?.().catch(() => {});
 }
 
 /** Loads the voice alone, or the whole track, and shows which on the Voice button. */
@@ -619,7 +631,7 @@ function announce() {
   navigator.mediaSession.metadata = new MediaMetadata({
     title: 'Sudo Bad Agents',
     artist: 'The Flaky Test Monster',
-    artwork: [{ src: new URL('../monster.jpg', import.meta.url).href, type: 'image/jpeg' }],
+    artwork: [{ src: new URL('./media/monster.jpg', import.meta.url).href, type: 'image/jpeg' }],
   });
 }
 
@@ -639,8 +651,8 @@ $('agents-play').addEventListener('click', togglePlay);
 $('agents-stop').addEventListener('click', stop);
 $('agents-voice').addEventListener('click', toggleVoice);
 // Full screen takes the whole stage, so the terminal and the controls stay together.
-$('agents-fullscreen').addEventListener('click', () => fullscreen(stage, audio));
-$('agents-fullscreen').hidden = !canFullscreen(audio);
+$('agents-fullscreen').addEventListener('click', fullscreen);
+$('agents-fullscreen').hidden = !document.fullscreenEnabled;
 // A click on the terminal plays or pauses, like most players.
 term.addEventListener('click', togglePlay);
 seek.addEventListener('input', () => seekTo(Number(seek.value)));

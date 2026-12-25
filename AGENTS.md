@@ -27,7 +27,7 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     vote working when no project is configured. The same project counts QR code scans:
     `public/js/qr-track.js`, on every public page, calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
-  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html`, `sudo-bad-agents.html` and `about.html`.
+  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html` and `about.html`.
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
   `await`, `process.loadEnvFile()`; no CommonJS.
@@ -56,7 +56,8 @@ lib/
 public/
   flakifier.html        main app page (import map for Three.js lives here)
   music.html            music page, also the start page (/); optional Supabase vote (meta tags)
-  sudo-bad-agents.html  “Sudo Bad Agents” song, a sub-page of music; the prompting session (music-agents.js)
+  sudo-bad-agents/      private page, not linked, served at /sudo-bad-agents/: self-contained
+                        (index.html, sudo.css, sudo.js, media/); see its README.md
   admin/                admin page of the vote, served at /admin/: index.html (sign in, list,
                         add and delete ballots, QR codes), admin.js, admin-qr.js (the QR
                         codes), admin.css; imports the shared modules with '../js/x.js'
@@ -70,8 +71,7 @@ public/
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
-    music-*.js          music page modules (music-agents.js: the Sudo Bad Agents session)
-    player.js           play, stop and full screen, shared by the music pages' players
+    music-*.js          music page modules
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
   media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into the Pages build

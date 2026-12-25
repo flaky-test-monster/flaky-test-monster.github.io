@@ -300,9 +300,25 @@ async function redirectToAdmin(req, res) {
   res.end();
 }
 
-/** GET /sudo-bad-agents(.html): the Sudo Bad Agents song, a sub-page of the music page */
-async function serveSudoBadAgents(req, res) {
-  await sendFile(res, path.join(PUBLIC_DIR, 'sudo-bad-agents.html'), STATIC_TYPES['.html']);
+/** The Sudo Bad Agents page: private, not linked from the site, self-contained in this folder. */
+const SUDO_DIR = path.join(PUBLIC_DIR, 'sudo-bad-agents');
+
+/**
+ * GET /sudo-bad-agents/ and its files: the page (index.html) and what it links relatively
+ * (sudo.css, sudo.js, media/...), from its folder; the songs with byte ranges, for seeking.
+ */
+async function serveSudoBadAgents(req, res, url, [, relative]) {
+  const filePath = path.resolve(SUDO_DIR, relative || 'index.html');
+  if (!filePath.startsWith(SUDO_DIR + path.sep)) throw new HttpError(400, 'Invalid path');
+  const contentType = STATIC_TYPES[path.extname(filePath).toLowerCase()] ?? DEFAULT_TYPE;
+  await sendFile(res, filePath, contentType, undefined, req);
+}
+
+/** GET /sudo-bad-agents(.html): sends the browser to /sudo-bad-agents/, whose page links its
+ * files relatively, so it only works with the trailing slash. */
+async function redirectToSudoBadAgents(req, res) {
+  res.writeHead(301, { Location: '/sudo-bad-agents/' });
+  res.end();
 }
 
 /** GET /about.html or /about */
@@ -410,7 +426,8 @@ const ROUTES = [
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectToAdmin } },
-  { pattern: /^\/sudo-bad-agents(\.html)?$/, handlers: { GET: serveSudoBadAgents } },
+  { pattern: /^\/sudo-bad-agents\/(.*)$/, handlers: { GET: serveSudoBadAgents } },
+  { pattern: /^\/sudo-bad-agents(\.html)?$/, handlers: { GET: redirectToSudoBadAgents } },
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },

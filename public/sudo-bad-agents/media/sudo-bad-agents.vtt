@@ -10,7 +10,7 @@ chorus line four, the chorus sung at half the pace; the two choruses are the sam
 bars, from 1:00 and from 1:30. A cue runs from its first note to just after its last note
 starts, the stretch the words take, so the typing keeps up with the voice and a held last
 note is left out.
-The session's other events hang off these cues in music-agents.js, so retiming this file
+The session's other events hang off these cues in sudo.js, so retiming this file
 retimes the whole session.
 
 1.1

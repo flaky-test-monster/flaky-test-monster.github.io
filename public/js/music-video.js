@@ -7,8 +7,6 @@
  * where only the browser's own player goes full screen, that player shows them as subtitles.
  */
 
-import { canFullscreen, fullscreen, stop, togglePlay } from './player.js';
-
 const $ = (id) => document.getElementById(id);
 const video = $('music-video');
 const stage = $('video-stage');
@@ -38,6 +36,29 @@ function render() {
   $('video-stop').disabled = video.currentTime === 0 && !playing;
   $('video-repeat').setAttribute('aria-pressed', String(video.loop));
   renderLyrics();
+}
+
+function togglePlay() {
+  if (video.paused || video.ended) video.play().catch(() => {});
+  else video.pause();
+}
+
+/** Stops the video and goes back to its start. Stop is then disabled, so keyboard focus moves
+ * on to Play instead of falling back to the top of the page. */
+function stop() {
+  const hadFocus = document.activeElement === $('video-stop');
+  video.pause();
+  video.currentTime = 0;
+  render();
+  if (hadFocus) $('video-play').focus();
+}
+
+/** Full screen for the whole stage, so the lyrics and the controls stay over the video; or the
+ * iPhone's own video player, where elements cannot go full screen. */
+function fullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+  else video.webkitEnterFullscreen?.();
 }
 
 /** Whether the lyrics are wanted (the Lyrics button). */
@@ -129,19 +150,16 @@ function setTrackMode() {
   renderLyrics();
 }
 
-// Play, stop and full screen are the music pages' shared player controls (player.js); full
-// screen takes the whole stage, so the lyrics and the controls stay over the video, or the
-// iPhone's own video player, where elements cannot go full screen.
-$('video-play').addEventListener('click', () => togglePlay(video));
-$('video-stop').addEventListener('click', () => stop(video, { play: $('video-play'), stop: $('video-stop') }, render));
+$('video-play').addEventListener('click', togglePlay);
+$('video-stop').addEventListener('click', stop);
 $('video-repeat').addEventListener('click', () => {
   video.loop = !video.loop;
   render();
 });
-$('video-fullscreen').addEventListener('click', () => fullscreen(stage, video));
-$('video-fullscreen').hidden = !canFullscreen(video);
+$('video-fullscreen').addEventListener('click', fullscreen);
+$('video-fullscreen').hidden = !(document.fullscreenEnabled || video.webkitEnterFullscreen);
 // A click on the picture plays or pauses, like most players.
-video.addEventListener('click', () => togglePlay(video));
+video.addEventListener('click', togglePlay);
 for (const event of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'seeked']) video.addEventListener(event, render);
 // Without this, a video that fails to load leaves a black box and buttons that do nothing.
 video.addEventListener('error', () => {

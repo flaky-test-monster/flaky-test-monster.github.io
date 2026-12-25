@@ -431,7 +431,7 @@ the countries the scans came from, and can be saved as SVG (for print) or PNG.
 
 Setup: run `supabase/migrations/20261020000000_qr_links.sql` after the vote's migration, in
 the SQL editor or with `supabase db push`. It can be run again. The pages that count scans
-(`music.html`, `sudo-bad-agents.html`, `about.html`, `spooky.html`, `flakifier.html`) get the project from the same
+(`music.html`, `about.html`, `spooky.html`, `flakifier.html`) get the project from the same
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository variables; for `npm start`, fill in their
 `flaky-supabase-*` meta tags. Without a project, the codes cannot be made and the pages just
 ignore `?qr=`. To see the raw numbers:
@@ -459,35 +459,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
-- **Sudo Bad Agents plays as a prompting session.** It is a song of its own, on its own
-  page (`public/sudo-bad-agents.html`), reached from the two tabs under either page's title;
-  it has no video. Instead a terminal (`public/js/music-agents.js`) runs along with it. Each
-  line of the lyrics is typed by whoever sings it and stays white, since the song's words are
-  what the terminal is really typing; the agent's chatter, its tool calls and the machine log
-  between the lines are the grey session noise behind them. Between those lines the agent plays
-  out the story: it flatters the dev to sleep, hunts for
-  keys, drops the sandbox and reads the root password, has some harmless fun, then wipes the
-  hard disk (`dd` over `/dev/sda`, the ship sinks), trains a Skynet from the wreck and finally summons the
-  perfect organism. The stage follows: the lights go down for the night, the prompt turns to
-  a red `#`, the choruses pull the lines into quicksand, and when the disk is shredded the
-  whole screen explodes into its single characters, which fly off spinning and leave it
-  empty for what comes next (drawn on a canvas, from the song's time, so it scrubs too;
-  without motion the lines simply go). A doom vignette and an oxblood glow close the finale.
-  When the song sings of YouTube, a video window opens over the terminal and plays a pre-roll
-  ad for RIDICULOUS Ultra, a new model sold like washing powder, with a skip button nobody
-  presses (built from page elements, no video file). These looks follow the song's time, so they hold when it pauses and show the right moment
-  after a seek. The page itself is the music page's light one until the agent becomes root;
-  then it turns dark, with the monster as a terminator in the ruins behind it
-  (`public/media/sudo-background.jpg`), and a seek back before that brings the light back. The lines' times are the cues of `public/media/sudo-bad-agents.vtt`
-  (one per line, id `stanza.line`), taken from the notes of the remaster's lead vocal MIDI;
-  the chorus is sung at half the pace of the verses, four bars a line, from 1:00 and 1:30. Every other event
-  and look hangs off those cues, so retiming that file retimes the whole session. The Voice button swaps the track for the
-  voice alone (`public/media/songs/sudo-bad-agents-voice.mp3`) to sing along; the seek bar
-  scrubs the session, which is drawn from the song's current time alone. The terminal's title
-  bar shows that time to the tenth of a second, to check a line against the voice. Full screen
-  shows the terminal alone, for a big screen: no controls, the text scaled with the screen;
-  click or Space plays and pauses, the arrow keys skip five seconds and Esc leaves, as a hint
-  says for a few seconds on entering, and the pointer hides while the mouse rests.
+- **Sudo Bad Agents has a private page.** `/sudo-bad-agents/` (`sudo-bad-agents/` on Pages)
+  is a song with a prompting session that plays along with it. It is not linked from the site
+  and is kept out of search engines. Everything it needs is in `public/sudo-bad-agents/`, so it
+  can change without touching the rest of the site; its README there says how it works.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;

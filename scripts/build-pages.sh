@@ -66,9 +66,14 @@ page flakifier "s#<html lang=\"en\">#<html lang=\"en\" data-backend=\"none\">#;$
 grep -q 'data-backend="none"' _site/flakifier.html
 # The about page needs no backend either.
 page about "$(project)"
-# The Sudo Bad Agents song is a sub-page of the music page; its link preview points at this
-# build too.
-page sudo-bad-agents "$(project)$(site)"
+# The Sudo Bad Agents page: private, not linked from the site, self-contained in its folder,
+# which keeps its place in the build (sudo-bad-agents/). Its script and stylesheet are minified
+# like the others and its media copied as is; the page links them relatively.
+mkdir -p _site/sudo-bad-agents
+cp -R public/sudo-bad-agents/media _site/sudo-bad-agents/
+npx --yes "$ESBUILD" public/sudo-bad-agents/sudo.js public/sudo-bad-agents/sudo.css \
+  --minify --format=esm --target=es2022 --outdir=_site/sudo-bad-agents --log-level=warning
+page sudo-bad-agents/index ""
 # Nor does the spooky story; its link preview points at this build, like the music page's.
 page spooky "$(project)$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
@@ -79,17 +84,18 @@ VERSION=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
 # modules (one folder down) with ../ in front; a bare "x.js" in a module is left alone.
 # -i with an attached suffix is the one form both GNU sed and macOS sed read the same way.
 sed -E -i.bak "s#\"((\.\./)*(\./|public/(js|css|admin)/|js/)[A-Za-z0-9_-]+\.(js|css))\"#\"\1?v=$VERSION\"#g" \
-  _site/*.html _site/admin/*.html _site/public/js/*.js _site/public/admin/*.js
-rm -f _site/*.bak _site/admin/*.bak _site/public/js/*.bak _site/public/admin/*.bak
+  _site/*.html _site/admin/*.html _site/sudo-bad-agents/*.html _site/public/js/*.js _site/public/admin/*.js
+rm -f _site/*.bak _site/admin/*.bak _site/sudo-bad-agents/*.bak _site/public/js/*.bak _site/public/admin/*.bak
 grep -q "music-photo.js?v=$VERSION" _site/public/js/music-vote.js
 grep -q "music-online.js?v=$VERSION" _site/public/js/music-scoreboard.js
 grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "\"\./admin-qr.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "app.js?v=$VERSION" _site/flakifier.html
 grep -q "music-vote.js?v=$VERSION" _site/index.html
-grep -q "music-agents.js?v=$VERSION" _site/sudo-bad-agents.html
-grep -q "player.js?v=$VERSION" _site/public/js/music-agents.js
-grep -q "player.js?v=$VERSION" _site/public/js/music-video.js
+grep -q "\"\./sudo.js?v=$VERSION\"" _site/sudo-bad-agents/index.html
+grep -q "\"\./sudo.css?v=$VERSION\"" _site/sudo-bad-agents/index.html
+grep -q 'name="robots" content="noindex' _site/sudo-bad-agents/index.html
+test -f _site/sudo-bad-agents/media/sudo-bad-agents.mp3
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "qr-track.js?v=$VERSION" _site/about.html
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
