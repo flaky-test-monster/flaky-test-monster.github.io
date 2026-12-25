@@ -554,8 +554,14 @@ function collect(cell, lane, thing) {
 }
 
 /** Points on the screen, and food for the flower. */
+/**
+ * Whether it only walks behind the start screen, for show. In a pause it still counts what the
+ * little flower meets, since it finishes the step or the jump that was begun.
+ */
+const isShow = () => song.paused && time === 0;
+
 function reward({ points, food }) {
-  if (song.paused) return; // it also walks behind the start screen, for show
+  if (isShow()) return;
   game.food = Math.min(FULL, game.food + food);
   hero.gulp = 1;
   game.streak = hero.steered ? game.streak + 1 : 0;
@@ -743,7 +749,8 @@ function steer(dt) {
     }
   }
 
-  const sideways = hero.steered ? keys.right - keys.left : 0;
+  // In a pause it stays where it is, or it could go and collect things meanwhile.
+  const sideways = hero.steered && (!song.paused || isShow()) ? keys.right - keys.left : 0;
   if (view < 0.3) {
     hero.lane = 0;
     // It follows a finger with a little delay, which hides the steps between touch events.
@@ -806,7 +813,7 @@ function land(jump) {
 /** It stumbles, shrinks a little and loses its streak. */
 function crash() {
   hero.stumble = 1;
-  if (song.paused) return;
+  if (isShow()) return;
   game.food = Math.max(0, game.food - CRASH_FOOD);
   game.streak = 0;
   showScore();
@@ -1103,7 +1110,7 @@ function move(dt, music) {
     const rel = flower.x - hero.x;
     if (!flower.passed && flower.before > 0 && rel <= 0) {
       flower.passed = true;
-      if (!song.paused && (view < 0.3 || Math.abs(flower.z - hero.z) < camera.lane * 0.5)) crash();
+      if (!isShow() && (view < 0.3 || Math.abs(flower.z - hero.z) < camera.lane * 0.5)) crash();
     }
     flower.before = rel;
     // Its part of the spectrum opens and closes the flower; smooth() pushes soft and loud
@@ -1983,8 +1990,10 @@ function steerKey(key, down, repeated) {
   else if (key === 'ArrowDown') keys.down = down;
   else if (key === ' ') keys.fire = down && !song.paused;
   else if (key !== 'ArrowUp') return false;
+  // Letting go is no steering: the key may have been pressed on the seek bar.
+  if (!down) return true;
   keys.last = clock;
-  if (!down || repeated) return true;
+  if (repeated) return true;
   if (key === ' ' && song.paused) play(true);
   else if (key === 'ArrowUp') keys.jumpAsked = clock;
   // From behind, left and right change the lane.
