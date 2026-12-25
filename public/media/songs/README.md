@@ -16,3 +16,10 @@ The music page plays these files with its own player:
 
 The DIY Spaceship song is not here: its page keeps everything of its own, its stems
 included, in `public/spaceship/` (see `public/spaceship/media/README.md`).
+
+The Christmas slides (`rochuspark.html`) play these, with their own player:
+
+| File                                                   | Song                                      |
+| ------------------------------------------------------ | ----------------------------------------- |
+| `flaky-santa-christmas-at-rochuspark.mp3`              | Christmas at Rochuspark, with vocals      |
+| `flaky-santa-christmas-at-rochuspark-instrumental.mp3` | The same song without vocals, for karaoke |

@@ -318,6 +318,11 @@ async function serveSpaceship(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'spaceship', 'index.html'), STATIC_TYPES['.html']);
 }
 
+/** GET /rochuspark.html or /rochuspark: the Christmas song slides */
+async function serveRochuspark(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
+}
+
 /** GET /public/* */
 async function serveStatic(req, res, url, [, relative]) {
   const filePath = path.resolve(PUBLIC_DIR, relative);
@@ -418,6 +423,7 @@ const ROUTES = [
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
   { pattern: /^\/spaceship\/(index\.html)?$/, handlers: { GET: serveSpaceship } },
   { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: redirectTo('/spaceship/') } },
+  { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },

@@ -74,6 +74,9 @@ page about "$(project)"
 page spooky "$(project)$(site)"
 # The DIY Spaceship song page (spaceship/index.html, unlisted), the same.
 page spaceship/index "$(project)$(site)"
+# The Christmas slides are one self-contained page; the song is in public/media/songs/.
+# Their link preview points at this build too.
+page rochuspark "$(project)$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
@@ -103,6 +106,16 @@ test -s _site/public/spaceship/media/diy-spaceship-vocals.mp3
 test -s _site/public/spaceship/media/diy-spaceship.vtt
 test -s _site/public/spaceship/media/fonts/archivo-black-400.woff2
 grep -q "qr-track.js?v=$VERSION" _site/about.html
+grep -q "flaky-santa-christmas-at-rochuspark.mp3" _site/rochuspark.html
+grep -q "flaky-santa-christmas-at-rochuspark-instrumental.mp3" _site/rochuspark.html
+test -s _site/public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3
+grep -q "qr-track.js?v=$VERSION" _site/rochuspark.html
+grep -q "rochuspark-llm.js?v=$VERSION" _site/rochuspark.html
+grep -q "rochuspark-export.js?v=$VERSION" _site/rochuspark.html
+grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
+test -s _site/public/media/rochuspark-share.jpg
+test -s _site/public/js/rochuspark-llm.js
+test -s _site/public/js/rochuspark-export.js
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html
 grep -q "\"\.\./public/admin/admin.css?v=$VERSION\"" _site/admin/index.html

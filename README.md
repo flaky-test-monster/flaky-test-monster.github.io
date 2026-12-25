@@ -316,8 +316,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to
 the first deploy.
 
 The site works from any account: the workflows build it for this repository's own Pages
-address, `https://<owner>.github.io/<repo>/`, which the absolute links need (the music
-page's link preview image). A repository named `<owner>.github.io` is served at the root,
+address, `https://<owner>.github.io/<repo>/`, which the absolute links need (the
+link preview images). A repository named `<owner>.github.io` is served at the root,
 `https://<owner>.github.io/`, and the workflows build for that. If the site is served
 somewhere else, such as a custom domain, set the repository variable `SITE_URL` (**Settings → Secrets and variables → Actions → Variables**) to that address,
 for example `https://flaky.example.com/`. To build locally for another address, run
@@ -445,10 +445,109 @@ SUPABASE_URL=https://YOUR-PROJECT.supabase.co SUPABASE_ANON_KEY=YOUR-ANON-KEY sc
 npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 ```
 
+## Christmas at Rochuspark (song slides)
+
+`rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
+mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
+fills with green while it is sung, the next line waits underneath, and a “key takeaway” box
+adds one short, deadpan line about coworking life (“Who ate my chocolate?”). Slides push
+in from the side, like a presentation. The song is
+`public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
+and needs no backend.
+
+- **Screen share look:** the deck sits in a made-up video call, as if someone were sharing
+  their screen: a half-transparent top bar over the shared screen with the meeting name, REC, a participant count
+  and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
+  the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
+  (muted, in step with the song) when there is one, and otherwise shows the presenter's
+  initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Ltd Super Intelligence). G turns the
+  tile chroma green, for keying a video over it in an editor. The call's **Stop video** button
+  (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
+  The video tile moves: drag it anywhere on the shared screen (mouse or finger). It also scales:
+  drag its bottom-left corner, or press + and -. With the corner focused, the arrow keys scale
+  it and Shift with the arrow keys moves it. Double-click it for the usual place and size. Both
+  are remembered.
+  On tablets the chat floats over the slide; on phones (upright or sideways) the call gets
+  compact and the chat covers the screen. Touch screens hide the key list.
+- **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
+  the show in time with the song (lame jokes, the singing, the forced rhymes, “it's all AI generated”); a badge
+  counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
+  `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
+  The messages are `CHAT` in the page.
+- **Local AI in the chat:** the **Local AI** button in the message box loads a small language model
+  (Qwen2.5-0.5B-Instruct, about 500 MB, once; the browser caches it) with Transformers.js and
+  runs it in the browser: on the graphics card with WebGPU, otherwise on the CPU, slowly.
+  Then one of the hecklers answers what you type, and new heckles about the line being sung
+  arrive while the song plays, marked **AI**. Nothing you type leaves the device. The worker
+  is `public/js/rochuspark-llm.js`; the personas are `PERSONAS` in the page.
+- **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
+  folder's README lists the file for each slide and the credits. A missing photo shows a
+  plain green panel.
+- **Pictures in time with a word:** on “The C, the O, the coworking” the picture builds up as
+  each word is sung. The times are the slide's `cues` in the page. “Co co coworking” fills
+  syllable by syllable; those times are the slide's `sung`.
+- **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
+  over the call until they vanish. With reduced motion they only fade in and out.
+- **Karaoke:** the call starts unmuted, with Flaky Santa singing. The call's **Mute** button
+  (or K) is your turn to sing: the vocals go off and the band plays on at the same spot; the
+  button and Flaky Santa's tile show a muted mic. **Unmute** brings the singing back. The page
+  loads both versions when it opens (the one that plays first, then the other), so a switch
+  is instant.
+  Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
+  which has the same timing as the full song. The choice is remembered in that browser;
+  `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
+- **The rest of the toolbar:** Participants, Share screen, Record and End do nothing real;
+  each shows a flaky-test joke instead (a new one on every click). Record toggles, and End
+  fails like a flaky test, passing now and then. The lines are `JOKES` in the page.
+- **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
+  that line. The address follows the slide being shown, so it can be copied at any time.
+- **Reel mode (9:16):** the **Reel 9:16** button in the playback bar (or P) puts the whole
+  call into an upright 9:16 column, for a screen recording to post as an Instagram reel. The
+  slides stand upright: photo on top, the lyric in the middle, the takeaway below; the call's
+  bars sit at the top and bottom, where Instagram puts its own name, caption and buttons. The
+  column fits the window (on a phone it sits in the middle, with black above and below);
+  record the window and crop to the column (a 1080 × 1920 video is the same shape). Start the song and rest the mouse: the playback bar and the pointer
+  fade out. The photo takes the upper half; the presenter's video starts small in its corner
+  and can be dragged anywhere (+ and -, or its corner, resize it; a double-click puts it back).
+  Reel mode keeps its own place for the video, apart from the wide layout's. The mode is kept
+  in that browser; `?reel` in the address turns it on, `?reel=0` off.
+- **Export as a video:** the **Export video** button (or E) records the deck as a video file,
+  drawn at the exact size of the format chosen: landscape 16:9 (1920 × 1080, for YouTube or a
+  presentation), upright 9:16 (1080 × 1920, for Instagram Reels and Stories, TikTok, YouTube
+  Shorts), portrait 4:5 (1080 × 1350, a feed post) or square (1080 × 1080). The upright
+  formats stack the photo above the lyric. The call around the slides, the presenter's video
+  and the chat's heckles can each be left out, and a range of slides can be picked instead of
+  the whole song. The presenter's video is where it was dragged to on the page (reel mode's
+  place for the upright formats; in portrait and square it stays on the photo). The song is recorded with the picture, as it plays: with K (karaoke) first, the video has no vocals. Recording runs in real time (the
+  dialog says how long), so keep the tab in front until it is done; closing the dialog stops
+  it. Chrome, Edge and Safari save an MP4; Firefox can only save WebM, which most apps also
+  take (convert with `ffmpeg -i in.webm out.mp4` if one does not). The drawing is
+  `public/js/rochuspark-export.js`.
+- **Link preview:** a link shared in WhatsApp or another chat shows the opening screen with a
+  play button, `public/media/rochuspark-share.jpg` (1200 × 630). It is a still picture, since
+  WhatsApp does not play videos in link previews; make a new one when the first slide changes.
+- **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
+  song there, Home and End skip to the start and the end, K switches the vocals off and on,
+  F or the **Full screen** button is full screen, P is reel mode, E exports a video, `?` lists
+  the keys.
+- **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
+  the previous one; on a touch screen, swipe left or right. The arrow buttons beside
+  play do the same, and the ones with a bar skip to the start or the end. The song always
+  jumps to the slide, also before it has been started: Play then begins at the slide shown.
+- **Timing:** the line start times come from Whisper word timestamps on the recording. To
+  adjust them, press T: the song starts from the top, and you press ↓ as each line starts.
+  The times are kept in that browser; C copies them, R resets them. To make them the
+  default, paste the copied list into `DEFAULT_TIMES` in the page.
+
 ## Notes
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
   the list starts, skipping any song that cannot be loaded; after the last song it stops.
+- **The music page announces the top three of the vote.** Spain won, France came second and
+  the international version third. The section under the title shows the French version
+  performed live (`public/media/winner-french.mp4`, with `winner-french.jpg` as its poster);
+  the other two show a work-in-progress note until their videos are made. The three songs
+  are marked with their place in the list. The vote itself stays open.
 - **The karaoke video shows the lyrics.** They are a WebVTT file next to the video
   (`public/media/from-flaky-with-love.vtt`), one cue per line, timed to the music, with the
   stanza and line as the cue id (`3.2`). The page shows the line being sung over the video,
@@ -567,8 +666,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 - The 3D viewer loads Three.js from the jsDelivr CDN through an import map, so the result
   page needs internet access. The in-browser pipeline also loads Transformers.js from
   jsDelivr and its models from Hugging Face. Everything else is served locally.
-- The app page and the music page count page views with
+- The app, music, about, spooky and Rochuspark pages count page views with
   [GoatCounter](https://www.goatcounter.com/) (`gc.zgo.at/count.js`): no cookies and no
-  personal data. Blocking it changes nothing else.
+  personal data. The Rochuspark page also counts each message a visitor sends in the chat, as
+  the event `rochuspark-chat-message`; the text is never sent. Visits from localhost are not
+  counted. Blocking it changes nothing else.
 - The printed model is only as good as the photo: face the camera, use even lighting and
   keep the background plain.
