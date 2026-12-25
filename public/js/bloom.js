@@ -304,7 +304,9 @@ function plant() {
       id: i,
       ahead: old.get(i)?.ahead ?? (next += 520 * size), // of the middle, along the way
       above: old.get(i)?.above ?? random(...FOE_ABOVE),
-      lane: old.get(i)?.lane ?? MIDDLE_LANE, passed: false, before: Infinity,
+      lane: old.get(i)?.lane ?? MIDDLE_LANE,
+      // One that is already past the little flower must not run into it a second time.
+      passed: old.get(i)?.passed ?? false, before: old.get(i)?.before ?? Infinity,
       x: 0, z: 0, up: 0, stalk: 0, headUp: 0, // along and across the way, and height of the hip
       scale: 1, small: 1, air: 0, crouch: 0, dir: -1, // it walks to the left
       leg: 0,
@@ -963,7 +965,7 @@ function launch(flight, aim = null, power = 1) {
     radius: random(40, 26),
     angle: 0,
     spin: random(5, 2) * (Math.random() < 0.5 ? -1 : 1),
-    age: 0, flight, power, hue: pickHue(),
+    age: 0, flight, due: time + flight, power, hue: pickHue(),
   });
 }
 
@@ -1140,9 +1142,10 @@ function move(dt, music) {
     flower.angle = flower.lean * 0.006 + Math.sin(clock * 0.3 + flower.phase) * 0.12;
   }
 
-  // They burst on a beat, so in a pause they wait. After the song the last ones still burst.
+  // They burst on a beat, so they go by the time of the song, not by the frames: those can be
+  // slow, and in a pause they wait. After the song the last ones still burst.
   for (const rocket of song.paused && !over ? [] : rockets) {
-    rocket.age += dt;
+    rocket.age = over ? rocket.age + dt : Math.max(rocket.age, rocket.flight - (rocket.due - time));
     const p = clamp(rocket.age / rocket.flight);
     const rise = 1 - (1 - p) ** 2.2;
     const x = mix(rocket.fromX, rocket.target.x, smooth(p)) + Math.sin(p * 9 + rocket.hue * 20) * 10 * (1 - p);

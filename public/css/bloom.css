@@ -216,7 +216,8 @@ button, .key {
 
 @media (max-width: 640px) {
   .chrome { gap: 10px; }
-  #full, #videoKey { display: none; }
+  /* The bar still shows how far the song is, so its length makes room for the video key. */
+  #full, #total { display: none; }
   #score { top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -229,6 +230,10 @@ button, .key {
 @media (max-width: 460px) {
   .user { font-size: 0; }
   .user::after { content: '$'; font-size: 16px; }
+}
+/* The smallest phones: without the time, the bar stays long enough to drag. */
+@media (max-width: 380px) {
+  #elapsed { display: none; }
 }
 /* A phone on its side. */
 @media (max-height: 480px) {
