@@ -30,6 +30,14 @@ const EDGE_DEPTH = 0.018;
 /** How many samples wide the dark line along an edge is. */
 const EDGE_WIDTH = 2;
 const EDGE_SHADE = 0;
+/** The glyphs of the line drawing, and what counts as a line in it: a part in front of another
+ * (EDGE_DEPTH), a fold sharper than this (the cosine between its sides; the low-poly mesh has
+ * softer folds all over), or a part of another brightness. */
+const LINE_GLYPHS = ' .,\'`"^~-_:;=+|/\\()';
+const LINE_FOLD = 0.62;
+const LINE_REACH = 2;
+/** How strong a line's samples are: enough for a full stroke where one crosses a region. */
+const LINE_LIGHT = 0.85;
 /** Above 1, differences within a cell are exaggerated, so edges get edge-shaped glyphs. */
 const CELL_CONTRAST = 1.6;
 /** Steps per region when remembering which glyph fits which cell. */
@@ -90,10 +98,10 @@ export function decodeMesh(buffer) {
  * @param {{ yaw: number, pitch: number }} view in radians; 0, 0 looks the monster in the face
  * @param {{ width: number, height: number, scaleX: number, scaleY: number }} frame size in
  *   samples, and samples per model unit
- * @param {{ ids: Int32Array, depths: Float32Array, points: Float32Array, shades: Float32Array }} out
+ * @param {{ ids: Int32Array, depths: Float32Array, points: Float32Array, shades: Float32Array, normals: Float32Array }} out
  */
 export function rasterize({ positions, indices, tones }, { yaw, pitch }, { width, height, scaleX, scaleY }, out) {
-  const { ids, depths, points, shades } = out;
+  const { ids, depths, points, shades, normals } = out;
   ids.fill(-1);
   depths.fill(-Infinity);
   const cy = Math.cos(yaw);
@@ -137,7 +145,11 @@ export function rasterize({ positions, indices, tones }, { yaw, pitch }, { width
     const nx = uy * vz - uz * vy;
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
-    const lit = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / ((Math.hypot(nx, ny, nz) || 1) * lightLength);
+    const length = Math.hypot(nx, ny, nz) || 1;
+    normals[t * 3] = nx / length;
+    normals[t * 3 + 1] = ny / length;
+    normals[t * 3 + 2] = nz / length;
+    const lit = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (length * lightLength);
     shades[t] = tones[t] * (AMBIENT + (1 - AMBIENT) * Math.max(0, lit));
 
     const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5));
@@ -174,6 +186,7 @@ export function rasterBuffers(mesh, samples) {
     depths: new Float32Array(samples),
     points: new Float32Array((mesh.positions.length / 3) * 5),
     shades: new Float32Array(mesh.tones.length),
+    normals: new Float32Array(mesh.tones.length * 3),
   };
 }
 
@@ -184,16 +197,18 @@ export function rasterBuffers(mesh, samples) {
  *   height of a character cell over its width
  * @param {Float32Array[]} shapes how much ink each of GLYPHS has in each region of its cell,
  *   0 to 1, row by row
+ * @param {boolean} [lines] draw only the edges, and leave the surfaces empty
  * @returns {(view: { yaw: number, pitch: number }) => string}
  */
-export function createAsciiRenderer(mesh, { columns, rows, cellAspect }, shapes) {
+export function createAsciiRenderer(mesh, { columns, rows, cellAspect }, shapes, lines = false) {
   const width = columns * CELL_X;
   const height = rows * CELL_Y;
   // Model units to character widths, then to samples, which are not square.
   const unit = Math.min(columns / FIT_WIDTH, (rows * cellAspect) / FIT_HEIGHT);
   const frame = { width, height, scaleX: unit * CELL_X, scaleY: (unit / cellAspect) * CELL_Y };
   const buffers = rasterBuffers(mesh, width * height);
-  const { ids, depths, shades } = buffers;
+  const { ids, depths, shades, normals } = buffers;
+  const usable = shapes.map((shape, i) => ({ shape, i })).filter(({ i }) => !lines || LINE_GLYPHS.includes(GLYPHS[i]));
   const light = new Float32Array(width * height);
   const cell = new Float32Array(REGIONS);
   const cache = new Map();
@@ -203,7 +218,7 @@ export function createAsciiRenderer(mesh, { columns, rows, cellAspect }, shapes)
     let best = cache.get(key);
     if (best !== undefined) return best;
     let least = Infinity;
-    shapes.forEach((shape, i) => {
+    usable.forEach(({ shape, i }) => {
       let distance = 0;
       for (let r = 0; r < REGIONS; r++) distance += (shape[r] - cell[r]) ** 2;
       if (distance < least) {
@@ -224,8 +239,33 @@ export function createAsciiRenderer(mesh, { columns, rows, cellAspect }, shapes)
     return rise - fall > EDGE_DEPTH && (rise > EDGE_DEPTH || -fall > EDGE_DEPTH);
   }
 
-  return function draw(view) {
-    rasterize(mesh, view, frame, buffers);
+  /** Whether a line runs between two samples, on the side of the first one. */
+  function isLine(at, other) {
+    const a = ids[at];
+    const b = ids[other];
+    if (a === b) return false;
+    // Outlines belong to the part in front, so that each is drawn once.
+    if (b < 0) return true;
+    if (Math.abs(depths[at] - depths[other]) > EDGE_DEPTH * 2) return depths[at] > depths[other];
+    if (mesh.tones[a] !== mesh.tones[b]) return mesh.tones[a] > mesh.tones[b];
+    const fold = normals[a * 3] * normals[b * 3] + normals[a * 3 + 1] * normals[b * 3 + 1] + normals[a * 3 + 2] * normals[b * 3 + 2];
+    return fold < LINE_FOLD && other > at;
+  }
+
+  /** The light of the line drawing: only the edges have any. */
+  function traceLines() {
+    for (let y = 0, at = 0; y < height; y++) {
+      for (let x = 0; x < width; x++, at++) {
+        light[at] = ids[at] >= 0 && ((x >= LINE_REACH && isLine(at, at - LINE_REACH))
+          || (x < width - LINE_REACH && isLine(at, at + LINE_REACH))
+          || (y >= LINE_REACH && isLine(at, at - LINE_REACH * width))
+          || (y < height - LINE_REACH && isLine(at, at + LINE_REACH * width))) ? LINE_LIGHT : 0;
+      }
+    }
+  }
+
+  /** The light of the filled drawing: every surface has its shade, and edges go dark. */
+  function shadeSurfaces() {
     for (let y = 0, at = 0; y < height; y++) {
       for (let x = 0; x < width; x++, at++) {
         if (ids[at] < 0) {
@@ -237,7 +277,13 @@ export function createAsciiRenderer(mesh, { columns, rows, cellAspect }, shapes)
         light[at] = shades[ids[at]] * (edge ? EDGE_SHADE : 1);
       }
     }
-    const lines = [];
+  }
+
+  return function draw(view) {
+    rasterize(mesh, view, frame, buffers);
+    if (lines) traceLines();
+    else shadeSurfaces();
+    const text = [];
     for (let row = 0; row < rows; row++) {
       let line = '';
       for (let column = 0; column < columns; column++) {
@@ -264,8 +310,8 @@ export function createAsciiRenderer(mesh, { columns, rows, cellAspect }, shapes)
         }
         line += GLYPHS[glyphFor(key)];
       }
-      lines.push(line);
+      text.push(line);
     }
-    return lines.join('\n');
+    return text.join('\n');
   };
 }

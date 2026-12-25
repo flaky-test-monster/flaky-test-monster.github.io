@@ -70,14 +70,17 @@ h1 { font: inherit; font-weight: 700; }
 .keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; min-height: 2.25rem; }
 .hints { display: flex; flex-wrap: wrap; gap: 0 3ch; }
 .hints-touch { display: none; }
+.buttons { display: flex; flex-wrap: wrap; gap: 1ch; }
 kbd { font: inherit; font-weight: 700; }
 button { padding: 0.3rem 1ch; border: var(--line); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
-button:hover, button:focus-visible { background: var(--ink); color: var(--paper); }
+button:focus-visible { background: var(--ink); color: var(--paper); }
+/* Touch screens would keep the hover look after a tap. */
+@media (hover: hover) { button:hover { background: var(--ink); color: var(--paper); } }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
 @media (hover: none) and (pointer: coarse) {
-  .hints, #sway kbd { display: none; }
+  .hints, button kbd { display: none; }
   .hints-touch { display: block; }
   button { min-height: 44px; }
 }

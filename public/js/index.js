@@ -33,6 +33,9 @@ const links = [...document.querySelectorAll('#menu a')];
 const stage = $('stage');
 const picture = $('monster');
 const swayButton = $('sway');
+const linesButton = $('lines');
+/** ?lines in the address opens the line drawing, so either look can be linked to. */
+const LINES_PARAM = 'lines';
 
 // ---- The menu ----
 
@@ -69,7 +72,7 @@ let swayTime = 0;
 let drag = null;
 let draw = null;
 let mesh = null;
-let shapes = null;
+let lines = new URLSearchParams(location.search).has(LINES_PARAM);
 let lastFrame = 0;
 let frameRequest = 0;
 
@@ -85,6 +88,17 @@ function setSwaying(on) {
   }
   $('sway-label').textContent = on ? 'hold still' : 'let it sway';
   wake();
+}
+
+/** Draws the monster as lines only, or filled in. */
+function setLines(on) {
+  lines = on;
+  $('lines-label').textContent = on ? 'fill it in' : 'only lines';
+  const url = new URL(location.href);
+  if (on) url.searchParams.set(LINES_PARAM, '');
+  else url.searchParams.delete(LINES_PARAM);
+  history.replaceState(history.state, '', url);
+  layout();
 }
 
 /** Turns the view on by some seconds; says whether anything still moves. */
@@ -174,12 +188,11 @@ function layout() {
   const cellWidth = probe.getBoundingClientRect().width / MEASURE_CHARS;
   probe.remove();
   const cellHeight = parseFloat(style.lineHeight);
-  shapes = measureGlyphs(style, cellWidth, cellHeight);
   draw = createAsciiRenderer(mesh, {
     columns: Math.floor(stage.clientWidth / cellWidth),
     rows: Math.floor(stage.clientHeight / cellHeight),
     cellAspect: cellHeight / cellWidth,
-  }, shapes);
+  }, measureGlyphs(style, cellWidth, cellHeight), lines);
   picture.textContent = draw(view);
   wake();
 }
@@ -215,6 +228,7 @@ stage.addEventListener('pointerup', drop);
 stage.addEventListener('pointercancel', drop);
 
 swayButton.addEventListener('click', () => setSwaying(!swaying));
+linesButton.addEventListener('click', () => setLines(!lines));
 
 // ---- The keyboard ----
 
@@ -231,7 +245,7 @@ function hold(key, direction) {
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const { key } = event;
-  const onControl = document.activeElement === swayButton;
+  const onControl = document.activeElement?.tagName === 'BUTTON';
   if (key === 'ArrowLeft') hold(key, [-1, 0]);
   else if (key === 'ArrowRight') hold(key, [1, 0]);
   else if (key === 'ArrowUp' && event.shiftKey) hold(key, [0, -1]);
@@ -243,6 +257,7 @@ addEventListener('keydown', (event) => {
   else if (key === 'End') select(links.length - 1);
   else if (links[Number(key) - 1]) select(Number(key) - 1);
   else if (key === ' ' && !onControl && draw) { if (!event.repeat) setSwaying(!swaying); }
+  else if (key.toLowerCase() === 'l' && draw) { if (!event.repeat) setLines(!lines); }
   else if (key === 'Enter' && document.activeElement === document.body) links[selected].click();
   else return;
   event.preventDefault();
@@ -258,7 +273,8 @@ try {
   mesh = decodeMesh(await response.arrayBuffer());
   new ResizeObserver(layout).observe(stage);
   setSwaying(swaying);
-  swayButton.hidden = false;
+  setLines(lines);
+  swayButton.hidden = linesButton.hidden = false;
 } catch (err) {
   console.error('The monster did not load:', err);
   $('stage-note').textContent = 'The monster did not load. Flaky, as ever: reload the page to try again.';

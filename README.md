@@ -138,7 +138,8 @@ screen, where you can reopen or delete them.
 Flaky Test Monster in ASCII, drawn live from a 3D model.
 
 - **Keys:** ↑ and ↓ (or 1 to 5) pick a page and Enter opens it; ← and → turn the monster,
-  Shift with ↑ and ↓ tilts it, Space lets it sway or holds it still. It can also be dragged
+  Shift with ↑ and ↓ tilts it, Space lets it sway or holds it still, L
+  switches between the filled drawing and one of lines only (`/?lines` opens that one). It can also be dragged
   with the mouse or a finger. With reduced motion it only moves when you turn it.
 - **The model** is `public/media/monster/flaky.mesh`, about 15,000 triangles made from the
   500,000 of the printable STL (not in the repository) with
