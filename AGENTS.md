@@ -63,6 +63,15 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
+  spaceship/            “DIY Spaceship” (unlisted: nothing links to it), served at /spaceship/;
+                        all its files are here: index.html, a console with the screen of an
+                        invaders shooter on the song's beat whose invaders are the song's
+                        words, over a deck of icon keys; spaceship.css plus
+                        spaceship-1963.css (its 1963 look, over it); spaceship-game.js (the
+                        game and the deck), spaceship-lyrics.js (the lyrics read into cues, no
+                        DOM), spaceship-beats.js (the beat grid from the MIDI tempo map, no
+                        DOM), spaceship-player.js (the two stems played as one with Web
+                        Audio); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
   css/                  header.css (the header all pages share), style.css (app), music.css
@@ -78,7 +87,8 @@ public/
     music-*.js          music page modules
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
-  media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into the Pages build
+  media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into
+                        the Pages build
 supabase/migrations/    music vote schema: tables, RLS, cast_ballot / my_ballot / scoreboard,
                         and the admin_* functions, open to the users in public.admins only;
                         QR codes and their scans (track_qr_scan, admin_*_qr_link*)

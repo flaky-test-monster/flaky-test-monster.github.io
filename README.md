@@ -412,8 +412,8 @@ keeps showing the final totals.
 
 The admin page also makes QR codes, say for a poster, a flyer or a slide. Give the code a
 description, a short name (filled in from the description; it goes into the link and cannot
-change once printed) and the page it opens: the music page, the about page, the spooky story
-or the app. The code links to that page with `?qr=<short name>`, for example
+change once printed) and the page it opens: the music page, the about page, the spooky story or
+the app. The code links to that page with `?qr=<short name>`, for example
 `https://kertal.github.io/flakifier/?qr=happylab-poster`. Each code shows its link, its scans
 in all and in the last 7 days, the last scan, a bar for each of the last 30 days (UTC) and
 the countries the scans came from, and can be saved as SVG (for print) or PNG.
@@ -558,6 +558,90 @@ and needs no backend.
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
+- **The DIY Spaceship page is a game console.** It is unlisted while it is worked on: no
+  other page or QR code option links to it, and it asks search engines not to index it
+  (only its address, `spaceship/`, opens it). It keeps all its files in `public/spaceship/`:
+  the page (`index.html`), its stylesheets and modules, and its `media/`. It has the site's header,
+  then a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
+  an invaders shooter with the song as its soundtrack in which the song's words are the
+  invaders, and under it a deck of controls in
+  icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
+  the vocals (note), the lyrics (lines) and full screen (corners), the song's time to the
+  millisecond (m:ss.mmm, live while it plays), its progress as an orange bar with a notch
+  for each part, and the volume (not on touch screens, which have
+  their own buttons). Each control has its name for screen readers and as a tooltip. The
+  screen keeps words to a minimum too: the score and best score in pills, a monster badge, and under the rail the laser cutters left, the laser tube's
+  heat and a dot for each part of the song. Nothing starts by itself. **▶ (Play)** starts the
+  song (from the top) and a round together; while the song is still loading, ▶ blinks, the
+  game shows *Tuning in…* and how much has come, and the round starts when the song does
+  (or after 10 seconds without it). **❚❚ (Pause)** holds both, **■ (Stop)** ends the round and
+  sends the song back to its start, **Lyrics** pauses the invaders and shows the lyrics while
+  the song plays on. The progress bar is the song's position (its tooltip tells the time and
+  the part), with a notch for each part: click one (or press [ and ] for the previous and
+  next part), or click or drag the bar, to go anywhere in the song, also in the middle of a
+  round; the game follows (its clock, the part's wave, the words coming down). A
+  round with a jump does not count for the best score. **Full screen** (or F) shows just
+  the game, as big as fits on black and drawn at the screen's resolution, without the
+  console around it. A slim bar over its bottom keeps Play or Pause, the time, the
+  progress and the way back out; it fades away while the song plays and comes back when
+  the mouse moves or the screen is tapped. On phones without the browser's full screen
+  the page fills the screen itself. A phone on its side becomes a handheld: the arrows at
+  the left thumb, Cut at the right one, the game between them. Escape leaves.
+  **The words are the invaders.** The intro's title (*The Flaky Test Monster* · *Presents* ·
+  *Save the world with DIY*) and then every sung line come in at the top about three seconds
+  before they are due and march down in steps on the beat (faster in the choruses and the
+  outro), the words swaying and hopping, only the word being sung orange, the lowest line
+  firing on the beat. Cut a word and it shatters into letters: 5 points a letter, double
+  while it is sung. A line that reaches the plywood smashes into it (only the rays cost
+  laser cutters). Meanwhile Flaky Test Monsters swoop across the top of the sky, one coming
+  in on each bar (a few at a time), firing now and then: 50 points each. The instrumental,
+  which has no words, brings a whole wave of them (white pixel heads,
+  `public/spaceship/media/flaky-test-monster-pixel.svg`, turning on the beat) and a mothership. The lyrics' times are `public/spaceship/media/diy-spaceship.vtt`, one cue
+  per line as sung (the lyrics dialog has the same words): each line starts on its first
+  note in the lead vocal MIDI; the outro, not in the lead vocal, is timed from vocals
+  separated out of the full song.
+  **Vocals on and off.** The song plays as its two Suno stems, the music
+  (`diy-spaceship-instrumental.mp3`) and the lead vocal (`diy-spaceship-vocals.mp3`), played
+  as one by `public/spaceship/spaceship-player.js`: both are downloaded when the page opens, decoded
+  with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
+  where it does in the original song. That clock, less the delay to the speakers, is also the
+  game's clock. The **Vocals** toggle (the note) mutes the singer: karaoke, sung along to the
+  falling words. If the song is still loading 10 seconds after Play, the round starts
+  without it and the song joins at the game's time when it comes; where the browser cannot
+  decode it ahead (some iPhones), it decodes with the audio that Play starts. On an iPhone,
+  Web Audio is silent while the ring switch is on silent, so the player sets the audio
+  session to playback (and, on older iOS, plays a moment of silent audio in the click), as a
+  music player does.
+  **The game grooves with the song.** It runs on the song's real beat grid
+  (`public/spaceship/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
+  vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
+  between about 96 and 98 BPM, so a constant tempo would slide off the music. The song is the
+  clock: the words and the instrumental's monsters march in steps on the beat (the monsters on
+  half beats once half of them are gone, on sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
+  choruses, the instrumental and the outro on the off-beat eighths too), and the mothership
+  comes in at the start of a bar, when the sky flashes. The cutter's beam throbs on every
+  beat, and the autopilot starts each burst of fire on an eighth note. **The song's parts
+  are the waves:** Intro, Verse 1, Chorus, Verse 2, Chorus, Instrumental and Outro, each
+  starting on a downbeat shortly before its singing; the parts with words bring their words,
+  the instrumental its monsters (left over when it ends, they fly off; cleared before, they
+  score a bonus). Later parts are harder: faster words, more fire. **A round lasts as long as the song:** whoever still
+  has a laser cutter when it ends has saved the human race, with 500 points for each cutter
+  left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
+  steps out of the way of rays, cuts the lowest words and monsters it can reach without
+  cutting its own plywood (unless a line is about to land), and fires in bursts so the tube never
+  overheats; it wins the round. Any game key (or the touch pad) takes over, and the
+  Autopilot key switches it off and on. A round flown by the autopilot does not count for the best score.
+  The laser cutter on its gantry rail cuts the monsters in two with its beam (and the plywood
+  sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
+  keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
+  game. The best score is kept in the browser's local storage.
+  The game's screen is black and white (the painted background is turned to grey once, the
+  rest is drawn in greys); orange is only for text: the word being sung (one at a time),
+  and the letters of a word cut while it was sung.
+  The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
+  `public/spaceship/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
+  Space Mono, SIL Open Font License) are served from `public/spaceship/media/fonts/`, so the page asks
+  no font service.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;

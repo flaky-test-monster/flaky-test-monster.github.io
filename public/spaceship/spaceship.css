@@ -1,0 +1,369 @@
+/* The DIY Spaceship page: the site's header, then a 1960s console: the game's screen in a TV
+ * set, and under it a deck of icon keys that plays the song and runs the game. Deep space with a blueprint grid
+ * behind; the laser cutter's orange for actions, the monster's green filament for the
+ * choruses of the lyrics; the console in teal, chrome and cream. */
+:root {
+  color-scheme: dark;
+  --space: #0b1026;
+  --space-deep: #060818;
+  --ink: #eef1ff;
+  --muted: #b4bbdc;
+  --laser: #ff8a3d;
+  --laser-hover: #ffb07a;
+  --filament: #5fdc7a;
+  --plywood-dark: #a8763f;
+  --grid: rgb(120 150 255 / .08);
+  --border: rgb(180 190 230 / .35);
+  --panel: rgb(16 22 54 / .82);
+  --cream: #f4e9c8;
+  --cabinet: #2a211b;
+  --radio-body: #2f7f7b;
+  --chrome: #c9ced4;
+  --display: 'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --retro: Futura, 'Century Gothic', 'Trebuchet MS', sans-serif;
+  --body: Georgia, serif;
+  --utility: 'Courier New', monospace;
+  --stage: 880px;
+}
+@media (prefers-contrast: more) {
+  :root { --muted: var(--ink); --border: var(--ink); --grid: transparent; --panel: var(--space-deep); --radio-body: var(--space-deep); }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1rem/1.5 var(--body);
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(ellipse at 80% 0%, #1d2a6b, transparent 60%),
+    var(--space);
+  background-attachment: fixed;
+}
+a { color: var(--laser); text-underline-offset: 3px; }
+a:hover { color: var(--laser-hover); }
+:focus-visible { outline: 3px solid var(--laser); outline-offset: 3px; }
+
+.container { width: min(100% - 32px, 1040px); margin: auto; padding: 32px 0 32px; }
+
+/* Header: the layout is header.css, shared by all pages; these are this page's colours. */
+.site-header {
+  --nav-fg: var(--ink);
+  --nav-bg: rgb(11 16 38 / .7);
+  --nav-border: var(--border);
+  --nav-hover: var(--laser);
+  --nav-font: var(--utility);
+  --mascot-border: var(--filament);
+  --mascot-hover: var(--laser);
+  --mascot-bg: var(--space);
+}
+.masthead { color: var(--ink); }
+.wordmark { font-family: var(--display); }
+.wordmark em { color: var(--filament); }
+
+/* The stage: the console, under it the touch pad on touch screens. */
+.stage { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 28px; }
+
+/* The console: one teal cabinet with chrome trim, the screen on top and the deck under it. */
+.console {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, var(--stage));
+  padding: 14px 14px 12px;
+  border: 3px solid var(--chrome);
+  border-radius: 30px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--radio-body) 80%, #fff), var(--radio-body) 40%, color-mix(in srgb, var(--radio-body) 70%, #000));
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), 0 14px 30px rgb(0 0 0 / .45);
+}
+
+/* The deck: one row of controls, icons only. Transport keys, a rule, the toggles, the song's
+ * progress (growing), the volume. */
+.deck { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--cream); }
+.deck svg { display: block; width: 22px; height: 22px; fill: currentColor; }
+.deck-transport { display: flex; gap: 8px; padding-right: 12px; border-right: 2px solid rgb(0 0 0 / .25); box-shadow: 2px 0 0 rgb(255 255 255 / .12); }
+.deck-key { display: grid; place-items: center; width: 52px; height: 40px; padding: 0; }
+.deck-icons { display: flex; gap: 4px; }
+.deck-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--cream);
+  cursor: pointer;
+}
+.deck-icon[aria-pressed="false"] { opacity: .5; }
+.deck-icon[aria-pressed="true"] { color: var(--laser); }
+.deck-icon .icon-window { fill: var(--radio-body); }
+.deck-icon:hover { background: rgb(255 255 255 / .1); }
+/* The song's time to the millisecond, in fixed-width digits so it does not jitter. */
+.deck-clock { flex: none; min-width: 8ch; font: bold 0.875rem/1 var(--utility); font-variant-numeric: tabular-nums; color: var(--cream); text-align: right; }
+/* The progress: an orange fill in a cream tube (the script sets --progress), the parts as
+ * notches above it; the whole bar takes a click or a drag. */
+.deck-seek { position: relative; flex: 1 1 120px; min-width: 80px; height: 32px; }
+.deck-seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.deck-seek input::-webkit-slider-runnable-track {
+  height: 14px;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--laser) var(--progress, 0%), rgb(244 233 200 / .85) var(--progress, 0%));
+}
+.deck-seek input::-moz-range-track {
+  height: 10px;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--laser) var(--progress, 0%), rgb(244 233 200 / .85) var(--progress, 0%));
+}
+.deck-seek input::-webkit-slider-thumb { appearance: none; width: 6px; height: 22px; margin-top: -6px; border-radius: 3px; background: var(--cream); box-shadow: 0 0 0 2px var(--laser); }
+.deck-seek input::-moz-range-thumb { width: 6px; height: 22px; border: 0; border-radius: 3px; background: var(--cream); box-shadow: 0 0 0 2px var(--laser); }
+.deck-seek:focus-within { outline: 3px solid var(--laser); outline-offset: 4px; border-radius: 999px; }
+.deck-seek input:focus-visible { outline: none; }
+.deck-parts { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* A part: a notch on the tube; its name is its tooltip (and, for screen readers, its label). */
+.deck-seek .deck-part {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 9px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.deck-seek .deck-part::after { content: ''; position: absolute; left: 5px; top: 0; width: 2px; height: 9px; border-radius: 1px; background: var(--cream); }
+.deck-seek .deck-part:hover:not(:disabled) { transform: none; filter: none; }
+.deck-seek .deck-part:hover::after { background: var(--laser); }
+.deck-volume { display: flex; align-items: center; gap: 6px; flex: 0 1 130px; min-width: 70px; }
+.deck-volume svg { flex: none; }
+.deck-volume input { width: 100%; min-width: 0; accent-color: var(--laser); }
+/* Playing: Play glows. */
+.deck[data-on="on"] .deck-play { box-shadow: 0 0 14px rgb(255 156 67 / .7); }
+.deck[data-on="tuning"] .deck-play { animation: tuning 0.6s steps(2) infinite; }
+@keyframes tuning { 50% { opacity: .55; } }
+
+/* The game in a 1960s TV set. */
+.game-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 12px solid var(--cabinet);
+  border-radius: 28px;
+  background: #000;
+  box-shadow: 0 0 0 2px var(--plywood-dark), 0 18px 40px rgb(0 0 0 / .5);
+}
+/* Scanlines and the glass's dark edges. */
+.game-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(rgb(0 0 0 / .14) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / .45));
+}
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; }
+.game-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgb(6 10 20 / .72);
+}
+.game-screen[hidden], .game-screen [hidden] { display: none; }
+.game-screen > p { margin: 0; }
+.game-screen > p:empty { display: none; }
+/* The screen's key: an icon (named for screen readers), big enough to hit. */
+.game-screen .button { min-width: 64px; font-size: 1.25rem; }
+.game-kicker { font: 0.8125rem var(--utility); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+/* Atomic-age lettering: italic, cream, with an offset orange shadow like a printed poster. */
+.game-title { font: italic 800 clamp(1.5rem, 5vw, 3rem)/1 var(--retro); color: var(--cream); text-shadow: 3px 3px 0 var(--laser); text-transform: uppercase; }
+.game-text { max-width: 28em; }
+/* The loading bar: the laser tube filling up. */
+.game-loading { width: min(260px, 70%); height: 12px; appearance: none; border: 1px solid var(--cream); border-radius: 6px; background: #1b2329; overflow: hidden; }
+.game-loading::-webkit-progress-bar { background: #1b2329; }
+.game-loading::-webkit-progress-value { background: var(--laser); }
+.game-loading::-moz-progress-bar { background: var(--laser); }
+/* Without a value yet the bar is indeterminate: a light runs along the tube. */
+.game-loading:indeterminate { background: linear-gradient(90deg, transparent, var(--laser), transparent) 0 0 / 40% 100% no-repeat #1b2329; animation: scan 1.2s linear infinite; }
+.game-loading:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes scan { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.button {
+  margin-top: 6px;
+  padding: 10px 20px;
+  border: 1px solid var(--laser);
+  border-radius: 999px;
+  background: var(--laser);
+  color: var(--space-deep);
+  font: bold 0.9375rem var(--utility);
+  cursor: pointer;
+}
+
+/* Touch pad: only where there is no fine pointer (and so, most likely, no keyboard). */
+.game-pad { display: none; gap: 10px; width: min(100%, 640px); }
+.game-pad button {
+  flex: 1;
+  min-height: 60px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font: bold 1.25rem var(--retro);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.game-pad .game-fire { flex: 1.6; background: var(--laser); border-color: var(--laser); color: var(--space-deep); text-transform: uppercase; }
+.game-pad button:active { filter: brightness(1.25); }
+@media (pointer: coarse) {
+  .game-pad { display: flex; }
+  /* Phones and tablets have their own buttons for the volume. */
+  .deck-volume { display: none; }
+}
+/* Full screen: just the game, as big as fits on black (the script sets its width); no cabinet,
+ * no TV set. Phones without the browser's full screen get the same, fixed over the page. */
+.stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+  background: #000;
+}
+.game-fullscreen, .game-fullscreen body { overflow: hidden; }
+.stage.is-fullscreen .console { position: relative; width: auto; max-width: 100%; padding: 0; gap: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.stage.is-fullscreen .game-frame { border: 0; border-radius: 0; box-shadow: none; }
+/* The deck, slimmed to Play or Pause, the time, the progress and the way out: a bar over the
+ * bottom of the screen that fades away while the song plays and comes back on a move or a tap
+ * (the script sets is-idle), or while a key in it has the keyboard's focus. */
+.stage.is-fullscreen .deck {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  gap: 10px;
+  padding: 32px 14px 10px;
+  background: linear-gradient(transparent, rgb(0 0 0 / .85) 60%);
+  transition: opacity .3s;
+}
+.stage.is-fullscreen.is-idle .deck[data-on="on"]:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.stage.is-fullscreen.is-idle { cursor: none; }
+.stage.is-fullscreen :is(.deck-key:disabled, [data-stop], .deck-icons > :not([data-fullscreen]), .deck-volume) { display: none; }
+.stage.is-fullscreen .deck-transport { padding-right: 0; border: 0; box-shadow: none; }
+.stage.is-fullscreen .deck { gap: 8px; padding: 24px 10px 8px; }
+.stage.is-fullscreen .deck-key { width: 32px; height: 26px; border-width: 1.5px; border-radius: 6px; box-shadow: inset 0 1px 0 #ffffffa8, 0 2px 0 #000; }
+.stage.is-fullscreen .deck-icon { width: 28px; height: 28px; }
+.stage.is-fullscreen .deck svg { width: 16px; height: 16px; }
+.stage.is-fullscreen .deck-seek { height: 26px; }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-runnable-track { height: 8px; border-width: 1.5px; }
+.stage.is-fullscreen .deck-seek input::-moz-range-track { height: 5px; border-width: 1.5px; }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-thumb { width: 4px; height: 16px; margin-top: -5.5px; }
+.stage.is-fullscreen .deck-seek input::-moz-range-thumb { width: 4px; height: 16px; }
+.stage.is-fullscreen .deck-clock { min-width: 0; font-size: 0.6875rem; }
+/* Monochrome, like the screen: white-to-grey keys (the screen's own button's), the pressed
+ * toggle and the song's progress in white; orange stays for the sung word alone. */
+.stage.is-fullscreen :is(.deck-key, .game-pad button, .game-pad .game-fire) {
+  border-color: #000;
+  color: #111;
+  background: linear-gradient(#fff 0%, #ececec 10%, #c9c9c9 94%, #8f8f8f 100%);
+}
+.stage.is-fullscreen .deck-icon[aria-pressed="true"], .stage.is-fullscreen .deck-clock { color: #f2f2f2; }
+.stage.is-fullscreen .deck[data-on="on"] .deck-play { box-shadow: inset 0 1px 0 #ffffffa8, 0 2px 0 #000; }
+.stage.is-fullscreen .deck-seek { --fill: #f2f2f2; --tube: rgb(255 255 255 / .22); }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-runnable-track { border-color: #bdbdbd; background: linear-gradient(90deg, var(--fill) var(--progress, 0%), var(--tube) var(--progress, 0%)); }
+.stage.is-fullscreen .deck-seek input::-moz-range-track { border-color: #bdbdbd; background: linear-gradient(90deg, var(--fill) var(--progress, 0%), var(--tube) var(--progress, 0%)); }
+.stage.is-fullscreen .deck-seek input::-webkit-slider-thumb { background: #fff; box-shadow: 0 0 0 2px #000; }
+.stage.is-fullscreen .deck-seek input::-moz-range-thumb { background: #fff; box-shadow: 0 0 0 2px #000; }
+.stage.is-fullscreen .deck-seek .deck-part::after { background: #bdbdbd; }
+.stage.is-fullscreen .deck-seek .deck-part:hover::after { background: #fff; }
+/* The touch pad, compact: low keys that leave the screen the room. */
+.stage.is-fullscreen .game-pad { gap: 8px; width: min(100%, 420px); }
+.stage.is-fullscreen .game-pad button { min-height: 44px; padding: 0; font-size: 0.875rem; border-radius: 10px; box-shadow: inset 0 2px 0 #ffffffa8, 0 3px 0 #000; }
+/* A phone on its side, in full screen: a handheld, the arrows at the left thumb, Cut at the
+ * right one, the game between them. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .stage.is-fullscreen { flex-direction: row; align-items: center; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .is-fullscreen .game-pad { display: contents; }
+  .stage.is-fullscreen .game-pad button { flex: 0 0 44px; min-height: 48px; }
+  .stage.is-fullscreen .game-pad .game-fire { flex-basis: 60px; order: 3; }
+  .is-fullscreen .console { order: 2; flex: none; }
+}
+
+/* The lyrics, over the game. */
+.lyrics {
+  width: min(100% - 32px, 560px);
+  max-height: calc(100svh - 48px);
+  padding: 24px 28px;
+  border: 1px solid var(--border);
+  border-top: 6px solid var(--filament);
+  border-radius: 16px;
+  background: var(--space-deep);
+  color: var(--ink);
+}
+.lyrics::backdrop { background: rgb(6 8 24 / .7); }
+.lyrics-close { float: right; margin: 0 0 8px 12px; }
+h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); text-transform: uppercase; }
+.label { margin: 0; font: 0.75rem/1.5 var(--utility); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.stanza { margin-top: 20px; }
+.stanza > p:not(.label) { margin: 4px 0 0; font-size: 1.125rem; line-height: 1.55; }
+.stanza > p + p:not(.label) { margin-top: 12px; }
+.chorus { padding: 12px 18px; border: 1px solid var(--filament); border-radius: 12px; background: rgb(95 220 122 / .08); }
+.chorus > p:not(.label) { font: 700 1.25rem/1.45 var(--display); text-transform: uppercase; }
+.chorus .label { color: var(--filament); }
+.glow { color: var(--laser); text-shadow: 0 0 6px var(--laser), 0 0 18px rgb(255 138 61 / .6); }
+.lyrics-note { margin: 24px 0 0; font-size: 0.9375rem; color: var(--muted); }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .deck[data-on="tuning"] .deck-play, .game-loading:indeterminate { animation: none; }
+}
+@media (prefers-contrast: more) {
+  .glow { text-shadow: none; text-decoration: underline; }
+  .game-frame::after { display: none; }
+  .game-screen { background: var(--space-deep); }
+}
+
+/* Narrow screens: the deck wraps, the progress on a row of its own; the cabinet slims down. */
+@media (width <= 600px) {
+  .container { width: calc(100% - 20px); padding-top: 20px; }
+  .stage { margin-top: 18px; gap: 10px; }
+  .console { padding: 8px; gap: 14px; border-radius: 20px; }
+  /* Two rows: the keys and the toggles, then the progress (with the volume, if any). */
+  .deck { flex-wrap: wrap; gap: 8px 6px; }
+  .deck-transport { gap: 6px; padding-right: 8px; }
+  .deck-key { width: 44px; height: 36px; }
+  .deck-icon { width: 34px; height: 34px; }
+  .deck svg { width: 20px; height: 20px; }
+  .deck-seek { order: 3; flex: 1 1 200px; }
+  .deck-volume { order: 4; flex: 0 1 110px; }
+  .game-frame { border-width: 8px; border-radius: 20px; }
+  .game-screen { gap: 6px; padding: 12px; }
+  .game-kicker { font-size: 0.6875rem; }
+  .game-text { font-size: 0.875rem; line-height: 1.4; }
+}
