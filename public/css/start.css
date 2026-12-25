@@ -1,4 +1,4 @@
-/* The start page: a terminal screen with two panes, in black and white only. The state of
+/* The terminal start page (start.html): a terminal screen with two panes, in black and white only. The state of
  * things shows as reverse video, weight and borders, never as a shade of grey. */
 :root {
   --paper: #000;
@@ -6,7 +6,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
   --line: 1px solid var(--ink);
   --gap: 1rem;
-  /* The monster's character size; index.js counts how many fit. */
+  /* The monster's character size; start.js counts how many fit. */
   --glyph: clamp(7px, 0.35vw + 5px, 13px);
   color-scheme: dark;
 }

@@ -1,5 +1,5 @@
 /**
- * The start page's terminal: Escape turns the menu into a plain command line and back. What is
+ * The terminal of start.html: Escape turns the menu into a plain command line and back. What is
  * not a command is searched for on the pages (site-search.js).
  */
 

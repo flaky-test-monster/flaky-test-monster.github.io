@@ -1,5 +1,5 @@
 /**
- * Searches the text of the site's own pages, for the start page's terminal. There is no index
+ * Searches the text of the site's own pages, for the terminal of start.html. There is no index
  * to build or keep up to date: the first search fetches the pages and reads their text.
  */
 

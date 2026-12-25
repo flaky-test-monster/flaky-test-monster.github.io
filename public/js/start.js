@@ -1,7 +1,7 @@
 /**
- * The start page: a menu to walk with the keyboard, and the Flaky Test Monster as ASCII 3D
- * (ascii-monster.js) to turn with the mouse, a finger or the arrow keys. The menu is plain
- * links, so the page works without any of this.
+ * The terminal start page (start.html, an unlisted experiment): a menu to walk with the
+ * keyboard, and the Flaky Test Monster as ASCII 3D (ascii-monster.js) to turn with the mouse, a
+ * finger or the arrow keys. The menu is plain links, so the page works without any of this.
  */
 
 import { GLYPHS, REGIONS_X, REGIONS_Y, createAsciiRenderer, decodeMesh } from './ascii-monster.js';
@@ -35,8 +35,9 @@ const stage = $('stage');
 const picture = $('monster');
 const swayButton = $('sway');
 const linesButton = $('lines');
-/** ?lines in the address opens the line drawing, so either look can be linked to. */
-const LINES_PARAM = 'lines';
+/** The monster is drawn in lines; ?filled in the address opens it filled in, so either look can
+ * be linked to. */
+const FILLED_PARAM = 'filled';
 
 // ---- The menu ----
 
@@ -73,7 +74,7 @@ let swayTime = 0;
 let drag = null;
 let draw = null;
 let mesh = null;
-let lines = new URLSearchParams(location.search).has(LINES_PARAM);
+let lines = !new URLSearchParams(location.search).has(FILLED_PARAM);
 let lastFrame = 0;
 let frameRequest = 0;
 
@@ -96,8 +97,8 @@ function setLines(on) {
   lines = on;
   $('lines-label').textContent = on ? 'fill it in' : 'only lines';
   const url = new URL(location.href);
-  if (on) url.searchParams.set(LINES_PARAM, '');
-  else url.searchParams.delete(LINES_PARAM);
+  if (on) url.searchParams.delete(FILLED_PARAM);
+  else url.searchParams.set(FILLED_PARAM, '');
   history.replaceState(history.state, '', url);
   layout();
 }

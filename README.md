@@ -118,8 +118,8 @@ This starts the local 3D server in the background when the local pipeline is ins
 stops both. A 3D server you already started yourself is reused and left running.
 `node server.js` still works when you only use the cloud pipelines.
 
-Open <http://localhost:3000/flakifier> (the start page, <http://localhost:3000>, is a menu
-of all pages, see [Start page](#start-page)). Take a photo, choose how to make it and a figure, and click
+Open <http://localhost:3000/flakifier> (the start page, <http://localhost:3000>, is the music
+page). Take a photo, choose how to make it and a figure, and click
 **Flakify**. The stepper lights up as each stage finishes, the styled image
 appears as soon as it is ready, and the final screen shows the model in a rotating 3D
 viewer with download buttons for the STL, the styled image and the original photo, plus
@@ -132,14 +132,15 @@ and local) or `model.json` (simple shapes, the shape list the model returned), t
 `lego.png` instead of `figure.png` and still open. Past runs are listed on the start
 screen, where you can reopen or delete them.
 
-## Start page
+## Terminal start page (experiment)
 
-`index.html` (`/`) looks like a terminal, in black and white: a list of the pages, and the
-Flaky Test Monster in ASCII, drawn live from a 3D model.
+`start.html` (`/start` with `npm start`) is a possible new start page. It is unlisted: no page
+links to it, and it asks search engines not to index it. It looks like a terminal, in black
+and white: a list of the pages, and the Flaky Test Monster in ASCII, drawn live from a 3D model.
 
 - **Keys:** ↑ and ↓ (or 1 to 5) pick a page and Enter opens it; ← and → turn the monster,
   Shift with ↑ and ↓ tilts it, Space lets it sway or holds it still, L
-  switches between the filled drawing and one of lines only (`/?lines` opens that one). It can also be dragged
+  switches between the line drawing and a filled one (`?filled` opens that one). It can also be dragged
   with the mouse or a finger. With reduced motion it only moves when you turn it.
 - **Terminal:** Escape (or the **terminal** button) swaps the menu for a plain command line,
   and back. Type any words to search the text of the pages in the menu, song lyrics and slides
@@ -152,8 +153,6 @@ Flaky Test Monster in ASCII, drawn live from a 3D model.
   500,000 of the printable STL (not in the repository) with
   `node scripts/make-ascii-monster.js flaky.stl`. The script also gives eyes, teeth, hair and
   body their brightness, by their place on this model, and adds the pupils.
-- **Old links keep working:** `/#job=...` goes on to the app, and any other `#...` or a QR
-  code's `?qr=...` to the music page, which used to be the start page.
 - **Link preview:** `public/media/monster/share.png` (1200 × 630).
 
 ## Monster scan

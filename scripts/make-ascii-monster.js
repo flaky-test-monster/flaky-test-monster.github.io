@@ -1,5 +1,5 @@
 // Turns the monster's STL (Z-up, looking towards +X, about 1 unit tall) into the small mesh the
-// start page draws as text, public/media/monster/flaky.mesh:
+// terminal page (start.html) draws as text, public/media/monster/flaky.mesh:
 //   node scripts/make-ascii-monster.js flaky.stl
 // The STL itself (500,000 triangles, 25 MB) is not in the repository. Vertices are merged on a
 // grid, each group at the point that best fits the planes around it, so flat sides and edges
