@@ -620,6 +620,7 @@ const hero = {
   headX: 0, headY: 0, head: 0, footY: 0, // on the screen
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
   entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
+  within: 0, // the width of the garden at its last step
 };
 let shots = [];
 const keys = { left: false, right: false, down: false, fire: false, mouse: false, fired: null, last: -Infinity, jumpAsked: -Infinity };
@@ -857,7 +858,10 @@ function moveHero(dt, music, jump) {
   hero.at = walk + (hero.offset / cellWidth) * 2;
   const passed = Math.floor(hero.at / 2 + 0.5);
   land(jump);
-  if (passed === before + 1) meet(before, jump);
+  // A fast drag can take it past several cells in one frame. A new window size moves it too, but
+  // that is no way it has gone.
+  if (hero.within === width) for (let cell = before; cell < passed; cell++) meet(cell, jump);
+  hero.within = width;
 
   hero.stumble = Math.max(0, hero.stumble - dt * 1.5);
   // Waiting, it bends its knees to the beat, and crouches deep before the start.
@@ -2260,6 +2264,8 @@ async function finishFilm(error = null) {
   if (!film) return;
   const { recorder, format } = film;
   film = null;
+  // Before anything else, or the way back to the start screen would still be recorded.
+  const saved = recorder?.stop();
   song.pause();
   // Back to the start screen, where the next video or game begins.
   seekTo(0);
@@ -2271,11 +2277,10 @@ async function finishFilm(error = null) {
   await openVideo();
   if (error || !recorder) {
     $('videoStatus').textContent = error ? `The video could not be recorded: ${error.message}.` : 'Stopped before the recording began.';
-    recorder?.stop();
     return;
   }
   $('videoStatus').textContent = 'Saving…';
-  const { blob, ext } = await recorder.stop();
+  const { blob, ext } = await saved;
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
