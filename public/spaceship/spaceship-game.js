@@ -520,7 +520,7 @@ function initGame(root) {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, flyers: [], flyerBeat: null, rain: [], rainNext: 0, rainBeat: null,
       clock: time, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
-      letters: [], pulse: 0, target: null,
+      letters: [], pulse: 0, target: null, moving: false,
     });
     g.wave = sectionAt(g.clock) + 1;
     makeWave();
@@ -1087,7 +1087,8 @@ function initGame(root) {
   /**
    * The autopilot: it steps out of the way of rays, picks the lowest word or monster it can
    * reach without cutting its own plywood, and fires in bursts, so the tube never overheats.
-   * @returns {{left: boolean, right: boolean, fire: boolean}} the keys it presses
+   * @returns {{left: boolean, right: boolean, fire: boolean, distance?: number}} the keys it
+   *   presses, and how far it wants to go
    */
   function pilot() {
     const out = { left: false, right: false, fire: false };
@@ -1161,10 +1162,15 @@ function initGame(root) {
     }
     const dx = goal - g.x;
     // Never walk into a ray on the way to the goal.
-    const next = clampX(g.x + Math.sign(dx) * 24);
-    if (Math.abs(dx) > 3 && (danger(next) > DODGE_TIME + DODGE_MARGIN || danger(next) >= danger(g.x))) {
+    const next = clampX(g.x + Math.sign(dx) * Math.min(24, Math.abs(dx)));
+    // Aimed, it stands still, though the words sway; once it moves, it goes all the way.
+    const slack = g.moving ? 0.5 : aimed ? reach : 3;
+    g.moving = false;
+    if (Math.abs(dx) > slack && (danger(next) > DODGE_TIME + DODGE_MARGIN || danger(next) >= danger(g.x))) {
+      g.moving = true;
       out.left = dx < 0;
       out.right = dx > 0;
+      out.distance = Math.abs(dx);
     }
     // Fire at a monster above, or burn away a ray right overhead.
     const rayAbove = g.bolts.some((b) => Math.abs(b.x - g.x) < BOLT_W && !plywoodBelow(b.x, b.y + BOLT_H));
@@ -1191,7 +1197,10 @@ function initGame(root) {
     const input = autopilot ? pilot() : keys;
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    g.x = Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, g.x + move * headSpeed() * dt));
+    // The autopilot stops right at its goal: a whole step past it and back again would shake,
+    // most of all at 30 frames a second (an iPhone in Low Power Mode).
+    const step = Math.min(headSpeed() * dt, input.distance ?? Infinity);
+    g.x = Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, g.x + move * step));
 
     let firing = false;
     if (g.overheated) {
