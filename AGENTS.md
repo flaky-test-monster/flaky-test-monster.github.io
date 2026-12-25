@@ -60,6 +60,7 @@ public/
   flakifier.html        main app page (import map for Three.js lives here)
   index.html            start page (/): a terminal-style menu of the pages and the monster in
                         ASCII 3D (index.css, js/index.js, js/ascii-monster.js, media/monster/)
+                        and, behind Escape, a terminal that searches the pages (js/terminal.js)
   music.html            music page; optional Supabase vote (meta tags)
   admin/                admin page of the vote, served at /admin/: index.html (sign in, list,
                         add and delete ballots, QR codes), admin.js, admin-qr.js (the QR
@@ -83,6 +84,8 @@ public/
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     index.js            start page: menu keys, turning the monster
+    terminal.js         start page: the command line behind Escape; site-search.js searches
+                        the text of the pages for it (and reads SLIDES in rochuspark.html)
     ascii-monster.js    low-poly mesh → ASCII text; runs in browser and Node (no DOM)
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model

@@ -97,6 +97,9 @@ grep -q "music-vote.js?v=$VERSION" _site/music.html
 grep -q "index.js?v=$VERSION" _site/index.html
 grep -q "index.css?v=$VERSION" _site/index.html
 grep -q "ascii-monster.js?v=$VERSION" _site/public/js/index.js
+grep -q "site-search.js?v=$VERSION" _site/public/js/terminal.js
+# The terminal's search reads the slides out of the page's script.
+grep -q "const SLIDES = \[" _site/rochuspark.html
 test -s _site/public/media/monster/flaky.mesh
 test -s _site/public/media/monster/share.png
 grep -q "spooky.css?v=$VERSION" _site/spooky.html

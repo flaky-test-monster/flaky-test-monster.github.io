@@ -61,10 +61,8 @@ h1 { font: inherit; font-weight: 700; }
   inset: 0;
   display: grid;
   place-content: center;
-  font: 700 var(--glyph)/1.1 var(--mono);
-  font-variant-ligatures: none;
-  letter-spacing: 0;
 }
+.ascii { font: 700 var(--glyph)/1.1 var(--mono); font-variant-ligatures: none; letter-spacing: 0; }
 .stage-note { position: absolute; inset: 0; display: grid; place-content: center; padding: 2ch; text-align: center; }
 
 .keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; min-height: 2.25rem; }
@@ -77,6 +75,25 @@ button:focus-visible { background: var(--ink); color: var(--paper); }
 /* Touch screens would keep the hover look after a tap. */
 @media (hover: hover) { button:hover { background: var(--ink); color: var(--paper); } }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* The terminal: the whole window, without boxes. */
+.in-terminal { padding: 0; }
+.in-terminal > :not(.terminal) { display: none; }
+.terminal { height: 100dvh; padding: var(--gap); overflow-y: auto; overflow-wrap: anywhere; }
+.terminal [role="log"] > * { margin-bottom: 0.75rem; }
+.terminal dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 2ch; }
+.terminal dd { margin: 0; }
+.terminal a { color: inherit; text-underline-offset: 0.2em; }
+.terminal a:hover, .terminal a:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+.terminal mark { background: var(--ink); color: var(--paper); }
+.terminal a:hover mark, .terminal a:focus-visible mark { background: var(--paper); color: var(--ink); }
+.terminal .ascii { overflow-x: auto; }
+.terminal form { display: flex; align-items: center; gap: 1ch; }
+.terminal button { border-color: transparent; }
+.terminal label { font-weight: 700; }
+/* The block caret shows the focus; browsers without it show their usual one. */
+.terminal input { flex: 1; min-width: 0; padding: 0.3rem 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; caret-color: var(--ink); caret-shape: block; outline: none; }
+
 [hidden] { display: none !important; }
 
 @media (hover: none) and (pointer: coarse) {

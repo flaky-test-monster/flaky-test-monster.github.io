@@ -5,6 +5,7 @@
  */
 
 import { GLYPHS, REGIONS_X, REGIONS_Y, createAsciiRenderer, decodeMesh } from './ascii-monster.js';
+import { createTerminal } from './terminal.js';
 
 const MESH_URL = new URL('../media/monster/flaky.mesh', import.meta.url);
 const FRAME_MS = 1000 / 30;
@@ -130,7 +131,7 @@ function turn(yaw, pitch) {
 
 function frame(now) {
   frameRequest = 0;
-  if (!draw) return;
+  if (!draw || terminal.isOpen()) return;
   const elapsed = now - lastFrame;
   let moving = true;
   if (elapsed >= FRAME_MS - 2) {
@@ -230,6 +231,27 @@ stage.addEventListener('pointercancel', drop);
 swayButton.addEventListener('click', () => setSwaying(!swaying));
 linesButton.addEventListener('click', () => setLines(!lines));
 
+// ---- The terminal ----
+
+const terminal = createTerminal({
+  section: $('terminal'),
+  pages: links.map((link) => ({
+    name: link.querySelector('.name').textContent,
+    href: link.getAttribute('href'),
+    about: link.querySelector('.about').textContent,
+  })),
+  monster: () => picture.textContent,
+  onToggle(open) {
+    held.clear();
+    if (open) return;
+    select(selected);
+    wake();
+  },
+});
+$('terminal-open').addEventListener('click', terminal.toggle);
+$('terminal-close').addEventListener('click', terminal.toggle);
+$('terminal-open').hidden = false;
+
 // ---- The keyboard ----
 
 /** Holds a turning key down until keyup. */
@@ -245,6 +267,13 @@ function hold(key, direction) {
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const { key } = event;
+  // Escape also closes an input method's suggestions; that one is not for the page.
+  if (key === 'Escape' && !event.isComposing) {
+    event.preventDefault();
+    if (!event.repeat) terminal.toggle();
+    return;
+  }
+  if (terminal.isOpen()) return;
   const onControl = document.activeElement?.tagName === 'BUTTON';
   if (key === 'ArrowLeft') hold(key, [-1, 0]);
   else if (key === 'ArrowRight') hold(key, [1, 0]);

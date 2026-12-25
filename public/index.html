@@ -51,7 +51,7 @@
     <section class="pane stage" aria-labelledby="stage-title">
       <h2 id="stage-title" class="pane-title">flaky.stl</h2>
       <div id="stage" class="stage-view">
-        <pre id="monster" role="img" aria-label="The Flaky Test Monster in ASCII: spiky hair, two big round eyes, a wide open mouth with six teeth, and claws for hands"></pre>
+        <pre id="monster" class="ascii" role="img" aria-label="The Flaky Test Monster in ASCII: spiky hair, two big round eyes, a wide open mouth with six teeth, and claws for hands"></pre>
         <p id="stage-note" class="stage-note" hidden></p>
       </div>
     </section>
@@ -61,9 +61,20 @@
     <p class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> pick</span> <span><kbd>enter</kbd> open</span> <span><kbd>←</kbd><kbd>→</kbd> turn</span> <span><kbd>shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> tilt</span></p>
     <p class="hints-touch">Drag the monster to turn it</p>
     <div class="buttons">
+      <button type="button" id="terminal-open" hidden><kbd>esc</kbd> <span>terminal</span></button>
       <button type="button" id="lines" hidden><kbd>l</kbd> <span id="lines-label">only lines</span></button>
       <button type="button" id="sway" hidden><kbd>space</kbd> <span id="sway-label">hold still</span></button>
     </div>
   </footer>
+
+  <!-- Escape swaps everything above for this (terminal.js). -->
+  <section id="terminal" class="terminal" aria-label="Terminal" hidden>
+    <div role="log" aria-label="Output"></div>
+    <form>
+      <label for="command" aria-label="Command or words to search for">$</label>
+      <input id="command" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" id="terminal-close"><kbd>esc</kbd> <span>menu</span></button>
+    </form>
+  </section>
 </body>
 </html>

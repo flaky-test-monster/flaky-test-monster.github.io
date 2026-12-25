@@ -141,6 +141,13 @@ Flaky Test Monster in ASCII, drawn live from a 3D model.
   Shift with ↑ and ↓ tilts it, Space lets it sway or holds it still, L
   switches between the filled drawing and one of lines only (`/?lines` opens that one). It can also be dragged
   with the mouse or a finger. With reduced motion it only moves when you turn it.
+- **Terminal:** Escape (or the **terminal** button) swaps the menu for a plain command line,
+  and back. Type any words to search the text of the pages in the menu, song lyrics and slides
+  included; matches link to their place on the page, and `open 2` opens the second one. The
+  other commands are `ls`, `open music`, `monster`, `clear`, `exit` and `help`; ↑ and ↓ go
+  through earlier commands and Tab completes one. The search runs in the browser: the first
+  one fetches the pages, so there is no index to update. The unlisted spaceship page and the
+  admin page are not searched.
 - **The model** is `public/media/monster/flaky.mesh`, about 15,000 triangles made from the
   500,000 of the printable STL (not in the repository) with
   `node scripts/make-ascii-monster.js flaky.stl`. The script also gives eyes, teeth, hair and
