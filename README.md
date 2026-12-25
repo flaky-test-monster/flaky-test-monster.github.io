@@ -562,6 +562,83 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
+## ASCII garden (EliasV2.23b)
+
+`bloom.html` (`/bloom` with `npm start`) plays the song EliasV2.23b (`elias2.mp3`) in a black and white terminal.
+A little white daisy with a yellow heart walks from left to right as in a jump and run, over
+pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
+collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
+burst into fireworks in the shape of the flower they were. More fireworks go up in the background,
+on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
+are there and at 3:01, marked `*` on the seek bar.
+
+- **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
+  title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
+  The last seconds and the end screen say “Thx to Valentin!”.
+- **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
+  something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:34), the first
+  flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
+  The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
+  (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
+  other, birds cross the sky and deer walk along with it, also behind the end screen.
+- **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
+  beat. The first key hands it to you: left and right move it (from behind they change the lane),
+  up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
+  Obstacles you hit break, and it stumbles; you cannot lose. After 10 seconds without a key it
+  walks by itself again.
+- **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
+  has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
+  crash. From behind they come in the five lanes and can be dodged.
+- **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
+  sixteenths; held down, space fires on every half beat. Mute silences them too.
+- **Score:** a flower shot gives 50 points, yellow pollen 5, a coin over an obstacle 10, and
+  landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
+  little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
+  ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
+  less of it. Skipping in the song keeps the score, starting it from the beginning resets it, and
+  the best score is kept in the browser.
+- **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
+  how loud that part is, so it is easier to hit when it is loud.
+- **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
+  louder it is. They stay in place until the view turns, and then move to the left with it.
+- **Supernova:** the turn brings it into view, above the end of the road: a large round equalizer
+  that sends out a ring of light on every beat. It is
+  what they fly to at warp speed, and leaves again to the right when the view turns back.
+- **Speed:** it walks at first, one step per beat, and runs from 0:34, when the melody sets off.
+  The larger the daisy, the longer its strides: it takes fewer steps, still on the beat.
+- **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
+  behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
+  first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there
+  it only gets faster, to 17 times the speed of the start. Everything that does not show the
+  speed is gone by then: hills, grass, the round stars and most fireworks. At 3:34 the view turns back and they slow down to a walk. With
+  reduced motion there is no turn, no wait and no warp.
+- **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
+  Left to right picks the colors, higher makes the bursts wider.
+- **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
+  so it always stands in a clear space.
+- **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
+  is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+  turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
+  deer has a red nose. The address then ends in `?christmas`, so a link
+  opens this edition.
+- **Save as video:** the **save as video** button (or V) records the garden with the song and the
+  shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
+  1080 × 1080, the whole song or a part of it, with or without the opening (and the
+  thanks at the end) and the score. A
+  video from the middle of the song has a faster opening. It records in real time, so keep the tab
+  in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
+  **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
+- **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
+  and on the right half to shoot; swipe up jumps too, swipe down
+  ducks. One finger can drag while another taps. A tap also starts the song. The
+  screen stays on while the song plays, where the browser allows it.
+- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
+- Browsers usually block sound until a click, so the page starts by itself only where allowed
+  and otherwise shows a play button.
+- With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
+  slow computer the characters get larger, to stay smooth.
+- The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
+
 ## Notes
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
@@ -690,7 +767,7 @@ and needs no backend.
 - The 3D viewer loads Three.js from the jsDelivr CDN through an import map, so the result
   page needs internet access. The in-browser pipeline also loads Transformers.js from
   jsDelivr and its models from Hugging Face. Everything else is served locally.
-- The app, music, about, spooky and Rochuspark pages count page views with
+- The app, music, about, spooky, Rochuspark and ASCII garden pages count page views with
   [GoatCounter](https://www.goatcounter.com/) (`gc.zgo.at/count.js`): no cookies and no
   personal data. The Rochuspark page also counts each message a visitor sends in the chat, as
   the event `rochuspark-chat-message`; the text is never sent. Visits from localhost are not

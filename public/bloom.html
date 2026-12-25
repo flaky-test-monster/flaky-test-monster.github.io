@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EliasV2.23b · a garden in ASCII</title>
+  <meta name="description" content="A terminal garden that plays the song EliasV2.23b: ASCII flowers walk and jump to the beat, lift off and burst into colorful fireworks, while the view turns from flat to 3D. Move the mouse to stir them.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <link rel="stylesheet" href="public/css/bloom.css">
+  <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
+  <script data-goatcounter="https://kertal.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+  <!-- The Supabase project of the music page, for counting QR code scans (qr-track.js); filled in by the Pages build. -->
+  <meta name="flaky-supabase-url" content="">
+  <meta name="flaky-supabase-key" content="">
+  <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
+  <script type="module" src="public/js/qr-track.js"></script>
+  <script type="module" src="public/js/bloom.js"></script>
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <canvas id="opening" aria-hidden="true"></canvas>
+  <canvas id="film" aria-hidden="true" hidden></canvas>
+
+  <header class="chrome">
+    <p class="prompt"><span class="user">guest@garden:~$</span> play EliasV2.23b.mp3<span class="cursor" aria-hidden="true"></span></p>
+    <a class="key" href="music.html" aria-label="Back to the music page">cd ..</a>
+  </header>
+
+  <p id="score">score <b id="points">00000</b> <b id="times"></b> <span class="user">best <span id="best">00000</span></span></p>
+  <div id="won" aria-hidden="true"></div>
+
+  <main id="intro">
+    <h1 aria-label="EliasV2.23b">
+<pre aria-hidden="true">
+ _____  _  _              __     __  ____      ____   _____  _
+| ____|| |(_)  __ _  ___  \ \   / / |___ \    |___ \ |___ / | |__
+|  _|  | || | / _` |/ __|  \ \ / /    __) |     __) |  |_ \ | '_ \
+| |___ | || || (_| |\__ \   \ V /    / __/  _  / __/  ___) || |_) |
+|_____||_||_| \__,_||___/    \_/    |_____|(_)|_____||____/ |_.__/
+</pre>
+    </h1>
+    <p id="message">The big flowers are coming. Jump up and shoot them in the bloom, and collect pollen and coins to grow.</p>
+    <button id="start" type="button">[ play ]</button>
+    <button class="key video" type="button">save as video</button>
+    <button id="edition" class="key" type="button" aria-pressed="false">christmas edition</button>
+    <p class="hint keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
+    <p class="hint touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
+  </main>
+
+  <footer class="chrome">
+    <button id="toggle" class="key" type="button">play</button>
+    <span id="elapsed" class="time">0:00</span>
+    <div class="seek">
+      <span id="bar" aria-hidden="true"></span>
+      <input id="seek" type="range" min="0" max="243" step="1" value="0" aria-label="Position in the song">
+    </div>
+    <span id="total" class="time">4:03</span>
+    <button id="mute" class="key" type="button" aria-pressed="false">mute</button>
+    <button id="videoKey" class="key video" type="button">video</button>
+    <button id="full" class="key" type="button">full screen</button>
+  </footer>
+
+  <p id="rec" hidden><span id="recTime">rec 0:00</span> <button id="recStop" class="key" type="button">stop and save</button></p>
+
+  <dialog id="videoDialog" aria-labelledby="videoTitle">
+    <form id="videoForm">
+      <h2 id="videoTitle">Save as video</h2>
+      <fieldset>
+        <legend>Format</legend>
+        <label><input type="radio" name="format" value="landscape"> <span>Landscape 16:9 <small>1920 × 1080, YouTube</small></span></label>
+        <label><input type="radio" name="format" value="reel"> <span>Upright 9:16 <small>1080 × 1920, Reels, Stories, TikTok, Shorts</small></span></label>
+        <label><input type="radio" name="format" value="portrait"> <span>Portrait 4:5 <small>1080 × 1350, a feed post</small></span></label>
+        <label><input type="radio" name="format" value="square"> <span>Square 1:1 <small>1080 × 1080, anywhere</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Part of the song</legend>
+        <label>Part <select id="videoPart"></select></label>
+        <p class="range">
+          <label>From <input id="videoFrom" type="text" inputmode="numeric" size="5" autocomplete="off"></label>
+          <label>to <input id="videoTo" type="text" inputmode="numeric" size="5" autocomplete="off"></label>
+        </p>
+      </fieldset>
+      <fieldset>
+        <legend>In the picture</legend>
+        <label><input type="checkbox" name="title" checked> <span>The opening and the thanks, as in a trailer</span></label>
+        <label><input type="checkbox" name="score" checked> <span>The score</span></label>
+      </fieldset>
+      <p id="videoHint"></p>
+      <p id="videoStatus" role="status"></p>
+      <p class="actions">
+        <a id="videoLink" class="key" hidden>download again</a>
+        <button id="videoClose" class="key" type="button">close</button>
+        <button id="videoStart" class="key" type="submit">record</button>
+      </p>
+    </form>
+  </dialog>
+
+  <audio id="song" src="public/media/songs/elias2.mp3" preload="auto"></audio>
+  <noscript><p class="hint">The garden needs JavaScript. The song is <a href="public/media/songs/elias2.mp3">here</a>.</p></noscript>
+</body>
+</html>

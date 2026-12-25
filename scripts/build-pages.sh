@@ -79,6 +79,8 @@ page spaceship/index "$(project)$(site)"
 # The Christmas slides are one self-contained page; the song is in public/media/songs/.
 # Their link preview points at this build too.
 page rochuspark "$(project)$(site)"
+# The ASCII garden: no backend either; its song is in public/media/songs/ too.
+page bloom "$(project)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
@@ -127,6 +129,16 @@ grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
 test -s _site/public/media/rochuspark-share.jpg
 test -s _site/public/js/rochuspark-llm.js
 test -s _site/public/js/rochuspark-export.js
+grep -q "bloom.js?v=$VERSION" _site/bloom.html
+grep -q "bloom.css?v=$VERSION" _site/bloom.html
+grep -q "bloom-ascii.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-score.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-sound.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-export.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js
+grep -q "rochuspark-export.js?v=$VERSION" _site/public/js/bloom-export.js
+test -s _site/public/media/songs/elias2.mp3
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html
 grep -q "\"\.\./public/admin/admin.css?v=$VERSION\"" _site/admin/index.html
