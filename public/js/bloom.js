@@ -1554,8 +1554,8 @@ function drawTrees(now, foot, music, deer) {
   const edge = 90 * size;
   const round = width + edge * 2;
   for (let i = 0; i < count; i++) {
-    // They come up in no order, some in front and some behind.
-    const start = mix(...FOREST.trees, ((i * 7) % count) / count);
+    // They come up one after the other in no order: the golden ratio spreads any number of them.
+    const start = mix(...FOREST.trees, (i * 0.618) % 1);
     const grown = smooth((now - start) / FOREST.grows);
     if (!grown) continue;
     const near = chance(i, 90); // 0 far, 1 near
@@ -1906,6 +1906,8 @@ function seekTo(seconds) {
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
+  // Back at the beginning it is a new game, also when the song just plays on.
+  if (seconds <= 0) newGame();
   showPosition();
 }
 
