@@ -1,6 +1,6 @@
 /* DIY Spaceship, the game, and the deck that plays it: the song's words come down from the
  * sky as invaders (the title in the intro, then every sung line, the word being sung lit
- * orange), flaky monsters swoop across the top, and in the instrumental a wave of them
+ * orange), flaky monsters swoop across the top, and in the parts without words a wave of them
  * marches in. The one defense is the laser cutter on its gantry rail: hold fire for a beam
  * that cuts what it hits in two (the plywood you hide behind as well, so mind the aim); the
  * beam heats the laser tube, and an overheated tube needs a moment to cool down. Everything
@@ -52,18 +52,19 @@ const SWAY = 0.12;
 /**
  * The song's parts, one wave each, coming in on their downbeat (a beat of the grid in
  * spaceship-beats.js) shortly before their singing. A part with words brings its words, falling
- * this many px a beat (rain); the instrumental brings a formation of monsters (rows, its march
- * step in px). Later parts are harder: faster, and a higher chance to fire on a beat (fire); in
+ * this many px a beat (rain); the instrumental and the finale, which have none, bring a
+ * formation of monsters (rows, its march step in px). Later parts are harder: faster, and a higher chance to fire on a beat (fire); in
  * the loud ones, also on the off-beat eighths. The short names are for small screens.
  */
 const SECTIONS = [
   { name: 'Intro', short: 'In', beat: 0, rain: 7, fire: 0.35 },
   { name: 'Verse 1', short: 'V1', beat: 35, rain: 8, fire: 0.45 },
-  { name: 'Chorus', short: 'Ch', beat: 55, rain: 9, fire: 0.6, offbeat: true },
+  { name: 'Chorus', short: 'Ch', beat: 51, rain: 9, fire: 0.6, offbeat: true },
   { name: 'Verse 2', short: 'V2', beat: 83, rain: 8, fire: 0.55 },
-  { name: 'Chorus', short: 'Ch', beat: 119, rain: 9, fire: 0.7, offbeat: true },
+  { name: 'Chorus', short: 'Ch', beat: 115, rain: 9, fire: 0.7, offbeat: true },
+  { name: 'Outro', short: 'Out', beat: 131, rain: 10, fire: 0.7, offbeat: true },
   { name: 'Instrumental', short: 'Inst', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
-  { name: 'Outro', short: 'Out', beat: 179, rain: 10, fire: 0.8, offbeat: true },
+  { name: 'Finale', short: 'Fin', beat: 179, rows: 3, step: 14, fire: 0.8, offbeat: true },
 ].map((section) => ({ ...section, start: section.beat ? timeOfBeat(section.beat) : 0 }));
 /** Off-beat shots are rarer than on-beat ones by this factor. */
 const OFFBEAT_SHARE = 0.5;
@@ -443,6 +444,13 @@ function initGame(root) {
       g.leaving.push({ x: monsterX(s), y: monsterY(s), row: s.row, vx: rand(-40, 40), vy: -rand(160, 260) });
     }
     g.wave = index + 1;
+    // A formation needs the sky: the words still falling fly apart.
+    if (section().rows) {
+      for (const line of g.rain) {
+        for (const word of line.words) if (!word.cut) scatter(word, line, word.x + rainSway(), rainY(line));
+      }
+      g.rain = [];
+    }
     makeWave();
     announce(`Wave ${g.wave}: ${section().name}.`);
   }
@@ -450,7 +458,7 @@ function initGame(root) {
   function makeWave() {
     g.monsters = [];
     g.cleared = false;
-    // A part with words brings them instead of a formation (only the instrumental has one).
+    // A part with words brings them instead of a formation (only those without words have one).
     const rows = section().rows ?? 0;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < COLS; col++) g.monsters.push({ row, col, hp: row === 0 ? 1.5 : 1, alive: true });
@@ -540,29 +548,20 @@ function initGame(root) {
     }
     const space = ctx.measureText(' ').width;
     let x = (W - ctx.measureText(text).width) / 2;
-    let at = 0;
-    const words = text.split(' ').map((word) => {
+    const words = text.split(' ').map((word, i) => {
       const w = ctx.measureText(word).width;
-      const item = { text: word, x, w, from: at, to: at + word.length, hp: WORD_HP, cut: false };
+      const item = { text: word, x, w, sung: cue.words?.[i], hp: WORD_HP, cut: false };
       x += w + space;
-      at += word.length + 1;
       return item;
     });
-    return { cue, words, size, length: text.length };
+    return { cue, words, size };
   }
 
   /**
-   * Whether a word is being sung now: its line is the one sung at this moment (only one is,
-   * so only one word on the screen is orange), and the letters sung so far have reached it.
+   * Whether a word is being sung right now, by its own time in the lyrics (the title's words
+   * have none). Times do not overlap, so only one word on the screen is ever orange.
    */
-  const singing = (word, line) => {
-    if (line.cue.title || g.clock < line.cue.start || g.clock >= line.cue.end) return false;
-    const sung = sungLetters(line);
-    return sung > word.from && sung < word.to + 1;
-  };
-
-  /** How many letters of the line have been sung by now. */
-  const sungLetters = (line) => line.length * Math.min(1, Math.max(0, (g.clock - line.cue.start) / (line.cue.end - line.cue.start)));
+  const singing = ({ sung }) => Boolean(sung) && g.clock >= sung.start && g.clock < sung.end;
 
   /**
    * A word cut: its points (double while it is being sung: on the beat), and its letters
@@ -572,17 +571,22 @@ function initGame(root) {
    */
   function shatter(word, line, left, y) {
     word.cut = true;
-    const onBeat = singing(word, line);
+    const onBeat = singing(word);
     const points = word.text.replace(/[^A-Z0-9]/g, '').length * WORD_POINTS * (onBeat ? 2 : 1);
     addScore(points, left + word.w / 2, y - line.size / 2 - 4, onBeat ? `${points} ON BEAT` : String(points));
+    scatter(word, line, left, y, onBeat);
+    sparks(left + word.w / 2, y, 10, SPARK, 110);
+  }
+
+  /** A word's letters fly apart, orange if it was being sung. */
+  function scatter(word, line, left, y, lit = false) {
     ctx.font = lyricFont(line.size);
     let x = left;
     for (const ch of word.text) {
       const w = ctx.measureText(ch).width;
-      g.letters.push({ ch, x: x + w / 2, y, size: line.size, vx: rand(-60, 60), vy: rand(-140, -40), rot: 0, vr: rand(-6, 6), life: 1, lit: onBeat });
+      g.letters.push({ ch, x: x + w / 2, y, size: line.size, vx: rand(-60, 60), vy: rand(-140, -40), rot: 0, vr: rand(-6, 6), life: 1, lit });
       x += w;
     }
-    sparks(left + word.w / 2, y, 10, SPARK, 110);
   }
 
   /** Knocks out the plywood in a box (a landing line, monsters flying through it). */
@@ -610,7 +614,7 @@ function initGame(root) {
   function resetRain() {
     g.rain = [];
     const cues = rainCues();
-    g.rainNext = cues.findIndex((cue) => cue.start - RAIN_AHEAD > g.clock);
+    g.rainNext = cues.findIndex((cue) => cue.end > g.clock);
     if (g.rainNext < 0) g.rainNext = cues.length;
   }
 
@@ -621,7 +625,8 @@ function initGame(root) {
       const cue = cues[g.rainNext++];
       if (cue.end <= g.clock) continue;
       const line = layoutLine(cue);
-      line.spawnBeat = Math.ceil(beats());
+      // From when it was due in, not from now: after a jump it is as far down as it should be.
+      line.spawnBeat = Math.ceil(beatAt(cue.start - RAIN_AHEAD));
       line.step = SECTIONS[sectionAt(cue.start)].rain ?? SECTIONS[0].rain;
       g.rain.push(line);
     }
@@ -1133,7 +1138,6 @@ function initGame(root) {
     for (const line of g.rain) {
       const y = rainY(line);
       const sway = rainSway();
-      const sung = sungLetters(line);
       ctx.font = lyricFont(line.size);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -1142,8 +1146,9 @@ function initGame(root) {
         const wy = y + rainHop(i);
         if (word.cut) {
           // Blown up, but a see-through ghost keeps its place so the line can still be read.
-          ctx.globalAlpha = GHOST_ALPHA;
-          ctx.fillStyle = singing(word, line) ? LASER : MONSTER_FACE;
+          // While it is sung it is as orange as any other word.
+          ctx.globalAlpha = singing(word) ? 1 : GHOST_ALPHA;
+          ctx.fillStyle = singing(word) ? LASER : MONSTER_FACE;
           ctx.fillText(word.text, x, wy);
           ctx.globalAlpha = 1;
           return;
@@ -1154,7 +1159,7 @@ function initGame(root) {
         ctx.fillStyle = flicker ? '#ffffff' : MONSTER_FACE;
         ctx.fillText(word.text, x, wy);
         // Only the word being sung is orange; the ones before and after it stay white.
-        if (singing(word, line)) {
+        if (singing(word)) {
           ctx.fillStyle = LASER;
           ctx.fillText(word.text, x, wy);
         }
