@@ -14,7 +14,5 @@ The music page plays these files with its own player:
 | `the-flaky-test-monster-with-love-french.mp3`        | The French version               |
 | `the-flaky-test-monster-with-love-cat.mp3`           | The cat version                  |
 
-`diy-spaceship-instrumental.mp3` and `diy-spaceship-vocals.mp3` are not on the music page.
-They are DIY Spaceship as its Suno stems (the music without the lead vocal, and the lead
-vocal) for its own page, `public/spaceship.html`, which plays the two together during its
-game and can mute the vocal for karaoke.
+The DIY Spaceship song is not here: its page keeps everything of its own, its stems
+included, in `public/spaceship/` (see `public/spaceship/media/README.md`).

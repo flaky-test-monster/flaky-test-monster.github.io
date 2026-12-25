@@ -2,11 +2,11 @@
  * which keeps the layout and the game. Loaded after it, so it wins where the two meet.
  * The fonts are served from media/fonts (no third-party request); its own colours have names
  * of their own, so the page's tokens (--ink is light text there) stay as they are. */
-@font-face { font-family: 'Archivo Black'; font-weight: 400; font-display: swap; src: url('../media/fonts/archivo-black-400.woff2') format('woff2'); }
-@font-face { font-family: 'DM Mono'; font-weight: 400; font-display: swap; src: url('../media/fonts/dm-mono-400.woff2') format('woff2'); }
-@font-face { font-family: 'DM Mono'; font-weight: 500; font-display: swap; src: url('../media/fonts/dm-mono-500.woff2') format('woff2'); }
-@font-face { font-family: 'Space Mono'; font-weight: 400; font-display: swap; src: url('../media/fonts/space-mono-400.woff2') format('woff2'); }
-@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url('../media/fonts/space-mono-700.woff2') format('woff2'); }
+@font-face { font-family: 'Archivo Black'; font-weight: 400; font-display: swap; src: url('media/fonts/archivo-black-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-weight: 400; font-display: swap; src: url('media/fonts/dm-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-weight: 500; font-display: swap; src: url('media/fonts/dm-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; font-display: swap; src: url('media/fonts/space-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url('media/fonts/space-mono-700.woff2') format('woff2'); }
 
 :root {
   color-scheme: dark;

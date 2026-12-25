@@ -293,7 +293,7 @@ function paintBackground(c) {
 const MONSTER_FACE = '#f5f5f5';
 /**
  * The Flaky Test Monster's head as an invader: the pixel head of
- * public/media/flaky-test-monster-pixel.svg (71 x 55 pixels), its path copied here so
+ * public/spaceship/media/flaky-test-monster-pixel.svg (71 x 55 pixels), its path copied here so
  * the canvas draws it without a request. One colour; the eyes, the mouth and the gaps in the
  * hair are holes, the sky shows through. On the beat it turns, mirrored, so its hair flips.
  */

@@ -1,6 +1,6 @@
 # Fonts
 
-The DIY Spaceship page's 1963 look (`public/css/spaceship-1963.css`) uses these, served from
+The DIY Spaceship page's 1963 look (`public/spaceship/spaceship-1963.css`) uses these, served from
 here so the page makes no request to a font service. Latin subsets as Google Fonts serves them.
 
 | File                      | Font                 | License                     |

@@ -293,13 +293,15 @@ async function serveMusicAdmin(req, res) {
 }
 
 /**
- * GET /admin, or the page's old address /music-admin(.html): sends the browser to /admin/.
- * The page links its assets relatively, so it only works with the trailing slash.
+ * A handler that sends the browser on to a page in a folder (/admin/, /spaceship/), from the
+ * folder without its slash or the page's old address. Such a page links its assets
+ * relatively, so it only works with the trailing slash.
+ * @param {string} location where to send it
  */
-async function redirectToAdmin(req, res) {
-  res.writeHead(301, { Location: '/admin/' });
+const redirectTo = (location) => async (req, res) => {
+  res.writeHead(301, { Location: location });
   res.end();
-}
+};
 
 /** GET /about.html or /about */
 async function serveAbout(req, res) {
@@ -311,9 +313,9 @@ async function serveSpooky(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'spooky.html'), STATIC_TYPES['.html']);
 }
 
-/** GET /spaceship.html or /spaceship: the DIY Spaceship song */
+/** GET /spaceship/ or /spaceship/index.html: the DIY Spaceship song and game (unlisted) */
 async function serveSpaceship(req, res) {
-  await sendFile(res, path.join(PUBLIC_DIR, 'spaceship.html'), STATIC_TYPES['.html']);
+  await sendFile(res, path.join(PUBLIC_DIR, 'spaceship', 'index.html'), STATIC_TYPES['.html']);
 }
 
 /** GET /public/* */
@@ -404,16 +406,18 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 }
 
 // Pages also answer without .html, as GitHub Pages does. No trailing slash: the pages
-// link their assets relatively, which only resolves from the site root. The admin page is the
-// one in a folder, and so only answers with the slash; without it, it redirects, as Pages does.
+// link their assets relatively, which only resolves from the site root. The admin and spaceship
+// pages are in folders, and so only answer with the slash; without it (or at an old address)
+// they redirect, as Pages does.
 const ROUTES = [
   { pattern: /^\/(music(\.html)?)?$/, handlers: { GET: serveMusic } },
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
-  { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectToAdmin } },
+  { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectTo('/admin/') } },
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
-  { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: serveSpaceship } },
+  { pattern: /^\/spaceship\/(index\.html)?$/, handlers: { GET: serveSpaceship } },
+  { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: redirectTo('/spaceship/') } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },

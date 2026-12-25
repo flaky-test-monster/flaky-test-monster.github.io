@@ -461,7 +461,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   file if the video is cut again.
 - **The DIY Spaceship page is a game console.** It is unlisted while it is worked on: no
   other page or QR code option links to it, and it asks search engines not to index it
-  (only its address, `spaceship.html`, opens it). `spaceship.html` has the site's header,
+  (only its address, `spaceship/`, opens it). It keeps all its files in `public/spaceship/`:
+  the page (`index.html`), its stylesheets and modules, and its `media/`. It has the site's header,
   then a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
   an invaders shooter with the song as its soundtrack in which the song's words are the
   invaders, and under it a deck of controls in
@@ -496,13 +497,13 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   laser cutters). Meanwhile Flaky Test Monsters swoop across the top of the sky, one coming
   in on each bar (a few at a time), firing now and then: 50 points each. The instrumental,
   which has no words, brings a whole wave of them (white pixel heads,
-  `public/media/flaky-test-monster-pixel.svg`, turning on the beat) and a mothership. The lyrics' times are `public/media/diy-spaceship.vtt`, one cue
+  `public/spaceship/media/flaky-test-monster-pixel.svg`, turning on the beat) and a mothership. The lyrics' times are `public/spaceship/media/diy-spaceship.vtt`, one cue
   per line as sung (the lyrics dialog has the same words): each line starts on its first
   note in the lead vocal MIDI; the outro, not in the lead vocal, is timed from vocals
   separated out of the full song.
   **Vocals on and off.** The song plays as its two Suno stems, the music
   (`diy-spaceship-instrumental.mp3`) and the lead vocal (`diy-spaceship-vocals.mp3`), played
-  as one by `public/js/spaceship-player.js`: both are downloaded when the page opens, decoded
+  as one by `public/spaceship/spaceship-player.js`: both are downloaded when the page opens, decoded
   with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
   where it does in the original song. That clock, less the delay to the speakers, is also the
   game's clock. The **Vocals** toggle (the note) mutes the singer: karaoke, sung along to the
@@ -513,7 +514,7 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   session to playback (and, on older iOS, plays a moment of silent audio in the click), as a
   music player does.
   **The game grooves with the song.** It runs on the song's real beat grid
-  (`public/js/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
+  (`public/spaceship/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
   vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
   between about 96 and 98 BPM, so a constant tempo would slide off the music. The song is the
   clock: the words and the instrumental's monsters march in steps on the beat (the monsters on
@@ -539,8 +540,8 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   rest is drawn in greys); orange is only for text: the word being sung (one at a time),
   and the letters of a word cut while it was sung.
   The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
-  `public/css/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
-  Space Mono, SIL Open Font License) are served from `public/media/fonts/`, so the page asks
+  `public/spaceship/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
+  Space Mono, SIL Open Font License) are served from `public/spaceship/media/fonts/`, so the page asks
   no font service.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied

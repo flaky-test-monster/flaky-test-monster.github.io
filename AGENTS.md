@@ -61,15 +61,17 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
-  spaceship.html        “DIY Spaceship”: a console, the screen of an invaders shooter on the
-                        song's beat whose invaders are the song's words (the title in the
-                        intro, monsters in the instrumental), over a deck of icon keys (play,
-                        pause, stop, autopilot, vocals, lyrics, full screen, progress, volume)
-                        (spaceship.css plus spaceship-1963.css, its 1963 look, over it;
-                        js/spaceship-game.js; media/songs/diy-spaceship-*.mp3, media/fonts/)
+  spaceship/            “DIY Spaceship” (unlisted: nothing links to it), served at /spaceship/;
+                        all its files are here: index.html, a console with the screen of an
+                        invaders shooter on the song's beat whose invaders are the song's
+                        words, over a deck of icon keys; spaceship.css plus
+                        spaceship-1963.css (its 1963 look, over it); spaceship-game.js (the
+                        game and the deck), spaceship-lyrics.js (the lyrics read into cues, no
+                        DOM), spaceship-beats.js (the beat grid from the MIDI tempo map, no
+                        DOM), spaceship-player.js (the two stems played as one with Web
+                        Audio); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
   css/                  header.css (the header all pages share), style.css (app), music.css
-                        (music page), about.css (about page), spooky.css,
-                        spaceship.css, spaceship-1963.css
+                        (music page), about.css (about page), spooky.css
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
@@ -77,15 +79,10 @@ public/
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
     music-*.js          music page modules
-    spaceship-game.js   the spaceship page: the game (words and monsters on the song's beat)
-                        and its deck (play, pause, stop, autopilot, vocals, seeking, full screen)
-    spaceship-lyrics.js its lyrics (media/diy-spaceship.vtt), read into cues (no DOM)
-    spaceship-beats.js  its beat grid, from the song's MIDI tempo map (no DOM)
-    spaceship-player.js its song: the two stems played as one with Web Audio, like an <audio>
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
-  media/                videos, songs, photos, the video's lyrics (WebVTT), self-hosted fonts
-                        (fonts/, see its README); copied as is into the Pages build
+  media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into
+                        the Pages build
 supabase/migrations/    music vote schema: tables, RLS, cast_ballot / my_ballot / scoreboard,
                         and the admin_* functions, open to the users in public.admins only;
                         QR codes and their scans (track_qr_scan, admin_*_qr_link*)

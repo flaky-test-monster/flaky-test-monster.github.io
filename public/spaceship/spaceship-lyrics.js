@@ -2,7 +2,8 @@
  * per line, as sung), read into cues. The game brings each line down as words to cut, the word
  * being sung lit. No DOM here (but fetch), so parseVtt also runs in Node. */
 
-export const LYRICS_URL = 'public/media/diy-spaceship.vtt';
+/** In media/ next to this module, wherever the page that loads it is. */
+export const LYRICS_URL = new URL('./media/diy-spaceship.vtt', import.meta.url).href;
 /**
  * Reads the cues of a WebVTT file: start, end and text. Ids, notes and settings are skipped.
  * @param {string} text the file
