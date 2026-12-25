@@ -3,7 +3,7 @@
  * and ../js/video-recorder.js records it with the song, in real time. The same formats and the
  * same way of working as the Rochuspark deck's export. */
 
-import { recordCanvas, videoType } from '../js/video-recorder.js';
+import { aborted, recordCanvas, videoType } from '../js/video-recorder.js';
 
 /** The formats, one per use case; the game takes on the shape of each. */
 const FORMATS = {
@@ -73,7 +73,8 @@ export function initExport({ root, song, parts, songEnd, showcase, pause, borrow
 
   /** Draws the preview and tells how long it takes, after a change in the dialog. */
   function preview() {
-    if (run) return;
+    // Closed already (the font came late): the round on the page has the game back.
+    if (run || !dialog.open) return;
     const { format, from, start, end } = choices();
     const type = videoType();
     hint.textContent = type
@@ -102,8 +103,8 @@ export function initExport({ root, song, parts, songEnd, showcase, pause, borrow
     try {
       // In the click: browsers only let sound start from one.
       const track = song.recordingTrack();
-      await Promise.all([song.load(), fontReady()]);
-      signal.throwIfAborted();
+      // Stop ends the wait at once, also for a download that hangs.
+      await Promise.race([Promise.all([song.load(), fontReady()]), aborted(signal)]);
       film = lend(format);
       song.recording = true;
       film.begin(start);

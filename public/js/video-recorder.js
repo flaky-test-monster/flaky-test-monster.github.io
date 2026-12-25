@@ -86,7 +86,11 @@ export async function recordCanvas({ canvas, track, bitrate, play, pause, frame,
   recorder.start(1000);
   try {
     await Promise.race([play(), stop, stopped]);
-    if (waitWhenHidden) document.addEventListener('visibilitychange', onVisibility);
+    if (waitWhenHidden) {
+      document.addEventListener('visibilitychange', onVisibility);
+      // The tab may have gone to the background before, while the song was loading.
+      if (document.hidden) onVisibility();
+    }
     // Ends with the clip, at Stop, or at once when the recorder fails.
     await Promise.race([stop, stopped, new Promise((resolve) => {
       const next = () => {
