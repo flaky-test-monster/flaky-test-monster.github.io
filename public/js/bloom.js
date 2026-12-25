@@ -160,9 +160,8 @@ const FOE_SIGHT = 2600;
 /** How high their blooms are above that of the little flower, as parts of its jump: always too
  *  high to hit from the ground. */
 const FOE_ABOVE = [0.34, 0.74];
-/** How far the lower edge of a bloom stays above a shot from the ground (px): more than the
- *  little flower bobs when it is large and runs. */
-const FOE_CLEAR = 32;
+/** How far the lower edge of a bloom stays above the highest shot from the ground (px). */
+const FOE_CLEAR = 8;
 /** Shots: px per second from the side and from behind, seconds between two of them, and the
  *  least size of a bloom to hit (px). */
 const SHOT_SPEED = [1500, 4600];
@@ -620,6 +619,7 @@ const hero = {
   headX: 0, headY: 0, head: 0, footY: 0, // on the screen
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
   entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
+  bounce: 0, // how high it bobs at a step
   within: 0, // the width of the garden at its last step
 };
 let shots = [];
@@ -866,7 +866,8 @@ function moveHero(dt, music, jump) {
   hero.stumble = Math.max(0, hero.stumble - dt * 1.5);
   // Waiting, it bends its knees to the beat, and crouches deep before the start.
   if (waiting) hero.crouch = Math.max(hero.crouch, mix(music.pulse * 0.4, 1.1, charge));
-  const bob = Math.abs(Math.sin(strides.hero * TAU)) * mix(7, 12 + 14 * hero.grown, run) * hero.small * size * going * (1 - hero.air);
+  hero.bounce = mix(7, 12 + 14 * hero.grown, run) * hero.small * size;
+  const bob = Math.abs(Math.sin(strides.hero * TAU)) * hero.bounce * going * (1 - hero.air);
   // Dust at every step once it runs.
   const steps = Math.floor(strides.hero * 2);
   if (steps !== hero.foot && run > 0.2 && !hero.air && going > 0.5) kickDust(hero.x - hero.reach * 0.5, hero.z, mix(0.4, 1, run) * mix(0.6, 1, hero.grown));
@@ -1146,7 +1147,7 @@ function move(dt, music) {
     // The stem stretches a little, but always holds the whole bloom out of reach from the ground.
     flower.stalk = Math.max(
       (wantedUp - flower.leg) * mix(0.8, 1, flower.grown) * mix(0.95, 1.05, flower.level),
-      hero.leg + hero.tall + flower.reach + FOE_CLEAR * size - flower.up,
+      hero.leg + hero.tall + hero.bounce + flower.reach + FOE_CLEAR * size - flower.up,
     );
     flower.headUp = flower.up + flower.stalk;
     flower.tipY = foot.y - flower.headUp * foot.s;
