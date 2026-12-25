@@ -7,23 +7,29 @@
  * runs on the song's beat, and a round lasts as long as the song. Plain canvas 2D. */
 
 import { BEATS_PER_BAR, DOWNBEAT_PHASE, beatAt, timeOfBeat } from './spaceship-beats.js';
+import { initExport } from './spaceship-export.js';
 import { loadLyrics } from './spaceship-lyrics.js';
 import { StemPlayer } from './spaceship-player.js';
 
-const W = 640;
-const H = 480;
+/** The screen in the console, 4:3. Sizes, speeds and places below are for this one. */
+const BASE_W = 640;
+const BASE_H = 480;
+/** No screen is narrower than this in game pixels: an upright one gets taller instead. */
+const MIN_W = 400;
+/** The shapes the game takes on (width / height), from an upright phone to a very wide screen. */
+const MIN_ASPECT = 0.44;
+const MAX_ASPECT = 2.4;
+/** A smaller change of shape than this is not worth a new layout (a phone's address bar, say). */
+const SAME_ASPECT = 0.015;
 /** The canvas draws at most this many pixels per game pixel (3 = 1920 wide), however big. */
 const MAX_SCALE = 3;
 /** Longest step of one frame, in seconds, so a stalled tab does not teleport the monsters. */
 const MAX_STEP = 0.05;
 const TAU = Math.PI * 2;
 
-const RAIL_Y = 432;
 const HEAD_W = 40;
 const HEAD_H = 28;
 const HEAD_SPEED = 280;
-/** Where the beam leaves the nozzle, on top of the cutter head. */
-const BEAM_Y = RAIL_Y - HEAD_H - 8;
 
 /** Hit points the beam burns per second: a monster has 1 (the top row 1.5), a flyer 2. */
 const BEAM_DAMAGE = 7;
@@ -33,7 +39,6 @@ const HEAT_DOWN = 0.55;
 /** An overheated tube fires again once it has cooled below this. */
 const HEAT_RESUME = 0.35;
 
-const COLS = 8;
 const CELL_X = 56;
 const CELL_Y = 44;
 const MONSTER_W = 34;
@@ -124,20 +129,19 @@ const MOTHER_POINTS = [100, 150, 200, 300];
 /** Seconds between motherships, at random in this range; one enters at the start of a bar. */
 const MOTHER_GAP = [14, 24];
 
-const SHIELD_COUNT = 3;
 const SHIELD_COLS = 18;
 const SHIELD_ROWS = 6;
 const SHIELD_CELL = 4;
-const SHIELD_Y = 352;
-/** A falling line that gets this low has landed. */
-const RAIN_LAND_Y = SHIELD_Y - 6;
 /** Seconds of beam it takes to cut through one cell of plywood. */
 const CELL_BURN = 0.06;
 
 /** The words' size: the biggest that fits a line across the sky, down to the smallest. */
 const LYRIC_SIZE = 22;
+const LYRIC_BIG_SIZE = 26;
 const LYRIC_MIN_SIZE = 14;
-const LYRIC_MARGIN = 24;
+const LYRIC_MARGIN = 14;
+/** The distance between the two rows of a wrapped line, in its letters' size. */
+const LYRIC_ROW = 1;
 /** Seconds of beam a word takes, and its points per letter (double while it is being sung). */
 const WORD_HP = 0.12;
 const WORD_POINTS = 5;
@@ -146,6 +150,39 @@ const GHOST_ALPHA = 0.22;
 
 /** Milliseconds without a move or tap before the full-screen deck fades away. */
 const DECK_IDLE_MS = 2500;
+
+/** The game's size and what follows from it: set by setWorld to the shape of the screen. */
+let W;
+let H;
+let RAIL_Y;
+/** Where the beam leaves the nozzle, on top of the cutter head. */
+let BEAM_Y;
+let SHIELD_Y;
+/** A falling line that gets this low has landed. */
+let RAIN_LAND_Y;
+/** Monsters in a row of a wave, and sheets of plywood: as many as the width has room for. */
+let COLS;
+let SHIELD_COUNT;
+/** How much wider the sky is than the console's, and how much further it is down to the
+ * plywood. Speeds grow with them, so every screen plays the same in time with the song. */
+let wider;
+let deeper;
+
+/** @param {number} aspect the screen's width / height */
+function setWorld(aspect) {
+  const shape = Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, aspect));
+  W = Math.max(MIN_W, BASE_H * shape);
+  H = W / shape;
+  RAIL_Y = H - 48;
+  BEAM_Y = RAIL_Y - HEAD_H - 8;
+  SHIELD_Y = RAIL_Y - 80;
+  RAIN_LAND_Y = SHIELD_Y - 6;
+  COLS = Math.min(12, Math.max(5, Math.round(W / 80)));
+  SHIELD_COUNT = Math.min(5, Math.max(2, Math.round(W / 200)));
+  wider = W / BASE_W;
+  deeper = (SHIELD_Y - RAIN_TOP) / (BASE_H - 128 - RAIN_TOP);
+}
+setWorld(BASE_W / BASE_H);
 
 const LIVES = 3;
 const INVULNERABLE = 2;
@@ -220,7 +257,7 @@ function paintBackground(c) {
   c.fillRect(0, 0, W, H);
 
   const random = seeded(1961);
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 110 * ((W * H) / (BASE_W * BASE_H)); i++) {
     c.globalAlpha = 0.3 + random() * 0.7;
     c.fillStyle = random() < 0.15 ? '#ffd9a0' : '#ffffff';
     c.beginPath();
@@ -230,7 +267,7 @@ function paintBackground(c) {
   c.globalAlpha = 1;
 
   // A ringed planet: the ring's back half behind it, the front half over it.
-  const [px, py, pr] = [548, 118, 42];
+  const [px, py, pr] = [W - 92, 118 * deeper, 42];
   c.lineWidth = 4;
   c.strokeStyle = 'rgb(244 233 200 / .55)';
   c.beginPath();
@@ -249,29 +286,32 @@ function paintBackground(c) {
   c.ellipse(px, py, pr * 1.9, pr * 0.38, -0.35, 0, Math.PI);
   c.stroke();
 
-  // A small moon with craters.
-  c.fillStyle = '#d9dccf';
+  // A small moon with craters, dim, as white words pass in front of it.
+  c.save();
+  c.translate(0, 168 * (deeper - 1));
+  c.fillStyle = '#7c7f76';
   c.beginPath();
   c.arc(92, 168, 14, 0, TAU);
   c.fill();
-  c.fillStyle = '#b3b7a8';
+  c.fillStyle = '#62655c';
   for (const [x, y, r] of [[87, 164, 3], [97, 172, 2.5], [95, 161, 1.5]]) {
     c.beginPath();
     c.arc(x, y, r, 0, TAU);
     c.fill();
   }
+  c.restore();
 
   // Hills on the horizon.
   c.fillStyle = '#0b232b';
   c.beginPath();
   c.moveTo(0, RAIL_Y);
-  const hills = [[0, 404], [60, 388], [130, 398], [200, 380], [280, 400], [360, 392], [440, 376], [520, 396], [590, 384], [W, 394]];
-  for (const [x, y] of hills) c.lineTo(x, y);
+  const hills = [[0, 404], [60, 388], [130, 398], [200, 380], [280, 400], [360, 392], [440, 376], [520, 396], [590, 384], [640, 394]];
+  for (const [x, y] of hills) c.lineTo(x * wider, y + H - BASE_H);
   c.lineTo(W, RAIL_Y);
   c.fill();
 
   // The makerspace: a workshop with a sawtooth roof and warm windows.
-  const [bx, by, bw] = [252, 398, 136];
+  const [bx, by, bw] = [W / 2 - 68, RAIL_Y - 34, 136];
   c.fillStyle = '#0f2a33';
   c.beginPath();
   c.moveTo(bx, RAIL_Y);
@@ -387,24 +427,61 @@ function initGame(root) {
     : null;
   const vocalsKey = root.querySelector('[data-vocals-key]');
 
-  const ctx = canvas.getContext('2d');
-  const bg = document.createElement('canvas');
-  const bgCtx = bg.getContext('2d');
+  /** Where the game draws: the page's canvas, or the video's while one is made. */
+  let ctx = canvas.getContext('2d');
+  let bg = document.createElement('canvas');
   let scale = 0;
+  /** The picture has the counters (a video can go without). */
+  let hud = true;
+  /** A video is made: the game is on loan to it (see borrow). */
+  let filming = false;
   /** Draws as many pixels as the canvas shows (sharp in full screen too), up to MAX_SCALE. */
   function fitCanvas() {
+    if (filming) return;
     const shown = canvas.clientWidth || W;
     const next = Math.max(1, Math.min(MAX_SCALE, Math.round(((shown * (window.devicePixelRatio || 1)) / W) * 4) / 4));
-    if (next === scale) return;
+    const [width, height] = [Math.round(W * next), Math.round(H * next)];
+    if (next === scale && canvas.width === width && canvas.height === height) return;
     scale = next;
-    for (const [c, context] of [[canvas, ctx], [bg, bgCtx]]) {
-      c.width = W * scale;
-      c.height = H * scale;
-      context.setTransform(scale, 0, 0, scale, 0, 0);
+    sizeCanvas(width, height);
+    if (!raf) draw();
+  }
+
+  /** Sizes the canvas in use and paints the sky for it. */
+  function sizeCanvas(width, height) {
+    const bgCtx = bg.getContext('2d');
+    for (const context of [ctx, bgCtx]) {
+      context.canvas.width = width;
+      context.canvas.height = height;
+      context.setTransform(width / W, 0, 0, height / H, 0, 0);
     }
     paintBackground(bgCtx);
     grayscale(bg, bgCtx);
-    if (!raf) draw();
+  }
+
+  /** Gives the game the shape of the screen; a round goes on in it. */
+  function reshape(aspect) {
+    const shape = Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, aspect));
+    if (Math.abs(shape / (W / H) - 1) < SAME_ASPECT) return;
+    const [oldW, oldLand] = [W, wider];
+    setWorld(shape);
+    canvas.style.aspectRatio = `${W} / ${H}`;
+    if (!g.monsters) return;
+    g.x *= W / oldW;
+    for (const f of g.flyers) f.x *= wider / oldLand;
+    if (g.mother) g.mother.x *= W / oldW;
+    // What was in the air has no place in the new sky; the rays going is a small mercy.
+    Object.assign(g, { bolts: [], sparks: [], pieces: [], pops: [], letters: [], leaving: [], beamEnd: null });
+    g.shields = makeShields().map((sheet, i) => (g.shields[i] ? { ...g.shields[i], x: sheet.x } : sheet));
+    for (const line of g.rain) {
+      const { words, ...layout } = layoutLine(line.cue);
+      Object.assign(line, layout, { words: words.map((word, i) => ({ ...word, hp: line.words[i].hp, cut: line.words[i].cut })) });
+    }
+    if (g.monsters.length) {
+      const cut = new Set(g.monsters.filter((s) => !s.alive).map((s) => `${s.row},${s.col}`));
+      placeFormation();
+      for (const s of g.monsters) if (cut.has(`${s.row},${s.col}`)) s.alive = false;
+    }
   }
 
   const keys = { left: false, right: false, fire: false };
@@ -423,11 +500,12 @@ function initGame(root) {
   /** What comes down as words: the title in the intro, then the lyrics. */
   const rainCues = () => [...TITLE_LINES, ...lyrics];
 
-  function newGame() {
+  /** @param {number} [time] where in the song the round starts */
+  function newGame(time = song?.currentTime ?? 0) {
     Object.assign(g, {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, flyers: [], flyerBeat: null, rain: [], rainNext: 0, rainBeat: null,
-      clock: song?.currentTime ?? 0, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
+      clock: time, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
       letters: [], pulse: 0,
     });
     g.wave = sectionAt(g.clock) + 1;
@@ -447,7 +525,7 @@ function initGame(root) {
     // A formation needs the sky: the words still falling fly apart.
     if (section().rows) {
       for (const line of g.rain) {
-        for (const word of line.words) if (!word.cut) scatter(word, line, word.x + rainSway(), rainY(line));
+        for (const word of line.words) if (!word.cut) scatter(word, line, word.x + rainSway(), rainY(line) + word.dy);
       }
       g.rain = [];
     }
@@ -456,8 +534,19 @@ function initGame(root) {
   }
 
   function makeWave() {
-    g.monsters = [];
     g.cleared = false;
+    placeFormation();
+    g.bolts = [];
+    g.mother = null;
+    g.motherAt = g.clock + rand(...MOTHER_GAP);
+    g.shields = makeShields();
+    // No banner for the part: the dots under the rail show where the song is.
+    g.bannerTime = 0;
+  }
+
+  /** The part's monsters in rows at the top of the sky, about to march. */
+  function placeFormation() {
+    g.monsters = [];
     // A part with words brings them instead of a formation (only those without words have one).
     const rows = section().rows ?? 0;
     for (let row = 0; row < rows; row++) {
@@ -472,12 +561,6 @@ function initGame(root) {
     g.stepLength = timeOfBeat(beats() + 1) - g.clock;
     g.nextStep = timeOfBeat(Math.floor(beats()) + 1);
     g.dir = 1;
-    g.bolts = [];
-    g.mother = null;
-    g.motherAt = g.clock + rand(...MOTHER_GAP);
-    g.shields = makeShields();
-    // No banner for the part: the dots under the rail show where the song is.
-    g.bannerTime = 0;
   }
 
   /** Where the song is, in beats from its first beat. */
@@ -537,24 +620,45 @@ function initGame(root) {
 
   const lyricFont = (size) => `${size}px ${FONT}`;
 
-  /** Lays a line out as words across the sky, shrunk to fit; each word can be cut. */
+  /** Splits words into the rows that fit the room: one, else two about as long; or null. */
+  function breakRows(words, room, wrap) {
+    const width = (row) => ctx.measureText(row.join(' ')).width;
+    if (width(words) <= room) return [words];
+    if (!wrap) return null;
+    const widest = (rows) => Math.max(...rows.map(width));
+    const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1), words.slice(i + 1)]);
+    const best = splits.sort((p, q) => widest(p) - widest(q))[0];
+    return best && widest(best) <= room ? best : null;
+  }
+
+  /**
+   * Lays a line out as words across the sky, shrunk to fit, on an upright screen (which has
+   * the height for it) in two rows; each word can be cut. A line's place is its lowest row's.
+   */
   function layoutLine(cue) {
-    const text = cue.text.toUpperCase();
-    let size = LYRIC_SIZE;
-    ctx.font = lyricFont(size);
-    while (size > LYRIC_MIN_SIZE && ctx.measureText(text).width > W - 2 * LYRIC_MARGIN) {
-      size--;
+    const text = cue.text.toUpperCase().split(' ');
+    const room = W - 2 * LYRIC_MARGIN;
+    const wrap = deeper > 1.4;
+    let size = wrap || wider > 1.2 ? LYRIC_BIG_SIZE : LYRIC_SIZE;
+    let rows = null;
+    for (; ; size--) {
       ctx.font = lyricFont(size);
+      rows = breakRows(text, room, wrap);
+      if (rows || size === LYRIC_MIN_SIZE) break;
     }
+    rows ??= [text];
     const space = ctx.measureText(' ').width;
-    let x = (W - ctx.measureText(text).width) / 2;
-    const words = text.split(' ').map((word, i) => {
-      const w = ctx.measureText(word).width;
-      const item = { text: word, x, w, sung: cue.words?.[i], hp: WORD_HP, cut: false };
-      x += w + space;
-      return item;
+    const words = [];
+    rows.forEach((row, r) => {
+      let x = (W - ctx.measureText(row.join(' ')).width) / 2;
+      const dy = -(rows.length - 1 - r) * size * LYRIC_ROW;
+      for (const word of row) {
+        const w = ctx.measureText(word).width;
+        words.push({ text: word, x, dy, w, sung: cue.words?.[words.length], hp: WORD_HP, cut: false });
+        x += w + space;
+      }
     });
-    return { cue, words, size };
+    return { cue, words, size, top: RAIN_TOP + (rows.length - 1) * size * LYRIC_ROW };
   }
 
   /**
@@ -604,7 +708,7 @@ function initGame(root) {
   function rainY(line) {
     const b = beats() - line.spawnBeat;
     const steps = Math.max(0, Math.floor(b)) + (b > 0 ? 1 - (1 - Math.min(1, fraction(b) / STEP_SNAP)) ** 3 : 0);
-    return RAIN_TOP + line.step * steps;
+    return line.top + line.step * deeper * steps;
   }
   /** A falling line sways, and each word hops on its beat (every other on the off-beat). */
   const rainSway = () => 4 * Math.sin(Math.PI * beats());
@@ -641,7 +745,7 @@ function initGame(root) {
       const sway = rainSway();
       for (const word of line.words) {
         if (word.cut) continue;
-        sparks(word.x + word.w / 2, RAIN_LAND_Y, 8, CREAM, 120);
+        sparks(word.x + word.w / 2, RAIN_LAND_Y + word.dy, 8, CREAM, 120);
         clearPlywood(word.x + sway, SHIELD_Y, word.x + sway + word.w, SHIELD_Y + RAIN_SMASH_ROWS * SHIELD_CELL);
       }
       announce('A line landed on the plywood.');
@@ -658,7 +762,7 @@ function initGame(root) {
     const words = low.words.filter((w) => !w.cut);
     if (roomForRay() && Math.random() < section().fire * RAIN_FIRE) {
       const word = words[Math.floor(Math.random() * words.length)];
-      g.bolts.push({ x: word.x + word.w / 2 + rainSway(), y: rainY(low) + low.size / 2 });
+      g.bolts.push({ x: word.x + word.w / 2 + rainSway(), y: rainY(low) + word.dy + low.size / 2 });
     }
   }
 
@@ -686,7 +790,7 @@ function initGame(root) {
       const y = rainY(line);
       const sway = rainSway();
       line.words.forEach((word, i) => {
-        if (!word.cut && bx >= word.x + sway && bx <= word.x + sway + word.w) consider(y + rainHop(i) + line.size / 2, { kind: 'word', line, word, y: y + rainHop(i), left: word.x + sway });
+        if (!word.cut && bx >= word.x + sway && bx <= word.x + sway + word.w) consider(y + word.dy + rainHop(i) + line.size / 2, { kind: 'word', line, word, y: y + word.dy + rainHop(i), left: word.x + sway });
       });
     }
     for (const sh of g.shields) {
@@ -815,8 +919,11 @@ function initGame(root) {
     g.bolts.push({ x: monsterX(shooter) + MONSTER_W / 2, y: monsterY(shooter) + MONSTER_H });
   }
 
+  /** How fast the rays fall: faster in later parts, and as much as the sky is deeper. */
+  const boltSpeed = () => (BOLT_SPEED + g.wave * 10) * deeper;
+
   function moveBolts(dt) {
-    const speed = BOLT_SPEED + g.wave * 10;
+    const speed = boltSpeed();
     const headLeft = g.x - HEAD_W / 2;
     for (let i = g.bolts.length - 1; i >= 0; i--) {
       const b = g.bolts[i];
@@ -852,7 +959,8 @@ function initGame(root) {
    * @param {string} cry what to announce otherwise
    */
   function loseLife(reason, cry) {
-    g.lives--;
+    // In a video the last cutter always stands, so the clip gets to its end.
+    if (!filming || g.lives > 1) g.lives--;
     sparks(g.x, RAIL_Y - HEAD_H / 2, 40, SPARK, 180);
     sparks(g.x, RAIL_Y - HEAD_H / 2, 20, '#dddddd', 140);
     g.bolts = [];
@@ -866,7 +974,7 @@ function initGame(root) {
 
   /** Flyers in the parts with words: a new one on a bar, they cross, fire now and then. */
   function moveFlyers(dt) {
-    for (const f of g.flyers) f.x += f.dir * FLYER_SPEED * dt;
+    for (const f of g.flyers) f.x += f.dir * FLYER_SPEED * wider * dt;
     g.flyers = g.flyers.filter((f) => f.x > -MONSTER_W - 4 && f.x < W + 4);
     const beat = Math.floor(beats());
     if (beat === g.flyerBeat) return;
@@ -884,7 +992,7 @@ function initGame(root) {
 
   function moveMother(dt) {
     if (!g.mother) return;
-    g.mother.x += g.mother.dir * MOTHER_SPEED * dt;
+    g.mother.x += g.mother.dir * MOTHER_SPEED * wider * dt;
     if (g.mother.x > W + 4 || g.mother.x < -MOTHER_W - 4) {
       g.mother = null;
       g.motherAt = g.clock + rand(...MOTHER_GAP);
@@ -938,7 +1046,7 @@ function initGame(root) {
   /** Seconds until a ray reaches the cutter at x, or Infinity if it misses it or hits plywood. */
   function rayEta(b, x) {
     if (Math.abs(b.x - x) > HEAD_W / 2 + BOLT_W + 6 || plywoodBelow(b.x, b.y + BOLT_H)) return Infinity;
-    return (BEAM_Y - (b.y + BOLT_H)) / (BOLT_SPEED + g.wave * 10);
+    return (BEAM_Y - (b.y + BOLT_H)) / boltSpeed();
   }
 
   /** How soon a ray would hit the cutter if it stood at x. */
@@ -989,7 +1097,7 @@ function initGame(root) {
       const y = rainY(line);
       const cutThrough = y > RAIN_LAND_Y - RAIN_URGENT;
       for (const word of line.words) {
-        if (!word.cut) weigh(word.x + sway + word.w / 2, y, Math.max(4, word.w / 2 - 4), { bonus: 40, cutThrough });
+        if (!word.cut) weigh(word.x + sway + word.w / 2, y + word.dy, Math.max(4, word.w / 2 - 4), { bonus: 40, cutThrough });
       }
     }
     if (g.mother) {
@@ -1005,7 +1113,7 @@ function initGame(root) {
       for (let d = 8; d <= 160; d += 8) {
         for (const x of [clampX(g.x - d), clampX(g.x + d)]) {
           const safety = danger(x);
-          const reachable = Math.abs(x - g.x) / HEAD_SPEED < Math.min(safety, 0.9);
+          const reachable = Math.abs(x - g.x) / headSpeed() < Math.min(safety, 0.9);
           if (safety > bestSafety + 0.05 && reachable) { bestX = x; bestSafety = safety; }
         }
         if (bestSafety === Infinity) break;
@@ -1030,6 +1138,9 @@ function initGame(root) {
     return out;
   }
 
+  /** The cutter keeps its speed on a narrow rail, and is faster on a longer one. */
+  const headSpeed = () => HEAD_SPEED * Math.max(1, wider);
+
   function update(dt) {
     g.t += dt;
     // The song is the clock; without it (not loaded, or ended) the game keeps the same time.
@@ -1042,7 +1153,7 @@ function initGame(root) {
     const input = autopilot ? pilot() : keys;
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    g.x = Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, g.x + move * HEAD_SPEED * dt));
+    g.x = Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, g.x + move * headSpeed() * dt));
 
     let firing = false;
     if (g.overheated) {
@@ -1096,7 +1207,7 @@ function initGame(root) {
     }
     moveBolts(dt);
     moveEffects(dt);
-    if (g.state === 'playing' && g.clock >= songEnd()) victory();
+    if (!filming && g.state === 'playing' && g.clock >= songEnd()) victory();
   }
 
   /** When the round ends: with the song, or after the song's length without it. */
@@ -1143,7 +1254,7 @@ function initGame(root) {
       ctx.textBaseline = 'middle';
       line.words.forEach((word, i) => {
         const x = word.x + sway;
-        const wy = y + rainHop(i);
+        const wy = y + word.dy + rainHop(i);
         if (word.cut) {
           // Blown up, but a see-through ghost keeps its place so the line can still be read.
           // While it is sung it is as orange as any other word.
@@ -1330,16 +1441,17 @@ function initGame(root) {
       ctx.fillRect(x - 2, y - 8, 4, 4);
     }
     // The tube's heat: a slim bar, blinking while it cools down.
-    const barX = W / 2 - 70;
+    const barW = W < 480 ? 100 : 140;
+    const barX = (W - barW) / 2;
     ctx.fillStyle = '#262626';
     ctx.beginPath();
-    ctx.roundRect(barX, y - 4, 140, 8, 4);
+    ctx.roundRect(barX, y - 4, barW, 8, 4);
     ctx.fill();
     const cooling = g.overheated && Math.floor(g.t * 8) % 2;
     ctx.fillStyle = g.overheated ? (cooling ? '#ffffff' : '#555555') : g.heat > 0.7 ? '#e0e0e0' : '#9a9a9a';
     if (g.heat > 0.01) {
       ctx.beginPath();
-      ctx.roundRect(barX, y - 4, Math.max(8, 140 * g.heat), 8, 4);
+      ctx.roundRect(barX, y - 4, Math.max(8, barW * g.heat), 8, 4);
       ctx.fill();
     }
     // The song's parts: passed grey, playing white (and bigger), to come dim.
@@ -1412,7 +1524,7 @@ function initGame(root) {
         ctx.fillText(g.banner, W / 2, H / 2 - 40);
       }
     }
-    drawHud();
+    if (hud) drawHud();
   }
 
   let raf = 0;
@@ -1614,6 +1726,11 @@ function initGame(root) {
   }
 
   function gameOver(reason) {
+    if (filming) {
+      // The monsters landed: in a video they come in again.
+      placeFormation();
+      return;
+    }
     finish('Game over', (record) => `Game over. ${reason} You scored ${g.score} points and reached wave ${g.wave}, the ${section().name.toLowerCase()}.${record ? ' A new best!' : ''}`);
   }
 
@@ -1737,10 +1854,15 @@ function initGame(root) {
   // Space fires even on a focused button, and P or Escape pauses. F is full screen (Escape
   // leaves the page's own; the browser's leaves by itself); [ and ] go to a part of the song.
   window.addEventListener('keydown', (event) => {
-    if (event.target.closest?.('dialog, input') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (document.querySelector('dialog[open]') || event.target.closest?.('input') || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === '[' || event.key === ']') {
       event.preventDefault();
       jumpPart(event.key === ']' ? 1 : -1);
+      return;
+    }
+    if (event.key === 'e' || event.key === 'E') {
+      event.preventDefault();
+      exporter?.open();
       return;
     }
     if (event.key === 'f' || event.key === 'F') {
@@ -1768,7 +1890,7 @@ function initGame(root) {
   });
   window.addEventListener('blur', releaseKeys);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && (g.state === 'playing' || tuning)) pause();
+    if (!filming && document.hidden && (g.state === 'playing' || tuning)) pause();
   });
 
   // The touch pad: hold a button to move or fire. preventDefault keeps the focus where it is.
@@ -1789,7 +1911,6 @@ function initGame(root) {
 
   // Full screen: the game (the stage) as big as the screen, the deck over it.
   const stage = root.querySelector('.stage');
-  const tv = root.querySelector('.game-frame');
   const fullKey = root.querySelector('[data-fullscreen]');
   const nativeFull = Boolean(stage.requestFullscreen || stage.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -1798,12 +1919,16 @@ function initGame(root) {
   const consoleBox = root.querySelector('.console');
 
   /**
-   * The console as big as fits the screen, its screen 4:3 over the deck. With the touch pad
-   * beside it (a phone on its side) the pad's keys take their width; under it, their height.
+   * In full screen the game takes the shape of the room it has: all of the screen, less the
+   * touch pad's keys beside it (a phone on its side) or under it. Else it is 4:3.
    */
   function fitFrame() {
+    if (filming) return;
     consoleBox.style.width = '';
-    if (!isFull()) return;
+    if (!isFull()) {
+      reshape(BASE_W / BASE_H);
+      return;
+    }
     const st = getComputedStyle(stage);
     const gap = parseFloat(st.columnGap) || parseFloat(st.rowGap) || 0;
     let roomW = stage.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
@@ -1815,13 +1940,9 @@ function initGame(root) {
     } else if (padDisplay !== 'none') {
       roomH -= padEl.offsetHeight + gap;
     }
-    // Twice: the deck can wrap (and grow taller) as the console gets narrower.
-    for (let pass = 0; pass < 2; pass++) {
-      const sideW = consoleBox.offsetWidth - tv.clientWidth;
-      const restH = consoleBox.offsetHeight - tv.clientHeight;
-      const width = Math.min(roomW, ((roomH - restH) * W) / H + sideW);
-      consoleBox.style.width = `${Math.max(260, Math.floor(width))}px`;
-    }
+    if (roomW <= 0 || roomH <= 0) return;
+    reshape(roomW / roomH);
+    consoleBox.style.width = `${Math.floor(Math.min(roomW, (roomH * W) / H))}px`;
   }
 
   /**
@@ -1871,6 +1992,82 @@ function initGame(root) {
   }
   window.addEventListener('resize', () => { fitFrame(); fitCanvas(); });
   new ResizeObserver(fitCanvas).observe(canvas);
+
+  /**
+   * Lends the game to a video: it draws on the video's canvas, in the video's shape, flown by
+   * the autopilot, and the round on the page waits. `giveBack` puts everything back.
+   * @param {HTMLCanvasElement} film
+   * @param {{width: number, height: number, counters: boolean, vocals: boolean}} look
+   */
+  function borrow(film, { width, height, counters, vocals }) {
+    const kept = {
+      game: { ...g }, aspect: W / H, ctx, bg, autopilot, time: song.currentTime, muted: song.vocalsMuted,
+    };
+    filming = true;
+    ctx = film.getContext('2d');
+    bg = document.createElement('canvas');
+    hud = counters;
+    autopilot = true;
+    song.vocalsMuted = !vocals;
+    setWorld(width / height);
+    sizeCanvas(width, height);
+    let before = 0;
+    return {
+      /** Starts a round at a time of the song and draws its first frame. */
+      begin(time) {
+        song.currentTime = time;
+        newGame(time);
+        g.state = 'playing';
+        updateRain();
+        draw();
+        before = performance.now();
+      },
+      /** The next frame; returns the time of the song it shows. */
+      step() {
+        const now = performance.now();
+        const dt = Math.min(MAX_STEP, (now - before) / 1000);
+        before = now;
+        // The song waits (the tab went to the background): so does the game.
+        if (song.paused && song.currentTime < song.duration) return g.clock;
+        update(dt);
+        draw();
+        return g.clock;
+      },
+      giveBack() {
+        song.pause();
+        song.vocalsMuted = kept.muted;
+        song.currentTime = kept.time;
+        for (const key of Object.keys(g)) delete g[key];
+        Object.assign(g, kept.game);
+        ({ ctx, bg, autopilot } = kept);
+        hud = true;
+        setWorld(kept.aspect);
+        filming = false;
+        // The window may have changed meanwhile.
+        fitFrame();
+        fitCanvas();
+        draw();
+        updateDeck();
+      },
+    };
+  }
+
+  const exporter = song && initExport({
+    root,
+    song,
+    parts: SECTIONS,
+    songEnd,
+    /** A time that shows a line of a part being sung, for the preview. */
+    showcase: (index) => {
+      const { start } = SECTIONS[index];
+      const end = SECTIONS[index + 1]?.start ?? songEnd();
+      const line = rainCues().find((cue) => cue.start >= start && cue.start < end);
+      return line ? (line.words?.[1] ?? line.words?.[0] ?? line).start + 0.05 : start + 2;
+    },
+    pause,
+    borrow,
+    fontReady: () => document.fonts?.load(lyricFont(LYRIC_SIZE)),
+  });
 
   showTitle();
   updateDeck();

@@ -179,7 +179,7 @@ a:hover { color: var(--laser-hover); }
     repeating-linear-gradient(rgb(0 0 0 / .14) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / .45));
 }
-canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; }
+.game-frame canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; }
 .game-screen {
   position: absolute;
   inset: 0;
@@ -243,8 +243,8 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   /* Phones and tablets have their own buttons for the volume. */
   .deck-volume { display: none; }
 }
-/* Full screen: just the game, as big as fits on black (the script sets its width); no cabinet,
- * no TV set. Phones without the browser's full screen get the same, fixed over the page. */
+/* Full screen: just the game, in the shape of the screen (the script sets its width and the
+ * canvas's aspect ratio); no cabinet, no TV set. Phones without the browser's full screen get the same, fixed over the page. */
 .stage.is-fullscreen {
   position: fixed;
   inset: 0;
@@ -273,7 +273,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
 }
 .stage.is-fullscreen.is-idle .deck[data-on="on"]:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 .stage.is-fullscreen.is-idle { cursor: none; }
-.stage.is-fullscreen :is(.deck-key:disabled, [data-stop], .deck-icons > :not([data-fullscreen]), .deck-volume) { display: none; }
+.stage.is-fullscreen :is(.deck-key:disabled, [data-stop], .deck-icons > :not([data-fullscreen], [data-export]), .deck-volume) { display: none; }
 .stage.is-fullscreen .deck-transport { padding-right: 0; border: 0; box-shadow: none; }
 .stage.is-fullscreen .deck { gap: 8px; padding: 24px 10px 8px; }
 .stage.is-fullscreen .deck-key { width: 32px; height: 26px; border-width: 1.5px; border-radius: 6px; box-shadow: inset 0 1px 0 #ffffffa8, 0 2px 0 #000; }
@@ -314,7 +314,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-a
   .is-fullscreen .console { order: 2; flex: none; }
 }
 
-/* The lyrics, over the game. */
+/* The lyrics, over the game; the video export's dialog is the same ticket, wider. */
 .lyrics {
   width: min(100% - 32px, 560px);
   max-height: calc(100svh - 48px);
@@ -338,6 +338,30 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
 .glow { color: var(--laser); text-shadow: 0 0 6px var(--laser), 0 0 18px rgb(255 138 61 / .6); }
 .lyrics-note { margin: 24px 0 0; font-size: 0.9375rem; color: var(--muted); }
 
+/* Export as a video: the choices, beside them the preview, which is also the recording. */
+.export { width: min(100% - 32px, 760px); color-scheme: light; }
+.export form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; }
+.export h2, .export-actions { grid-column: 1 / -1; }
+.export h2 { margin: 0; }
+.export-options { display: grid; gap: 14px; align-content: start; }
+.export fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.export legend { margin-bottom: 4px; padding: 0; }
+.export label { display: flex; gap: .55em; align-items: baseline; font-size: 0.875rem; line-height: 1.35; cursor: pointer; }
+.export small { display: block; font-size: 0.75rem; }
+.export-range { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.export-range label { align-items: center; }
+.export select { max-width: 11em; padding: .3em; font: inherit; }
+.export-preview { display: grid; gap: 8px; align-content: start; justify-items: center; }
+.export canvas { display: block; width: auto; height: auto; max-width: 260px; max-height: min(46dvh, 420px); background: #000; }
+.export progress { width: 100%; accent-color: var(--laser); }
+.export :is(.export-hint, .export-preview p) { max-width: 44ch; margin: 0; font-size: 0.8125rem; line-height: 1.45; }
+.export-preview p { max-width: 260px; }
+.export-preview p:empty, .export [hidden] { display: none; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: flex-end; padding-bottom: 6px; }
+.export-actions a { margin-right: auto; font-weight: bold; }
+.export .lyrics-close-key { width: auto; height: auto; padding: .5em .9em; }
+.export.is-recording .export-options { opacity: .55; pointer-events: none; }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -351,6 +375,9 @@ h2 { margin: 0 0 8px; font: 800 clamp(1.5rem, 4vw, 2rem)/1.1 var(--display); tex
 
 /* Narrow screens: the deck wraps, the progress on a row of its own; the cabinet slims down. */
 @media (width <= 600px) {
+  .export { padding: 18px 16px; }
+  .export form { grid-template-columns: minmax(0, 1fr); }
+  .export canvas { max-height: 30dvh; }
   .container { width: calc(100% - 20px); padding-top: 20px; }
   .stage { margin-top: 18px; gap: 10px; }
   .console { padding: 8px; gap: 14px; border-radius: 20px; }

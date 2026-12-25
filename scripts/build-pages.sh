@@ -102,6 +102,9 @@ grep -q "\"\.\./public/css/header.css?v=$VERSION\"" _site/spaceship/index.html
 grep -q "spaceship-lyrics.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
 grep -q "spaceship-beats.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
 grep -q "spaceship-player.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
+grep -q "spaceship-export.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
+grep -q "video-recorder.js?v=$VERSION" _site/public/spaceship/spaceship-export.js
+grep -q "video-recorder.js?v=$VERSION" _site/public/js/rochuspark-export.js
 test -s _site/public/spaceship/media/diy-spaceship-vocals.mp3
 test -s _site/public/spaceship/media/diy-spaceship.vtt
 test -s _site/public/spaceship/media/fonts/archivo-black-400.woff2

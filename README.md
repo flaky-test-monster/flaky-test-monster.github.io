@@ -566,7 +566,7 @@ and needs no backend.
   an invaders shooter with the song as its soundtrack in which the song's words are the
   invaders, and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
-  the vocals (note), the lyrics (lines) and full screen (corners), the song's time to the
+  the vocals (note), the lyrics (lines), the video export (arrow) and full screen (corners), the song's time to the
   millisecond (m:ss.mmm, live while it plays), its progress as an orange bar with a notch
   for each part, and the volume (not on touch screens, which have
   their own buttons). Each control has its name for screen readers and as a tooltip. The
@@ -581,12 +581,23 @@ and needs no backend.
   next part), or click or drag the bar, to go anywhere in the song, also in the middle of a
   round; the game follows (its clock, the part's wave, the words coming down). A
   round with a jump does not count for the best score. **Full screen** (or F) shows just
-  the game, as big as fits on black and drawn at the screen's resolution, without the
-  console around it. A slim bar over its bottom keeps Play or Pause, the time, the
+  the game, without the console around it, in the shape of the screen: an upright phone gets
+  a tall sky with the longer lines in two rows, a wide monitor a wide one with more
+  monsters and plywood, both drawn at the screen's resolution and playing in the same time
+  with the song. A round goes on when the phone is turned or the window changes. A slim bar
+  over its bottom keeps Play or Pause, the video export, the time, the
   progress and the way back out; it fades away while the song plays and comes back when
   the mouse moves or the screen is tapped. On phones without the browser's full screen
   the page fills the screen itself. A phone on its side becomes a handheld: the arrows at
   the left thumb, Cut at the right one, the game between them. Escape leaves.
+  **Export as a video** (the arrow key on the deck, or E) works as on the Rochuspark page: pick a
+  format (landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
+  1080 × 1080; the game takes the shape of each), whether the counters and the vocals are in
+  it, and from which part of the song to which. The autopilot plays that stretch in the
+  preview and it is recorded in real time, then downloaded as MP4 (Chrome, Edge, Safari) or
+  WebM (Firefox). In a video the autopilot never loses its last laser cutter, so the clip always gets
+  to its end. A round of your own waits, paused, until the dialog is closed. While the tab is
+  in the background the recording waits too.
   **The words are the invaders.** The intro's title (*The Flaky Test Monster* · *Presents* ·
   *Save the world with DIY*) and then every sung line come in at the top about three seconds
   before they are due and march down in steps on the beat (faster in the choruses and the
