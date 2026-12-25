@@ -40,8 +40,15 @@ The page links all of them relatively, so open it with the trailing slash.
   agent becomes root, then dark with the terminator behind it.
 - **Controls:** play, stop, Voice (the vocal alone, keeping the place), a seek bar, and full
   screen, which shows the terminal alone for a big screen: click or Space plays and pauses, the
-  arrow keys skip five seconds, Esc leaves. The title bar shows the time to the tenth of a second,
+  arrow keys skip five seconds, Tab brings the controls back (they stay there for the keyboard and
+  screen readers, out of sight), Esc leaves. The title bar shows the time to the tenth of a second,
   to check a line against the voice.
+- **The transcript:** the terminal is drawn, not read out, so under the lyrics *Read the whole
+  session* writes it all out once the lyrics load: every line in order with its time and who says
+  it, the agent's side too, and what happens on the screen (the ad, the page turning dark, the
+  explosion). It comes from the same timeline the terminal plays, so it cannot drift from it.
+- **The explosion** is taken from the screen as it stood when it began, whatever time the song
+  came in at, so a seek straight into it shows the same flight as playing through.
 
 ## The audio
 

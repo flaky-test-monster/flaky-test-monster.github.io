@@ -379,6 +379,14 @@ function swing(now, seconds) {
   return (1 - Math.cos(Math.PI * (phase < 1 ? phase : 2 - phase))) / 2;
 }
 
+/** Where the quicksand has the lines at a time: sunk and swaying while the chorus sings of it. */
+function quicksand(now) {
+  const still = REDUCED_MOTION.matches;
+  const ease = still ? 0 : QUICKSAND_EASE;
+  const sand = envelope('quicksand', now, ease, ease) * (still ? 0.6 : swing(now, QUICKSAND_SWAY));
+  return sand ? `translateY(${10 * sand}%) skewX(${still ? 0 : -3 * sand}deg)` : '';
+}
+
 /** The moving looks, set from the song's time: paused, they hold; after a seek, they show the
  * moment sought, not a transition from the last one. Without motion they come at once and keep
  * still: no sway, flicker or pulse. */
@@ -386,9 +394,7 @@ function renderEffects(now) {
   const still = REDUCED_MOTION.matches;
   const night = envelope('night', now, still ? 0 : NIGHT_FALL, 0);
   term.style.filter = night ? `brightness(${1 - 0.28 * night}) saturate(${1 - 0.2 * night})` : '';
-  const ease = still ? 0 : QUICKSAND_EASE;
-  const sand = envelope('quicksand', now, ease, ease) * (still ? 0.6 : swing(now, QUICKSAND_SWAY));
-  lines.style.transform = sand ? `translateY(${10 * sand}%) skewX(${still ? 0 : -3 * sand}deg)` : '';
+  lines.style.transform = quicksand(now);
   // The ship goes down slowly at first, then faster (ease-in).
   const sink = envelope('sink', now, still ? 0 : SHIP_SINK, 0) ** 2;
   ship.style.transform = sink ? `translateY(${140 * sink}px) rotate(${-70 * sink}deg)` : '';
@@ -457,10 +463,46 @@ function seeded(seed) {
   };
 }
 
-/** Takes every character on the screen, where it stands, how it looks, and where the blast
- * throws it. The lines are shown for this, if a seek came straight into the chaos. */
+/** Takes every character on the screen as it stood when the chaos began, where it stands, how
+ * it looks, and where the blast throws it. */
 function shatter() {
+  const restore = asAtChaos();
+  try {
+    return measureDebris();
+  } finally {
+    restore();
+  }
+}
+
+/** Puts the terminal back as it stood when the chaos began, whatever time the song came in at
+ * (a seek straight into the blast finds later lines below, which push the old ones up): the
+ * lines before it shown, those after it hidden, each typed as far as it was then, and the
+ * quicksand where it was. Returns how to undo all that. */
+function asAtChaos() {
+  const undo = [];
+  const children = lines.children;
+  for (let i = 0; i < shown; i += 1) {
+    const item = timeline[i];
+    const line = children[i];
+    if (item.time > chaosAt) {
+      line.hidden = true;
+      undo.push(() => { line.hidden = false; });
+    } else if (item.duration) {
+      const text = line.lastChild;
+      const was = text.textContent;
+      text.textContent = textAt(item, chaosAt);
+      undo.push(() => { text.textContent = was; });
+    }
+  }
   wipe(false);
+  const transform = lines.style.transform;
+  lines.style.transform = quicksand(chaosAt);
+  undo.push(() => { lines.style.transform = transform; });
+  return () => undo.forEach((step) => step());
+}
+
+/** The debris: every character on the terminal as it now stands, and where the blast throws it. */
+function measureDebris() {
   const box = term.getBoundingClientRect();
   const body = lines.getBoundingClientRect();
   const width = box.width;
@@ -657,6 +699,52 @@ $('agents-fullscreen').hidden = !document.fullscreenEnabled;
 term.addEventListener('click', togglePlay);
 seek.addEventListener('input', () => seekTo(Number(seek.value)));
 
+/** Who says each kind of line, in the transcript. */
+const SPEAKERS = { dev: 'Dev', agent: 'Agent', log: 'Machine', tool: 'Tool call' };
+
+/**
+ * The whole session as text, for screen readers and anyone who would rather read it: the
+ * terminal is drawn, not read out (aria-hidden), and the lyrics alone leave out the agent's
+ * side. Every line in order with its time and who says it, and what happens on the screen
+ * (the ad, the page turning dark, the explosion). Not animated; written once the lyrics load.
+ */
+function writeTranscript() {
+  const entries = timeline.map((item) => ({
+    time: item.time,
+    who: item.lyric ? 'Sung' : SPEAKERS[item.role.split(' ')[0]] ?? 'Machine',
+    text: item.text,
+  }));
+  const scenes = adScenes.map(sceneText).join(' · ');
+  const rootAt = states.find((state) => state.cls === 'root')?.from;
+  const happenings = [
+    [adFrom, 'Video', `A pre-roll ad plays before “lofi beats to merge to”: ${scenes}${/[.!?]$/.test(scenes) ? '' : '.'} The skip button is never pressed.`],
+    [rootAt, 'Page', 'The page turns dark, with the monster as a terminator behind it.'],
+    [chaosAt, 'Screen', 'Everything on the screen explodes into flying single characters and is gone.'],
+  ];
+  for (const [time, who, text] of happenings) if (Number.isFinite(time)) entries.push({ time, who, text });
+  entries.sort((a, b) => a.time - b.time);
+  $('agents-transcript').replaceChildren(...entries.map(({ time, who, text }) => {
+    const item = document.createElement('li');
+    const when = document.createElement('time');
+    when.textContent = clock(time);
+    const speaker = document.createElement('b');
+    speaker.textContent = who;
+    item.append(when, ' ', speaker, ` ${text}`);
+    return item;
+  }));
+}
+
+/** An ad scene's words in reading order, one by one (a line break or a box between them must
+ * not glue them together), without the sparkles and the emoji, which are decoration. */
+function sceneText(scene) {
+  const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+  const words = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.data.trim() && !node.parentElement.closest('.ad-sparkle, .ad-emoji')) words.push(node.data.trim());
+  }
+  return words.join(' ');
+}
+
 /** Goes to a place in the song. While the other track loads, it moves the place the switch goes
  * back to. */
 function seekTo(time) {
@@ -701,13 +789,16 @@ document.addEventListener('fullscreenchange', () => {
   if (terminalOnly()) {
     hint.textContent = TOUCH.matches
       ? 'Tap to play or pause'
-      : 'Click or Space: play or pause \u00b7 \u2190 \u2192: 5 seconds \u00b7 Esc: leave';
+      : 'Click or Space: play or pause \u00b7 \u2190 \u2192: 5 seconds \u00b7 Tab: controls \u00b7 Esc: leave';
     hint.classList.add('showing');
     hintTimer = setTimeout(() => hint.classList.remove('showing'), HINT_SECONDS * 1000);
+    // The controls stay for the keyboard and screen readers, out of sight until one has
+    // keyboard focus (sudo.css): focus goes to the stage, so the terminal starts alone.
+    stage.focus({ preventScroll: true });
   } else {
     hint.classList.remove('showing');
     hint.textContent = '';
-    if (!document.activeElement || document.activeElement === document.body) $('agents-fullscreen').focus();
+    if ([null, document.body, stage].includes(document.activeElement)) $('agents-fullscreen').focus();
   }
   wake();
 });
@@ -733,7 +824,9 @@ try {
   const response = await fetch(LYRICS_URL);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   build(parseVtt(await response.text()));
+  writeTranscript();
 } catch {
   timeline = [{ time: 0, role: 'log', text: 'The session’s lyrics could not be loaded; the song plays on without them.' }];
+  writeTranscript();
 }
 render();

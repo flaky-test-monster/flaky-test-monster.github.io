@@ -32,10 +32,12 @@
           <!-- Says so when the song cannot be loaded (sudo.js). -->
           <p id="agents-note" class="helper" role="status"></p>
 
-          <!-- The terminal is drawn by sudo.js from the lyrics file; the same words are in the
-               lyrics below, so screen readers do not get them twice. The controls sit over it like the
+          <!-- The terminal is drawn by sudo.js from the lyrics file and hidden from screen readers:
+               the whole session is written out below, in the transcript, so they get it once,
+               without the animation. The controls sit over it like the
                video's on the music page and fade out while it plays. -->
-          <div class="stage agent-stage" id="agents-stage">
+          <!-- tabindex: full screen moves focus here, off the controls, so the terminal starts alone. -->
+          <div class="stage agent-stage" id="agents-stage" tabindex="-1">
             <!-- The whole track; data-voice is the voice alone, for the Voice button. -->
             <audio id="agents-audio" src="media/sudo-bad-agents.mp3" data-voice="media/sudo-bad-agents-voice.mp3" preload="metadata" controls></audio>
             <div id="agents-term" class="term" aria-hidden="true" hidden>
@@ -142,6 +144,14 @@
                 If you think the ship sinks during the night<br>
                 You are absolutely, absolutely right!</p>
               <p>Lyrics by <a href="https://github.com/kertal">@kertal</a></p>
+            </div>
+          </details>
+          <!-- Every line of the session in order, the agent's side too, and what happens on the
+               screen: written by sudo.js once the lyrics load. -->
+          <details class="lyrics">
+            <summary>Read the whole session</summary>
+            <div class="lyrics-text">
+              <ol id="agents-transcript" class="transcript"></ol>
             </div>
           </details>
         </section>

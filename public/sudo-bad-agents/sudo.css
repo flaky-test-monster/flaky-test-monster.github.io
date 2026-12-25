@@ -56,7 +56,8 @@ body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(
   color-scheme: dark;
   --paper: #0a0807;
   --ink: #f1e6d2;
-  --red: #c8352c;
+  /* Light enough for small text on the dark page (5.9:1): the terminal's own accent. */
+  --red: #d96b62;
   --red-hover: #a72a22;
   --muted: #b3a28c;
   --border: #8a7660;
@@ -112,6 +113,11 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 .lyrics-text { padding: 4px 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 12px 32px rgb(23 19 14 / .12); font-size: 0.875rem; line-height: 1.5; }
 .lyrics-chorus { font-style: italic; color: var(--red); }
 
+/* The transcript: the whole session as text, under the lyrics; time and speaker first. */
+.transcript { margin: 12px 0; padding: 0; list-style: none; }
+.transcript li + li { margin-top: 6px; }
+.transcript time { margin-right: .6em; color: var(--muted); font: 0.8125rem var(--utility); }
+
 /* The stage: the frame around the terminal, with dark glass for the controls over it. */
 .stage { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: clip; --scrim: rgb(23 19 14 / .55); --glass-red: rgb(146 31 26 / .85); --glass-edge: rgb(255 248 237 / .45); }
 .stage :focus-visible { outline-color: var(--cream); outline-offset: 2px; }
@@ -156,7 +162,12 @@ button { font: bold 1rem var(--utility); cursor: pointer; }
 /* Full screen is the terminal alone, to show it on a big screen: no controls (click or the
  * keyboard play and pause, sudo.js), the text and the room around it scaled with the
  * screen instead of capped for the page, and no pointer once the mouse rests (.resting). */
-.agent-stage:fullscreen .agents-controls { display: none; }
+/* The controls stay for the keyboard and screen readers, out of sight and not in the way of the
+ * mouse until one of them has keyboard focus (Tab). Entering full screen puts focus on the
+ * stage, which shows no ring: it is no control. */
+.stage.agent-stage:fullscreen:not(:has(.agents-controls :focus-visible)) .agents-controls { opacity: 0; }
+.stage.agent-stage:fullscreen:not(:has(.agents-controls :focus-visible)) .agents-controls > :is(button, .agents-seek) { pointer-events: none; }
+.agent-stage:focus-visible { outline: none; }
 .agent-stage:fullscreen .term { font-size: max(1rem, 1.9cqw); }
 .agent-stage:fullscreen .term-body { padding: 1.2cqw 2cqw 2.4cqw; }
 .agent-stage:fullscreen .term-ship { right: 2.4cqw; bottom: 2.4cqw; }
