@@ -71,7 +71,7 @@ export function createTerminal({ section, pages, monster, onToggle }) {
     },
     open(target) {
       const name = target.toLowerCase().replace(/^[./]+|(\.html)?\/?$/g, '');
-      const found = /^\d+$/.test(name) ? listed[Number(name) - 1] : pages.find((page) => page.name === name);
+      const found = /^\d+$/.test(name) ? listed[Number(name) - 1] : pages.find((page) => page.name === name || page.href === `${name}.html`);
       if (found) {
         print(`Opening ${found.name ?? found.page.name} …`);
         location.href = found.href;

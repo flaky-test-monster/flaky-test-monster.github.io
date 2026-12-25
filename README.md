@@ -138,7 +138,7 @@ screen, where you can reopen or delete them.
 links to it, and it asks search engines not to index it. It looks like a terminal, in black
 and white: a list of the pages, and the Flaky Test Monster in ASCII, drawn live from a 3D model.
 
-- **Keys:** ↑ and ↓ (or 1 to 5) pick a page and Enter opens it; ← and → turn the monster,
+- **Keys:** ↑ and ↓ (or 1 to 6) pick a page and Enter opens it; ← and → turn the monster,
   Shift with ↑ and ↓ tilts it, Space lets it sway or holds it still, L
   switches between the line drawing and a filled one (`?filled` opens that one). It can also be dragged
   with the mouse or a finger. With reduced motion it only moves when you turn it.
