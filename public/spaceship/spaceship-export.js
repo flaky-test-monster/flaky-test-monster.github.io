@@ -160,7 +160,7 @@ export function initExport({ root, song, parts, songEnd, showcase, pause, borrow
     status.textContent = '';
     dialog.showModal();
     preview();
-    fontReady()?.then(preview);
+    fontReady().then(preview);
   }
 
   root.querySelector('[data-export]').addEventListener('click', open);

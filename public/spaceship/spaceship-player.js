@@ -238,7 +238,11 @@ export class StemPlayer extends EventTarget {
       this.loaded = 1;
       for (const type of ['loadedmetadata', 'durationchange', 'canplay', 'canplaythrough']) this.emit(type);
     })();
-    this.loading.catch(() => this.emit('error'));
+    this.loading.catch(() => {
+      // The next Play or video tries the download again.
+      this.loading = null;
+      this.emit('error');
+    });
     return this.loading;
   }
 

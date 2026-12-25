@@ -2113,7 +2113,8 @@ function initGame(root) {
     },
     pause,
     borrow,
-    fontReady: () => document.fonts?.load(lyricFont(LYRIC_SIZE)),
+    // Without the headline font the canvas draws in the next one: no reason to have no video.
+    fontReady: async () => { await document.fonts?.load(lyricFont(LYRIC_SIZE)).catch(() => {}); },
   });
 
   showTitle();
