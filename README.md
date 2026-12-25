@@ -412,8 +412,8 @@ keeps showing the final totals.
 
 The admin page also makes QR codes, say for a poster, a flyer or a slide. Give the code a
 description, a short name (filled in from the description; it goes into the link and cannot
-change once printed) and the page it opens: the music page, the about page, the spooky story,
-the DIY Spaceship song or the app. The code links to that page with `?qr=<short name>`, for example
+change once printed) and the page it opens: the music page, the about page, the spooky story or
+the app. The code links to that page with `?qr=<short name>`, for example
 `https://kertal.github.io/flakifier/?qr=happylab-poster`. Each code shows its link, its scans
 in all and in the last 7 days, the last scan, a bar for each of the last 30 days (UTC) and
 the countries the scans came from, and can be saved as SVG (for print) or PNG.
@@ -459,7 +459,9 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
-- **The DIY Spaceship page is a game console.** `spaceship.html` has the site's header,
+- **The DIY Spaceship page is a game console.** It is unlisted while it is worked on: no
+  other page or QR code option links to it, and it asks search engines not to index it
+  (only its address, `spaceship.html`, opens it). `spaceship.html` has the site's header,
   then a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
   an invaders shooter with the song as its soundtrack in which the song's words are the
   invaders, and under it a deck of controls in
