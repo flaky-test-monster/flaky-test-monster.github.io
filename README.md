@@ -582,7 +582,7 @@ and needs no backend.
   round; the game follows (its clock, the part's wave, the words coming down). A
   round with a jump does not count for the best score. **Full screen** (or F) shows just
   the game, without the console around it, in the shape of the screen: an upright phone gets
-  a tall sky with the longer lines in two rows, a wide monitor a wide one with more
+  a tall sky with the longer lines in two rows (falling faster, so only a few are up at once), a wide monitor a wide one with more
   monsters and plywood, both drawn at the screen's resolution and playing in the same time
   with the song. A round goes on when the phone is turned or the window changes. A slim bar
   over its bottom keeps Play or Pause, the video export, the time, the

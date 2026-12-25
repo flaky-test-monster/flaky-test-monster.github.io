@@ -97,6 +97,14 @@ const FLYER_FIRE = 0.25;
 const RAIN_SMASH_ROWS = 3;
 /** The autopilot cuts through its plywood for a line this close (px) to landing. */
 const RAIN_URGENT = 140;
+/** How much better another target must be for the autopilot to turn away from its own. */
+const TARGET_LOYALTY = 80;
+/** The autopilot fires at a word from this close (px) to its aim, and aims this far inside it. */
+const WORD_REACH = 5;
+/** It steps out of the way of a ray this many seconds from hitting it, and only walks into the
+ * way of one further off than that by the margin (else it would go back and forth). */
+const DODGE_TIME = 0.9;
+const DODGE_MARGIN = 0.3;
 /** The share of a part's fire chance the words fire with. */
 const RAIN_FIRE = 0.6;
 /**
@@ -142,6 +150,12 @@ const LYRIC_MIN_SIZE = 14;
 const LYRIC_MARGIN = 14;
 /** The distance between the two rows of a wrapped line, in its letters' size. */
 const LYRIC_ROW = 1;
+/** The least distance from a line to the one before it, in its letters' size. */
+const LINE_GAP = 1.35;
+/** From this much more depth than the console's sky, long lines wrap (an upright screen)... */
+const WRAP_DEPTH = 1.4;
+/** ...and all lines fall this much faster, so only a few are in the sky at once. */
+const WRAP_SPEED = 1.7;
 /** Seconds of beam a word takes, and its points per letter (double while it is being sung). */
 const WORD_HP = 0.12;
 const WORD_POINTS = 5;
@@ -475,7 +489,7 @@ function initGame(root) {
     g.shields = makeShields().map((sheet, i) => (g.shields[i] ? { ...g.shields[i], x: sheet.x } : sheet));
     for (const line of g.rain) {
       const { words, ...layout } = layoutLine(line.cue);
-      Object.assign(line, layout, { words: words.map((word, i) => ({ ...word, hp: line.words[i].hp, cut: line.words[i].cut })) });
+      Object.assign(line, layout, { lag: 0, words: words.map((word, i) => ({ ...word, hp: line.words[i].hp, cut: line.words[i].cut })) });
     }
     if (g.monsters.length) {
       const cut = new Set(g.monsters.filter((s) => !s.alive).map((s) => `${s.row},${s.col}`));
@@ -506,7 +520,7 @@ function initGame(root) {
       score: 0, wave: 1, lives: LIVES, x: W / 2, heat: 0, overheated: false, beamEnd: null,
       invulnerable: 0, sparks: [], pieces: [], pops: [], leaving: [], cleared: false, flyers: [], flyerBeat: null, rain: [], rainNext: 0, rainBeat: null,
       clock: time, lastEighth: null, burst: false, skipped: false, autoUsed: autopilot, cooling: false,
-      letters: [], pulse: 0,
+      letters: [], pulse: 0, target: null,
     });
     g.wave = sectionAt(g.clock) + 1;
     makeWave();
@@ -638,7 +652,7 @@ function initGame(root) {
   function layoutLine(cue) {
     const text = cue.text.toUpperCase().split(' ');
     const room = W - 2 * LYRIC_MARGIN;
-    const wrap = deeper > 1.4;
+    const wrap = deeper > WRAP_DEPTH;
     let size = wrap || wider > 1.2 ? LYRIC_BIG_SIZE : LYRIC_SIZE;
     let rows = null;
     for (; ; size--) {
@@ -708,7 +722,7 @@ function initGame(root) {
   function rainY(line) {
     const b = beats() - line.spawnBeat;
     const steps = Math.max(0, Math.floor(b)) + (b > 0 ? 1 - (1 - Math.min(1, fraction(b) / STEP_SNAP)) ** 3 : 0);
-    return line.top + line.step * deeper * steps;
+    return line.top + line.step * deeper * (deeper > WRAP_DEPTH ? WRAP_SPEED : 1) * steps - line.lag;
   }
   /** A falling line sways, and each word hops on its beat (every other on the off-beat). */
   const rainSway = () => 4 * Math.sin(Math.PI * beats());
@@ -730,10 +744,19 @@ function initGame(root) {
       if (cue.end <= g.clock) continue;
       const line = layoutLine(cue);
       // From when it was due in, not from now: after a jump it is as far down as it should be.
+      line.lag = 0;
       line.spawnBeat = Math.ceil(beatAt(cue.start - RAIN_AHEAD));
       line.step = SECTIONS[sectionAt(cue.start)].rain ?? SECTIONS[0].rain;
       g.rain.push(line);
     }
+    // Lines come down at their part's speed; one that would run into the line before it is held
+    // back, and stays so, so the words never lie on top of each other.
+    g.rain.forEach((line, i) => {
+      const ahead = g.rain[i - 1];
+      if (!ahead) return;
+      const room = rainY(ahead) - (ahead.top - RAIN_TOP) - line.size * LINE_GAP - rainY(line);
+      if (room < 0) line.lag -= room;
+    });
     // A line whose words are all cut stays, as ghosts, until it has been sung.
     g.rain = g.rain.filter((line) => line.words.some((w) => !w.cut) || g.clock < line.cue.end);
     for (const line of [...g.rain]) {
@@ -1052,6 +1075,15 @@ function initGame(root) {
   /** How soon a ray would hit the cutter if it stood at x. */
   const danger = (x) => Math.min(...g.bolts.map((b) => rayEta(b, x)).filter((t) => t > -0.3), Infinity);
 
+  /** The nearest place to cut a word from that has no plywood in the way, or else its middle. */
+  function clearSpot(left, width) {
+    let spot = null;
+    for (let x = left + WORD_REACH; x <= left + width - WORD_REACH; x += SHIELD_CELL) {
+      if (!plywoodBelow(x, 0) && (spot === null || Math.abs(x - g.x) < Math.abs(spot - g.x))) spot = x;
+    }
+    return spot ?? left + width / 2;
+  }
+
   /**
    * The autopilot: it steps out of the way of rays, picks the lowest word or monster it can
    * reach without cutting its own plywood, and fires in bursts, so the tube never overheats.
@@ -1072,34 +1104,40 @@ function initGame(root) {
     const lowest = new Map();
     for (const s of alive) if (!lowest.has(s.col) || lowest.get(s.col).row < s.row) lowest.set(s.col, s);
     let bestScore = -Infinity;
+    let best = null;
     let reach = 0;
     let through = false;
     /**
      * Weighs a target: lower and nearer is better, behind its own plywood worse, unless it is
      * worth cutting through (a line about to land).
      */
-    const weigh = (cx, y, targetReach, { bonus = 0, cutThrough = false } = {}) => {
+    const weigh = (target, cx, y, targetReach, { bonus = 0, cutThrough = false } = {}) => {
+      // It finishes what it has started on, rather than turn to something hardly better.
+      if (target === g.target) bonus += TARGET_LOYALTY;
       const blocked = plywoodBelow(cx, 0);
       const score = y * 1.5 + bonus - Math.abs(cx - g.x) * 0.5 - (blocked && !cutThrough ? 150 : 0);
       if (score > bestScore) {
         bestScore = score;
+        best = target;
         goal = cx;
         reach = targetReach;
         through = blocked && cutThrough;
       }
     };
-    for (const s of lowest.values()) weigh(monsterX(s) + MONSTER_W / 2, monsterY(s), MONSTER_W / 2 - 8);
+    for (const s of lowest.values()) weigh(s, monsterX(s) + MONSTER_W / 2, monsterY(s), MONSTER_W / 2 - 8);
     // The flyers (high up, so they weigh little), aimed a little ahead of where they fly.
-    for (const f of g.flyers) weigh(f.x + MONSTER_W / 2 + f.dir * 12, flyerY(f), MONSTER_W / 2 - 6);
-    // The falling words, the lowest first.
+    for (const f of g.flyers) weigh(f, f.x + MONSTER_W / 2 + f.dir * 12, flyerY(f), MONSTER_W / 2 - 6);
+    // The falling words: the lowest line with any left, word by word, before the next one.
     const sway = rainSway();
-    for (const line of g.rain) {
+    const line = g.rain.find((l) => l.words.some((w) => !w.cut));
+    if (line) {
       const y = rainY(line);
       const cutThrough = y > RAIN_LAND_Y - RAIN_URGENT;
       for (const word of line.words) {
-        if (!word.cut) weigh(word.x + sway + word.w / 2, y + word.dy, Math.max(4, word.w / 2 - 4), { bonus: 40, cutThrough });
+        if (!word.cut) weigh(word, clearSpot(word.x + sway, word.w), y, WORD_REACH, { bonus: 40, cutThrough });
       }
     }
+    g.target = best;
     if (g.mother) {
       const cx = g.mother.x + MOTHER_W / 2;
       if (Math.abs(cx - g.x) < 70 && cx > min && cx < max && !plywoodBelow(cx, 0)) goal = cx;
@@ -1107,13 +1145,13 @@ function initGame(root) {
     aimed = bestScore > -Infinity && Math.abs(goal - g.x) < reach;
 
     // A ray on its way: step aside, to whichever side is safe and nearer.
-    if (danger(g.x) < 0.9) {
+    if (danger(g.x) < DODGE_TIME) {
       let bestX = g.x;
       let bestSafety = danger(g.x);
       for (let d = 8; d <= 160; d += 8) {
         for (const x of [clampX(g.x - d), clampX(g.x + d)]) {
           const safety = danger(x);
-          const reachable = Math.abs(x - g.x) / headSpeed() < Math.min(safety, 0.9);
+          const reachable = Math.abs(x - g.x) / headSpeed() < Math.min(safety, DODGE_TIME);
           if (safety > bestSafety + 0.05 && reachable) { bestX = x; bestSafety = safety; }
         }
         if (bestSafety === Infinity) break;
@@ -1124,7 +1162,7 @@ function initGame(root) {
     const dx = goal - g.x;
     // Never walk into a ray on the way to the goal.
     const next = clampX(g.x + Math.sign(dx) * 24);
-    if (Math.abs(dx) > 3 && (danger(next) > 0.6 || danger(next) >= danger(g.x))) {
+    if (Math.abs(dx) > 3 && (danger(next) > DODGE_TIME + DODGE_MARGIN || danger(next) >= danger(g.x))) {
       out.left = dx < 0;
       out.right = dx > 0;
     }
