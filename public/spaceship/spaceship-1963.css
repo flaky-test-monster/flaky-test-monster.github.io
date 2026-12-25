@@ -1,0 +1,218 @@
+/* DIY Spaceship, the 1963 look: an atomic-age radio and drive-in arcade over spaceship.css,
+ * which keeps the layout and the game. Loaded after it, so it wins where the two meet.
+ * The fonts are served from media/fonts (no third-party request); its own colours have names
+ * of their own, so the page's tokens (--ink is light text there) stay as they are. */
+@font-face { font-family: 'Archivo Black'; font-weight: 400; font-display: swap; src: url('media/fonts/archivo-black-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-weight: 400; font-display: swap; src: url('media/fonts/dm-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-weight: 500; font-display: swap; src: url('media/fonts/dm-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; font-display: swap; src: url('media/fonts/space-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url('media/fonts/space-mono-700.woff2') format('woff2'); }
+
+:root {
+  color-scheme: dark;
+  --night: #111e2a;
+  --teal: #1d676b;
+  --cream: #f5e8c8;
+  --orange: #ff9c43;
+  --coral: #e96d53;
+  --yellow: #fbd37b;
+  --print-ink: #152932;
+  --rust: #a74536;
+  --heavy-shadow: 7px 8px 0 #07161d;
+  /* The fonts spaceship.css uses, now the 1963 ones. */
+  --display: 'Archivo Black', Impact, 'Arial Black', sans-serif;
+  --retro: 'Archivo Black', Impact, 'Arial Black', sans-serif;
+  --utility: 'DM Mono', 'Courier New', monospace;
+  --body: 'Space Mono', 'Courier New', monospace;
+  --laser: var(--orange);
+  --radio-body: var(--teal);
+  font-family: var(--body);
+}
+
+html { min-height: 100%; background: var(--night); }
+body {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--cream);
+  background:
+    radial-gradient(ellipse at 78% 17%, #36737655 0, transparent 34%),
+    radial-gradient(circle at 15% 68%, #d9854630 0, transparent 29%),
+    radial-gradient(circle at 50% -20%, #294e60 0, transparent 65%),
+    #102630;
+  font-family: var(--body);
+  line-height: 1.55;
+  accent-color: var(--orange);
+}
+
+/* Printed-paper grain, done entirely in CSS: no files, no images. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  pointer-events: none;
+  opacity: .16;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 2px, #f7f0d00b 2px 3px),
+    repeating-linear-gradient(90deg, #060c130f 0 1px, transparent 1px 5px);
+  background-size: 100% 5px, 7px 100%;
+  mix-blend-mode: screen;
+}
+body::after {
+  content: '';
+  position: fixed;
+  z-index: 29;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 48%, #030a10a3 100%);
+}
+
+::selection { color: var(--print-ink); background: var(--orange); }
+a { color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a:hover { color: #fff5d9; }
+
+/* Atomic Age headings and road-sign typographic rhythm. */
+h1, h2, h3, .game-title, .wordmark {
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  line-height: 1.08;
+}
+h2 { color: var(--yellow); }
+.label, .game-kicker {
+  font-family: var(--utility);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.game-title { color: #f2f2f2; text-shadow: 4px 4px 0 #5a5a5a, 8px 8px 0 #000; }
+
+/* The header as a retro navigation strip. */
+.site-header {
+  padding: 10px 14px;
+  border-bottom: 3px solid var(--orange);
+  border-radius: 12px 12px 0 0;
+  background: #0a1c23e8;
+  box-shadow: 0 5px 0 #071219;
+  --nav-fg: var(--cream);
+  --nav-bg: transparent;
+  --nav-hover: var(--yellow);
+  --nav-font: var(--utility);
+  --mascot-border: var(--orange);
+  --mascot-hover: var(--yellow);
+}
+.site-header a { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.wordmark { font-size: clamp(1rem, .8rem + 1.2vw, 1.6rem); color: var(--cream); }
+.wordmark em { color: var(--orange); font-style: normal; }
+
+/* Painted bakelite pushbuttons: the deck's keys, the screen's button, the touch pad. */
+button, .deck-key, .button, .game-pad button {
+  font: 700 .82rem/1.2 var(--body);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--print-ink);
+  background: linear-gradient(#fff0c8 0%, #f4c27a 8%, #e99458 94%, #bb593e 100%);
+  border: 2px solid #160e14;
+  border-radius: 8px 8px 12px 12px;
+  box-shadow: inset 0 2px 0 #fffae0a8, inset 0 -4px 0 #9f4a327d, 0 5px 0 #09141b;
+  padding: .8em 1.15em;
+  cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  touch-action: manipulation;
+}
+.game-pad button { font-size: 1.1rem; touch-action: none; }
+/* The deck's transport keys: Play the orange one, Pause and Stop cream; icons, no words. */
+.deck-key { padding: 0; background: linear-gradient(#fffbea 0%, #f6e6bd 10%, #e3c88f 94%, #b89558 100%); box-shadow: inset 0 2px 0 #fffae0a8, inset 0 -4px 0 #a07c3f7d, 0 5px 0 #09141b; }
+.deck-play { background: linear-gradient(#fff0c8 0%, #f4c27a 8%, #e99458 94%, #bb593e 100%); box-shadow: inset 0 2px 0 #fffae0a8, inset 0 -4px 0 #9f4a327d, 0 5px 0 #09141b; }
+.lyrics-close-key { width: auto; height: auto; padding: .5em .9em; }
+button:hover:not(:disabled) { filter: brightness(1.12) saturate(1.1); transform: translateY(-2px); }
+button:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 2px 6px #6b3428, 0 1px 0 #09141b; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px dashed var(--yellow); outline-offset: 5px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* The volume: a dashboard slider. */
+.deck-volume input[type='range'] {
+  appearance: none;
+  height: 10px;
+  border-radius: 12px;
+  border: 2px solid #0a1b20;
+  background: repeating-linear-gradient(90deg, #234d50 0 11px, #385e59 11px 13px);
+  box-shadow: inset 0 3px 5px #07181a;
+  cursor: pointer;
+}
+.deck-volume input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  border: 2px solid #301b14;
+  background: radial-gradient(circle at 35% 35%, #ffd2a1, var(--orange) 60%, #b4562d);
+  box-shadow: 1px 2px 0 #07121a;
+}
+.deck-volume input[type='range']::-moz-range-thumb { height: 18px; width: 18px; border: 2px solid #301b14; border-radius: 50%; background: var(--orange); }
+
+/* The console in the vintage palette: tan trim; the progress tube cream and orange. */
+.console { border-color: #caa56c; box-shadow: var(--heavy-shadow); }
+.deck-icon[aria-pressed="true"] { color: var(--orange); }
+.deck-seek:focus-within { outline: 3px dashed var(--yellow); outline-offset: 5px; }
+
+/* The arcade's playable area is framed like a curved CRT. */
+.game-frame {
+  border: 10px solid #223c3e;
+  border-radius: 28px / 35px;
+  box-shadow:
+    0 0 0 3px #e7bb78,
+    0 0 0 9px #0b1a20,
+    0 17px 0 #07131a,
+    0 26px 45px #0008;
+  background-color: #091923;
+}
+/* In the console the screen sits in the cabinet: its rings, but no shadow over the deck. */
+.console .game-frame { box-shadow: 0 0 0 3px #e7bb78, 0 0 0 7px #0b1a20; }
+.game-frame::after { background: repeating-linear-gradient(rgb(0 0 0 / .14) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, #020d14d0); }
+/* The screen is black and white: its overlay too (orange is for text only). */
+.game-screen { background: rgb(0 0 0 / .72); color: #f2f2f2; }
+.game-screen .game-kicker { color: #b5b5b5; }
+.game-screen .button { color: #111; background: linear-gradient(#ffffff 0%, #ececec 10%, #c9c9c9 94%, #8f8f8f 100%); box-shadow: inset 0 2px 0 #ffffffa8, inset 0 -4px 0 #6f6f6f7d, 0 5px 0 #000; }
+.game-loading { border-color: #f2f2f2; }
+.game-loading::-webkit-progress-value { background: #f2f2f2; }
+.game-loading::-moz-progress-bar { background: #f2f2f2; }
+.game-loading:indeterminate { background: linear-gradient(90deg, transparent, #f2f2f2, transparent) 0 0 / 40% 100% no-repeat #1b1b1b; }
+
+/* The lyrics: an art-deco ticket, cream paper and rust print. */
+.lyrics {
+  color: var(--print-ink);
+  background: var(--cream);
+  border: 4px double #a75e40;
+  border-radius: 10px;
+  box-shadow: 0 0 0 5px #152d34, 13px 16px 0 #06131bb3;
+}
+.lyrics::backdrop { background: #041116d9; backdrop-filter: blur(6px); }
+.lyrics h2 { color: var(--rust); text-shadow: none; }
+.lyrics .label { color: #6b5a44; }
+.lyrics .chorus { border-color: #a75e40; background: #a75e4014; }
+.lyrics .chorus .label { color: var(--rust); }
+.lyrics .glow { color: var(--rust); text-shadow: none; text-decoration: underline wavy var(--orange); }
+.lyrics-note { color: #4a4036; }
+.lyrics a { color: var(--rust); }
+.lyrics a:hover { color: var(--print-ink); }
+
+
+/* Big-room arcade viewing while respecting the existing container layout. */
+main { padding-block: clamp(.5rem, 2vw, 1.5rem); }
+
+@media (max-width: 700px) {
+  .game-title { text-shadow: 2px 2px 0 #5a5a5a, 4px 4px 0 #000; }
+  button, .button { padding: .7em .85em; font-size: .75rem; }
+  .deck-key { padding: 0; }
+  .game-frame, .console .game-frame { border-width: 6px; border-radius: 16px; box-shadow: 0 0 0 2px #e7bb78, 0 0 0 5px #0b1a20; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}
+/* High contrast: no grain or vignette over the text, plain dark frames. */
+@media (prefers-contrast: more) {
+  body::before, body::after { display: none; }
+  .game-title { text-shadow: none; }
+}

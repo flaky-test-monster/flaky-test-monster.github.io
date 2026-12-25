@@ -18,7 +18,8 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
   `dependencies` and must stay that way. Use Node built-ins (`node:http`, `node:fs/promises`,
   `node:crypto`, ...) and browser APIs. The only exceptions:
   - Browser libraries loaded from jsDelivr by URL with a pinned version (Three.js via the
-    import map in `public/flakifier.html`, Transformers.js in `public/js/browser-worker.js`).
+    import map in `public/flakifier.html`, Transformers.js in `public/js/browser-worker.js` and
+    `public/js/rochuspark-llm.js`).
   - Build tools pinned in `scripts/build-pages.sh` and fetched by `npx` at build time.
   - The music page's optional online vote: supabase-js from jsDelivr, pinned, in
     `public/js/music-online.js`, against a Supabase project. Its schema lives in
@@ -27,7 +28,8 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     vote working when no project is configured. The same project counts QR code scans:
     `public/js/qr-track.js`, on every public page, calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
-  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html` and `about.html`.
+  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html`, `about.html`,
+    `spooky.html`, `bloom.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
   `await`, `process.loadEnvFile()`; no CommonJS.
@@ -63,18 +65,39 @@ public/
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
+  spaceship/            “DIY Spaceship” (unlisted: nothing links to it), served at /spaceship/;
+                        all its files are here: index.html, a console with the screen of an
+                        invaders shooter on the song's beat whose invaders are the song's
+                        words, over a deck of icon keys; spaceship.css plus
+                        spaceship-1963.css (its 1963 look, over it); spaceship-game.js (the
+                        game and the deck), spaceship-lyrics.js (the lyrics read into cues, no
+                        DOM), spaceship-beats.js (the beat grid from the MIDI tempo map, no
+                        DOM), spaceship-player.js (the two stems played as one with Web
+                        Audio); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
+  rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
+                        (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
+  bloom.html            ASCII garden that plays elias2.mp3: flowers walk, jump and become fireworks on the beat
   css/                  header.css (the header all pages share), style.css (app), music.css
-                        (music page), about.css (about page), spooky.css
+                        (music page), about.css (about page), spooky.css, bloom.css
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
+    rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
+    rochuspark-export.js  draws the Rochuspark deck on a canvas and records it as MP4/WebM
+    bloom.js            the ASCII garden: player and choreography
+    bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
+    bloom-sound.js      its shots and hits as notes, with Web Audio
+    bloom-opening.js    the opening as in a trailer, on the page and in the video
+    bloom-export.js     records the garden, as it is played, as MP4/WebM
+    bloom-score.js      beats, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
     music-*.js          music page modules
     qr.js               QR code encoder (no DOM); qr-track.js counts scans of the codes
     viewer.js, zip.js   3D viewer, tiny zip writer
-  media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into the Pages build
+  media/                videos, songs, photos, the video's lyrics (WebVTT); copied as is into
+                        the Pages build
 supabase/migrations/    music vote schema: tables, RLS, cast_ballot / my_ballot / scoreboard,
                         and the admin_* functions, open to the users in public.admins only;
                         QR codes and their scans (track_qr_scan, admin_*_qr_link*)

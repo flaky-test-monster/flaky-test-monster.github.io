@@ -16,11 +16,15 @@ rm -rf _site
 mkdir -p _site/public
 # Images and anything else that is not minified, copied as is.
 find public -maxdepth 1 -type f ! -name '*.html' -exec cp {} _site/public/ \;
-# Videos and other media, also as is.
+# Videos and other media, also as is (the spaceship page's own in its folder).
 cp -R public/media _site/public/
+mkdir -p _site/public/spaceship
+cp -R public/spaceship/media _site/public/spaceship/
 # Each module on its own, no bundling: relative imports and the CDN imports stay as they are.
-# The admin page's modules and stylesheet live in public/admin/ and keep that place in _site.
+# The admin and spaceship pages' modules and stylesheets live in public/admin/ and
+# public/spaceship/ and keep that place in _site.
 npx --yes "$ESBUILD" public/js/*.js public/css/*.css public/admin/*.js public/admin/*.css \
+  public/spaceship/*.js public/spaceship/*.css \
   --minify --format=esm --target=es2022 --outbase=public --outdir=_site/public --log-level=warning
 # The music page needs no backend. Its online vote does need a Supabase project: the workflows
 # pass the repository variables SUPABASE_URL, SUPABASE_ANON_KEY and, optionally,
@@ -76,16 +80,24 @@ npx --yes "$ESBUILD" public/sudo-bad-agents/sudo.js public/sudo-bad-agents/sudo.
 page sudo-bad-agents/index ""
 # Nor does the spooky story; its link preview points at this build, like the music page's.
 page spooky "$(project)$(site)"
+# The DIY Spaceship song page (spaceship/index.html, unlisted), the same.
+page spaceship/index "$(project)$(site)"
+# The Christmas slides are one self-contained page; the song is in public/media/songs/.
+# Their link preview points at this build too.
+page rochuspark "$(project)$(site)"
+# The ASCII garden: no backend either; its song is in public/media/songs/ too.
+page bloom "$(project)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
 VERSION=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
-# The links start with ./, public/js/, public/css/ or public/admin/, from the admin page and its
-# modules (one folder down) with ../ in front; a bare "x.js" in a module is left alone.
+# The links start with ./, public/js/, public/css/, public/admin/ or public/spaceship/, from the
+# admin and spaceship pages and their modules (one folder down) with ../ in front; a bare "x.js" in a module is left alone.
 # -i with an attached suffix is the one form both GNU sed and macOS sed read the same way.
-sed -E -i.bak "s#\"((\.\./)*(\./|public/(js|css|admin)/|js/)[A-Za-z0-9_-]+\.(js|css))\"#\"\1?v=$VERSION\"#g" \
-  _site/*.html _site/admin/*.html _site/sudo-bad-agents/*.html _site/public/js/*.js _site/public/admin/*.js
-rm -f _site/*.bak _site/admin/*.bak _site/sudo-bad-agents/*.bak _site/public/js/*.bak _site/public/admin/*.bak
+sed -E -i.bak "s#\"((\.\./)*(\./|public/(js|css|admin|spaceship)/|js/)[A-Za-z0-9_-]+\.(js|css))\"#\"\1?v=$VERSION\"#g" \
+  _site/*.html _site/admin/*.html _site/spaceship/*.html _site/sudo-bad-agents/*.html \
+  _site/public/js/*.js _site/public/admin/*.js _site/public/spaceship/*.js
+rm -f _site/*.bak _site/*/*.bak _site/public/*/*.bak
 grep -q "music-photo.js?v=$VERSION" _site/public/js/music-vote.js
 grep -q "music-online.js?v=$VERSION" _site/public/js/music-scoreboard.js
 grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js
@@ -97,7 +109,37 @@ grep -q "\"\./sudo.css?v=$VERSION\"" _site/sudo-bad-agents/index.html
 grep -q 'name="robots" content="noindex' _site/sudo-bad-agents/index.html
 test -f _site/sudo-bad-agents/media/sudo-bad-agents.mp3
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
+grep -q "\"\.\./public/spaceship/spaceship.css?v=$VERSION\"" _site/spaceship/index.html
+grep -q "\"\.\./public/spaceship/spaceship-1963.css?v=$VERSION\"" _site/spaceship/index.html
+grep -q "\"\.\./public/spaceship/spaceship-game.js?v=$VERSION\"" _site/spaceship/index.html
+grep -q "\"\.\./public/css/header.css?v=$VERSION\"" _site/spaceship/index.html
+grep -q "spaceship-lyrics.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
+grep -q "spaceship-beats.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
+grep -q "spaceship-player.js?v=$VERSION" _site/public/spaceship/spaceship-game.js
+test -s _site/public/spaceship/media/diy-spaceship-vocals.mp3
+test -s _site/public/spaceship/media/diy-spaceship.vtt
+test -s _site/public/spaceship/media/fonts/archivo-black-400.woff2
 grep -q "qr-track.js?v=$VERSION" _site/about.html
+grep -q "flaky-santa-christmas-at-rochuspark.mp3" _site/rochuspark.html
+grep -q "flaky-santa-christmas-at-rochuspark-instrumental.mp3" _site/rochuspark.html
+test -s _site/public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3
+grep -q "qr-track.js?v=$VERSION" _site/rochuspark.html
+grep -q "rochuspark-llm.js?v=$VERSION" _site/rochuspark.html
+grep -q "rochuspark-export.js?v=$VERSION" _site/rochuspark.html
+grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
+test -s _site/public/media/rochuspark-share.jpg
+test -s _site/public/js/rochuspark-llm.js
+test -s _site/public/js/rochuspark-export.js
+grep -q "bloom.js?v=$VERSION" _site/bloom.html
+grep -q "bloom.css?v=$VERSION" _site/bloom.html
+grep -q "bloom-ascii.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-score.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-sound.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-export.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js
+grep -q "rochuspark-export.js?v=$VERSION" _site/public/js/bloom-export.js
+test -s _site/public/media/songs/elias2.mp3
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html
 grep -q "\"\.\./public/admin/admin.css?v=$VERSION\"" _site/admin/index.html

@@ -316,8 +316,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to
 the first deploy.
 
 The site works from any account: the workflows build it for this repository's own Pages
-address, `https://<owner>.github.io/<repo>/`, which the absolute links need (the music
-page's link preview image). A repository named `<owner>.github.io` is served at the root,
+address, `https://<owner>.github.io/<repo>/`, which the absolute links need (the
+link preview images). A repository named `<owner>.github.io` is served at the root,
 `https://<owner>.github.io/`, and the workflows build for that. If the site is served
 somewhere else, such as a custom domain, set the repository variable `SITE_URL` (**Settings → Secrets and variables → Actions → Variables**) to that address,
 for example `https://flaky.example.com/`. To build locally for another address, run
@@ -412,8 +412,8 @@ keeps showing the final totals.
 
 The admin page also makes QR codes, say for a poster, a flyer or a slide. Give the code a
 description, a short name (filled in from the description; it goes into the link and cannot
-change once printed) and the page it opens: the music page, the about page, the spooky story
-or the app. The code links to that page with `?qr=<short name>`, for example
+change once printed) and the page it opens: the music page, the about page, the spooky story or
+the app. The code links to that page with `?qr=<short name>`, for example
 `https://kertal.github.io/flakifier/?qr=happylab-poster`. Each code shows its link, its scans
 in all and in the last 7 days, the last scan, a bar for each of the last 30 days (UTC) and
 the countries the scans came from, and can be saved as SVG (for print) or PNG.
@@ -445,10 +445,186 @@ SUPABASE_URL=https://YOUR-PROJECT.supabase.co SUPABASE_ANON_KEY=YOUR-ANON-KEY sc
 npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 ```
 
+## Christmas at Rochuspark (song slides)
+
+`rochuspark.html` (`/rochuspark` with `npm start`) is Flaky Santa's coworking carol as a
+mock corporate all-hands deck, one lyric line per slide, in time with the song. The line
+fills with green while it is sung, the next line waits underneath, and a “key takeaway” box
+adds one short, deadpan line about coworking life (“Who ate my chocolate?”). Slides push
+in from the side, like a presentation. The song is
+`public/media/songs/flaky-santa-christmas-at-rochuspark.mp3`. It is one self-contained page
+and needs no backend.
+
+- **Screen share look:** the deck sits in a made-up video call, as if someone were sharing
+  their screen: a half-transparent top bar over the shared screen with the meeting name, REC, a participant count
+  and a meeting timer, a green frame around the shared screen, and the call's toolbar. In
+  the top right is the presenter's video tile. It plays `public/media/rochuspark/presenter.mp4`
+  (muted, in step with the song) when there is one, and otherwise shows the presenter's
+  initials. `?presenter=Name` sets the name on the tile (default: Flaky Santa Ltd Super Intelligence). G turns the
+  tile chroma green, for keying a video over it in an editor. The call's **Stop video** button
+  (or V) hides the presenter's video and shows the initials; **Start video** brings it back.
+  The video tile moves: drag it anywhere on the shared screen (mouse or finger). It also scales:
+  drag its bottom-left corner, or press + and -. With the corner focused, the arrow keys scale
+  it and Shift with the arrow keys moves it. Double-click it for the usual place and size. Both
+  are remembered.
+  On tablets the chat floats over the slide; on phones (upright or sideways) the call gets
+  compact and the chat covers the screen. Touch screens hide the key list.
+- **Chat:** the call's Chat button opens the meeting chat, where made-up participants heckle
+  the show in time with the song (lame jokes, the singing, the forced rhymes, “it's all AI generated”); a badge
+  counts unread messages. The singer (the host) answers back, a sysadmin keeps trying to
+  `sudo silence flaky`, and the meeting app posts notices. You can type your own (try `sudo`).
+  The messages are `CHAT` in the page.
+- **Local AI in the chat:** the **Local AI** button in the message box loads a small language model
+  (Qwen2.5-0.5B-Instruct, about 500 MB, once; the browser caches it) with Transformers.js and
+  runs it in the browser: on the graphics card with WebGPU, otherwise on the CPU, slowly.
+  Then one of the hecklers answers what you type, and new heckles about the line being sung
+  arrive while the song plays, marked **AI**. Nothing you type leaves the device. The worker
+  is `public/js/rochuspark-llm.js`; the personas are `PERSONAS` in the page.
+- **Photos:** each slide shows a photo from `public/media/rochuspark/`, by name; that
+  folder's README lists the file for each slide and the credits. A missing photo shows a
+  plain green panel.
+- **Pictures in time with a word:** on “The C, the O, the coworking” the picture builds up as
+  each word is sung. The times are the slide's `cues` in the page. “Co co coworking” fills
+  syllable by syllable; those times are the slide's `sung`.
+- **Reactions:** the call's Reactions button (or M) lets a few pixel Flaky Test Monsters fly
+  over the call until they vanish. With reduced motion they only fade in and out.
+- **Karaoke:** the call starts unmuted, with Flaky Santa singing. The call's **Mute** button
+  (or K) is your turn to sing: the vocals go off and the band plays on at the same spot; the
+  button and Flaky Santa's tile show a muted mic. **Unmute** brings the singing back. The page
+  loads both versions when it opens (the one that plays first, then the other), so a switch
+  is instant.
+  Without vocals it plays `public/media/songs/flaky-santa-christmas-at-rochuspark-instrumental.mp3`,
+  which has the same timing as the full song. The choice is remembered in that browser;
+  `?karaoke` (or `?vocals=0`) in the address opens the deck without vocals.
+- **The rest of the toolbar:** Participants, Share screen, Record and End do nothing real;
+  each shows a flaky-test joke instead (a new one on every click). Record toggles, and End
+  fails like a flaky test, passing now and then. The lines are `JOKES` in the page.
+- **Links to slides:** `#6` at the end of the address opens the sixth slide, with the song at
+  that line. The address follows the slide being shown, so it can be copied at any time.
+- **Reel mode (9:16):** the **Reel 9:16** button in the playback bar (or P) puts the whole
+  call into an upright 9:16 column, for a screen recording to post as an Instagram reel. The
+  slides stand upright: photo on top, the lyric in the middle, the takeaway below; the call's
+  bars sit at the top and bottom, where Instagram puts its own name, caption and buttons. The
+  column fits the window (on a phone it sits in the middle, with black above and below);
+  record the window and crop to the column (a 1080 × 1920 video is the same shape). Start the song and rest the mouse: the playback bar and the pointer
+  fade out. The photo takes the upper half; the presenter's video starts small in its corner
+  and can be dragged anywhere (+ and -, or its corner, resize it; a double-click puts it back).
+  Reel mode keeps its own place for the video, apart from the wide layout's. The mode is kept
+  in that browser; `?reel` in the address turns it on, `?reel=0` off.
+- **Export as a video:** the **Export video** button (or E) records the deck as a video file,
+  drawn at the exact size of the format chosen: landscape 16:9 (1920 × 1080, for YouTube or a
+  presentation), upright 9:16 (1080 × 1920, for Instagram Reels and Stories, TikTok, YouTube
+  Shorts), portrait 4:5 (1080 × 1350, a feed post) or square (1080 × 1080). The upright
+  formats stack the photo above the lyric. The call around the slides, the presenter's video
+  and the chat's heckles can each be left out, and a range of slides can be picked instead of
+  the whole song. The presenter's video is where it was dragged to on the page (reel mode's
+  place for the upright formats; in portrait and square it stays on the photo). The song is recorded with the picture, as it plays: with K (karaoke) first, the video has no vocals. Recording runs in real time (the
+  dialog says how long), so keep the tab in front until it is done; closing the dialog stops
+  it. Chrome, Edge and Safari save an MP4; Firefox can only save WebM, which most apps also
+  take (convert with `ffmpeg -i in.webm out.mp4` if one does not). The drawing is
+  `public/js/rochuspark-export.js`.
+- **Link preview:** a link shared in WhatsApp or another chat shows the opening screen with a
+  play button, `public/media/rochuspark-share.jpg` (1200 × 630). It is a still picture, since
+  WhatsApp does not play videos in link previews; make a new one when the first slide changes.
+- **Keys:** Space plays and pauses, → and ← go to the next or previous slide and move the
+  song there, Home and End skip to the start and the end, K switches the vocals off and on,
+  F or the **Full screen** button is full screen, P is reel mode, E exports a video, `?` lists
+  the keys.
+- **Mouse and touch:** a click or tap on the slide goes to the next one, on its left edge to
+  the previous one; on a touch screen, swipe left or right. The arrow buttons beside
+  play do the same, and the ones with a bar skip to the start or the end. The song always
+  jumps to the slide, also before it has been started: Play then begins at the slide shown.
+- **Timing:** the line start times come from Whisper word timestamps on the recording. To
+  adjust them, press T: the song starts from the top, and you press ↓ as each line starts.
+  The times are kept in that browser; C copies them, R resets them. To make them the
+  default, paste the copied list into `DEFAULT_TIMES` in the page.
+
+## ASCII garden (EliasV2.23b)
+
+`bloom.html` (`/bloom` with `npm start`) plays the song EliasV2.23b (`elias2.mp3`) in a black and white terminal.
+A little white daisy with a yellow heart walks from left to right as in a jump and run, over
+pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
+collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
+burst into fireworks in the shape of the flower they were. More fireworks go up in the background,
+on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
+are there and at 3:01, marked `*` on the seek bar.
+
+- **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
+  title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
+  The last seconds and the end screen say “Thx to Valentin!”.
+- **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
+  something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:34), the first
+  flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
+  The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
+  (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
+  other, birds cross the sky and deer walk along with it, also behind the end screen.
+- **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
+  beat. The first key hands it to you: left and right move it (from behind they change the lane),
+  up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
+  Obstacles you hit break, and it stumbles; you cannot lose. After 10 seconds without a key it
+  walks by itself again.
+- **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
+  has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
+  crash. From behind they come in the five lanes and can be dodged.
+- **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
+  sixteenths; held down, space fires on every half beat. Mute silences them too.
+- **Score:** a flower shot gives 50 points, yellow pollen 5, a coin over an obstacle 10, and
+  landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
+  little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
+  ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
+  less of it. Skipping in the song keeps the score, starting it from the beginning resets it, and
+  the best score is kept in the browser.
+- **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
+  how loud that part is, so it is easier to hit when it is loud.
+- **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
+  louder it is. They stay in place until the view turns, and then move to the left with it.
+- **Supernova:** the turn brings it into view, above the end of the road: a large round equalizer
+  that sends out a ring of light on every beat. It is
+  what they fly to at warp speed, and leaves again to the right when the view turns back.
+- **Speed:** it walks at first, one step per beat, and runs from 0:34, when the melody sets off.
+  The larger the daisy, the longer its strides: it takes fewer steps, still on the beat.
+- **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
+  behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
+  first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there
+  it only gets faster, to 17 times the speed of the start. Everything that does not show the
+  speed is gone by then: hills, grass, the round stars and most fireworks. At 3:34 the view turns back and they slow down to a walk. With
+  reduced motion there is no turn, no wait and no warp.
+- **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
+  Left to right picks the colors, higher makes the bursts wider.
+- **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
+  so it always stands in a clear space.
+- **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
+  is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+  turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
+  deer has a red nose. The address then ends in `?christmas`, so a link
+  opens this edition.
+- **Save as video:** the **save as video** button (or V) records the garden with the song and the
+  shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
+  1080 × 1080, the whole song or a part of it, with or without the opening (and the
+  thanks at the end) and the score. A
+  video from the middle of the song has a faster opening. It records in real time, so keep the tab
+  in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
+  **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
+- **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
+  and on the right half to shoot; swipe up jumps too, swipe down
+  ducks. One finger can drag while another taps. A tap also starts the song. The
+  screen stays on while the song plays, where the browser allows it.
+- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
+- Browsers usually block sound until a click, so the page starts by itself only where allowed
+  and otherwise shows a play button.
+- With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
+  slow computer the characters get larger, to stay smooth.
+- The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
+
 ## Notes
 
 - **The songs on the music page play as a playlist.** When a song ends, the next one in
   the list starts, skipping any song that cannot be loaded; after the last song it stops.
+- **The music page announces the top three of the vote.** Spain won, France came second and
+  the international version third. The section under the title shows the French version
+  performed live (`public/media/winner-french.mp4`, with `winner-french.jpg` as its poster);
+  the other two show a work-in-progress note until their videos are made. The three songs
+  are marked with their place in the list. The vote itself stays open.
 - **The karaoke video shows the lyrics.** They are a WebVTT file next to the video
   (`public/media/from-flaky-with-love.vtt`), one cue per line, timed to the music, with the
   stanza and line as the cue id (`3.2`). The page shows the line being sung over the video,
@@ -459,6 +635,91 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
+- **The DIY Spaceship page is a game console.** It is unlisted while it is worked on: no
+  other page or QR code option links to it, and it asks search engines not to index it
+  (only its address, `spaceship/`, opens it). It keeps all its files in `public/spaceship/`:
+  the page (`index.html`), its stylesheets and modules, and its `media/`. It has the site's header,
+  then a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
+  an invaders shooter with the song as its soundtrack in which the song's words are the
+  invaders, and under it a deck of controls in
+  icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
+  the vocals (note), the lyrics (lines) and full screen (corners), the song's time to the
+  millisecond (m:ss.mmm, live while it plays), its progress as an orange bar with a notch
+  for each part, and the volume (not on touch screens, which have
+  their own buttons). Each control has its name for screen readers and as a tooltip. The
+  screen keeps words to a minimum too: the score and best score in pills, a monster badge, and under the rail the laser cutters left, the laser tube's
+  heat and a dot for each part of the song. Nothing starts by itself. **▶ (Play)** starts the
+  song (from the top) and a round together; while the song is still loading, ▶ blinks, the
+  game shows *Tuning in…* and how much has come, and the round starts when the song does
+  (or after 10 seconds without it). **❚❚ (Pause)** holds both, **■ (Stop)** ends the round and
+  sends the song back to its start, **Lyrics** pauses the invaders and shows the lyrics while
+  the song plays on. The progress bar is the song's position (its tooltip tells the time and
+  the part), with a notch for each part: click one (or press [ and ] for the previous and
+  next part), or click or drag the bar, to go anywhere in the song, also in the middle of a
+  round; the game follows (its clock, the part's wave, the words coming down). A
+  round with a jump does not count for the best score. **Full screen** (or F) shows just
+  the game, as big as fits on black and drawn at the screen's resolution, without the
+  console around it. A slim bar over its bottom keeps Play or Pause, the time, the
+  progress and the way back out; it fades away while the song plays and comes back when
+  the mouse moves or the screen is tapped. On phones without the browser's full screen
+  the page fills the screen itself. A phone on its side becomes a handheld: the arrows at
+  the left thumb, Cut at the right one, the game between them. Escape leaves.
+  **The words are the invaders.** The intro's title (*The Flaky Test Monster* · *Presents* ·
+  *Save the world with DIY*) and then every sung line come in at the top about three seconds
+  before they are due and march down in steps on the beat (faster in the choruses and the
+  outro), the words swaying and hopping, only the word being sung orange, the lowest line
+  firing on the beat. Cut a word and it shatters into letters: 5 points a letter, double
+  while it is sung. A line that reaches the plywood smashes into it (only the rays cost
+  laser cutters). Meanwhile Flaky Test Monsters swoop across the top of the sky, one coming
+  in on each bar (a few at a time), firing now and then: 50 points each. The instrumental
+  and the finale, which have no words, bring a whole wave of them (white pixel heads,
+  `public/spaceship/media/flaky-test-monster-pixel.svg`, turning on the beat) and a mothership. The lyrics' times are
+  `public/spaceship/media/diy-spaceship.vtt`, one cue per line as sung (the lyrics dialog has
+  the same words) with a time stamp for every word, so each word is orange exactly while it
+  is sung, held notes included. They are measured in the lead vocal the page plays, good to a
+  few hundredths of a second, and fit that recording only: another take needs its own.
+  **Vocals on and off.** The song plays as its two Suno stems, the music
+  (`diy-spaceship-instrumental.mp3`) and the lead vocal (`diy-spaceship-vocals.mp3`), played
+  as one by `public/spaceship/spaceship-player.js`: both are downloaded when the page opens, decoded
+  with Web Audio and started on the same sample of one audio clock, so the vocal sits exactly
+  where it does in the original song. That clock, less the delay to the speakers, is also the
+  game's clock. The **Vocals** toggle (the note) mutes the singer: karaoke, sung along to the
+  falling words. If the song is still loading 10 seconds after Play, the round starts
+  without it and the song joins at the game's time when it comes; where the browser cannot
+  decode it ahead (some iPhones), it decodes with the audio that Play starts. On an iPhone,
+  Web Audio is silent while the ring switch is on silent, so the player sets the audio
+  session to playback (and, on older iOS, plays a moment of silent audio in the click), as a
+  music player does.
+  **The game grooves with the song.** It runs on the song's real beat grid
+  (`public/spaceship/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
+  vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
+  between about 96 and 98 BPM, so a constant tempo would slide off the music. The song is the
+  clock: the words and the instrumental's monsters march in steps on the beat (the monsters on
+  half beats once half of them are gone, on sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
+  choruses and everything after the second one on the off-beat eighths too), and the mothership
+  comes in at the start of a bar, when the sky flashes. The cutter's beam throbs on every
+  beat, and the autopilot starts each burst of fire on an eighth note. **The song's parts
+  are the waves:** Intro, Verse 1, Chorus, Verse 2, Chorus, Outro, Instrumental and Finale, each
+  starting on a downbeat shortly before its singing; the parts with words bring their words,
+  the instrumental and the finale their monsters (left over when the part ends, they fly off; cleared before, they
+  score a bonus). Later parts are harder: faster words, more fire. **A round lasts as long as the song:** whoever still
+  has a laser cutter when it ends has saved the human race, with 500 points for each cutter
+  left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
+  steps out of the way of rays, cuts the lowest words and monsters it can reach without
+  cutting its own plywood (unless a line is about to land), and fires in bursts so the tube never
+  overheats; it wins the round. Any game key (or the touch pad) takes over, and the
+  Autopilot key switches it off and on. A round flown by the autopilot does not count for the best score.
+  The laser cutter on its gantry rail cuts the monsters in two with its beam (and the plywood
+  sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
+  keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
+  game. The best score is kept in the browser's local storage.
+  The game's screen is black and white (the painted background is turned to grey once, the
+  rest is drawn in greys); orange is only for text: the word being sung (one at a time),
+  and the letters of a word cut while it was sung.
+  The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
+  `public/spaceship/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
+  Space Mono, SIL Open Font License) are served from `public/spaceship/media/fonts/`, so the page asks
+  no font service.
 - **Sudo Bad Agents has a private page.** `/sudo-bad-agents/` (`sudo-bad-agents/` on Pages)
   is a song with a prompting session that plays along with it. It is not linked from the site
   and is kept out of search engines. Everything it needs is in `public/sudo-bad-agents/`, so it
@@ -487,8 +748,10 @@ npx --yes serve _site   # then open /music.html, and /admin/ for the admin page
 - The 3D viewer loads Three.js from the jsDelivr CDN through an import map, so the result
   page needs internet access. The in-browser pipeline also loads Transformers.js from
   jsDelivr and its models from Hugging Face. Everything else is served locally.
-- The app page and the music page count page views with
+- The app, music, about, spooky, Rochuspark and ASCII garden pages count page views with
   [GoatCounter](https://www.goatcounter.com/) (`gc.zgo.at/count.js`): no cookies and no
-  personal data. Blocking it changes nothing else.
+  personal data. The Rochuspark page also counts each message a visitor sends in the chat, as
+  the event `rochuspark-chat-message`; the text is never sent. Visits from localhost are not
+  counted. Blocking it changes nothing else.
 - The printed model is only as good as the photo: face the camera, use even lighting and
   keep the background plain.

@@ -37,6 +37,7 @@ const STATIC_TYPES = {
   '.mp4': 'video/mp4',
   '.mp3': 'audio/mpeg',
   '.vtt': 'text/vtt; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 const DEFAULT_TYPE = 'application/octet-stream';
 
@@ -292,13 +293,16 @@ async function serveMusicAdmin(req, res) {
 }
 
 /**
- * GET /admin, or the page's old address /music-admin(.html): sends the browser to /admin/.
- * The page links its assets relatively, so it only works with the trailing slash.
+ * A handler that sends the browser on to a page in a folder (/admin/, /spaceship/,
+ * /sudo-bad-agents/), from the
+ * folder without its slash or the page's old address. Such a page links its assets
+ * relatively, so it only works with the trailing slash.
+ * @param {string} location where to send it
  */
-async function redirectToAdmin(req, res) {
-  res.writeHead(301, { Location: '/admin/' });
+const redirectTo = (location) => async (req, res) => {
+  res.writeHead(301, { Location: location });
   res.end();
-}
+};
 
 /** The Sudo Bad Agents page: private, not linked from the site, self-contained in this folder. */
 const SUDO_DIR = path.join(PUBLIC_DIR, 'sudo-bad-agents');
@@ -314,13 +318,6 @@ async function serveSudoBadAgents(req, res, url, [, relative]) {
   await sendFile(res, filePath, contentType, undefined, req);
 }
 
-/** GET /sudo-bad-agents(.html): sends the browser to /sudo-bad-agents/, whose page links its
- * files relatively, so it only works with the trailing slash. */
-async function redirectToSudoBadAgents(req, res) {
-  res.writeHead(301, { Location: '/sudo-bad-agents/' });
-  res.end();
-}
-
 /** GET /about.html or /about */
 async function serveAbout(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'about.html'), STATIC_TYPES['.html']);
@@ -329,6 +326,21 @@ async function serveAbout(req, res) {
 /** GET /spooky.html or /spooky: the Halloween story */
 async function serveSpooky(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'spooky.html'), STATIC_TYPES['.html']);
+}
+
+/** GET /spaceship/ or /spaceship/index.html: the DIY Spaceship song and game (unlisted) */
+async function serveSpaceship(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'spaceship', 'index.html'), STATIC_TYPES['.html']);
+}
+
+/** GET /rochuspark.html or /rochuspark: the Christmas song slides */
+async function serveRochuspark(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
+}
+
+/** GET /bloom.html or /bloom: the ASCII garden that plays elias2 */
+async function serveBloom(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'bloom.html'), STATIC_TYPES['.html']);
 }
 
 /** GET /public/* */
@@ -419,17 +431,22 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 }
 
 // Pages also answer without .html, as GitHub Pages does. No trailing slash: the pages
-// link their assets relatively, which only resolves from the site root. The admin page is the
-// one in a folder, and so only answers with the slash; without it, it redirects, as Pages does.
+// link their assets relatively, which only resolves from the site root. The admin, spaceship
+// and Sudo Bad Agents pages are in folders, and so only answer with the slash; without it (or at
+// an old address) they redirect, as Pages does.
 const ROUTES = [
   { pattern: /^\/(music(\.html)?)?$/, handlers: { GET: serveMusic } },
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
-  { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectToAdmin } },
+  { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectTo('/admin/') } },
   { pattern: /^\/sudo-bad-agents\/(.*)$/, handlers: { GET: serveSudoBadAgents } },
-  { pattern: /^\/sudo-bad-agents(\.html)?$/, handlers: { GET: redirectToSudoBadAgents } },
+  { pattern: /^\/sudo-bad-agents(\.html)?$/, handlers: { GET: redirectTo('/sudo-bad-agents/') } },
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
+  { pattern: /^\/spaceship\/(index\.html)?$/, handlers: { GET: serveSpaceship } },
+  { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: redirectTo('/spaceship/') } },
+  { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
+  { pattern: /^\/bloom(\.html)?$/, handlers: { GET: serveBloom } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },
