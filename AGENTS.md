@@ -58,6 +58,8 @@ lib/
 public/
   flakifier.html        main app page (import map for Three.js lives here)
   music.html            music page, also the start page (/); optional Supabase vote (meta tags)
+  sudo-bad-agents/      private page, not linked, served at /sudo-bad-agents/: self-contained
+                        (index.html, sudo.css, sudo.js, media/); see its README.md
   admin/                admin page of the vote, served at /admin/: index.html (sign in, list,
                         add and delete ballots, QR codes), admin.js, admin-qr.js (the QR
                         codes), admin.css; imports the shared modules with '../js/x.js'

@@ -731,6 +731,10 @@ are there and at 3:01, marked `*` on the seek bar.
   `public/spaceship/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
   Space Mono, SIL Open Font License) are served from `public/spaceship/media/fonts/`, so the page asks
   no font service.
+- **Sudo Bad Agents has a private page.** `/sudo-bad-agents/` (`sudo-bad-agents/` on Pages)
+  is a song with a prompting session that plays along with it. It is not linked from the site
+  and is kept out of search engines. Everything it needs is in `public/sudo-bad-agents/`, so it
+  can change without touching the rest of the site; its README there says how it works.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied
   or there is no camera, the camera card says so and **Take photo** stays disabled;
