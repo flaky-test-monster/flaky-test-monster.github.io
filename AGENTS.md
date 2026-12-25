@@ -26,9 +26,10 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     `supabase/migrations/`; the tables are closed to the browser and reached only through
     the functions there, which check every input. Keep it that way, and keep the email
     vote working when no project is configured. The same project counts QR code scans:
-    `public/js/qr-track.js`, on every public page, calls `track_qr_scan` with a plain
+    `public/js/qr-track.js`, on every public page but the start page (which sends `?qr=` on to
+    the music page), calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
-  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `flakifier.html`, `music.html`, `about.html`,
+  - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `index.html`, `flakifier.html`, `music.html`, `about.html`,
     `spooky.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
@@ -57,7 +58,9 @@ lib/
   jobs.js               jobs/<uuid>/ storage; the only module-level state on the server
 public/
   flakifier.html        main app page (import map for Three.js lives here)
-  music.html            music page, also the start page (/); optional Supabase vote (meta tags)
+  index.html            start page (/): a terminal-style menu of the pages and the monster in
+                        ASCII 3D (index.css, js/index.js, js/ascii-monster.js, media/monster/)
+  music.html            music page; optional Supabase vote (meta tags)
   admin/                admin page of the vote, served at /admin/: index.html (sign in, list,
                         add and delete ballots, QR codes), admin.js, admin-qr.js (the QR
                         codes), admin.css; imports the shared modules with '../js/x.js'
@@ -75,9 +78,12 @@ public/
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
   css/                  header.css (the header all pages share), style.css (app), music.css
-                        (music page), about.css (about page), spooky.css
+                        (music page), about.css (about page), spooky.css,
+                        index.css (start page)
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
+    index.js            start page: menu keys, turning the monster
+    ascii-monster.js    low-poly mesh → ASCII text; runs in browser and Node (no DOM)
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
     rochuspark-export.js  draws the Rochuspark deck on a canvas and records it as MP4/WebM
@@ -96,6 +102,7 @@ figures/                reference images for figure presets (see figures/README.
 scripts/
   install.sh            macOS installer (Node, plus local pipeline unless --cloud-only)
   start.sh              starts trellis-server (if installed) and the Node server
+  make-ascii-monster.js  the monster's STL → the start page's small mesh
   build-pages.sh        builds the static site into _site/ for GitHub Pages
 .github/workflows/      pages.yml (deploy main), pr-preview.yml (per-PR previews)
 ```

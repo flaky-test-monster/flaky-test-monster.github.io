@@ -1,0 +1,91 @@
+/* The start page: a terminal screen with two panes, in black and white only. The state of
+ * things shows as reverse video, weight and borders, never as a shade of grey. */
+:root {
+  --paper: #000;
+  --ink: #fff;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --line: 1px solid var(--ink);
+  --gap: 1rem;
+  /* The monster's character size; index.js counts how many fit. */
+  --glyph: clamp(7px, 0.35vw + 5px, 13px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 100dvh;
+  padding: var(--gap);
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 var(--mono);
+}
+::selection { background: var(--ink); color: var(--paper); }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; }
+h1 { font: inherit; font-weight: 700; }
+
+.panes { flex: 1; display: grid; grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr); gap: var(--gap); }
+.pane { position: relative; min-width: 0; border: var(--line); padding: 1.25rem 0 1rem; }
+/* The name sits in the border, as in a terminal's boxes. */
+.pane-title {
+  position: absolute;
+  top: 0;
+  left: 1ch;
+  padding: 0 1ch;
+  transform: translateY(-50%);
+  background: var(--paper);
+  font: inherit;
+}
+
+.menu ul { padding: 0; list-style: none; }
+.menu a {
+  display: grid;
+  grid-template-columns: 3ch 1fr;
+  padding: 0.6rem 2ch;
+  color: inherit;
+  text-decoration: none;
+}
+.menu .name { font-weight: 700; }
+.menu .about { grid-column: 2; }
+.menu a.selected, .menu a:hover { background: var(--ink); color: var(--paper); }
+.menu a:focus-visible { outline: 2px solid var(--paper); outline-offset: -5px; background: var(--ink); color: var(--paper); }
+
+.stage { display: flex; padding: 0.75rem 0 0; }
+/* Its size comes from the page, not from the text in it, which is made to fit. */
+.stage-view { position: relative; flex: 1; min-height: 20rem; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stage-view.dragging { cursor: grabbing; }
+#monster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font: 700 var(--glyph)/1.1 var(--mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+}
+.stage-note { position: absolute; inset: 0; display: grid; place-content: center; padding: 2ch; text-align: center; }
+
+.keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; min-height: 2.25rem; }
+.hints { display: flex; flex-wrap: wrap; gap: 0 3ch; }
+.hints-touch { display: none; }
+kbd { font: inherit; font-weight: 700; }
+button { padding: 0.3rem 1ch; border: var(--line); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+button:hover, button:focus-visible { background: var(--ink); color: var(--paper); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+@media (hover: none) and (pointer: coarse) {
+  .hints, #sway kbd { display: none; }
+  .hints-touch { display: block; }
+  button { min-height: 44px; }
+}
+/* One column: the monster on top, the pages under it. */
+@media (width <= 760px) {
+  .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(20rem, 1fr) auto; }
+  .stage { order: -1; }
+}
+@media (forced-colors: active) {
+  .menu a.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+}

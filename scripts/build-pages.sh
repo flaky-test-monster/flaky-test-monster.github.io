@@ -3,7 +3,7 @@
 # sub-path (/flakifier/, /flakifier/pr-preview/pr-N/), which is why the pages link their
 # assets relatively. There is no backend there, so the app (flakifier.html) is marked
 # data-backend="none": the camera, the monster scan and the in-browser 3D method work, and
-# what needs `npm start` is disabled. The music page is the start page (index.html).
+# what needs `npm start` is disabled. The start page (index.html) is a menu of the pages.
 # JS, CSS and HTML are minified with pinned tools fetched by npx; the app itself keeps no
 # npm dependencies, and the Node server still serves public/ unminified.
 set -euo pipefail
@@ -64,8 +64,8 @@ project() { printf '%s' "$(meta flaky-supabase-url "${SUPABASE_URL:-}")$(meta fl
 for name in music admin/index; do
   page "$name" "$(project)$(meta flaky-captcha-sitekey "${TURNSTILE_SITE_KEY:-}")$(site)"
 done
-# The music page is also the start page.
-cp _site/music.html _site/index.html
+# The start page: the menu and the ASCII monster (its mesh is in public/media/monster/).
+page index "$(site)"
 page flakifier "s#<html lang=\"en\">#<html lang=\"en\" data-backend=\"none\">#;$(project)"
 grep -q 'data-backend="none"' _site/flakifier.html
 # The about page needs no backend either.
@@ -93,7 +93,12 @@ grep -q "music-online.js?v=$VERSION" _site/public/js/music-scoreboard.js
 grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "\"\./admin-qr.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "app.js?v=$VERSION" _site/flakifier.html
-grep -q "music-vote.js?v=$VERSION" _site/index.html
+grep -q "music-vote.js?v=$VERSION" _site/music.html
+grep -q "index.js?v=$VERSION" _site/index.html
+grep -q "index.css?v=$VERSION" _site/index.html
+grep -q "ascii-monster.js?v=$VERSION" _site/public/js/index.js
+test -s _site/public/media/monster/flaky.mesh
+test -s _site/public/media/monster/share.png
 grep -q "spooky.css?v=$VERSION" _site/spooky.html
 grep -q "\"\.\./public/spaceship/spaceship.css?v=$VERSION\"" _site/spaceship/index.html
 grep -q "\"\.\./public/spaceship/spaceship-1963.css?v=$VERSION\"" _site/spaceship/index.html

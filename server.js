@@ -282,7 +282,12 @@ async function serveApp(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'flakifier.html'), STATIC_TYPES['.html']);
 }
 
-/** GET /, /music.html or /music: the music page is the start page */
+/** GET / or /index.html: the start page, a menu of the pages */
+async function serveStart(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'index.html'), STATIC_TYPES['.html']);
+}
+
+/** GET /music.html or /music: the music page */
 async function serveMusic(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'music.html'), STATIC_TYPES['.html']);
 }
@@ -415,7 +420,8 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 // pages are in folders, and so only answer with the slash; without it (or at an old address)
 // they redirect, as Pages does.
 const ROUTES = [
-  { pattern: /^\/(music(\.html)?)?$/, handlers: { GET: serveMusic } },
+  { pattern: /^\/(index\.html)?$/, handlers: { GET: serveStart } },
+  { pattern: /^\/music(\.html)?$/, handlers: { GET: serveMusic } },
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectTo('/admin/') } },

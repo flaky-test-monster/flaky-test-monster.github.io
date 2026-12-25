@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Flaky Test Monster</title>
+  <meta name="description" content="The start page of the Flaky Test Monster: its songs, its 3D-print app, its story. With the monster itself in ASCII, to turn around.">
+  <meta name="theme-color" content="#000000">
+  <!-- Link previews. Crawlers need an absolute URL, so it points at the live site. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Flaky Test Monster">
+  <meta property="og:description" content="Passed locally, failed on CI. The monster's songs, its 3D-print app and its story.">
+  <meta property="og:url" content="https://kertal.github.io/flakifier/">
+  <meta property="og:image" content="https://kertal.github.io/flakifier/public/media/monster/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Flaky Test Monster drawn in white ASCII characters on black">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- The app and then the music page used to be the start page: send their links on. QR codes
+       for the start page were made for the music page, which also counts the scan. -->
+  <script>
+    if (/^#job=/.test(location.hash)) location.replace('flakifier.html' + location.hash);
+    else if (location.hash || /[?&]qr=/.test(location.search)) location.replace('music.html' + location.search + location.hash);
+  </script>
+  <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <link rel="stylesheet" href="public/css/index.css">
+  <script type="module" src="public/js/index.js"></script>
+  <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
+  <script data-goatcounter="https://kertal.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>The Flaky Test Monster</h1>
+    <p>Passed locally, failed on CI.</p>
+  </header>
+
+  <main class="panes">
+    <nav class="pane menu" aria-labelledby="menu-title">
+      <h2 id="menu-title" class="pane-title">pages</h2>
+      <!-- role="list": Safari drops the list semantics of a list without numbers. -->
+      <ul id="menu" role="list">
+        <li><a href="music.html"><span class="key" aria-hidden="true">1</span><span class="name">music</span> <span class="about">From Flaky With Love: songs, a jury vote and a video</span></a></li>
+        <li><a href="flakifier.html"><span class="key" aria-hidden="true">2</span><span class="name">flakifier</span> <span class="about">Turn your photo into a monster to 3D print</span></a></li>
+        <li><a href="about.html"><span class="key" aria-hidden="true">3</span><span class="name">about</span> <span class="about">Where the monster comes from</span></a></li>
+        <li><a href="spooky.html"><span class="key" aria-hidden="true">4</span><span class="name">spooky</span> <span class="about">From Failure to Fun: two Halloween stories</span></a></li>
+        <li><a href="rochuspark.html"><span class="key" aria-hidden="true">5</span><span class="name">rochuspark</span> <span class="about">Christmas at Rochuspark: karaoke on slides</span></a></li>
+      </ul>
+    </nav>
+
+    <section class="pane stage" aria-labelledby="stage-title">
+      <h2 id="stage-title" class="pane-title">flaky.stl</h2>
+      <div id="stage" class="stage-view">
+        <pre id="monster" role="img" aria-label="The Flaky Test Monster in ASCII: spiky hair, two big round eyes, a wide open mouth with six teeth, and claws for hands"></pre>
+        <p id="stage-note" class="stage-note" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="keys">
+    <p class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> pick</span> <span><kbd>enter</kbd> open</span> <span><kbd>←</kbd><kbd>→</kbd> turn</span> <span><kbd>shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> tilt</span></p>
+    <p class="hints-touch">Drag the monster to turn it</p>
+    <button type="button" id="sway" hidden><kbd>space</kbd> <span id="sway-label">hold still</span></button>
+  </footer>
+</body>
+</html>

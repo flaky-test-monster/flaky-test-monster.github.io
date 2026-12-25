@@ -23,6 +23,8 @@ const SLUG = new RegExp(`^${SLUG_CHARS}{1,${SLUG_MAX}}$`);
 const COPY_NOTE_MS = 2000;
 /** How long a saved file's URL stays valid after the click that downloads it. */
 const REVOKE_MS = 1000;
+/** The empty target dates from when the music page was the start page; the start page sends
+ * these codes on to it. */
 const PAGE_NAMES = { '': 'Music page', 'about.html': 'About page', 'spooky.html': 'From Failure to Fun', 'flakifier.html': 'Flakifier app' };
 
 /** The site the links point at: the folder above admin/, where this page is. */
