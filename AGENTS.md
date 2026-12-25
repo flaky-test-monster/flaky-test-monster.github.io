@@ -71,7 +71,7 @@ public/
                         game and the deck), spaceship-lyrics.js (the lyrics read into cues, no
                         DOM), spaceship-beats.js (the beat grid from the MIDI tempo map, no
                         DOM), spaceship-player.js (the two stems played as one with Web
-                        Audio); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
+                        Audio), spaceship-export.js (the video export's dialog); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
   bloom.html            ASCII garden that plays elias2.mp3: flowers walk, jump and become fireworks on the beat
@@ -81,7 +81,8 @@ public/
     app.js              main UI controller
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
-    rochuspark-export.js  draws the Rochuspark deck on a canvas and records it as MP4/WebM
+    rochuspark-export.js  draws the Rochuspark deck on a canvas for the video export
+    video-recorder.js   records a canvas with a sound track as MP4/WebM (Rochuspark, spaceship; the garden takes its settings)
     bloom.js            the ASCII garden: player and choreography
     bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
     bloom-sound.js      its shots and hits as notes, with Web Audio

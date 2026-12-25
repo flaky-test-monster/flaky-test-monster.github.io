@@ -1,9 +1,13 @@
 /**
  * Christmas at Rochuspark: records the song slides as a video file. A canvas draws every
  * frame the way the page shows it (slide, karaoke fill, photo, presenter video, chat, the
- * video call around it) at the exact size of a format, and MediaRecorder records it with
+ * video call around it) at the exact size of a format, and video-recorder.js records it with
  * the song, in real time. rochuspark.html loads this module when its Export dialog opens.
  */
+
+import { aborted, recordCanvas, videoType } from './video-recorder.js';
+
+export { videoType };
 
 const FONT = '"Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -24,8 +28,6 @@ const C = {
   stop: '#e5484d',
 };
 
-/** Frames per second of the video. */
-export const FPS = 30;
 /** How long a slide takes to push the old one out, in seconds (PUSH_MS on the page). */
 const PUSH_SECONDS = 0.56;
 /** A chat message stays this long on screen, in seconds; at most CHAT_MAX at a time. */
@@ -33,8 +35,6 @@ const CHAT_SECONDS = 14;
 const CHAT_MAX = 3;
 /** Chat messages fade in and out over this many seconds. */
 const CHAT_FADE = 0.35;
-/** Bits per second of the song in the video. */
-const AUDIO_BITRATE = 192_000;
 
 /** The presenter tile's width in percent of the slide, when the page gives none. */
 const TILE_WIDTH_PCT = 20;
@@ -86,24 +86,6 @@ const ICONS = {
   record: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 1.5a5 5 0 1 1 0 10A5 5 0 0 1 8 3zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   smile: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM5.5 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM4.5 9.5h7a3.5 3.5 0 0 1-7 0z',
 };
-
-/** Video types to try, best first: MP4 (Chrome, Edge, Safari), else WebM (Firefox). */
-const VIDEO_TYPES = [
-  'video/mp4;codecs=avc1.640028,mp4a.40.2',
-  'video/mp4;codecs=avc1.4d0028,mp4a.40.2',
-  'video/mp4;codecs=avc1,mp4a.40.2',
-  'video/mp4',
-  'video/webm;codecs=vp9,opus',
-  'video/webm;codecs=vp8,opus',
-  'video/webm',
-];
-
-/** The best video type this browser records, as `{ mime, ext }`, or null if it records none. */
-export function videoType() {
-  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
-  const mime = VIDEO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-  return mime ? { mime, ext: mime.startsWith('video/mp4') ? 'mp4' : 'webm' } : null;
-}
 
 /** Index of the slide at song time `t` (indexAt on the page). */
 function indexAt(deck, t) {
@@ -880,15 +862,6 @@ export class Renderer {
 }
 
 /** Seeks `media` to `t` seconds and waits until it is there. */
-/** Rejects with an AbortError once `signal` is aborted (and right away if it is already). */
-function aborted(signal) {
-  return new Promise((_, reject) => {
-    const fail = () => reject(new DOMException('The recording was stopped.', 'AbortError'));
-    if (signal.aborted) fail();
-    else signal.addEventListener('abort', fail, { once: true });
-  });
-}
-
 function seek(media, t) {
   if (Math.abs(media.currentTime - t) < 0.01) return Promise.resolve();
   return new Promise((resolve) => {
@@ -912,8 +885,7 @@ function seek(media, t) {
  *   canvas: HTMLCanvasElement, signal: AbortSignal, onProgress?: (done: number, total: number) => void }} options
  */
 export async function recordVideo({ page, format, show, from, to, canvas, signal, onProgress }) {
-  const type = videoType();
-  if (!type) throw new Error('this browser cannot record video');
+  if (!videoType()) throw new Error('this browser cannot record video');
   // Stop (the signal) ends every wait below at once: loading, seeking, starting the song.
   const stop = aborted(signal);
   stop.catch(() => {});
@@ -928,47 +900,18 @@ export async function recordVideo({ page, format, show, from, to, canvas, signal
   await Promise.race([seek(audio, start), stop]);
   renderer.draw(start);
 
-  const stream = canvas.captureStream(FPS);
-  stream.addTrack(page.audioTrack());
-  const recorder = new MediaRecorder(stream, {
-    mimeType: type.mime,
-    videoBitsPerSecond: FORMATS[format].bitrate,
-    audioBitsPerSecond: AUDIO_BITRATE,
+  return recordCanvas({
+    canvas,
+    track: page.audioTrack(),
+    bitrate: FORMATS[format].bitrate,
+    play: () => audio.play(),
+    pause: () => audio.pause(),
+    frame: () => {
+      const t = audio.currentTime;
+      renderer.draw(Math.min(t, end));
+      onProgress?.(Math.min(t, end) - start, end - start);
+      return t >= end || audio.ended;
+    },
+    signal,
   });
-  const chunks = [];
-  recorder.addEventListener('dataavailable', (e) => { if (e.data.size) chunks.push(e.data); });
-  let failure = null;
-  const stopped = new Promise((resolve, reject) => {
-    recorder.addEventListener('stop', resolve);
-    recorder.addEventListener('error', (e) => {
-      failure = e.error ?? new Error('the recording failed');
-      reject(failure);
-    });
-  });
-  stopped.catch(() => {}); // seen below, or through `failure` while the song plays
-  let raf = 0;
-  recorder.start(1000);
-  try {
-    await Promise.race([audio.play(), stop, stopped]);
-    // Ends with the clip, at Stop, or at once when the recorder fails.
-    await Promise.race([stop, stopped, new Promise((resolve) => {
-      const frame = () => {
-        const t = audio.currentTime;
-        renderer.draw(Math.min(t, end));
-        onProgress?.(Math.min(t, end) - start, end - start);
-        if (failure || signal.aborted || t >= end || audio.ended) resolve();
-        else raf = requestAnimationFrame(frame);
-      };
-      frame();
-    })]);
-  } finally {
-    cancelAnimationFrame(raf);
-    audio.pause();
-    if (recorder.state !== 'inactive') recorder.stop();
-    for (const track of stream.getVideoTracks()) track.stop();
-  }
-  if (failure) throw failure;
-  await stopped;
-  if (signal.aborted) throw new DOMException('The recording was stopped.', 'AbortError');
-  return { blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext };
 }

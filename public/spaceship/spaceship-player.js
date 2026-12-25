@@ -86,6 +86,8 @@ export class StemPlayer extends EventTarget {
     this.loaded = 0;
     this.loading = null;
     this.timer = 0;
+    /** A video is being recorded (see recordingTrack). */
+    this.recording = false;
     /** The live context, once a click makes it: the decoding falls back to it. */
     this.contextReady = new Promise((resolve) => { this.resolveContext = resolve; });
   }
@@ -98,7 +100,7 @@ export class StemPlayer extends EventTarget {
   get currentTime() {
     // Not sounding yet (still loading, say): where it will start.
     if (this.paused || !this.context || !this.sources.length) return this.offset;
-    const latency = this.context.outputLatency || this.context.baseLatency || 0;
+    const latency = this.recording ? 0 : this.context.outputLatency || this.context.baseLatency || 0;
     const time = Math.max(this.offset, this.context.currentTime - this.startedAt - latency);
     return Number.isFinite(this.duration) ? Math.min(this.duration, time) : time;
   }
@@ -131,6 +133,19 @@ export class StemPlayer extends EventTarget {
     if (this.vocalGain) this.vocalGain.gain.value = muted ? 0 : 1;
   }
 
+  /**
+   * The song as a track to record, while `recording` is set. A recorder gets the sound before
+   * the speakers do, so currentTime leaves out the time it takes to them meanwhile.
+   */
+  recordingTrack() {
+    this.ensureContext();
+    if (!this.tap) {
+      this.tap = this.context.createMediaStreamDestination();
+      this.mix.connect(this.tap);
+    }
+    return this.tap.stream.getAudioTracks()[0];
+  }
+
   emit(type) {
     this.dispatchEvent(new Event(type));
   }
@@ -159,7 +174,11 @@ export class StemPlayer extends EventTarget {
       this.master.connect(this.context.destination);
       this.vocalGain = this.context.createGain();
       this.vocalGain.gain.value = this.mutedValue ? 0 : 1;
-      this.vocalGain.connect(this.master);
+      // Both stems meet in the mix; the volume comes after it, so a video gets the song at its
+      // full level however loud it plays here.
+      this.mix = this.context.createGain();
+      this.mix.connect(this.master);
+      this.vocalGain.connect(this.mix);
       this.resolveContext(this.context);
     }
     if (this.context.state === 'suspended') this.context.resume();
@@ -219,7 +238,11 @@ export class StemPlayer extends EventTarget {
       this.loaded = 1;
       for (const type of ['loadedmetadata', 'durationchange', 'canplay', 'canplaythrough']) this.emit(type);
     })();
-    this.loading.catch(() => this.emit('error'));
+    this.loading.catch(() => {
+      // The next Play or video tries the download again.
+      this.loading = null;
+      this.emit('error');
+    });
     return this.loading;
   }
 
@@ -227,7 +250,7 @@ export class StemPlayer extends EventTarget {
     const context = this.context;
     // Both stems start at the same moment of the context's clock: sample-accurate together.
     const when = context.currentTime + START_AHEAD;
-    this.sources = [['music', this.master], ['vocals', this.vocalGain]].map(([name, out]) => {
+    this.sources = [['music', this.mix], ['vocals', this.vocalGain]].map(([name, out]) => {
       const source = context.createBufferSource();
       source.buffer = this.buffers[name];
       source.connect(out);
