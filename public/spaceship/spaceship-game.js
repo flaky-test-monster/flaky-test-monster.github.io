@@ -500,6 +500,7 @@ function initGame(root) {
     canvas.style.aspectRatio = `${W} / ${H}`;
     if (!g.monsters) return;
     g.x *= W / oldW;
+    if (swipeGoal !== null) swipeGoal *= W / oldW;
     for (const f of g.flyers) f.x *= wider / oldLand;
     if (g.mother) g.mother.x *= W / oldW;
     // What was in the air has no place in the new sky; the rays going is a small mercy.
@@ -1227,6 +1228,9 @@ function initGame(root) {
   }
 
   function update(dt) {
+    // The hand first: a finger resting on the screen takes over from the autopilot, and a tap
+    // gets its whole cut, the frame it starts in included.
+    const hand = handInput();
     g.t += dt;
     // The song is the clock; without it (not loaded, or ended) the game keeps the same time.
     // (Only once it really sounds: while it loads, the game keeps time itself.)
@@ -1234,8 +1238,6 @@ function initGame(root) {
     g.invulnerable = Math.max(0, g.invulnerable - dt);
     g.bannerTime = Math.max(0, g.bannerTime - dt);
     g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
-    // The hand first: a finger resting on the screen takes over from the autopilot.
-    const hand = handInput();
     if (autopilot) g.autoUsed = true;
     const input = autopilot ? pilot() : hand;
 
