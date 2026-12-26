@@ -33,6 +33,8 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+  /* Hard edges, also where the canvas does not have exactly the pixels of the display. */
+  image-rendering: pixelated;
   touch-action: none;
   cursor: crosshair;
 }

@@ -572,6 +572,8 @@ burst into fireworks in the shape of the flower they were. More fireworks go up 
 on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
 are there and at 3:01, marked `*` on the seek bar.
 
+- **Look:** the characters of the garden are hard-edged: every pixel is either lit or black, without
+  antialiasing or glow.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
   The last seconds and the end screen say “Thx to Valentin!”.
