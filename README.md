@@ -136,19 +136,29 @@ screen, where you can reopen or delete them.
 
 `start.html` (`/start` with `npm start`) is a possible new start page. It is unlisted: no page
 links to it, and it asks search engines not to index it. It looks like a terminal, in black
-and white: a list of the pages, and the Flaky Test Monster in ASCII, drawn live from a 3D model.
+and white: a list of all the pages, the unlisted ones (`spaceship/`, `sudo-bad-agents/`) and the
+admin page (`admin/`, which asks for a sign-in) included, and the Flaky Test Monster in ASCII, drawn live from a 3D model.
 
-- **Keys:** ↑ and ↓ (or 1 to 6) pick a page and Enter opens it; ← and → turn the monster,
+- **Keys:** ↑ and ↓ (or 1 to 9) pick a page and Enter opens it; ← and → turn the monster,
   Shift with ↑ and ↓ tilts it, Space lets it sway or holds it still, L
   switches between the line drawing and a filled one (`?filled` opens that one). It can also be dragged
   with the mouse or a finger. With reduced motion it only moves when you turn it.
 - **Terminal:** Escape (or the **terminal** button) swaps the menu for a plain command line,
   and back. Type any words to search the text of the pages in the menu, song lyrics and slides
   included; matches link to their place on the page, and `open 2` opens the second one. The
-  other commands are `ls`, `open music`, `monster`, `clear`, `exit` and `help`; ↑ and ↓ go
+  other commands are `ls`, `open music`, `monster`, `install`, `clear`, `exit` and `help`; ↑ and ↓ go
   through earlier commands and Tab completes one. The search runs in the browser: the first
-  one fetches the pages, so there is no index to update. The unlisted spaceship page and the
-  admin page are not searched.
+  one fetches the pages, so there is no index to update.
+- **An app to install:** the page is a PWA. Where the browser has an install dialog (Chrome,
+  Edge), an **install** button shows (or press I); elsewhere use the browser's own menu, *Add to
+  Home Screen* on an iPhone or iPad, *Add to Dock* in Safari on a Mac. The app opens on this page
+  and covers the whole site. No other page offers it, so visitors of those are not led here.
+  - **Offline:** on GitHub Pages, the first visit of the start page keeps every page with its
+    scripts and styles (`public/sw.js`), and photos are kept once seen. Online, pages always
+    come fresh from the network. Songs, videos, votes, the 3D viewer and models that load from
+    other servers need a connection. With `npm start`, only what was opened before is kept.
+  - **Files:** `public/start.webmanifest`, `public/js/install.js`, `public/sw.js` (served at
+    `/sw.js`) and the icons `public/media/monster/icon-*.png`, the filled-in ASCII monster.
 - **The model** is `public/media/monster/flaky.mesh`, about 15,000 triangles made from the
   500,000 of the printable STL (not in the repository) with
   `node scripts/make-ascii-monster.js flaky.stl`. The script also gives eyes, teeth, hair and
@@ -658,9 +668,9 @@ are there and at 3:01, marked `*` on the seek bar.
   sung notes of the song's vocal MIDI (from the Suno stems of the international version),
   shifted to where the music sits in the video, whose own audio has no vocals. Retime the
   file if the video is cut again.
-- **The DIY Spaceship page is a game console.** It is unlisted while it is worked on: no
-  other page or QR code option links to it, and it asks search engines not to index it
-  (only its address, `spaceship/`, opens it). It keeps all its files in `public/spaceship/`:
+- **The DIY Spaceship page is a game console.** It is unlisted while it is worked on:
+  only the terminal start page links to it, no other page or QR code option does, and it asks search engines not to index it
+  (its address is `spaceship/`). It keeps all its files in `public/spaceship/`:
   the page (`index.html`), its stylesheets and modules, and its `media/`. The site's header
   is hidden for now (`hidden` in `index.html`), so the page is a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
   an invaders shooter with the song as its soundtrack in which the song's words are the
@@ -754,8 +764,8 @@ are there and at 3:01, marked `*` on the seek bar.
   Space Mono, SIL Open Font License) are served from `public/spaceship/media/fonts/`, so the page asks
   no font service.
 - **Sudo Bad Agents has a private page.** `/sudo-bad-agents/` (`sudo-bad-agents/` on Pages)
-  is a song with a prompting session that plays along with it. It is not linked from the site
-  and is kept out of search engines. Everything it needs is in `public/sudo-bad-agents/`, so it
+  is a song with a prompting session that plays along with it. It is linked only from the
+  unlisted terminal start page and is kept out of search engines. Everything it needs is in `public/sudo-bad-agents/`, so it
   can change without touching the rest of the site; its README there says how it works.
 - **Webcam access only works on `localhost` or over HTTPS.** Browsers block
   `getUserMedia` on plain `http://` for any other host. If camera permission is denied

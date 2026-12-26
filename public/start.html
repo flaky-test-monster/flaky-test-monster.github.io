@@ -19,6 +19,10 @@
   <meta property="og:image:alt" content="The Flaky Test Monster drawn in white ASCII characters on black">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <!-- An app to install (js/install.js). iOS takes its icon and status bar from these two. -->
+  <link rel="manifest" href="public/start.webmanifest">
+  <link rel="apple-touch-icon" href="public/media/monster/icon-180.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="stylesheet" href="public/css/start.css">
   <script type="module" src="public/js/start.js"></script>
   <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
@@ -36,12 +40,15 @@
       <h2 id="menu-title" class="pane-title">pages</h2>
       <!-- role="list": Safari drops the list semantics of a list without numbers. -->
       <ul id="menu" role="list">
-        <li><a href="music.html"><span class="key" aria-hidden="true">1</span><span class="name">music</span> <span class="about">From Flaky With Love: songs, a jury vote and a video</span></a></li>
-        <li><a href="flakifier.html"><span class="key" aria-hidden="true">2</span><span class="name">flakifier</span> <span class="about">Turn your photo into a monster to 3D print</span></a></li>
+        <li><a href="music.html"><span class="key" aria-hidden="true">1</span><span class="name">music</span> <span class="about">Songs, a jury vote and a video</span></a></li>
+        <li><a href="flakifier.html"><span class="key" aria-hidden="true">2</span><span class="name">flakifier</span> <span class="about">Your photo as a monster to 3D print</span></a></li>
         <li><a href="about.html"><span class="key" aria-hidden="true">3</span><span class="name">about</span> <span class="about">Where the monster comes from</span></a></li>
-        <li><a href="spooky.html"><span class="key" aria-hidden="true">4</span><span class="name">spooky</span> <span class="about">From Failure to Fun: two Halloween stories</span></a></li>
-        <li><a href="rochuspark.html"><span class="key" aria-hidden="true">5</span><span class="name">rochuspark</span> <span class="about">Christmas at Rochuspark: karaoke on slides</span></a></li>
-        <li><a href="bloom.html"><span class="key" aria-hidden="true">6</span><span class="name">garden</span> <span class="about">ASCII garden: flowers that walk, jump and bloom to a song</span></a></li>
+        <li><a href="spooky.html"><span class="key" aria-hidden="true">4</span><span class="name">spooky</span> <span class="about">From Failure to Fun, for Halloween</span></a></li>
+        <li><a href="rochuspark.html"><span class="key" aria-hidden="true">5</span><span class="name">rochuspark</span> <span class="about">Christmas karaoke on slides</span></a></li>
+        <li><a href="bloom.html"><span class="key" aria-hidden="true">6</span><span class="name">garden</span> <span class="about">ASCII flowers that bloom to a song</span></a></li>
+        <li><a href="spaceship/"><span class="key" aria-hidden="true">7</span><span class="name">spaceship</span> <span class="about">DIY Spaceship: shoot a song’s words</span></a></li>
+        <li><a href="sudo-bad-agents/"><span class="key" aria-hidden="true">8</span><span class="name">sudo</span> <span class="about">A coding agent’s session as a song</span></a></li>
+        <li><a href="admin/"><span class="key" aria-hidden="true">9</span><span class="name">admin</span> <span class="about">Votes and QR codes, with a sign-in</span></a></li>
       </ul>
     </nav>
 
@@ -61,6 +68,7 @@
       <button type="button" id="terminal-open" hidden><kbd>esc</kbd> <span>terminal</span></button>
       <button type="button" id="lines" hidden><kbd>l</kbd> <span id="lines-label">fill it in</span></button>
       <button type="button" id="sway" hidden><kbd>space</kbd> <span id="sway-label">hold still</span></button>
+      <button type="button" id="install" hidden><kbd>i</kbd> <span>install</span></button>
     </div>
   </footer>
 

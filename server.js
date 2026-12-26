@@ -28,6 +28,7 @@ const STATIC_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -292,6 +293,11 @@ async function serveStart(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'start.html'), STATIC_TYPES['.html']);
 }
 
+/** GET /sw.js: the start page's service worker, at the root so that it covers every page */
+async function serveServiceWorker(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'sw.js'), STATIC_TYPES['.js']);
+}
+
 /** GET /admin/ or /admin/index.html: the admin page of the music vote */
 async function serveMusicAdmin(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'admin', 'index.html'), STATIC_TYPES['.html']);
@@ -309,7 +315,7 @@ const redirectTo = (location) => async (req, res) => {
   res.end();
 };
 
-/** The Sudo Bad Agents page: private, not linked from the site, self-contained in this folder. */
+/** The Sudo Bad Agents page: private, linked from the start page only, self-contained in this folder. */
 const SUDO_DIR = path.join(PUBLIC_DIR, 'sudo-bad-agents');
 
 /**
@@ -442,6 +448,7 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 const ROUTES = [
   { pattern: /^\/(music(\.html)?)?$/, handlers: { GET: serveMusic } },
   { pattern: /^\/start(\.html)?$/, handlers: { GET: serveStart } },
+  { pattern: /^\/sw\.js$/, handlers: { GET: serveServiceWorker } },
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectTo('/admin/') } },
