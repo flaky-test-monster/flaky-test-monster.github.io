@@ -49,6 +49,13 @@ const NEW_YEAR_ACTS = [
   { from: 221.5, every: 2, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
   { from: 237.2, every: 1, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
 ];
+/** On the road the old year stands until the beat of the warp, and turns into the next one there:
+ *  for how many beats before it that builds up, how hot the digits that change get, and how many
+ *  sparks each of them breaks into. */
+const YEAR_TURN = 304;
+const YEAR_TENSE = 8;
+const YEAR_HOT = [1, 0.3, 0.1];
+const YEAR_SHARDS = 260;
 /** The beats on which a rocket writes the year into the sky, and for how many beats the other
  *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
 const YEAR_BEATS = [448, 464];
@@ -322,7 +329,8 @@ const wish = () => (edition === 'newyear' ? 'Happy New Year!' : '');
 let edition = Object.keys(EDITIONS).find((name) => new URLSearchParams(location.search).has(name)) ?? ''; // '' is the usual garden
 /** The year to welcome: the next one, and in January the one that has just begun. */
 const today = new Date();
-const newYear = [...String(today.getFullYear() + (today.getMonth() === 0 ? 0 : 1))].map(Number);
+const nextYear = today.getFullYear() + (today.getMonth() === 0 ? 0 : 1);
+const [oldYear, newYear] = [nextYear - 1, nextYear].map((year) => [...String(year)].map(Number));
 let ended = 0; // the clock when the song came to its end; 0 while it plays, and before
 let sky = 0; // how far the stars have moved to the left, on the screen
 const broken = new Set(); // obstacles the little flower ran into
@@ -1044,11 +1052,11 @@ function launch(flight, aim = null, power = 1, year = false) {
 
 /** The place of each digit of the year, with the middle at x: its left edge and its width. open
  *  widens the gap in the middle, in widths of a digit. */
-function yearPlaces(x, tall, open = 0) {
+function yearPlaces(x, tall, open = 0, year = newYear) {
   const wide = tall * DIGIT_WIDE;
   const step = wide * (1 + DIGIT_SPACE);
-  const { length } = newYear;
-  return newYear.map((digit, i) => ({
+  const { length } = year;
+  return year.map((digit, i) => ({
     digit, wide, left: x - (length * step - wide * DIGIT_SPACE) / 2 + i * step + (i < length / 2 ? -0.5 : 0.5) * open * wide,
   }));
 }
@@ -1066,27 +1074,33 @@ function launchBeside(flight, power, left, small) {
   launch(flight, { x: width * (left ? x : 1 - x), y: height * y }, power * (small ? 0.42 : 0.85));
 }
 
+/** Points along the curves of a digit in a box, as far apart on a long curve as on a short one. */
+function digitPoints(digit, left, top, wide, tall, many) {
+  const curves = DIGITS[digit];
+  const lengths = curves.map(([x0, y0, x1, y1, x2, y2]) => Math.hypot((x1 - x0) * wide, (y1 - y0) * tall) + Math.hypot((x2 - x1) * wide, (y2 - y1) * tall));
+  const all = lengths.reduce((sum, long) => sum + long, 0);
+  return curves.flatMap(([x0, y0, x1, y1, x2, y2], c) => {
+    const count = Math.round((many * lengths[c]) / all);
+    return Array.from({ length: count }, (_, k) => {
+      const t = (k + 0.5) / count;
+      const [a, b, d] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+      return [left + (a * x0 + b * x1 + d * x2) * wide, top + (a * y0 + b * y1 + d * y2) * tall];
+    });
+  });
+}
+
 /** Bursts a rocket into the year. */
 function burstYear({ target: { x, y }, hue }) {
   const { sparks, life } = YEAR_SKY;
   const tall = yearTall(YEAR_SKY);
   const drag = 2.6;
   yearPlaces(x, tall).forEach(({ digit, wide, left }, i) => {
-    // Sparks as far apart on a long curve as on a short one.
-    const curves = DIGITS[digit];
-    const lengths = curves.map(([x0, y0, x1, y1, x2, y2]) => Math.hypot((x1 - x0) * wide, (y1 - y0) * tall) + Math.hypot((x2 - x1) * wide, (y2 - y1) * tall));
-    const all = lengths.reduce((sum, long) => sum + long, 0);
-    curves.forEach(([x0, y0, x1, y1, x2, y2], c) => {
-      const count = Math.round((sparks * lengths[c]) / all);
-      for (let k = 0; k < count; k++) {
-        const t = (k + 0.5) / count;
-        const [a, b, d] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
-        const toX = left + (a * x0 + b * x1 + d * x2) * wide + random(2, -2) * size;
-        const toY = y + (a * y0 + b * y1 + d * y2 - 0.5) * tall + random(2, -2) * size;
-        // The air stops a spark after its speed / drag, which is right at its place.
-        addSpark(x, y, (toX - x) * drag, (toY - y) * drag, random(...life), hue + i * 0.2, drag, 2, 1.7, 1);
-      }
-    });
+    for (const [atX, atY] of digitPoints(digit, left, y - tall / 2, wide, tall, sparks)) {
+      const toX = atX + random(2, -2) * size;
+      const toY = atY + random(2, -2) * size;
+      // The air stops a spark after its speed / drag, which is right at its place.
+      addSpark(x, y, (toX - x) * drag, (toY - y) * drag, random(...life), hue + i * 0.2, drag, 2, 1.7, 1);
+    }
   });
   lights.push({ x, y, hue, power: 1, age: 0 });
 }
@@ -1171,6 +1185,7 @@ function burst(rocket) {
 
 /** Everything that happens on a beat. */
 function onBeat(index) {
+  turnYear(index);
   const due = index + FLIGHT_BEATS;
   if (due >= BEATS.length) return;
   const act = actAt(BEATS[due] + 0.05);
@@ -1178,6 +1193,11 @@ function onBeat(index) {
   const every = REDUCED.matches && act.every ? Math.max(act.every, 8) : act.every;
   if (every && due % every === 0) {
     const flight = BEATS[due] - time;
+    if (edition === 'newyear' && due === YEAR_TURN) {
+      // One on each side of the year as it turns, small enough to leave the digits free.
+      for (const x of [0.08, 0.92]) launch(flight, { x: width * x, y: height * 0.14 }, act.power * 0.45);
+      return;
+    }
     if (edition === 'newyear' && due >= YEAR_BEATS[0] - YEAR_BEFORE) {
       if (YEAR_BEATS.includes(due)) {
         launch(flight, { x: width / 2, y: height * YEAR_SKY.up }, 1, true);
@@ -1664,44 +1684,118 @@ function drawShell(music, x, y, from, to) {
   const phase = ((music.beat % 1) + 1) % 1;
   const light = song.paused || REDUCED.matches ? 0 : 0.4 * (1 - phase) ** 1.5;
   const shell = mix(from, to, 1 - (1 - phase) ** 2);
+  drawRing(x, y, shell, [1, 0.9, 0.6], light);
+}
+
+function drawRing(x, y, shell, [r, g, b2], light) {
   for (let i = 0; i < NOVA_RAYS && light > 0.02; i++) {
     const [a, b, c] = [i, i + 0.5, i + 1].map((at) => (at / NOVA_RAYS) * TAU);
     const [bx, by] = [x + Math.cos(b) * shell, y + Math.sin(b) * shell];
-    screen.curve(x + Math.cos(a) * shell, y + Math.sin(a) * shell, bx, by, x + Math.cos(c) * shell, y + Math.sin(c) * shell, 1, 0.9, 0.6, light * mix(0.12, 1, room(bx, by)));
+    screen.curve(x + Math.cos(a) * shell, y + Math.sin(a) * shell, bx, by, x + Math.cos(c) * shell, y + Math.sin(c) * shell, r, g, b2, light * mix(0.12, 1, room(bx, by)));
   }
 }
 
+/** Where the year stands on the road: its middle, its foot and its height, which swells before the
+ *  year turns and jumps when it does. */
+function yearOnRoad() {
+  const turned = beatAt(time) - YEAR_TURN; // in beats, negative before
+  const swell = turned < 0 ? 0.2 * tensionAt(turned) : 0.4 * Math.exp(-turned * 1.2);
+  const tall = yearTall(YEAR_ROAD) * mix(0.85, 1.1, rush) * Math.min(1, amountOf(BUILD.nova)) * (1 + swell);
+  return {
+    turned, x: width / 2 + width * SKY_TURN - sky, foot: camera.horizon - 6 * size,
+    // It never outgrows the window.
+    tall: Math.min(tall, yearTall({ ...YEAR_ROAD, tall: 1, wide: 0.97 })),
+  };
+}
+
+/** How close the turn of the year is, 0 to 1. */
+const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
+
 /**
- * The next year at the end of the road, two digits on each side of the little flower. Each digit
- * grows from the horizon with its part of the sound, bass on the left and treble on the right,
- * and lights run along it like bulbs, every other one lit with each beat.
+ * The year at the end of the road, two digits on each side of the little flower: the old one until
+ * the warp, the next one from then on. Each digit grows from the horizon with its part of the
+ * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
+ * one lit with each beat. Before the turn, the digits that change are hit on every beat, glow and
+ * shake, and then collapse; on the beat the new ones jump out.
  */
 function drawYear(music) {
-  const x = width / 2 + width * SKY_TURN - sky;
-  const tall = yearTall(YEAR_ROAD) * mix(0.85, 1.1, rush) * Math.min(1, amountOf(BUILD.nova));
+  const { turned, x, foot, tall } = yearOnRoad();
   if (view < 0.01 || x - tall * 2 > width) return;
-  const foot = camera.horizon - 6 * size;
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
-  yearPlaces(x, tall, YEAR_ROAD.open).forEach(({ digit, wide, left }, i) => {
+  const tension = tensionAt(turned);
+  const flash = turned < 0 ? 0 : Math.exp(-turned * 0.9);
+  yearPlaces(x, tall, YEAR_ROAD.open, turned < 0 ? oldYear : newYear).forEach(({ digit, wide, left }, i) => {
     const heard = skyLevels.slice(Math.floor(i * perDigit), Math.floor((i + 1) * perDigit));
     const loud = heard.reduce((sum, value) => sum + value, 0) / heard.length;
     const high = tall * (0.72 + 0.35 * loud + 0.05 * music.pulse);
-    const top = foot - high;
-    const tint = WARM[(i + 3) % WARM.length].map((value) => mix(1, value, 0.85)); // purple, red, orange, yellow
+    const changes = oldYear[i] !== newYear[i];
+    let grown = 1;
+    let shake = 0;
+    if (changes && turned < 0) {
+      grown = (1 + 0.3 * tension * Math.exp(-(turned - Math.floor(turned)) * 5)) * (1 - 0.95 * smooth(turned * 2 + 1));
+      shake = Math.sin(time * 75) * tall * 0.035 * tension ** 2;
+    } else if (changes) {
+      grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
+    }
+    // They grow around their middle.
+    const [across, down] = [wide * grown, high * grown];
+    const from = left + (wide - across) / 2 + shake;
+    const top = foot - high / 2 - down / 2;
+    const own = WARM[(i + 3) % WARM.length]; // purple, red, orange, yellow
+    const tint = own.map((value, k) => mix(mix(1, value, 0.85), changes && tension ? YEAR_HOT[k] : 1, Math.max(tension, flash * 0.8)));
+    // The others step back while the turn comes closer.
+    const light = mix(0.5, 1, loud) * (changes ? 1 + tension : mix(1, 0.4, tension)) * (1 + flash);
     const thick = Math.max(2.5, tall * 0.022);
     for (const [k, [x0, y0, x1, y1, x2, y2]] of DIGITS[digit].entries()) {
       // Three strokes side by side, so that it reads as a bold digit; the middle one is white.
       for (const off of [-thick, 0, thick]) {
-        stroke(left + x0 * wide + off, top + y0 * high + off * 0.5, left + x1 * wide + off, top + y1 * high + off * 0.5, left + x2 * wide + off, top + y2 * high + off * 0.5,
-          off ? tint : [1, 1, 1], mix(0.5, 1, loud));
+        stroke(from + x0 * across + off, top + y0 * down + off * 0.5, from + x1 * across + off, top + y1 * down + off * 0.5, from + x2 * across + off, top + y2 * down + off * 0.5,
+          off ? tint : [1, 1, 1], light);
       }
-      const [bx, by] = [left + x0 * wide, top + y0 * high];
+      const [bx, by] = [from + x0 * across, top + y0 * down];
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
       for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, YELLOW, lit);
     }
   });
   drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2);
+  // The turn itself sends out three strong rings, half a beat apart.
+  for (let i = 0; i < 3 && turned >= 0; i++) {
+    const p = (turned - i / 2) / 3;
+    if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i], 1.1 * (1 - p) ** 1.5);
+  }
+}
+
+/** Sparks off the digits that change: some on every beat before the turn, all of them at it. */
+function shatterYear(share) {
+  const { x, foot, tall } = yearOnRoad();
+  yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ digit, wide, left }, i) => {
+    if (oldYear[i] === newYear[i]) return;
+    const [midX, midY] = [left + wide / 2, foot - tall / 2];
+    for (const [atX, atY] of digitPoints(digit, left, foot - tall, wide, tall, Math.round(YEAR_SHARDS * share))) {
+      // Fast and short, so that they are out of the way of the digits at once.
+      const fast = random(13, 5);
+      addSpark(atX, atY, (atX - midX) * fast + random(60, -60), (atY - midY) * fast + random(20, -90), random(1.3, 0.5) * mix(0.5, 1, share),
+        random(0.45), 1.8, 110, random(1.5, 0.7), 1);
+    }
+    if (share === 1) lights.push({ x: midX, y: midY, hue: 0.1, power: 1, age: 0 });
+  });
+}
+
+/** The turn of the year on the road, beat by beat: sparks now, and the sound of the next beat, so
+ *  that it is exactly on it. */
+function turnYear(index) {
+  // There is no road with reduced motion.
+  if (edition !== 'newyear' || REDUCED.matches) return;
+  const turned = index - YEAR_TURN;
+  if (turned >= -YEAR_TENSE && turned < 0) shatterYear(0.04 + 0.12 * tensionAt(turned));
+  // After a jump into the middle of the beat it is too late.
+  else if (turned === 0 && time - BEATS[index] < 0.3) shatterYear(1);
+  const next = turned + 1;
+  const wait = Math.max(0, BEATS[index + 1] - time);
+  const chord = CHORDS[Math.floor((index + 1) / 4)];
+  if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, chord, tensionAt(next), BEAT_SECONDS);
+  else if (next === 0) sound.strike(wait, chord);
 }
 
 // ---------------------------------------------------------------- the forest at the end

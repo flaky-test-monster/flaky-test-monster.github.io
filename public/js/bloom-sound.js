@@ -1,6 +1,6 @@
 /**
  * The sounds of the ASCII garden, made with Web Audio so that they can be part of the song: a
- * short pluck for a shot and a small chord for a hit. The page says when and in which chord;
+ * short pluck for a shot, a small chord for a hit, and the turn of the year. The page says when and in which chord;
  * this module only plays. The song itself stays an <audio> element, until a video is recorded:
  * then it goes through here too, for good, because the recording needs both in one track.
  */
@@ -30,6 +30,8 @@ function pitch(chord, n) {
 export function createSound(echo, given = null) {
   let context = given;
   let out = null;
+  let dry = null; // the same without the echo, for what is low or noisy
+  let hiss = null; // two seconds of noise, made once
   let mix = null; // all there is to hear, for the speakers and a recording
   let speakers = null;
   let film = null; // the recording's copy: { gain, track }
@@ -39,6 +41,9 @@ export function createSound(echo, given = null) {
     out = context.createGain();
     out.gain.value = VOLUME;
     mix = context.createGain();
+    dry = context.createGain();
+    dry.gain.value = VOLUME;
+    dry.connect(mix);
     speakers = context.createGain();
     speakers.gain.value = muted ? 0 : 1;
     mix.connect(speakers).connect(context.destination);
@@ -73,6 +78,43 @@ export function createSound(echo, given = null) {
     osc.connect(filter).connect(gain).connect(out);
     osc.start(at);
     osc.stop(at + length + 0.02);
+  }
+
+  /** A drum: a tone that falls. */
+  function drum({ at, from, to, length, loud }) {
+    const osc = context.createOscillator();
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + length * 0.35);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(loud, at + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    osc.connect(gain).connect(dry);
+    osc.start(at);
+    osc.stop(at + length + 0.02);
+  }
+
+  /** Noise that swells up (rises) or dies away, its brightness going from one frequency to another. */
+  function noise({ at, length, loud, from, to, rises = false }) {
+    if (!hiss) {
+      hiss = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const samples = hiss.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    const source = context.createBufferSource();
+    source.buffer = hiss;
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = rises ? 'bandpass' : 'lowpass';
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + length);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(loud, at + (rises ? length * 0.94 : 0.004));
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    source.connect(filter).connect(gain).connect(dry);
+    source.start(at);
+    source.stop(at + length + 0.02);
   }
 
   const ready = () => context && (given || context.state === 'running');
@@ -139,6 +181,32 @@ export function createSound(echo, given = null) {
         note({ at: at + i * spread, frequency: pitch(chord, 6 + i), type: 'sine', length: 0.7, loud: 0.5, bright: 9000 });
       }
       note({ at, frequency: pitch(chord, 0), type: 'triangle', length: 0.4, loud: 0.7, bright: 1500, slide: 2 });
+    },
+
+    /**
+     * A beat before the turn of the year: a drum, a note that climbs, and a rush of air toward the
+     * next beat. @param {number} tension 0 to 1, how close it is @param {number} beat its length in seconds
+     */
+    tick(wait, chord, tension, beat) {
+      if (!ready()) return;
+      const at = context.currentTime + wait;
+      // Twice as fast right before it.
+      for (const half of tension > 0.7 ? [0, 0.5] : [0]) {
+        drum({ at: at + half * beat, from: 150 + 90 * tension, to: 55, length: 0.3, loud: (0.8 + 1.2 * tension) * (half ? 0.6 : 1) });
+        note({ at: at + half * beat, frequency: pitch(chord, 3 + Math.round(tension * 6) + (half ? 1 : 0)), type: 'square', length: 0.16, loud: 0.15 + 0.25 * tension, bright: 5000 });
+      }
+      noise({ at, length: beat, loud: 0.15 + 0.9 * tension ** 2, from: 400 + 1200 * tension, to: 1200 + 6000 * tension, rises: true });
+    },
+
+    /** The turn of the year: a boom, a crash and a wide chord that rings. */
+    strike(wait, chord) {
+      if (!ready()) return;
+      const at = context.currentTime + wait;
+      drum({ at, from: 190, to: 36, length: 1.6, loud: 1.7 });
+      noise({ at, length: 2.4, loud: 0.7, from: 12000, to: 500 });
+      for (let i = 0; i < 9; i++) {
+        note({ at: at + i * 0.018, frequency: pitch(chord, i), type: i % 2 ? 'triangle' : 'sawtooth', length: 2.4 - i * 0.1, loud: i % 2 ? 0.3 : 0.13, bright: 7000 });
+      }
     },
   };
 }

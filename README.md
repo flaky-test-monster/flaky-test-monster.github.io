@@ -621,8 +621,10 @@ are there and at 3:01, marked `*` on the seek bar.
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The address then ends in `?christmas`, so a link
   opens this edition.
-- **New Year's Eve edition:** the other switch puts the next year there (in January the one that
-  has just begun), in lights: each digit grows with its part of the sound. Everything is in
+- **New Year's Eve edition:** the other switch puts the year there, in lights: the old one until
+  2:30, then the next one (in January the one that has just begun). For eight beats the digits that
+  change are hit on every beat, glow and shake, with drums and a rush of air; on the first beat of
+  the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. Everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
   The last seconds and the end screen say “Happy New Year!” before the thanks. With
