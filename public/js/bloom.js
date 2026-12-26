@@ -201,6 +201,8 @@ const FULL = 345;
 const STREAK = 8;
 const MOST_TIMES = 5;
 const BEST_KEY = 'bloom-best';
+/** Whether the characters glow, in the browser's storage. */
+const GLOW_KEY = 'bloom-glow';
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
 
@@ -1945,6 +1947,21 @@ $('edition').addEventListener('click', () => {
   showEdition();
 });
 showEdition();
+
+/** The switch between hard characters and soft ones with a glow. The browser remembers it. */
+let glow = false;
+try { glow = localStorage.getItem(GLOW_KEY) === 'on'; } catch { /* storage is switched off */ }
+function showGlow() {
+  screen.setGlow(glow);
+  $('glow').setAttribute('aria-pressed', glow);
+}
+$('glow').addEventListener('click', () => {
+  glow = !glow;
+  try { localStorage.setItem(GLOW_KEY, glow ? 'on' : 'off'); } catch { /* not kept */ }
+  showGlow();
+});
+showGlow();
+
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
 $('mute').addEventListener('click', () => {
   muted = !muted;
@@ -2023,6 +2040,7 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'l') seekTo(song.currentTime + 5);
   else if (event.key === 'j') seekTo(song.currentTime - 5);
   else if (event.key === 'm') $('mute').click();
+  else if (event.key === 'g') $('glow').click();
   else if (event.key === 'v' && !film) openVideo();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
 });
@@ -2031,7 +2049,7 @@ for (const type of ['keydown', 'pointerup', 'touchend']) addEventListener(type, 
 addEventListener('keyup', (event) => steerKey(event.key, false, false));
 addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = keys.fire = keys.mouse = false; });
 // After a click on a control the keys go back to the flower. detail is 0 for the keyboard.
-for (const control of document.querySelectorAll('footer button')) {
+for (const control of document.querySelectorAll('.chrome button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
 }
 $('seek').addEventListener('pointerup', () => $('seek').blur());

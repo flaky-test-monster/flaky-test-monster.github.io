@@ -3,8 +3,9 @@
  * per character; each character is then the one whose shape is closest to its six samples.
  * That is what makes slow movement look smooth: a line that crosses a cell goes through
  * several characters on its way instead of jumping from cell to cell. WebGL puts the
- * characters on the canvas, without WebGL a 2D canvas does. They are hard: each pixel is either
- * the color of its character or black, with no antialiased edges and no glow.
+ * characters on the canvas, without WebGL a 2D canvas does. Normally they are
+ * hard: each pixel is either the color of its character or black. With setGlow() they are
+ * antialiased and have a soft glow (only WebGL draws the glow itself).
  */
 
 /** Characters to choose from; the first must be the space. */
@@ -21,6 +22,8 @@ const MAX_COLUMNS = 260;
 /** The most canvas pixels per CSS pixel. Up to here the canvas has exactly the pixels of the
  *  display: scaling it would make the hard edges uneven. */
 const MAX_DENSITY = 4;
+/** The same with the glow, which costs a lot more per pixel and has no hard edges to keep. */
+const MAX_DENSITY_GLOW = 2;
 /** A pixel belongs to a character from this part of its strongest pixel on. It is measured per
  *  character, so that the thin ones do not vanish at small sizes. */
 const INK_FROM = 0.5;
@@ -42,9 +45,11 @@ void main() {
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D cells;   // color, and the character's number in alpha
+uniform sampler2D light;   // the same, read smoothly for the glow
 uniform sampler2D glyphs;
 uniform ivec2 cell;        // size of a character in pixels
 uniform float canvasHeight;
+uniform bool glowing;
 out vec4 result;
 void main() {
   // Whole numbers only, so that every pixel of a character lands on one pixel of the canvas.
@@ -53,7 +58,18 @@ void main() {
   int glyph = int(here.a * 255.0 + 0.5);
   ivec2 inside = at % cell;
   float ink = texelFetch(glyphs, ivec2(glyph * cell.x + inside.x, inside.y), 0).r;
-  result = vec4(ink > 0.5 ? here.rgb : vec3(0.0), 1.0);
+  result = vec4(here.rgb * ink, 1.0);
+  if (!glowing) return;
+  vec2 middle = vec2(gl_FragCoord.x, canvasHeight - gl_FragCoord.y) / vec2(cell);
+  vec2 grid = vec2(textureSize(light, 0));
+  vec3 glow = vec3(0.0);
+  for (int i = 0; i < 12; i++) {
+    float turn = float(i) * 2.39996;
+    float reach = 0.7 + float(i) * 0.3;
+    vec2 offset = vec2(cos(turn) * reach * 1.7, sin(turn) * reach);
+    glow += texture(light, (middle + offset) / grid).rgb * (1.0 - float(i) / 14.0);
+  }
+  result.rgb = result.rgb * 1.12 + glow * glow * 0.012 + glow * 0.012;
 }`;
 
 /** @param {HTMLCanvasElement} canvas */
@@ -69,15 +85,16 @@ export function createScreen(canvas) {
   let across = 0, down = 0; // size of the light buffers
   let scaleX = 1, scaleY = 1; // CSS pixels to samples
   let scene, trail, cells;
-  let ink; // the atlas as numbers, 1 where a character is
+  let ink; // the atlas as numbers: how much of a character is in each pixel, 0 to 255
   let picture; // the pixels of the 2D canvas
   let where = null; // WebGL uniform locations
+  let glowing = false;
+  let lastSize = null; // what resize() was called with
 
   // ---------------- characters
 
   /** Makes every pixel of the atlas black or white: canvas text is always antialiased. */
   function harden(pixels) {
-    ink = new Uint8Array(atlas.width * atlas.height);
     for (let i = 0; i < GLYPHS.length; i++) {
       const spots = [];
       for (let y = 0; y < cellHeight; y++) {
@@ -85,8 +102,7 @@ export function createScreen(canvas) {
       }
       const most = spots.reduce((max, spot) => Math.max(max, pixels[spot * 4]), 0);
       for (const spot of spots) {
-        ink[spot] = most && pixels[spot * 4] >= most * INK_FROM ? 1 : 0;
-        pixels.fill(ink[spot] * 255, spot * 4, spot * 4 + 3);
+        pixels.fill(most && pixels[spot * 4] >= most * INK_FROM ? 255 : 0, spot * 4, spot * 4 + 3);
       }
     }
   }
@@ -111,8 +127,11 @@ export function createScreen(canvas) {
       pen.restore();
     }
     const image = pen.getImageData(0, 0, atlas.width, atlas.height);
-    harden(image.data);
-    pen.putImageData(image, 0, 0);
+    if (!glowing) {
+      harden(image.data);
+      pen.putImageData(image, 0, 0);
+    }
+    ink = Uint8Array.from({ length: atlas.width * atlas.height }, (_, i) => image.data[i * 4]);
     const shapes = Array.from(GLYPHS, (_, i) => {
       const shape = new Float32Array(ACROSS * DOWN);
       for (let y = 0; y < cellHeight; y++) {
@@ -160,25 +179,27 @@ export function createScreen(canvas) {
     }
     gl.useProgram(program);
     gl.bindVertexArray(gl.createVertexArray());
-    where = Object.fromEntries(['cells', 'glyphs', 'cell', 'canvasHeight']
+    where = Object.fromEntries(['cells', 'light', 'glyphs', 'cell', 'canvasHeight', 'glowing']
       .map((name) => [name, gl.getUniformLocation(program, name)]));
-    for (const unit of [0, 1]) {
+    [gl.NEAREST, gl.LINEAR, gl.NEAREST].forEach((filter, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    }
+    });
     gl.uniform1i(where.cells, 0);
-    gl.uniform1i(where.glyphs, 1);
+    gl.uniform1i(where.light, 1);
+    gl.uniform1i(where.glyphs, 2);
   }
 
   function sizeGl() {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2i(where.cell, cellWidth, cellHeight);
     gl.uniform1f(where.canvasHeight, canvas.height);
-    gl.activeTexture(gl.TEXTURE1);
+    gl.uniform1i(where.glowing, glowing ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE2);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
   }
 
@@ -268,7 +289,9 @@ export function createScreen(canvas) {
      * @param {number} width @param {number} height size of the window in CSS pixels
      * @param {number} [density] pixels of the canvas for each of them; a video sets its own
      */
-    resize(width, height, density = Math.min(devicePixelRatio || 1, MAX_DENSITY)) {
+    resize(width, height, density) {
+      lastSize = [width, height, density];
+      density ??= Math.min(devicePixelRatio || 1, glowing ? MAX_DENSITY_GLOW : MAX_DENSITY);
       let size = (width < 700 ? FONT_SMALL : FONT_LARGE) * coarse;
       size = Math.max(size, width / MAX_COLUMNS / 0.6);
       cellWidth = Math.max(4, Math.round(size * 0.6 * density));
@@ -287,6 +310,17 @@ export function createScreen(canvas) {
       prepareGlyphs();
       if (flat) picture = flat.createImageData(canvas.width, canvas.height);
       if (where) sizeGl();
+    },
+
+    /**
+     * Chooses between hard characters and antialiased ones with a glow, at any time.
+     * @param {boolean} on
+     */
+    setGlow(on) {
+      glowing = on;
+      // Hard edges, also where the canvas does not have exactly the pixels of the display.
+      canvas.style.imageRendering = on ? 'auto' : 'pixelated';
+      if (lastSize) screen.resize(...lastSize);
     },
 
     /**
@@ -414,16 +448,20 @@ export function createScreen(canvas) {
           let key = 0;
           for (let k = samples - 1; k >= 0; k--) key = key * LEVELS + Math.round(Math.min(1, seen[k] * gain) * (LEVELS - 1));
           const full = Math.max(r, g, b);
+          // With the glow, very bright light burns toward white.
+          const burn = glowing ? Math.min(0.6, Math.max(0, most - 1.5) * 0.25) : 0;
           const level = Math.min(1, (most - 0.035) * 12) * (0.2 + 0.8 * bright ** 0.8) * 255;
-          cells[out] = (r / full) * level;
-          cells[out + 1] = (g / full) * level;
-          cells[out + 2] = (b / full) * level;
+          cells[out] = (r / full + (1 - r / full) * burn) * level;
+          cells[out + 1] = (g / full + (1 - g / full) * burn) * level;
+          cells[out + 2] = (b / full + (1 - b / full) * burn) * level;
           cells[out + 3] = lookup[key];
         }
       }
       if (where) {
-        gl.activeTexture(gl.TEXTURE0);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+        for (const unit of glowing ? [0, 1] : [0]) {
+          gl.activeTexture(gl.TEXTURE0 + unit);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } else if (flat) {
         const { data } = picture;
@@ -432,7 +470,7 @@ export function createScreen(canvas) {
           const inside = (y % cellHeight) * atlas.width;
           for (let x = 0; x < canvas.width; x++, i += 4) {
             const cell = (line + Math.floor(x / cellWidth)) * 4;
-            const on = ink[inside + cells[cell + 3] * cellWidth + (x % cellWidth)];
+            const on = ink[inside + cells[cell + 3] * cellWidth + (x % cellWidth)] / 255;
             data[i] = on * cells[cell];
             data[i + 1] = on * cells[cell + 1];
             data[i + 2] = on * cells[cell + 2];
