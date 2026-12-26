@@ -5,8 +5,10 @@
 
 /** The elements whose text is one entry each, unless they hold another of these. */
 const BLOCKS = 'h1, h2, h3, h4, p, li, figcaption, summary, dt, dd';
+/** The spaceship page has its lyrics in a dialog, which is there to be read. */
+const LYRICS_DIALOG = 'dialog[data-lyrics-dialog]';
 /** What a visitor who opens the page does not read there. */
-const SKIPPED = '[hidden], [aria-hidden="true"], script, style, noscript, template, nav, dialog, .visually-hidden';
+const SKIPPED = `[hidden], [aria-hidden="true"], script, style, noscript, template, nav, dialog:not(${LYRICS_DIALOG}), .visually-hidden`;
 /** The Rochuspark deck draws its slides from this list in its script, so they are read there. */
 const SLIDES = /const SLIDES = \[([\s\S]*?)\n\s*\];/;
 /** The number in the address of the first of them: the deck's cover is #1. */
@@ -61,7 +63,9 @@ function readPage(page, html) {
   for (const element of doc.querySelectorAll(BLOCKS)) {
     if (element.querySelector(BLOCKS)) continue;
     const text = element.textContent.replace(/\s+/g, ' ').trim();
-    if (text) add(text, linkTo(page.href, text), /^H\d$/.test(element.tagName));
+    // A link cannot point into a dialog, which is closed when the page opens.
+    const href = element.closest(LYRICS_DIALOG) ? page.href : linkTo(page.href, text);
+    if (text) add(text, href, /^H\d$/.test(element.tagName));
   }
   return entries;
 }

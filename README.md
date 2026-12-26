@@ -156,7 +156,8 @@ admin page (`admin/`, which asks for a sign-in) included, and the Flaky Test Mon
   - **Offline:** on GitHub Pages, the first visit of the start page keeps every page with its
     scripts and styles (`public/sw.js`), and photos are kept once seen. Online, pages always
     come fresh from the network. Songs, videos, votes, the 3D viewer and models that load from
-    other servers need a connection. With `npm start`, only what was opened before is kept.
+    other servers need a connection. With `npm start`, the start page is
+    kept and whatever else was opened before.
   - **Files:** `public/start.webmanifest`, `public/js/install.js`, `public/sw.js` (served at
     `/sw.js`) and the icons `public/media/monster/icon-*.png`, the filled-in ASCII monster.
 - **The model** is `public/media/monster/flaky.mesh`, about 15,000 triangles made from the
