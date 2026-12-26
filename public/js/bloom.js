@@ -317,6 +317,8 @@ const EDITIONS = {
   christmas: 'Christmas edition: shoot the big flowers in the bloom, and run to the tree at the end of the road.',
   newyear: "New Year's Eve edition: shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.",
 };
+/** What the New Year's Eve edition says at the end, before the thanks. */
+const wish = () => (edition === 'newyear' ? 'Happy New Year!' : '');
 let edition = Object.keys(EDITIONS).find((name) => new URLSearchParams(location.search).has(name)) ?? ''; // '' is the usual garden
 /** The year to welcome: the next one, and in January the one that has just begun. */
 const today = new Date();
@@ -2031,7 +2033,7 @@ function showOpening() {
     const look = { font: pageFont, still: REDUCED.matches };
     if (on) {
       drawOpening(openingContext, size, now, { title: titleArt, ...look });
-      drawThanks(openingContext, size, now, look);
+      drawThanks(openingContext, size, now, { wish: wish(), ...look });
     }
   }
   opening = on;
@@ -2160,7 +2162,7 @@ song.addEventListener('ended', () => {
   time = 0;
   over = true;
   ended = clock;
-  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} Thx to Valentin!`;
+  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} ${wish() && `${wish()} `}Thx to Valentin!`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
   if (film) finishFilm();
@@ -2391,7 +2393,7 @@ async function startFilm() {
   sound.mute(muted);
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
-    title: title.checked ? titleArt : '',
+    title: title.checked ? titleArt : '', wish: wish(),
     start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));

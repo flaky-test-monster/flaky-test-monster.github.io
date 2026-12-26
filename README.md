@@ -624,7 +624,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **New Year's Eve edition:** the other switch puts the next year there (in January the one that
   has just begun), in lights: each digit grows with its part of the sound. Everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
-  big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky. With
+  big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
+  The last seconds and the end screen say “Happy New Year!” before the thanks. With
   reduced motion the fireworks are fewer, and the year is only in them. The address
   ends in `?newyear`.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the

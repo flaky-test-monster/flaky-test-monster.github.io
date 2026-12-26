@@ -48,17 +48,18 @@ export class Picture {
   /**
    * @param {HTMLCanvasElement} canvas what is recorded
    * @param {HTMLCanvasElement} stage the garden's own canvas
-   * @param {{ format: keyof FORMATS, title: string, score: boolean, font: string, start: number,
-   *   length: number }} options title is ASCII art, or empty for no opening and no thanks; start and length
-   *   are those of the part of the song, in seconds
+   * @param {{ format: keyof FORMATS, title: string, wish: string, score: boolean, font: string, start: number,
+   *   length: number }} options title is ASCII art, or empty for no opening and no thanks; wish is said before
+   *   the thanks, if it is not empty; start and length are those of the part of the song, in seconds
    */
-  constructor(canvas, stage, { format, title, score, font, start, length }) {
+  constructor(canvas, stage, { format, title, wish, score, font, start, length }) {
     this.size = FORMATS[format];
     canvas.width = this.size.width * this.size.density;
     canvas.height = this.size.height * this.size.density;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.stage = stage;
     this.title = title;
+    this.wish = wish;
     this.score = score;
     this.font = font;
     this.words = [];
@@ -103,7 +104,7 @@ export class Picture {
     if (this.title) {
       // In the middle of the song there is a lot behind it.
       drawOpening(ctx, this.size, at / this.speed, { title: this.title, font: this.font, shade: this.midSong });
-      drawThanks(ctx, this.size, time, { font: this.font });
+      drawThanks(ctx, this.size, time, { wish: this.wish, font: this.font });
     }
     if (light < 1) {
       ctx.globalAlpha = 1 - light;
