@@ -31,6 +31,19 @@ const HEAD_W = 40;
 const HEAD_H = 28;
 const HEAD_SPEED = 280;
 
+/** On the touch screen: a finger that moves this far (CSS px) sideways swipes, else it taps. */
+const SWIPE_SLOP = 8;
+/** The cutter goes this much farther than the finger, so a thumb reaches the whole rail. */
+const SWIPE_GAIN = 1.25;
+/** It is this much faster after a finger than with the keys, or it would trail behind. */
+const SWIPE_SPEED = 2;
+/** A tap cuts for this long (seconds): enough for any one monster in the beam. */
+const TAP_CUT = 0.3;
+/** A finger resting this long (ms) without a swipe keeps cutting until it lifts. */
+const HOLD_MS = 200;
+/** In full screen a tap in this top share of the game brings the deck back and does not cut. */
+const DECK_TAP_SHARE = 0.2;
+
 /** Hit points the beam burns per second: a monster has 1 (the top row 1.5), a flyer 2. */
 const BEAM_DAMAGE = 7;
 /** Tube heat per second of firing; at 1 the tube is overheated. */
@@ -504,6 +517,11 @@ function initGame(root) {
   }
 
   const keys = { left: false, right: false, fire: false };
+  /** The fingers on the game's screen, by pointer id. */
+  const touches = new Map();
+  /** Where on the rail the swipes send the cutter (null: nowhere), and when a tap's cut ends. */
+  let swipeGoal = null;
+  let tapEnd = 0;
   let best = 0;
   try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
 
@@ -1190,6 +1208,24 @@ function initGame(root) {
   /** The cutter keeps its speed on a narrow rail, and is faster on a longer one. */
   const headSpeed = () => HEAD_SPEED * Math.max(1, wider);
 
+  const onRail = (x) => Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, x));
+
+  /** What the player's keys and fingers ask for, in the form the autopilot's answer has. */
+  function handInput() {
+    for (const touch of touches.values()) {
+      if (touch.swiping || touch.holding || touch.forDeck || performance.now() - touch.since < HOLD_MS) continue;
+      touch.holding = true;
+      tapEnd = g.t + TAP_CUT;
+      takeOver();
+    }
+    const fire = keys.fire || g.t < tapEnd || [...touches.values()].some((touch) => touch.holding);
+    if (keys.left || keys.right) swipeGoal = null;
+    if (swipeGoal === null) return { left: keys.left, right: keys.right, fire };
+    const way = onRail(swipeGoal) - g.x;
+    if (!way) swipeGoal = null;
+    return { left: way < 0, right: way > 0, fire, distance: Math.abs(way), speed: SWIPE_SPEED };
+  }
+
   function update(dt) {
     g.t += dt;
     // The song is the clock; without it (not loaded, or ended) the game keeps the same time.
@@ -1198,14 +1234,16 @@ function initGame(root) {
     g.invulnerable = Math.max(0, g.invulnerable - dt);
     g.bannerTime = Math.max(0, g.bannerTime - dt);
     g.pulse = Math.max(0, (g.pulse ?? 0) - dt * 2);
+    // The hand first: a finger resting on the screen takes over from the autopilot.
+    const hand = handInput();
     if (autopilot) g.autoUsed = true;
-    const input = autopilot ? pilot() : keys;
+    const input = autopilot ? pilot() : hand;
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     // The autopilot stops right at its goal: a whole step past it and back again would shake,
     // most of all at 30 frames a second (an iPhone in Low Power Mode).
-    const step = Math.min(headSpeed() * dt, input.distance ?? Infinity);
-    g.x = Math.min(W - HEAD_W / 2 - 4, Math.max(HEAD_W / 2 + 4, g.x + move * step));
+    const step = Math.min(headSpeed() * (input.speed ?? 1) * dt, input.distance ?? Infinity);
+    g.x = onRail(g.x + move * step);
 
     let firing = false;
     if (g.overheated) {
@@ -1614,7 +1652,8 @@ function initGame(root) {
     screen.hidden = false;
   }
 
-  const showTitle = () => showScreen('', 'Save the world with DIY', '← → move · Space cuts', '▶');
+  const touchFirst = matchMedia('(pointer: coarse)');
+  const showTitle = () => showScreen('', 'Save the world with DIY', touchFirst.matches ? 'Swipe to move · Tap to cut' : '← → move · Space cuts', '▶');
   const showPaused = () => showScreen('', 'Paused', '', '▶');
 
   const clock = (seconds) => {
@@ -1669,6 +1708,9 @@ function initGame(root) {
 
   function releaseKeys() {
     keys.left = keys.right = keys.fire = false;
+    touches.clear();
+    swipeGoal = null;
+    tapEnd = 0;
   }
 
   function startGame() {
@@ -1961,6 +2003,43 @@ function initGame(root) {
     button.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
+  // Fingers on the game's screen: a swipe moves the cutter along with it (from where it is, so
+  // the finger need not be on it), a tap cuts, a finger held still keeps cutting, also while it
+  // then slides. A second finger can cut while the first one steers.
+  const atTop = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return event.clientY - box.top < box.height * DECK_TAP_SHARE;
+  };
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' || g.state !== 'playing') return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    touches.set(event.pointerId, {
+      x: event.clientX, since: performance.now(), swiping: false, holding: false, forDeck: isFull() && atTop(event),
+    });
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    const touch = touches.get(event.pointerId);
+    if (!touch) return;
+    const dx = event.clientX - touch.x;
+    if (!touch.swiping && Math.abs(dx) < SWIPE_SLOP) return;
+    if (!touch.swiping) takeOver();
+    touch.swiping = true;
+    touch.x = event.clientX;
+    swipeGoal = onRail((swipeGoal ?? g.x) + dx * SWIPE_GAIN * (W / canvas.clientWidth));
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    const touch = touches.get(event.pointerId);
+    touches.delete(event.pointerId);
+    if (!touch || touch.swiping || touch.holding || touch.forDeck) return;
+    takeOver();
+    tapEnd = g.t + TAP_CUT;
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, (event) => touches.delete(event.pointerId));
+  }
+  canvas.addEventListener('contextmenu', (event) => { if (touches.size) event.preventDefault(); });
+
   // Full screen: the game (the stage) as big as the screen, the deck over it.
   const stage = root.querySelector('.stage');
   const fullKey = root.querySelector('[data-fullscreen]');
@@ -2000,12 +2079,15 @@ function initGame(root) {
   /**
    * In full screen the deck fades away a moment after the last move or tap (only while the
    * song plays: the CSS keeps it otherwise); this brings it back and starts the wait again.
-   * Holding the touch pad's keys is playing, not reaching for the deck.
+   * Holding the touch pad's keys is playing, not reaching for the deck, and so are fingers on
+   * the game while you fly, except at its top: the deck would cover the cutter at every tap.
    * @param {Event} [event]
    */
   let idleTimer = 0;
   function wakeDeck(event) {
     if (event?.target.closest?.('.game-pad')) return;
+    const finger = event?.target === canvas && event.pointerType !== 'mouse';
+    if (finger && g.state === 'playing' && !autopilot && !atTop(event)) return;
     stage.classList.remove('is-idle');
     clearTimeout(idleTimer);
     if (isFull()) idleTimer = setTimeout(() => stage.classList.add('is-idle'), DECK_IDLE_MS);
