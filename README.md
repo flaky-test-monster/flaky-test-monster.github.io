@@ -621,6 +621,11 @@ are there and at 3:01, marked `*` on the seek bar.
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The address then ends in `?christmas`, so a link
   opens this edition.
+- **New Year's Eve edition:** the other switch puts the next year there (in January the one that
+  has just begun), in lights: each digit grows with its part of the sound. The song then ends with
+  big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky. With
+  reduced motion the fireworks are fewer, and the year is only in them. The address
+  ends in `?newyear`.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
