@@ -48,16 +48,16 @@ const FORMATION_STEP = 10;
 const EDGE = 14;
 const DROP = 16;
 /** The song's length, for when it does not load: a round lasts as long as the song. */
-const SONG_LENGTH = 126.76;
+const SONG_LENGTH = 103.13;
 /** A step lands in this share of its beat and then holds: a snappy move, like a dance step. */
 const STEP_SNAP = 0.25;
 /** The monsters hop this high on their beat (every other column on the off-beat) and sway. */
 const BOUNCE = 4;
 const SWAY = 0.12;
 /**
- * The song's parts, one wave each, coming in on their downbeat (a beat of the grid in
- * spaceship-beats.js) shortly before their singing. A part with words brings its words, falling
- * this many px a beat (rain); the instrumental and the finale, which have none, bring a
+ * The song's parts, one wave each, coming in half a bar before the downbeat their singing
+ * starts on (a beat of the grid in spaceship-beats.js). A part with words brings its words, falling
+ * this many px a beat (rain); the finale, which has none, brings a
  * formation of monsters (rows, its march step in px). Later parts are harder: faster, and a higher chance to fire on a beat (fire); in
  * the loud ones, also on the off-beat eighths. The short names are for small screens.
  */
@@ -68,8 +68,7 @@ const SECTIONS = [
   { name: 'Verse 2', short: 'V2', beat: 83, rain: 8, fire: 0.55 },
   { name: 'Chorus', short: 'Ch', beat: 115, rain: 9, fire: 0.7, offbeat: true },
   { name: 'Outro', short: 'Out', beat: 131, rain: 10, fire: 0.7, offbeat: true },
-  { name: 'Instrumental', short: 'Inst', beat: 151, rows: 4, step: 13, fire: 0.75, offbeat: true },
-  { name: 'Finale', short: 'Fin', beat: 179, rows: 3, step: 14, fire: 0.8, offbeat: true },
+  { name: 'Finale', short: 'Fin', beat: 151, rows: 3, step: 14, fire: 0.8, offbeat: true },
 ].map((section) => ({ ...section, start: section.beat ? timeOfBeat(section.beat) : 0 }));
 /** Off-beat shots are rarer than on-beat ones by this factor. */
 const OFFBEAT_SHARE = 0.5;

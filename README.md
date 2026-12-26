@@ -705,8 +705,8 @@ are there and at 3:01, marked `*` on the seek bar.
   firing on the beat. Cut a word and it shatters into letters: 5 points a letter, double
   while it is sung. A line that reaches the plywood smashes into it (only the rays cost
   laser cutters). Meanwhile Flaky Test Monsters swoop across the top of the sky, one coming
-  in on each bar (a few at a time), firing now and then: 50 points each. The instrumental
-  and the finale, which have no words, bring a whole wave of them (white pixel heads,
+  in on each bar (a few at a time), firing now and then: 50 points each. The finale,
+  which has no words, brings a whole wave of them (white pixel heads,
   `public/spaceship/media/flaky-test-monster-pixel.svg`, turning on the beat) and a mothership. The lyrics' times are
   `public/spaceship/media/diy-spaceship.vtt`, one cue per line as sung (the lyrics dialog has
   the same words) with a time stamp for every word, so each word is orange exactly while it
@@ -726,16 +726,15 @@ are there and at 3:01, marked `*` on the seek bar.
   music player does.
   **The game grooves with the song.** It runs on the song's real beat grid
   (`public/spaceship/spaceship-beats.js`): every beat's time from the tempo map of the song's lead
-  vocal MIDI (Suno), shifted 0.28 s to where the drums are in the audio. The tempo drifts
-  between about 96 and 98 BPM, so a constant tempo would slide off the music. The song is the
-  clock: the words and the instrumental's monsters march in steps on the beat (the monsters on
+  vocal MIDI (Suno), shifted 0.27 s to where the drums are in the audio, at 98 BPM. The song is the
+  clock: the words and the finale's monsters march in steps on the beat (the monsters on
   half beats once half of them are gone, on sixteenths for the last few), hop and sway on it and blink in time, fire on beats (in the
   choruses and everything after the second one on the off-beat eighths too), and the mothership
   comes in at the start of a bar, when the sky flashes. The cutter's beam throbs on every
   beat, and the autopilot starts each burst of fire on an eighth note. **The song's parts
-  are the waves:** Intro, Verse 1, Chorus, Verse 2, Chorus, Outro, Instrumental and Finale, each
-  starting on a downbeat shortly before its singing; the parts with words bring their words,
-  the instrumental and the finale their monsters (left over when the part ends, they fly off; cleared before, they
+  are the waves:** Intro, Verse 1, Chorus, Verse 2, Chorus, Outro and Finale, each
+  starting half a bar before its singing; the parts with words bring their words,
+  the finale its monsters (left over when the part ends, they fly off; cleared before, they
   score a bonus). Later parts are harder: faster words, more fire. **A round lasts as long as the song:** whoever still
   has a laser cutter when it ends has saved the human race, with 500 points for each cutter
   left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
