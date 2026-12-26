@@ -661,8 +661,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **The DIY Spaceship page is a game console.** It is unlisted while it is worked on: no
   other page or QR code option links to it, and it asks search engines not to index it
   (only its address, `spaceship/`, opens it). It keeps all its files in `public/spaceship/`:
-  the page (`index.html`), its stylesheets and modules, and its `media/`. It has the site's header,
-  then a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
+  the page (`index.html`), its stylesheets and modules, and its `media/`. The site's header
+  is hidden for now (`hidden` in `index.html`), so the page is a 1960s console: one teal cabinet with the screen of *Save the world with DIY*,
   an invaders shooter with the song as its soundtrack in which the song's words are the
   invaders, and under it a deck of controls in
   icons, without words: ▶ ❚❚ ■ as bakelite keys, then toggles for the autopilot (rocket),
