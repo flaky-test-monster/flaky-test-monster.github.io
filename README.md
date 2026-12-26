@@ -687,7 +687,8 @@ are there and at 3:01, marked `*` on the seek bar.
   with the song. A round goes on when the phone is turned or the window changes. A slim bar
   over its bottom keeps Play or Pause, the video export, the time, the
   progress and the way back out; it fades away while the song plays and comes back when
-  the mouse moves or the screen is tapped. On phones without the browser's full screen
+  the mouse moves or the screen is tapped (while you fly by touch, at the top of the game: taps
+  elsewhere cut). On phones without the browser's full screen
   the page fills the screen itself. A phone on its side becomes a handheld: the arrows at
   the left thumb, Cut at the right one, the game between them. Escape leaves.
   **Export as a video** (the arrow key on the deck, or E) works as on the Rochuspark page: pick a
@@ -740,12 +741,14 @@ are there and at 3:01, marked `*` on the seek bar.
   left. **Autopilot** is on from the start, so Play starts a round that flies itself: it
   steps out of the way of rays, cuts the lowest words and monsters it can reach without
   cutting its own plywood (unless a line is about to land), and fires in bursts so the tube never
-  overheats; it wins the round. Any game key (or the touch pad) takes over, and the
+  overheats; it wins the round. Any game key (or a swipe or tap on the game, or the touch pad) takes over, and the
   Autopilot key switches it off and on. A round flown by the autopilot does not count for the best score.
   The laser cutter on its gantry rail cuts the monsters in two with its beam (and the plywood
   sheets it hides behind), and the laser tube overheats if the beam stays on too long. Arrow
-  keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
-  game. The best score is kept in the browser's local storage.
+  keys or A/D move, Space cuts, P or Escape pauses. On touch screens, swipe
+  anywhere on the game to move the cutter and tap to cut; hold a finger still to keep cutting
+  (and slide it to move meanwhile), or tap with a second finger while the first one steers. The
+  buttons under the game do the same. The best score is kept in the browser's local storage.
   The game's screen is black and white (the painted background is turned to grey once, the
   rest is drawn in greys), except for the red laser beam and orange, which is only for text:
   the word being sung (one at a time), and the letters of a word cut while it was sung.

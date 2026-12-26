@@ -179,7 +179,7 @@ a:hover { color: var(--laser-hover); }
     repeating-linear-gradient(rgb(0 0 0 / .14) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / .45));
 }
-.game-frame canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; }
+.game-frame canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .game-screen {
   position: absolute;
   inset: 0;
@@ -261,6 +261,7 @@ a:hover { color: var(--laser-hover); }
 .stage.is-fullscreen .game-frame { border: 0; border-radius: 0; box-shadow: none; }
 /* The deck, slimmed to Play or Pause, the time, the progress and the way out: a bar over the
  * bottom of the screen that fades away while the song plays and comes back on a move or a tap
+ * (at the top of the game while you fly by touch: taps elsewhere cut)
  * (the script sets is-idle), or while a key in it has the keyboard's focus. */
 .stage.is-fullscreen .deck {
   position: absolute;
