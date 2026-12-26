@@ -264,6 +264,16 @@ const ease = (value, target, rate, dt) => target + (value - target) * Math.exp(-
 /** Bright, slightly pastel colors around the circle of hues, as [r, g, b] from 0 to 1. */
 const HUES = Array.from({ length: 256 }, (_, i) => [0, 0.33, 0.67]
   .map((shift) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(TAU * (i / 256 - shift))) ** 0.85));
+/** The colors of the New Year's Eve edition, from yellow to purple and back, so that the circle
+ *  has no seam; its trees and its streaks at warp speed. */
+const WARM = [[1, 0.85, 0.12], [1, 0.5, 0.08], [1, 0.14, 0.14], [0.72, 0.2, 1], [1, 0.14, 0.14], [1, 0.5, 0.08]];
+const WARM_HUES = HUES.map((_, i) => {
+  const at = (i / HUES.length) * WARM.length;
+  const from = Math.floor(at);
+  return WARM[from].map((value, k) => mix(value, WARM[(from + 1) % WARM.length][k], at - from));
+});
+const WARM_TREE = [0.62, 0.22, 0.8];
+const WARM_STREAK = [1, 0.8, 0.62];
 /** The same hues as colorful as the song is right now, see COLORFUL. */
 const SHADES = HUES.map((rgb) => [...rgb]);
 const color = (hue) => (hue >= WHITE ? [0.8, 0.8, 0.8] : SHADES[Math.floor((hue - Math.floor(hue)) * 256) & 255]);
@@ -1210,7 +1220,7 @@ function move(dt, music) {
 
   moveCamera(dt);
   const colorful = edition === 'newyear' && time > NEW_YEAR_FROM ? 1 : along(COLORFUL, time);
-  HUES.forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
+  (edition === 'newyear' ? WARM_HUES : HUES).forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
 
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
   advance(dt, music);
@@ -1676,7 +1686,7 @@ function drawYear(music) {
     const loud = heard.reduce((sum, value) => sum + value, 0) / heard.length;
     const high = tall * (0.72 + 0.35 * loud + 0.05 * music.pulse);
     const top = foot - high;
-    const tint = BAUBLES[i % BAUBLES.length].map((value) => mix(1, value, 0.7));
+    const tint = WARM[(i + 3) % WARM.length].map((value) => mix(1, value, 0.85)); // purple, red, orange, yellow
     const thick = Math.max(2.5, tall * 0.022);
     for (const [k, [x0, y0, x1, y1, x2, y2]] of DIGITS[digit].entries()) {
       // Three strokes side by side, so that it reads as a bold digit; the middle one is white.
@@ -1741,7 +1751,7 @@ function drawTrees(now, foot, music, deer) {
     const wide = tall * 0.3 * mix(0.8, 1.15, skyLevels[band]);
     const sway = Math.sin((music.beat * Math.PI) / 2 + i) * tall * 0.012;
     const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]);
-    const green = [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
+    const green = edition === 'newyear' ? WARM_TREE : [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
     branch(x, base, x, base - tall * 0.08, x, base - tall * 0.16, [0.7, 0.5, 0.3], light);
     const tiers = near > 0.4 ? 5 : 4;
     for (let tier = 0; tier < tiers; tier++) {
@@ -1892,6 +1902,7 @@ function drawWarp(dt) {
   if (warp < 0.02) return;
   const center = project(width / 2 + 1e6, 0, 0);
   const many = amountOf(BUILD.streaks) * warpStars.length;
+  const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
   for (const [i, star] of warpStars.entries()) {
     if (many <= i) break;
     star.z -= dt * warp * mix(0.7, 3.2, rush);
@@ -1908,7 +1919,7 @@ function drawWarp(dt) {
     }
     const x0 = center.x + star.x / tail;
     const y0 = center.y + star.y / tail;
-    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, 0.72, 0.86, 1, star.shade * warp * clamp(many - i) * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
+    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, r, g, b, star.shade * warp * clamp(many - i) * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
   }
 }
 
