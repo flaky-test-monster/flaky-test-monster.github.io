@@ -152,6 +152,11 @@ export function rasterize({ positions, indices, tones }, { yaw, pitch }, { width
     const lit = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (length * lightLength);
     shades[t] = tones[t] * (AMBIENT + (1 - AMBIENT) * Math.max(0, lit));
 
+    // Across a triangle seen in perspective, depth itself does not change evenly from sample to
+    // sample, but one over the distance from the camera does.
+    const nearA = 1 / (CAMERA - points[a + 2]);
+    const nearB = 1 / (CAMERA - points[b + 2]);
+    const nearC = 1 / (CAMERA - points[c + 2]);
     const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5));
     const x1 = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - 0.5));
     const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cyy) - 0.5));
@@ -164,7 +169,7 @@ export function rasterize({ positions, indices, tones }, { yaw, pitch }, { width
         const wb = ((cx - px) * (ay - py) - (cyy - py) * (ax - px)) / area;
         const wc = 1 - wa - wb;
         if (wa < 0 || wb < 0 || wc < 0) continue;
-        const depth = wa * points[a + 2] + wb * points[b + 2] + wc * points[c + 2];
+        const depth = CAMERA - 1 / (wa * nearA + wb * nearB + wc * nearC);
         const at = y * width + x;
         if (depth > depths[at]) {
           depths[at] = depth;

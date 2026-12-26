@@ -88,7 +88,8 @@ export function createTerminal({ section, pages, monster, onToggle }) {
       const { results, unread } = await search(words);
       note.remove();
       const shown = results.slice(0, RESULTS_SHOWN);
-      if (shown.length) listed = shown;
+      // Also when there are none, so that a number cannot open a match of an earlier search.
+      listed = shown;
       printTable(shown.map(({ page, href, parts }, i) => {
         const link = element('a', '', { href });
         link.append(...parts.map(({ text, match }) => (match ? element('mark', text) : text)));
