@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Flaky Test Monster</title>
+  <meta name="description" content="The pages of the Flaky Test Monster: its songs, its 3D-print app, its story. With the monster itself in ASCII, to turn around.">
+  <!-- An experiment: nothing links here, and search engines are asked to leave it out. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <!-- Link previews. Crawlers need an absolute URL, so it points at the live site. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Flaky Test Monster">
+  <meta property="og:description" content="Passed locally, failed on CI. The monster's songs, its 3D-print app and its story.">
+  <meta property="og:url" content="https://kertal.github.io/flakifier/start.html">
+  <meta property="og:image" content="https://kertal.github.io/flakifier/public/media/monster/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Flaky Test Monster drawn in white ASCII characters on black">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/jpeg" href="public/monster.jpg">
+  <link rel="stylesheet" href="public/css/start.css">
+  <script type="module" src="public/js/start.js"></script>
+  <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
+  <script data-goatcounter="https://kertal.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>The Flaky Test Monster</h1>
+    <p>Passed locally, failed on CI.</p>
+  </header>
+
+  <main class="panes">
+    <nav class="pane menu" aria-labelledby="menu-title">
+      <h2 id="menu-title" class="pane-title">pages</h2>
+      <!-- role="list": Safari drops the list semantics of a list without numbers. -->
+      <ul id="menu" role="list">
+        <li><a href="music.html"><span class="key" aria-hidden="true">1</span><span class="name">music</span> <span class="about">From Flaky With Love: songs, a jury vote and a video</span></a></li>
+        <li><a href="flakifier.html"><span class="key" aria-hidden="true">2</span><span class="name">flakifier</span> <span class="about">Turn your photo into a monster to 3D print</span></a></li>
+        <li><a href="about.html"><span class="key" aria-hidden="true">3</span><span class="name">about</span> <span class="about">Where the monster comes from</span></a></li>
+        <li><a href="spooky.html"><span class="key" aria-hidden="true">4</span><span class="name">spooky</span> <span class="about">From Failure to Fun: two Halloween stories</span></a></li>
+        <li><a href="rochuspark.html"><span class="key" aria-hidden="true">5</span><span class="name">rochuspark</span> <span class="about">Christmas at Rochuspark: karaoke on slides</span></a></li>
+        <li><a href="bloom.html"><span class="key" aria-hidden="true">6</span><span class="name">garden</span> <span class="about">ASCII garden: flowers that walk, jump and bloom to a song</span></a></li>
+      </ul>
+    </nav>
+
+    <section class="pane stage" aria-labelledby="stage-title">
+      <h2 id="stage-title" class="pane-title">flaky.stl</h2>
+      <div id="stage" class="stage-view">
+        <pre id="monster" class="ascii" role="img" aria-label="The Flaky Test Monster in ASCII: spiky hair, two big round eyes, a wide open mouth with six teeth, and claws for hands"></pre>
+        <p id="stage-note" class="stage-note" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="keys">
+    <p class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> pick</span> <span><kbd>enter</kbd> open</span> <span><kbd>←</kbd><kbd>→</kbd> turn</span> <span><kbd>shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> tilt</span></p>
+    <p class="hints-touch">Drag the monster to turn it</p>
+    <div class="buttons">
+      <button type="button" id="terminal-open" hidden><kbd>esc</kbd> <span>terminal</span></button>
+      <button type="button" id="lines" hidden><kbd>l</kbd> <span id="lines-label">fill it in</span></button>
+      <button type="button" id="sway" hidden><kbd>space</kbd> <span id="sway-label">hold still</span></button>
+    </div>
+  </footer>
+
+  <!-- Escape swaps everything above for this (terminal.js). -->
+  <section id="terminal" class="terminal" aria-label="Terminal" hidden>
+    <div role="log" aria-label="Output"></div>
+    <form>
+      <label for="command" aria-label="Command or words to search for">$</label>
+      <input id="command" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" id="terminal-close"><kbd>esc</kbd> <span>menu</span></button>
+    </form>
+  </section>
+</body>
+</html>

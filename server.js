@@ -287,6 +287,11 @@ async function serveMusic(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'music.html'), STATIC_TYPES['.html']);
 }
 
+/** GET /start.html or /start: the terminal start page (an unlisted experiment) */
+async function serveStart(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'start.html'), STATIC_TYPES['.html']);
+}
+
 /** GET /admin/ or /admin/index.html: the admin page of the music vote */
 async function serveMusicAdmin(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'admin', 'index.html'), STATIC_TYPES['.html']);
@@ -436,6 +441,7 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 // an old address) they redirect, as Pages does.
 const ROUTES = [
   { pattern: /^\/(music(\.html)?)?$/, handlers: { GET: serveMusic } },
+  { pattern: /^\/start(\.html)?$/, handlers: { GET: serveStart } },
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectTo('/admin/') } },

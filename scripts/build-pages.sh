@@ -66,6 +66,8 @@ for name in music admin/index; do
 done
 # The music page is also the start page.
 cp _site/music.html _site/index.html
+# The terminal start page (unlisted, an experiment); its mesh is in public/media/monster/.
+page start "$(site)"
 page flakifier "s#<html lang=\"en\">#<html lang=\"en\" data-backend=\"none\">#;$(project)"
 grep -q 'data-backend="none"' _site/flakifier.html
 # The about page needs no backend either.
@@ -104,6 +106,15 @@ grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "\"\./admin-qr.js?v=$VERSION\"" _site/public/admin/admin.js
 grep -q "app.js?v=$VERSION" _site/flakifier.html
 grep -q "music-vote.js?v=$VERSION" _site/index.html
+grep -q "start.js?v=$VERSION" _site/start.html
+grep -q "start.css?v=$VERSION" _site/start.html
+grep -q "ascii-monster.js?v=$VERSION" _site/public/js/start.js
+grep -q "terminal.js?v=$VERSION" _site/public/js/start.js
+grep -q "site-search.js?v=$VERSION" _site/public/js/terminal.js
+test -s _site/public/media/monster/flaky.mesh
+test -s _site/public/media/monster/share.png
+# The terminal's search reads the slides out of the page's script.
+grep -q "const SLIDES = \[" _site/rochuspark.html
 grep -q "\"\./sudo.js?v=$VERSION\"" _site/sudo-bad-agents/index.html
 grep -q "\"\./sudo.css?v=$VERSION\"" _site/sudo-bad-agents/index.html
 grep -q 'name="robots" content="noindex' _site/sudo-bad-agents/index.html
