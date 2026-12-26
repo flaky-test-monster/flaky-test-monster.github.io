@@ -748,8 +748,8 @@ are there and at 3:01, marked `*` on the seek bar.
   keys or A/D move, Space cuts, P or Escape pauses; touch screens get buttons under the
   game. The best score is kept in the browser's local storage.
   The game's screen is black and white (the painted background is turned to grey once, the
-  rest is drawn in greys); orange is only for text: the word being sung (one at a time),
-  and the letters of a word cut while it was sung.
+  rest is drawn in greys), except for the red laser beam and orange, which is only for text:
+  the word being sung (one at a time), and the letters of a word cut while it was sung.
   The page's 1963 look (atomic-age radio, bakelite buttons, a CRT frame, paper grain) is
   `public/spaceship/spaceship-1963.css` over `spaceship.css`; its fonts (Archivo Black, DM Mono,
   Space Mono, SIL Open Font License) are served from `public/spaceship/media/fonts/`, so the page asks

@@ -208,10 +208,15 @@ const LOAD_TIMEOUT = 10000;
 
 /** The canvas's lettering: the page's headline font (spaceship-1963.css loads it). */
 const FONT = '"Archivo Black", Impact, "Arial Black", sans-serif';
-/** The screen is black and white; orange is only for text: the word being sung. */
+/** The screen is black and white, but for two things: the word being sung is orange (only text
+ * is), and the laser beam is red. */
 const CREAM = '#f2f2f2';
 const LASER = '#ff8a3d';
 const SPARK = '#ffffff';
+/** The laser beam, from its wide glow to its hot core. */
+const BEAM_GLOW = 'rgb(255 32 32 / .3)';
+const BEAM_RED = '#ff2020';
+const BEAM_CORE = '#ff9a9a';
 
 const KEYS = {
   ArrowLeft: 'left', a: 'left', A: 'left',
@@ -1344,7 +1349,7 @@ function initGame(root) {
     // The beam throbs with the music: widest on each beat, narrowing until the next.
     const throb = 1 + 0.7 * (1 - fraction(beats())) ** 2;
     const flicker = rand(0.9, 1.1) * throb;
-    for (const [width, color] of [[10 * flicker, 'rgb(255 255 255 / .18)'], [4 * flicker, '#d9d9d9'], [1.5 * throb, '#ffffff']]) {
+    for (const [width, color] of [[10 * flicker, BEAM_GLOW], [4 * flicker, BEAM_RED], [1.5 * throb, BEAM_CORE]]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.beginPath();
@@ -1352,7 +1357,7 @@ function initGame(root) {
       ctx.lineTo(g.x, g.beamEnd);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgb(255 255 255 / .9)';
+    ctx.fillStyle = BEAM_RED;
     ctx.beginPath();
     ctx.arc(g.x, g.beamEnd, 3 * flicker, 0, TAU);
     ctx.fill();
