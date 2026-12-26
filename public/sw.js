@@ -61,8 +61,10 @@ async function answer(event, url) {
   }
   try {
     const response = await fetch(request);
-    // Only plain addresses, so that ?qr= and the like do not each leave a copy.
-    if (response.status === 200 && !url.search) event.waitUntil(keep(request, response.clone(), shell));
+    // A page is kept once, without its ?qr= and the like; other files only by their plain address.
+    if (response.status === 200 && (!url.search || request.mode === 'navigate')) {
+      event.waitUntil(keep(url.origin + url.pathname, response.clone(), shell));
+    }
     return response;
   } catch (err) {
     // A page is the same page whatever is after the "?" (?filled, ?qr=).
@@ -73,14 +75,14 @@ async function answer(event, url) {
   }
 }
 
-/** Keeps a copy of a response for being offline. What is in the shell stays as it is there: its
+/** Keeps a copy of the response for an address, for being offline. What is in the shell stays as it is there: its
  * pages and scripts belong to one deploy. */
-async function keep(request, response, shell) {
-  if (await shell.match(request)) return;
+async function keep(address, response, shell) {
+  if (await shell.match(address)) return;
   try {
-    await (await caches.open(VISITED_CACHE)).put(request, response);
+    await (await caches.open(VISITED_CACHE)).put(address, response);
   } catch (err) {
     // The storage is full, say: the page has its answer all the same.
-    console.warn(`Could not keep ${request.url}:`, err);
+    console.warn(`Could not keep ${address}:`, err);
   }
 }

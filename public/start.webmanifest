@@ -1,5 +1,4 @@
 {
-  "id": "../start.html",
   "name": "The Flaky Test Monster",
   "short_name": "Flaky",
   "description": "The monster's songs, games, stories and its 3D-print app. Passed locally, failed on CI.",
