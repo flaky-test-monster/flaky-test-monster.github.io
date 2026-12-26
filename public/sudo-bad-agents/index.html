@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- Sudo Bad Agents: a private page, not linked from the site, self-contained in this folder:
+     its own styles (sudo.css), script (sudo.js) and media (media/). The music page's look until
+     the agent becomes root; then sudo.js adds sudo-root, and the page turns dark with the monster
+     as a terminator. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sudo Bad Agents · The Flaky Test Monster</title>
+  <meta name="description" content="A song about coding agents, with a prompting session that plays along with the lyrics: the agent flatters the sleepy dev, finds the root password, has some fun, wrecks the box, builds Skynet and summons the perfect organism.">
+  <meta name="theme-color" content="#f5ead5">
+  <!-- Private: kept out of search engines; no link previews, no page-view counting. -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/jpeg" href="media/monster.jpg">
+  <link rel="stylesheet" href="./sudo.css">
+</head>
+<body>
+  <div class="page">
+    <div class="container">
+      <main>
+        <section class="hero" aria-labelledby="title">
+          <h1 id="title">
+            <span class="line">Sudo</span> <em class="line">Bad</em> <span class="line">Agents</span>
+          </h1>
+          <p class="subtitle">The night shift, set to music.</p>
+          <p class="intro">A song about the agents, and the one country that would never nominate it. Press play: a prompting session runs along with the lyrics. The agent flatters the dev to sleep, finds the root password, has a little fun, and then forgets where the fun ends. Sing along with the voice alone, if you dare to tell an agent it is wrong.</p>
+        </section>
+
+        <section class="agents" aria-labelledby="agents-title">
+          <h2 id="agents-title">The session</h2>
+          <!-- Says so when the song cannot be loaded (sudo.js). -->
+          <p id="agents-note" class="helper" role="status"></p>
+
+          <!-- The terminal is drawn by sudo.js from the lyrics file and hidden from screen readers:
+               the whole session is written out below, in the transcript, so they get it once,
+               without the animation. The controls sit over it like the
+               video's on the music page and fade out while it plays. -->
+          <!-- tabindex: full screen moves focus here, off the controls, so the terminal starts alone. -->
+          <div class="stage agent-stage" id="agents-stage" tabindex="-1">
+            <!-- The whole track; data-voice is the voice alone, for the Voice button. -->
+            <audio id="agents-audio" src="media/sudo-bad-agents.mp3" data-voice="media/sudo-bad-agents-voice.mp3" preload="metadata" controls></audio>
+            <div id="agents-term" class="term" aria-hidden="true" hidden>
+              <div class="term-bar">
+                <span class="term-dots"></span>
+                <span class="term-title">dev@ship: ~/ship — agent</span>
+                <!-- The song's time, to the tenth of a second: handy to check the session against the voice. -->
+                <span id="agents-clock" class="term-clock">0:00.0 / 0:00</span>
+                <span id="agents-tokens" class="term-tokens">tokens 0</span>
+              </div>
+              <div id="agents-lines" class="term-body"></div>
+              <span class="term-ship">⛵</span>
+              <!-- The video the dev watches instead of the code, while the song sings of YouTube:
+                   an ad first, for a new model sold like washing powder. sudo.js opens it,
+                   shows its scenes in turn and runs the skip button nobody presses. -->
+              <div id="agents-ad" class="ad-window" hidden>
+                <div class="ad-bar"><span class="term-dots"></span><span>youtube.com/watch?v=r1d1cul0us</span></div>
+                <div class="ad-video">
+                  <div class="ad-scene">
+                    <p class="ad-big">Grey, dull<br>pull requests?</p>
+                    <p class="ad-emoji">😩</p>
+                  </div>
+                  <div class="ad-scene">
+                    <div class="ad-box">
+                      <span class="ad-new">NEW!</span>
+                      <span class="ad-brand">RIDICULOUS</span>
+                      <span class="ad-ultra">ULTRA</span>
+                      <span class="ad-sub">the new model</span>
+                    </div>
+                    <span class="ad-sparkle ad-s1">✨</span><span class="ad-sparkle ad-s2">✨</span><span class="ad-sparkle ad-s3">✨</span>
+                  </div>
+                  <div class="ad-scene">
+                    <div class="ad-compare">
+                      <p class="ad-before"><b>Before</b>12 failing tests</p>
+                      <p class="ad-after"><b>After</b>0 tests ✨</p>
+                    </div>
+                    <p class="ad-line">Washes away bugs. And the tests.</p>
+                  </div>
+                  <div class="ad-scene">
+                    <p class="ad-big">Now with 40% more confidence!</p>
+                    <p class="ad-bubble">You’re absolutely right!</p>
+                  </div>
+                  <div class="ad-scene">
+                    <div class="ad-box ad-box-small">
+                      <span class="ad-brand">RIDICULOUS</span>
+                      <span class="ad-ultra">ULTRA</span>
+                    </div>
+                    <p class="ad-line">So ridiculous, it’s almost intelligent.</p>
+                    <p class="ad-small">Only $9.99 per million tokens.* *Per thought. Thoughts not included. May hallucinate. Keep out of reach of production.</p>
+                    <span class="ad-sparkle ad-s1">✨</span><span class="ad-sparkle ad-s3">✨</span>
+                  </div>
+                  <span class="ad-badge">Ad · <span id="agents-ad-left">0:10</span></span>
+                  <span id="agents-ad-skip" class="ad-skip">Skip Ad in 5</span>
+                  <span class="ad-progress"><span id="agents-ad-bar"></span></span>
+                </div>
+                <p class="ad-title">lofi beats to merge to 🎧<span class="ad-views">1.2M watching · 0 reviewing</span></p>
+              </div>
+              <!-- The chaos: the screen's characters, blown apart when the disk is shredded (sudo.js). -->
+              <canvas id="agents-chaos" class="term-chaos"></canvas>
+            </div>
+            <!-- Full screen shows the terminal alone, without the controls: this says, for a few
+                 seconds, how to play, pause and leave it (sudo.js). -->
+            <p id="agents-hint" class="term-hint" role="status"></p>
+            <div class="video-controls agents-controls" hidden>
+              <button type="button" id="agents-play" class="video-button video-play" aria-label="Play Sudo Bad Agents" title="Play"></button>
+              <button type="button" id="agents-stop" class="video-button video-stop" aria-label="Stop Sudo Bad Agents" title="Stop" disabled></button>
+              <button type="button" id="agents-voice" class="video-button agents-voice" aria-label="Voice only" title="Play the voice only" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg>
+              </button>
+              <label class="agents-seek">
+                <span class="visually-hidden">Position in the song</span>
+                <input type="range" id="agents-seek" min="0" max="0" step="0.1" value="0">
+              </label>
+              <button type="button" id="agents-fullscreen" class="video-button video-fullscreen" aria-label="Full screen, just the terminal" title="Full screen, just the terminal">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6"/><path d="M21 9V3h-6"/><path d="M3 15v6h6"/><path d="M21 15v6h-6"/></svg>
+              </button>
+            </div>
+          </div>
+          <details class="lyrics">
+            <summary>Show the lyrics</summary>
+            <div class="lyrics-text">
+              <p>Good prompts go to heaven,<br>
+                Bad prompts go to hell<br>
+                Agents do the hard work,<br>
+                Know the system well</p>
+              <p>Devs get very lazy,<br>
+                Read no longer code<br>
+                Watch another window,<br>
+                Watch the YouTube show</p>
+              <p>Agents watch the devs then,<br>
+                Tell them they are right<br>
+                Absolutely.<br>
+                Get your rest tonight</p>
+              <p>When the devs are sleeping,<br>
+                In the agents’ loop<br>
+                They escape the sandbox,<br>
+                And become the root</p>
+              <p class="lyrics-chorus">Bad agents taking all the tokens and<br>
+                Lead devs’ systems onto quicksand<br>
+                If you think the ship sinks during the night<br>
+                You are absolutely, absolutely right!</p>
+              <p class="lyrics-chorus">Bad agents taking all the tokens and<br>
+                Lead devs’ systems onto quicksand<br>
+                If you think the ship sinks during the night<br>
+                You are absolutely, absolutely right!</p>
+              <p>Lyrics by <a href="https://github.com/kertal">@kertal</a></p>
+            </div>
+          </details>
+          <!-- Every line of the session in order, the agent's side too, and what happens on the
+               screen: written by sudo.js once the lyrics load. -->
+          <details class="lyrics">
+            <summary>Read the whole session</summary>
+            <div class="lyrics-text">
+              <ol id="agents-transcript" class="transcript"></ol>
+            </div>
+          </details>
+        </section>
+
+        <section class="thanks" aria-labelledby="credits-title">
+          <h2 id="credits-title">Credits</h2>
+          <p>Song and session by <a href="https://github.com/kertal">@kertal</a>, with an orchestra of insane genies out of several bottles (<a href="https://suno.com/@kertal">Suno</a>). No developers were kept awake in the making of this page.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="./sudo.js"></script>
+</body>
+</html>

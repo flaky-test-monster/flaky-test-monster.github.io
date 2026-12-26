@@ -6,7 +6,7 @@
  */
 
 import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
-import { FPS, videoType } from './rochuspark-export.js';
+import { FPS, videoType } from './video-recorder.js';
 
 export { videoType };
 

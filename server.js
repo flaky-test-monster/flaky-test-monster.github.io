@@ -298,7 +298,8 @@ async function serveMusicAdmin(req, res) {
 }
 
 /**
- * A handler that sends the browser on to a page in a folder (/admin/, /spaceship/), from the
+ * A handler that sends the browser on to a page in a folder (/admin/, /spaceship/,
+ * /sudo-bad-agents/), from the
  * folder without its slash or the page's old address. Such a page links its assets
  * relatively, so it only works with the trailing slash.
  * @param {string} location where to send it
@@ -307,6 +308,20 @@ const redirectTo = (location) => async (req, res) => {
   res.writeHead(301, { Location: location });
   res.end();
 };
+
+/** The Sudo Bad Agents page: private, not linked from the site, self-contained in this folder. */
+const SUDO_DIR = path.join(PUBLIC_DIR, 'sudo-bad-agents');
+
+/**
+ * GET /sudo-bad-agents/ and its files: the page (index.html) and what it links relatively
+ * (sudo.css, sudo.js, media/...), from its folder; the songs with byte ranges, for seeking.
+ */
+async function serveSudoBadAgents(req, res, url, [, relative]) {
+  const filePath = path.resolve(SUDO_DIR, relative || 'index.html');
+  if (!filePath.startsWith(SUDO_DIR + path.sep)) throw new HttpError(400, 'Invalid path');
+  const contentType = STATIC_TYPES[path.extname(filePath).toLowerCase()] ?? DEFAULT_TYPE;
+  await sendFile(res, filePath, contentType, undefined, req);
+}
 
 /** GET /about.html or /about */
 async function serveAbout(req, res) {
@@ -421,15 +436,17 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 }
 
 // Pages also answer without .html, as GitHub Pages does. No trailing slash: the pages
-// link their assets relatively, which only resolves from the site root. The admin and spaceship
-// pages are in folders, and so only answer with the slash; without it (or at an old address)
-// they redirect, as Pages does.
+// link their assets relatively, which only resolves from the site root. The admin, spaceship
+// and Sudo Bad Agents pages are in folders, and so only answer with the slash; without it (or at
+// an old address) they redirect, as Pages does.
 const ROUTES = [
   { pattern: /^\/(music(\.html)?)?$/, handlers: { GET: serveMusic } },
   { pattern: /^\/start(\.html)?$/, handlers: { GET: serveStart } },
   { pattern: /^\/flakifier(\.html)?$/, handlers: { GET: serveApp } },
   { pattern: /^\/admin\/(index\.html)?$/, handlers: { GET: serveMusicAdmin } },
   { pattern: /^\/(admin|music-admin(\.html)?)$/, handlers: { GET: redirectTo('/admin/') } },
+  { pattern: /^\/sudo-bad-agents\/(.*)$/, handlers: { GET: serveSudoBadAgents } },
+  { pattern: /^\/sudo-bad-agents(\.html)?$/, handlers: { GET: redirectTo('/sudo-bad-agents/') } },
   { pattern: /^\/about(\.html)?$/, handlers: { GET: serveAbout } },
   { pattern: /^\/spooky(\.html)?$/, handlers: { GET: serveSpooky } },
   { pattern: /^\/spaceship\/(index\.html)?$/, handlers: { GET: serveSpaceship } },

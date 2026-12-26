@@ -74,6 +74,7 @@
             <button type="button" class="deck-icon" data-auto aria-pressed="true" aria-label="Autopilot" title="Autopilot (a key takes over)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 3.5c3 0 5.5 1 6 1.5.5.5 1.5 3 1.5 6-2.6 4.6-6.4 7.3-9.4 8.6L8.4 15.4c1.3-3 4-6.8 8.6-9.4z"/><circle class="icon-window" cx="16" cy="8" r="1.8"/><path d="M8.4 15.4 4 14l3.2-4.2 3.7.4zM8.6 15.6 10 20l4.2-3.2-.4-3.7zM6.6 17.4c-1.6.2-2.7 1.4-3.1 3.1 1.7-.4 2.9-1.5 3.1-3.1z"/></svg></button>
             <button type="button" class="deck-icon" data-vocals-key aria-pressed="true" aria-label="Vocals" title="Vocals (off for karaoke)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 17.5V5l11-2v12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.5" rx="3" ry="2.4"/><ellipse cx="17.5" cy="15.5" rx="3" ry="2.4"/></svg></button>
             <button type="button" class="deck-icon" data-lyrics aria-label="Lyrics" title="Lyrics"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 10.5h16M4 15h10M4 19.5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+            <button type="button" class="deck-icon" data-export aria-label="Export as a video" title="Export as a video (E)" aria-keyshortcuts="E"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11M7 9.5l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button type="button" class="deck-icon" data-fullscreen aria-pressed="false" aria-label="Full screen" title="Full screen (F)" aria-keyshortcuts="F"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <!-- The song's time to the millisecond (screen readers get it from the progress bar). -->
@@ -137,6 +138,47 @@
            Build a spaceship on the go!</p>
       </section>
       <p class="lyrics-note">A song for everyone who builds what they never had: laser cut, 3D printed, soldered and glued, the old-school way. Written for the makers at the <a href="https://www.happylab.at">Happylab</a> in Vienna. <a href="../music.html">More songs from the monster</a>.</p>
+    </dialog>
+
+    <!-- Export as a video (E), as on rochuspark.html: the format, what is in the picture and
+         which parts of the song; the autopilot plays the round in the preview. -->
+    <dialog class="lyrics export" data-export-dialog aria-labelledby="export-title">
+      <form data-export-form>
+        <h2 id="export-title">Export as a video</h2>
+        <div class="export-options">
+          <fieldset>
+            <legend class="label">Format</legend>
+            <label><input type="radio" name="format" value="landscape" checked><span>Landscape 16:9 · 1920 × 1080<small>YouTube, a presentation, LinkedIn</small></span></label>
+            <label><input type="radio" name="format" value="reel"><span>Upright 9:16 · 1080 × 1920<small>Instagram Reels and Stories, TikTok, YouTube Shorts</small></span></label>
+            <label><input type="radio" name="format" value="portrait"><span>Portrait 4:5 · 1080 × 1350<small>An Instagram or Facebook feed post</small></span></label>
+            <label><input type="radio" name="format" value="square"><span>Square 1:1 · 1080 × 1080<small>Feed posts anywhere, WhatsApp status</small></span></label>
+          </fieldset>
+          <fieldset>
+            <legend class="label">In the video</legend>
+            <label><input type="checkbox" name="counters" checked><span>The score and counters</span></label>
+            <label><input type="checkbox" name="vocals" checked><span>The vocals (off for karaoke)</span></label>
+          </fieldset>
+          <fieldset>
+            <legend class="label">Parts of the song</legend>
+            <div class="export-range">
+              <label>From <select name="from"></select></label>
+              <label>to <select name="to"></select></label>
+              <button type="button" class="deck-key lyrics-close-key" data-export-all>Whole song</button>
+            </div>
+          </fieldset>
+          <p class="export-hint" data-export-hint></p>
+        </div>
+        <div class="export-preview">
+          <canvas data-export-canvas width="1920" height="1080" role="img" aria-label="Preview of the video"></canvas>
+          <progress max="1" value="0" data-export-progress aria-label="Recording" hidden></progress>
+          <p data-export-status role="status"></p>
+        </div>
+        <div class="export-actions">
+          <a data-export-download hidden></a>
+          <button type="button" class="deck-key lyrics-close-key" data-export-close>Close</button>
+          <button type="button" class="deck-key deck-play lyrics-close-key" data-export-start>Record video</button>
+        </div>
+      </form>
     </dialog>
 
     <p class="visually-hidden" aria-live="polite" data-status></p>
