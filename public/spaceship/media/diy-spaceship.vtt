@@ -8,8 +8,7 @@ it ends (two in a row would leave a pause between them). The times are measured 
 plays (diy-spaceship-vocals.mp3), by aligning the words to it with two speech recognition
 models, checked against its MIDI and the onsets in the audio: good to a few hundredths of a
 second. They fit this recording only; another take of the song needs its own.
-The words are the sung ones, which differ from the written lyrics twice (1.1: “a plan”; 3.6: “The
-slowing of alien heartbeat”).
+The words are the sung ones, not the lyrics as first written.
 
 1.1
 00:22.860 --> 00:25.260
@@ -21,7 +20,7 @@ Let’s <00:25.600>build <00:25.920>something <00:26.600>if <00:26.820>we <00:27
 
 1.3
 00:27.740 --> 00:30.220
-Laser-cut, <00:28.940>printed <00:29.300>3D
+Lasercutting, <00:28.940>printing <00:29.300>3D
 
 1.4
 00:30.220 --> 00:32.680
@@ -57,7 +56,7 @@ But <00:57.450>my <00:57.790>DIY <00:58.630>spaceship
 
 3.4
 00:59.590 --> 01:01.910
-Gives <00:59.910>those <01:00.210>folks <01:00.610>a <01:00.830>big, <01:01.130>big <01:01.450>hit!
+Gives <00:59.910>those <01:00.210>jerks <01:00.610>a <01:00.830>big, <01:01.130>big <01:01.450>hit!
 
 3.5
 01:01.910 --> 01:04.350
@@ -65,7 +64,7 @@ A <01:02.030>triumph <01:02.750>and <01:03.070>a <01:03.270>big <01:03.590>defea
 
 3.6
 01:04.350 --> 01:06.930
-The <01:04.550>aliens <01:05.070>slow <01:05.470>in <01:05.650>free <01:05.970>heartbeat.
+The <01:04.550>aliens <01:05.070>slowing <01:05.650>3-heart-beat.
 
 3.7
 01:06.930 --> 01:09.090
