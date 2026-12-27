@@ -2189,6 +2189,9 @@ function seekTo(seconds) {
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
+  // The sounds set for the next beat are off, and this beat sets them again from the new place.
+  sound.cancel();
+  lastBeat = -1;
   // Back at the beginning it is a new game, also when the song just plays on.
   if (seconds <= 0) newGame();
   showPosition();
@@ -2215,7 +2218,7 @@ for (const key of editionKeys) {
     for (const name of Object.keys(EDITIONS)) address.searchParams.delete(name);
     if (edition) address.searchParams.set(edition, '');
     // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
-    try { history.replaceState(null, '', edition ? address.href.replace(`${edition}=`, edition) : address.href); } catch { /* not kept */ }
+    try { history.replaceState(null, '', edition ? address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1') : address.href); } catch { /* not kept */ }
     showEdition();
   });
 }
@@ -2249,6 +2252,7 @@ song.addEventListener('play', () => {
   film?.recorder?.resume();
 });
 song.addEventListener('pause', () => {
+  sound.cancel(); // playing on sets them again
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });

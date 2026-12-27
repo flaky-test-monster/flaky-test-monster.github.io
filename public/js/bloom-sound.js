@@ -78,6 +78,7 @@ export function createSound(echo, given = null) {
     osc.connect(filter).connect(gain).connect(out);
     osc.start(at);
     osc.stop(at + length + 0.02);
+    return osc;
   }
 
   /** A drum: a tone that falls. */
@@ -92,6 +93,7 @@ export function createSound(echo, given = null) {
     osc.connect(gain).connect(dry);
     osc.start(at);
     osc.stop(at + length + 0.02);
+    return osc;
   }
 
   /** Noise that swells up (rises) or dies away, its brightness going from one frequency to another. */
@@ -115,6 +117,14 @@ export function createSound(echo, given = null) {
     source.connect(filter).connect(gain).connect(dry);
     source.start(at);
     source.stop(at + length + 0.02);
+    return source;
+  }
+
+  /** Sounds of the turn of the year that are set for a coming beat, to take back: { at, source }. */
+  let pending = [];
+  function later(at, source) {
+    pending = pending.filter((sound) => sound.at > context.currentTime);
+    pending.push({ at, source });
   }
 
   const ready = () => context && (given || context.state === 'running');
@@ -192,20 +202,27 @@ export function createSound(echo, given = null) {
       const at = context.currentTime + wait;
       // Twice as fast right before it.
       for (const half of tension > 0.7 ? [0, 0.5] : [0]) {
-        drum({ at: at + half * beat, from: 150 + 90 * tension, to: 55, length: 0.3, loud: (0.8 + 1.2 * tension) * (half ? 0.6 : 1) });
-        note({ at: at + half * beat, frequency: pitch(chord, 3 + Math.round(tension * 6) + (half ? 1 : 0)), type: 'square', length: 0.16, loud: 0.15 + 0.25 * tension, bright: 5000 });
+        later(at + half * beat, drum({ at: at + half * beat, from: 150 + 90 * tension, to: 55, length: 0.3, loud: (0.8 + 1.2 * tension) * (half ? 0.6 : 1) }));
+        later(at + half * beat, note({ at: at + half * beat, frequency: pitch(chord, 3 + Math.round(tension * 6) + (half ? 1 : 0)), type: 'square', length: 0.16, loud: 0.15 + 0.25 * tension, bright: 5000 }));
       }
-      noise({ at, length: beat, loud: 0.15 + 0.9 * tension ** 2, from: 400 + 1200 * tension, to: 1200 + 6000 * tension, rises: true });
+      later(at, noise({ at, length: beat, loud: 0.15 + 0.9 * tension ** 2, from: 400 + 1200 * tension, to: 1200 + 6000 * tension, rises: true }));
+    },
+
+    /** Takes back what is set for a beat that does not come now, after a pause or a jump. What has
+     *  begun rings out. */
+    cancel() {
+      for (const { at, source } of pending) if (at > context.currentTime) source.disconnect();
+      pending = [];
     },
 
     /** The turn of the year: a boom, a crash and a wide chord that rings. */
     strike(wait, chord) {
       if (!ready()) return;
       const at = context.currentTime + wait;
-      drum({ at, from: 190, to: 36, length: 1.6, loud: 1.7 });
-      noise({ at, length: 2.4, loud: 0.7, from: 12000, to: 500 });
+      later(at, drum({ at, from: 190, to: 36, length: 1.6, loud: 1.7 }));
+      later(at, noise({ at, length: 2.4, loud: 0.7, from: 12000, to: 500 }));
       for (let i = 0; i < 9; i++) {
-        note({ at: at + i * 0.018, frequency: pitch(chord, i), type: i % 2 ? 'triangle' : 'sawtooth', length: 2.4 - i * 0.1, loud: i % 2 ? 0.3 : 0.13, bright: 7000 });
+        later(at + i * 0.018, note({ at: at + i * 0.018, frequency: pitch(chord, i), type: i % 2 ? 'triangle' : 'sawtooth', length: 2.4 - i * 0.1, loud: i % 2 ? 0.3 : 0.13, bright: 7000 }));
       }
     },
   };
