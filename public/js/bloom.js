@@ -399,6 +399,7 @@ let warpStars = [];
 /** The editions, by their name in the address, and what the start screen says about them. */
 const EDITIONS = {
   standard: 'Shoot the big flowers in the bloom, and fight the giant Flaky Test Monster starship at the end of the road.',
+  supernova: 'Shoot the big flowers in the bloom, and fly to the supernova at the end of the road.',
   christmas: 'Shoot the big flowers in the bloom, and run to the tree at the end of the road.',
   newyear: 'Shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.',
 };
@@ -1985,12 +1986,12 @@ function drawNova(music) {
     return;
   }
   // When it got away, there is nothing left of it.
-  if (monster && !ship.gone && time >= SHIP.flees[1]) return;
+  if (edition === 'standard' && monster && !ship.gone && time >= SHIP.flees[1]) return;
   const x = novaX;
   const y = camera.horizon - height * NOVA_UP;
   const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova)
-    // It is what is left of the starship.
-    * (ship.gone ? smooth((time - ship.gone) / 2) : 1);
+    // In the standard edition it is what is left of the starship.
+    * (edition === 'standard' && ship.gone ? smooth((time - ship.gone) / 2) : 1);
   if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + full * 1.3) return;
   const bands = SPECTRUM.length;
   const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
