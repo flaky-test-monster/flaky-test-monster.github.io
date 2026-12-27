@@ -12,7 +12,9 @@
  * more ground per beat, and still every jump starts and lands on one.
  *
  * It is seen from the side at first. In the middle of the song the camera slowly swings round
- * behind the flowers, and the flat picture opens into depth (see project()).
+ * behind the flowers, and the flat picture opens into depth (see project()). In the break before
+ * the finale it goes round the little flower, which walks and looks around, slowly at first and
+ * then like a whirlwind.
  */
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
@@ -78,10 +80,12 @@ const BUILD = {
   nova: [[115, 0.45], [148, 0.6], [151, 1], [165, 1], [167, 0.5], [180, 0.5], [182, 1.15]],
 };
 /** How many of the other flowers come, as a part of them, from when on (seconds). */
-const COMING = [[0, 0], [51, 0.25], [67, 0.5], [83, 1], [115, 0.25], [150, 1], [166, 0.25], [181, 1], [213, 0.25], [221, 0]];
+const COMING = [[0, 0], [51, 0.25], [67, 0.5], [83, 1], [115, 0.25], [150, 1], [162, 0], [181, 1], [213, 0.25], [221, 0]];
 /** What lies on the way, from when on (seconds). It comes into view at the edge just then. */
 const ON_THE_WAY = [
   [0, { pollen: false, obstacles: false }], [8, { pollen: true, obstacles: false }], [33.8, { pollen: true, obstacles: true }],
+  // Nothing to jump over in the break, so that the little flower can walk and look around.
+  [162, { pollen: true, obstacles: false }], [182.5, { pollen: true, obstacles: true }],
   [213, { pollen: true, obstacles: false }], [225, { pollen: false, obstacles: false }],
 ];
 /**
@@ -96,16 +100,35 @@ const PEAKS = [150, 181.5];
 /** When the camera swings behind the flowers, and back to the side (from, to; seconds). */
 const TURN_BEHIND = [106, 128];
 const TURN_BACK = [214, 230];
+/** In the break before the finale the camera goes round the little flower: from the bar in
+ *  which the beat is gone to the one on which it is back (beats). What only this needs, such as
+ *  the way behind, comes and goes within so many beats at both ends. */
+const ORBIT = [340, 368];
+const ORBIT_FADE = 3;
+/** How many times it goes round, a whole number, so that it ends where it began. The first time
+ *  takes more than half of the break, then it is a whirlwind. How late that gets fast, and how
+ *  late it stops: the higher, the later. At its fastest it goes round about once a second. */
+const ORBIT_TURNS = 5;
+const ORBIT_GAIN = 2;
+const ORBIT_STOP = 14;
+/** How far behind the little flower the others are still seen meanwhile. */
+const ORBIT_SIGHT = 2000;
+/** Where the little flower looks meanwhile, a new place every two beats: to the right and down on
+ *  the screen, -1 to 1. In the middle, seen from the front, it looks at the viewer. */
+const LOOKS = [[0, 0], [-1, 0], [-0.8, -0.5], [1, 0], [0.9, 0.1], [0.2, -0.9], [0, 0], [0, 0], [-0.9, 0.2], [-0.2, -0.9], [0.4, -0.8], [0, 0], [0, 0], [0, 0]];
+const LOOK_BEATS = 2;
 /** Once behind them, all wait for the bridge of the song to end: from here (seconds) to the
  *  beat on which they shoot off at warp speed. The last beats before it they crouch. */
 const WAIT_FROM = 121;
 const WARP_BEAT = 304;
 const CHARGE_BEATS = 6;
-/** How much warp there is: the stars become streaks (seconds, 0 to 1). */
-const WARP = [[150.3, 0], [152.2, 1], [212, 1], [216, 0]];
+/** How much warp there is: the stars become streaks (seconds, 0 to 1). None in the break. */
+const WARP = [[150.3, 0], [152.2, 1], [166.2, 1], [168, 0], [181.2, 0], [182.4, 1], [212, 1], [216, 0]];
 const WARP_STARS = 110;
 /** How far the sky moves to the left while the camera turns, in widths of the window. */
 const SKY_TURN = 1.3;
+/** The way after which the hills repeat (px). */
+const HILLS_ROUND = TAU * 1000;
 /** The supernova that comes into view with the turn, a large round equalizer above the end of
  *  the road: its rays (twice from bass to treble and back), its height above the horizon and its size as parts of the window. */
 const NOVA_RAYS = 32;
@@ -184,7 +207,7 @@ const SINK = 9;
 /** Width of a cell at the start, before the game gets faster. */
 const CELL = 130;
 /** How fast the game is over the song, as [seconds, times the speed at the start]. */
-const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [150.3, 1.3], [152, 5], [212, 17], [217, 1.5], [243, 1]];
+const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [150.3, 1.3], [152, 5], [166.2, 7.8], [168, 1.3], [181.2, 1.3], [182.4, 11.1], [212, 17], [217, 1.5], [243, 1]];
 /** The pace at the start and at the end of the warp, between which it only gets faster. */
 const RUSH = [5, 17];
 const PACE_CALM = 1.4; // the most with reduced motion
@@ -194,8 +217,8 @@ const LONG_STRIDES = [[0, 1], [0.25, 2], [0.6, 4]];
 const LONGEST = 0.75; // how much further its legs reach at full size
 /** Steps per beat and how much of a run they are (0 to 1), as [from second, steps, run]:
  *  walking, running from the beat on which the melody sets off, slowing down for the wait, warp,
- *  and calming down. */
-const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [214, 2, 0.35], [229, 1, 0]];
+ *  a walk in the break, warp again, and calming down. */
+const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [166.7, 1, 0], [181, 4, 1], [214, 2, 0.35], [229, 1, 0]];
 /** The other flowers come toward the little one and have to be shot, in the bloom. How large
  *  and bright they are (from the side, from behind), how fast they walk themselves (px per
  *  beat), how far apart they come (beats), and how far they can be seen coming from behind. */
@@ -306,7 +329,10 @@ let soak = 0;
 let size = 1; // scale of everything for the window
 let ground = 0; // height of the ground on the screen
 let view = 0; // 0 from the side, 1 from behind
-let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0 };
+let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0, turned: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0 };
+let orbit = 0; // how far the camera has gone round the little flower, as an angle
+let orbiting = 0; // 0 to 1 while it does
+let spin = 0; // how far it went in this frame
 let walk = 0; // how far the little flower has walked, in beats, in step with the music
 let step = 0; // the whole part of walk
 let going = 0; // 0 standing, 1 walking
@@ -335,6 +361,7 @@ const nextYear = today.getFullYear() + (today.getMonth() === 0 ? 0 : 1);
 const [oldYear, newYear] = [nextYear - 1, nextYear].map((year) => [...String(year)].map(Number));
 let ended = 0; // the clock when the song came to its end; 0 while it plays, and before
 let sky = 0; // how far the stars have moved to the left, on the screen
+let novaX = 0; // where the end of the road is, and what stands there
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
 const taken = new Set(); // coins and pollen that are gone, by cell and lane
@@ -414,7 +441,8 @@ function plant() {
       turn: random(TAU), hue: i * 0.17, phase: random(TAU),
     });
   }
-  warpStars = Array.from({ length: WARP_STARS }, () => ({ x: 0, y: 0, z: 0, shade: 1 }));
+  // So far behind that each gets its place as soon as it is drawn.
+  warpStars = Array.from({ length: WARP_STARS }, () => ({ x: 0, y: 0, z: -Infinity, shade: 1 }));
 }
 
 // ---------------------------------------------------------------- the way
@@ -463,13 +491,39 @@ const cellX = (cell) => width / 2 + (cell - walk / 2) * cellWidth;
 const viewAt = (t) => (REDUCED.matches ? 0
   : smooth((t - TURN_BEHIND[0]) / (TURN_BEHIND[1] - TURN_BEHIND[0])) - smooth((t - TURN_BACK[0]) / (TURN_BACK[1] - TURN_BACK[0])));
 
+/** How much of the way round is done, 0 to 1. The speed is p ** GAIN * (1 - p ** STOP), from zero
+ *  to zero, and this is the sum of it. */
+function whirl(p) {
+  const sum = (x) => x ** (ORBIT_GAIN + 1) / (ORBIT_GAIN + 1) - x ** (ORBIT_GAIN + ORBIT_STOP + 1) / (ORBIT_GAIN + ORBIT_STOP + 1);
+  return sum(clamp(p)) / sum(1);
+}
+
+/** Goes round in step with the song, so that it is back exactly on the beat. */
+function moveOrbit() {
+  const [from, to] = ORBIT;
+  const beat = beatAt(time);
+  const on = !REDUCED.matches && beat > from && beat < to;
+  const before = orbit;
+  orbit = on ? TAU * ORBIT_TURNS * whirl((beat - from) / (to - from)) : 0;
+  // A jump in the song is no turn.
+  spin = on && Math.abs(orbit - before) < 0.6 ? orbit - before : 0;
+  orbiting = on ? smooth(Math.min(beat - from, to - beat) / ORBIT_FADE) : 0;
+}
+
 function moveCamera(dt) {
+  moveOrbit();
   view = ease(view, viewAt(time), 1.6, dt);
   if (view < 0.0005) view = 0;
   // From behind, the pointer looks around a little.
   const yaw = view * (Math.PI / 2 + (pointer.x / width - 0.5) * 0.22 * pointer.pull);
   camera = {
-    cos: Math.cos(yaw), sin: Math.sin(yaw),
+    cos: Math.cos(yaw + orbit), sin: Math.sin(yaw + orbit),
+    // Away from the end of the road, by the pointer and on the way round.
+    turned: yaw - (view * Math.PI) / 2 + orbit,
+    // It goes round the little flower, which stays at its place on the screen, in any lane.
+    pivot: hero.z, pivotRight: -hero.z * Math.sin(yaw), pivotAway: hero.z * Math.cos(yaw),
+    // Which way the road leads on the screen: 1 to the right, -1 to the left, 0 away or closer.
+    ahead: -Math.sin(orbit),
     // At warp speed, a wider lens, the wider the faster: what is near rushes past.
     near: view / mix(FOCUS, FOCUS * mix(0.72, 0.5, rush), warp), back: STAND_BACK * view,
     // A narrow window has a short way; from behind it needs the depth all the same.
@@ -480,6 +534,13 @@ function moveCamera(dt) {
   // The sky is too far off for perspective: it only turns, with the look of the pointer too.
   const look = view > 0 ? Math.tan(yaw - view * Math.PI / 2) * view / camera.near : 0;
   sky = view * width * SKY_TURN + look;
+  novaX = width / 2 + width * SKY_TURN - sky;
+  if (orbit) {
+    // The end of the road goes with the road. The stars go round a whole number of times, as fast
+    // as that in the middle of the window, so that they are back in place as well.
+    novaX = Math.cos(camera.turned) > 0.1 ? width / 2 + width * SKY_TURN * (1 - view) - Math.tan(camera.turned) / camera.near : width * 9;
+    sky += (orbit / TAU) * skyRound() * Math.max(1, Math.round((TAU * FOCUS) / skyRound()));
+  }
 }
 
 /**
@@ -491,8 +552,9 @@ function moveCamera(dt) {
  */
 function project(x, up, z) {
   const along = (x - width / 2) * camera.stretch;
-  const right = along * camera.cos - z * camera.sin;
-  const away = 1 + (along * camera.sin + z * camera.cos + camera.back) * camera.near;
+  const across = z - camera.pivot;
+  const right = along * camera.cos - across * camera.sin + camera.pivotRight;
+  const away = 1 + (along * camera.sin + across * camera.cos + camera.pivotAway + camera.back) * camera.near;
   const s = away < 0.4 ? 0 : 1 / away;
   return { x: width / 2 + right * s, y: camera.horizon + (ground - camera.horizon - up) * s, s };
 }
@@ -556,7 +618,7 @@ function advance(dt, music) {
       continue;
     }
     flower.ahead -= flower.stepped;
-    if (flower.ahead < -mix(width / 2 + 160 * size, 420 * size, view)) sendAgain(flower);
+    if (flower.ahead < -mix(width / 2 + 160 * size, mix(420, ORBIT_SIGHT, orbiting) * size, view)) sendAgain(flower);
   }
 }
 
@@ -689,6 +751,7 @@ const hero = {
   headX: 0, headY: 0, head: 0, footY: 0, // on the screen
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
   entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
+  lookX: 0, lookY: 0, // see LOOKS
   bounce: 0, // how high it bobs at a step
   within: 0, // the width of the garden at its last step
 };
@@ -912,11 +975,14 @@ function moveHero(dt, music, jump) {
   hero.grown = ease(hero.grown, game.food / FULL, 2.5, dt);
   hero.gulp = ease(hero.gulp, 0, 6, dt);
   hero.recoil = ease(hero.recoil, 0, 14, dt);
+  const [lookX, lookY] = orbit ? LOOKS[Math.floor((beatAt(time) - ORBIT[0]) / LOOK_BEATS)] ?? LOOKS[0] : LOOKS[0];
+  hero.lookX = ease(hero.lookX, lookX, 7, dt);
+  hero.lookY = ease(hero.lookY, lookY, 7, dt);
   steer(dt);
   hero.x = width / 2 + hero.offset;
   hero.z = ease(hero.z, -hero.lane * camera.lane * smooth(view * 2), 11, dt);
   // It keeps its size on the screen when the camera stands back, so it never seems to shrink.
-  const fit = size / project(width / 2, 0, 0).s;
+  const fit = size * (1 + camera.back * camera.near);
   hero.leg = mix(20, 74, hero.grown) * fit;
   hero.tall = mix(26 * size, height * HERO_TALL, hero.grown) * (fit / size);
   hero.radius = mix(25, 92, hero.grown) * fit * (1 + hero.gulp * 0.16);
@@ -947,7 +1013,7 @@ function moveHero(dt, music, jump) {
   const toward = clamp((pointer.x - hero.x) / 400, -1, 1) * pointer.pull * 0.3 * (hero.steered ? 0 : 1);
   const bank = hero.steered ? clamp((-hero.lane * camera.lane - hero.z) / -camera.lane, -1, 1) * 0.5 * view + (keys.right - keys.left) * 0.22 * (1 - view) : 0;
   const sway = Math.sin((music.beat * Math.PI) / 2) * mix(0.16, 0.07, run);
-  hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view) - hero.recoil * 0.12) * hero.tall, 7, dt)
+  hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view + view * camera.ahead) - hero.recoil * 0.12 + hero.lookX * 0.22) * hero.tall, 7, dt)
     + Math.sin(clock * 24) * hero.stumble * 5 * size + random(1, -1) * charge * 2 * size;
   const hip = project(hero.x, hero.up, hero.z);
   hero.headX = hip.x + hero.lean * hip.s;
@@ -980,7 +1046,7 @@ function drawHero(music) {
     const long = hero.radius * 0.8 * s;
     screen.leaf(mix(hip.x, tipX, at * at), mix(hip.y, tipY, at), side * long, -long * (0.3 + arm), 1, 1, 1, 0.75);
   }
-  screen.flower(hero, tipX, tipY, hero.radius * s * (1 + music.pulse * 0.14), hero.lean * 0.004 / hero.small + Math.sin(clock * 20) * hero.stumble * 0.5, 0.96, 1, 1, 1, 1);
+  screen.flower(hero, tipX, tipY, hero.radius * s * (1 + music.pulse * 0.14), hero.lean * 0.004 / hero.small + Math.sin(clock * 20) * hero.stumble * 0.5, 0.96, 1, 1, 1, 1, Math.cos(hero.lookX));
 }
 
 // ---------------------------------------------------------------- music
@@ -1292,7 +1358,7 @@ function move(dt, music) {
     const toward = distance * Math.exp(-distance * distance * 0.5) * 95 * pointer.pull;
     const gust = pointer.wind * 0.16 * Math.exp(-distance * distance * 0.35);
     const rhythm = (sway * mix(12, 34, music.low) + Math.sin(clock * 0.7 + flower.phase) * 9) * calm;
-    const lean = (rhythm * (flower.order % 2 ? 1 : 0.75) + toward * 0.4 + gust - run * 30 * (1 - view)) * mix(0.6, 1, flower.depth);
+    const lean = (rhythm * (flower.order % 2 ? 1 : 0.75) + toward * 0.4 + gust - run * 30 * (1 - view + view * camera.ahead)) * mix(0.6, 1, flower.depth);
     flower.leanSpeed += ((lean - flower.lean) * 30 - flower.leanSpeed * 6) * dt;
     flower.lean += flower.leanSpeed * dt;
     flower.tipX = foot.x + flower.lean * flower.scale;
@@ -1377,12 +1443,14 @@ function drawWay(music) {
   // stand on the horizon once it is behind.
   const foot = mix(ground, camera.horizon + 14 * size, view);
   const slide = view * width * 1.3;
+  // All the waves below fit into this way a whole number of times, so once round they are back in place.
+  const round = (orbit / TAU) * HILLS_ROUND;
   // At warp speed only what shows the speed is left: the road, the streaks and who is on it.
   const calm = 1 - warp;
   const hills = calm * amountOf(BUILD.hills);
   for (let x = 0; x < width && hills > 0.02; x += 2.5) {
-    const far = x + slide + distance * 0.25 * (1 - view);
-    const near = x + slide * 1.4 + distance * 0.5 * (1 - view);
+    const far = x + slide + round + distance * 0.25 * (1 - view);
+    const near = x + slide * 1.4 + round + distance * 0.5 * (1 - view);
     screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17 * hills);
     screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24 * hills);
   }
@@ -1397,7 +1465,8 @@ function drawWay(music) {
   // From the side all lanes lie on top of each other, so only one is drawn; the others come
   // in with the depth.
   const depth = smooth(view * 4);
-  const first = Math.floor(walk / 2 - width / 2 / cellWidth) - 1 - Math.ceil(view);
+  // When the camera goes round, the way behind comes into view too.
+  const first = Math.floor(walk / 2 - mix(width / 2, sight(), orbiting) / cellWidth) - 1 - Math.ceil(view);
   const last = Math.ceil(walk / 2 + mix(width / 2, sight(), view) / cellWidth) + 1;
   const parts = 8; // of a cell, every other one a dash on the road
   const edge = (LANES / 2) * camera.lane;
@@ -1408,7 +1477,11 @@ function drawWay(music) {
     if (depth > 0) {
       for (let lane = 0; lane <= LANES; lane++) {
         const z = lane * camera.lane - edge;
-        line(start, -2, z, end, -2, z, (lane % LANES ? 0.1 * calm : 0.45) * depth);
+        // A line that passes the camera is not drawn at all, so seen from beside it has to be in pieces.
+        const pieces = orbit ? Math.ceil(cellWidth / 140) : 1;
+        for (let i = 0; i < pieces; i++) {
+          line(cellX(cell + i / pieces), -2, z, cellX(cell + (i + 1) / pieces), -2, z, (lane % LANES ? 0.1 * calm : 0.45) * depth);
+        }
         // Dashes, that rush by at speed.
         for (let i = 0; i < parts && run > 0.1; i += 2) {
           line(cellX(cell + i / parts), -2, z, cellX(cell + (i + 1) / parts), -2, z, (lane % LANES ? 0.5 : 0.7) * depth * run);
@@ -1527,10 +1600,12 @@ function drawLegs(flower, r, g, b, light) {
     if (!foot.s || !hip.s) return;
     for (const wide of small < 0.5 ? [0] : [0, 3 * foot.s]) screen.curve(hip.x + wide, hip.y, knee.x + wide, knee.y, foot.x + wide, foot.y - 2, r, g, b, light * 0.8);
     // Shoes: long from the side, short and round from behind.
-    const heel = mix(3 * small, 6 * unit, view) * foot.s;
+    const behind = view * (1 - Math.abs(camera.ahead));
+    const toward = view > 0.5 && camera.ahead < 0 ? -dir : dir;
+    const heel = mix(3 * small, 6 * unit, behind) * foot.s;
     for (const high of small < 0.5 ? [1] : [1, 5]) {
-      const toe = mix((high > 1 ? 9 : 14) * unit, 7 * unit, view) * foot.s;
-      screen.curve(foot.x - dir * heel, foot.y - high * foot.s, foot.x + dir * 2, foot.y - high * foot.s, foot.x + dir * toe, foot.y - high * foot.s, r, g, b, light);
+      const toe = mix((high > 1 ? 9 : 14) * unit, 7 * unit, behind) * foot.s;
+      screen.curve(foot.x - toward * heel, foot.y - high * foot.s, foot.x + toward * 2, foot.y - high * foot.s, foot.x + toward * toe, foot.y - high * foot.s, r, g, b, light);
     }
   }
 }
@@ -1545,7 +1620,7 @@ function drawOthers(music) {
     const lit = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
     const light = (mix(...FOE_LIGHT, view) * mix(0.75, 1, (depth - 0.6) / 0.4) * mix(0.6, 1.3, flower.level) + lit * 0.2) * clamp(2.4 - scale)
       // Behind the little flower they are over, and too close to the camera from behind.
-      * mix(flower.passed ? 0.4 : 1, clamp(1 + (flower.x - hero.x) / (200 * size)), view) * mix(1, clamp((scale - 0.12) * 9), view);
+      * mix(flower.passed ? 0.4 : 1, Math.max(orbiting, clamp(1 + (flower.x - hero.x) / (200 * size))), view) * mix(1, clamp((scale - 0.12) * 9), view);
     if (light < 0.02) return;
     const own = hueDrift + flower.order * 0.19;
     const [r, g, b] = tintAt(tipX, tipY, own);
@@ -1568,10 +1643,13 @@ function drawOthers(music) {
   });
 }
 
+/** The way round the sky, in which the stars come again. */
+const skyRound = () => width + Math.max(width * 0.1, 90 * size) * 2;
+
 /** Where a star is while the sky turns; what leaves on the left comes in again on the right. */
 function skyX(x) {
-  const edge = Math.max(width * 0.1, 90 * size);
-  const round = width + edge * 2;
+  const round = skyRound();
+  const edge = (round - width) / 2;
   return ((((x - sky + edge) % round) + round) % round) - edge;
 }
 
@@ -1588,10 +1666,10 @@ function drawNova(music) {
     drawYear(music);
     return;
   }
-  const x = width / 2 + width * SKY_TURN - sky;
+  const x = novaX;
   const y = camera.horizon - height * NOVA_UP;
   const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova);
-  if (view < 0.01 || x - full * 1.3 > width) return;
+  if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + full * 1.3) return;
   const bands = SPECTRUM.length;
   const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
   /** A stroke along a ray, from one distance to another. */
@@ -1631,9 +1709,9 @@ function drawNova(music) {
  * loud, bass at the bottom and treble at the top, with a star that shines on every beat.
  */
 function drawTree(music) {
-  const x = width / 2 + width * SKY_TURN - sky;
+  const x = novaX;
   const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova);
-  if (view < 0.01 || x - full * 1.3 > width) return;
+  if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + full * 1.3) return;
   const foot = camera.horizon;
   // The star has to stay in the picture, so from some height on the tree only grows wider.
   const tall = Math.min(full * 1.9, foot * 0.74) * (1 + 0.05 * music.pulse);
@@ -1704,7 +1782,7 @@ function yearOnRoad() {
   const swell = turned < 0 ? 0.2 * tensionAt(turned) : 0.4 * Math.exp(-turned * 1.2);
   const tall = yearTall(YEAR_ROAD) * mix(0.85, 1.1, rush) * Math.min(1, amountOf(BUILD.nova)) * (1 + swell);
   return {
-    turned, x: width / 2 + width * SKY_TURN - sky, foot: camera.horizon - 6 * size,
+    turned, x: novaX, foot: camera.horizon - 6 * size,
     // It never outgrows the window.
     tall: Math.min(tall, yearTall({ ...YEAR_ROAD, tall: 1, wide: 0.97 })),
   };
@@ -1722,7 +1800,7 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
  */
 function drawYear(music) {
   const { turned, x, foot, tall } = yearOnRoad();
-  if (view < 0.01 || x - tall * 2 > width) return;
+  if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + tall * 2) return;
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
   const tension = tensionAt(turned);
@@ -1962,12 +2040,18 @@ function drawStars(dt, music) {
     const wanted = REDUCED.matches ? mix(0.4, heard, 0.4) : heard;
     skyLevels[band] = ease(skyLevels[band], wanted, wanted > skyLevels[band] ? SKY_RISE : SKY_SINK, dt);
   });
+  // Too much beside the streaks, but when the camera goes round, they show that it does.
+  const seen = Math.max(1 - warp, orbiting);
+  // In the whirlwind the small ones are drawn out along the way they go.
+  const smear = spin * FOCUS * 1.5;
   for (const speck of dust) {
-    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, (1 - warp) * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
+    const [x, light] = [skyX(speck.x), seen * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase))];
+    if (smear < 8) screen.dot(x, speck.y, 1, 1, 1, light);
+    else screen.curve(x, speck.y, x + smear / 2, speck.y, x + smear, speck.y, 1, 1, 1, light);
   }
   const bands = SPECTRUM.length;
-  if (warp > 0.95) return; // too much beside the streaks
-  const nova = width / 2 + width * SKY_TURN - sky;
+  if (seen < 0.05) return;
+  const nova = novaX;
   // They light up one after the other.
   const lit = amountOf(BUILD.stars) * stars.length;
   for (const [i, star] of stars.entries()) {
@@ -1977,7 +2061,7 @@ function drawStars(dt, music) {
     const across = edition === 'newyear' ? 0.5 : 1; // the year is wider than it is high
     const beside = smooth((Math.hypot((x - nova) * across, star.y - camera.horizon + height * NOVA_UP) / Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) - 1.2) / 0.5);
     // They keep to the background: dim, gone at warp speed, dimmer around the little flower.
-    const light = 0.5 * mix(0.2, 1, room(x, star.y)) * beside * (1 - warp) * smooth(lit - i);
+    const light = 0.5 * mix(0.2, 1, room(x, star.y)) * beside * seen * smooth(lit - i);
     const [r, g, b] = color(star.hue + hueDrift).map((value) => mix(1, value, 0.5));
     const inner = star.radius * 0.36;
     // Characters are coarse: around a small star there is only room for half the rays.
@@ -1998,6 +2082,10 @@ function drawStars(dt, music) {
 /** Stars that come out of the vanishing point and stretch into streaks. */
 function drawWarp(dt) {
   if (warp < 0.02) return;
+  if (orbit) {
+    drawWarpAround(dt);
+    return;
+  }
   const center = project(width / 2 + 1e6, 0, 0);
   const many = amountOf(BUILD.streaks) * warpStars.length;
   const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
@@ -2018,6 +2106,35 @@ function drawWarp(dt) {
     const x0 = center.x + star.x / tail;
     const y0 = center.y + star.y / tail;
     screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, r, g, b, star.shade * warp * clamp(many - i) * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
+  }
+}
+
+/** The same stars while the camera goes round: they fly by on all sides, also behind. */
+function drawWarpAround(dt) {
+  const many = mix(amountOf(BUILD.streaks), 0.6, orbiting) * warpStars.length;
+  const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
+  const [cos, sin] = [Math.cos(camera.turned), Math.sin(camera.turned)];
+  const [near, far] = [0.06, 1.7]; // as in drawWarp()
+  for (const [i, star] of warpStars.entries()) {
+    if (many <= i) break;
+    star.z -= dt * warp * mix(0.7, 3.2, rush);
+    if (star.z < -far) {
+      star.x = random(width * 0.6, -width * 0.6);
+      star.y = random(height * 0.08, -height * 0.5);
+      star.z = random(far, far * 0.7);
+      star.shade = random(1, 0.4);
+    }
+    const beside = star.x * camera.near; // in the measure of z
+    /** A point of the streak on the screen, or null behind the camera. */
+    const place = (z) => {
+      const away = z * cos + beside * sin;
+      return away < near ? null : { x: width / 2 + (beside * cos - z * sin) / away / camera.near, y: camera.horizon + star.y / away, away };
+    };
+    const head = place(star.z);
+    const tail = place(star.z + 0.03 + mix(0.12, 0.55, rush) * warp);
+    if (!head || !tail || Math.max(head.x, tail.x) < 0 || Math.min(head.x, tail.x) > width) continue;
+    const [x, y] = [(head.x + tail.x) / 2, (head.y + tail.y) / 2];
+    screen.curve(tail.x, tail.y, x, y, head.x, head.y, r, g, b, star.shade * warp * clamp(many - i) * clamp((1.6 - head.away) * 1.4, 0.15, 0.9) * room(x, y));
   }
 }
 
@@ -2303,6 +2420,7 @@ function steerKey(key, down, repeated) {
 }
 
 function changeLane(by) {
+  // Also while the camera goes round: the flower keeps its place on the screen, see moveCamera().
   hero.lane = clamp(hero.lane + by, -MIDDLE_LANE, MIDDLE_LANE);
 }
 
