@@ -67,7 +67,9 @@ export function withFlag(line, name, on) {
   if (words[0]?.toLowerCase() !== 'play') words = wordsOf(PLAY);
   const drop = on ? [name, FLAGS[name].not] : [name];
   const kept = words.filter((word, i) => {
-    if (drop.includes(flagOf(word))) return false;
+    const flag = flagOf(word);
+    // Bare hyphens, or the first letters of this flag at the end, are its unfinished name.
+    if (flag === '' || drop.includes(flag) || (on && flag !== null && i === words.length - 1 && name.startsWith(flag))) return false;
     // The value of a flag goes with it.
     const before = i ? flagOf(words[i - 1]) : null;
     return !(drop.includes(before) && FLAGS[before].value && !words[i - 1].includes('=') && flagOf(word) === null);
@@ -137,8 +139,13 @@ export function createShell({ form, without, play, pause, leave }) {
     if (isOpen()) return;
     panel.hidden = false;
     form.parentElement.classList.add('open');
-    // Ready for the next flag, so that nobody types it onto the name of the song.
-    if (input.value.trim()) write(`${input.value.trimEnd()} `);
+    // Ready for the next flag, so that nobody types it onto the name of the song. Where the cursor
+    // is or what is selected stays, and all of the line selected is about to be replaced.
+    const { selectionStart: from, selectionEnd: to, value } = input;
+    if (value.trim() && !(from === 0 && to === value.length)) {
+      write(`${value.trimEnd()} `);
+      if (from < value.length && document.activeElement === input) input.setSelectionRange(from, to);
+    }
     fit();
   }
 
@@ -210,8 +217,9 @@ export function createShell({ form, without, play, pause, leave }) {
   input.addEventListener('click', open);
   input.addEventListener('input', () => { open(); status.textContent = ''; show(); });
   form.addEventListener('keydown', (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.target === input && !KEYS_BESIDE.includes(event.key)) open();
+    if (event.shiftKey) return;
     if (event.key === 'Escape') {
       reset();
       close();
