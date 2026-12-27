@@ -445,6 +445,7 @@ const hasLane = (cell, lane) => lane === MIDDLE_LANE || chance(cell, lane + 20) 
 let way = [{ from: -Infinity, has: ON_THE_WAY[0][1] }];
 let builtAt = 0; // the time in the song at the last frame
 let resized = false; // whether the window has a new size since then
+let seeked = false; // whether someone moved to another place in the song since then, however near
 let firstJump = null; // the cell of the first jump, see FIRST_JUMP_BEAT
 const wayAt = (cell) => {
   let i = way.length - 1;
@@ -469,10 +470,10 @@ function beatsOff() {
 function build() {
   const has = ON_THE_WAY.findLast(([from]) => time >= from)[1];
   // When the sound starts late or stutters, the time goes back a little; that is no jump.
-  const jumped = time < builtAt - 0.5 || time > builtAt + 1;
+  const jumped = seeked || time < builtAt - 0.5 || time > builtAt + 1;
   const again = jumped || resized;
   builtAt = time;
-  resized = false;
+  resized = seeked = false;
   if (jumped) firstJump = null;
   // Until there is something on the way, and after a jump in the song, nobody sees it move.
   if (jumped || (!song.paused && time < ON_THE_WAY[1][0])) {
@@ -484,7 +485,8 @@ function build() {
   }
   // Its place stays the same from then on, also over a pause; the walk goes by it.
   const toGo = FIRST_JUMP_BEAT - beatAt(time);
-  if (!song.paused && firstJump === null && toGo > -0.25) firstJump = Math.round((walk + toGo) / 2);
+  // On the start screen the walk goes on without the music, so there it has none yet.
+  if ((!song.paused || time > 0) && firstJump === null && toGo > -0.25) firstJump = Math.round((walk + toGo) / 2);
   if (again) {
     // After a jump in the song, or with a new edge, everything is as it would be there.
     way = [{ from: -Infinity, has }];
@@ -1279,7 +1281,7 @@ function onBeat(index) {
 
 function move(dt, music) {
   const calm = REDUCED.matches ? 0.4 : 1;
-  hueDrift += dt * 0.012;
+  hueDrift = (hueDrift + dt * 0.012) % 1; // from WHITE on, a hue has another meaning
   soak = ease(soak, music.act?.soak ?? 0, 0.9, dt);
 
   // Pointer: a soft follower, and the wind it makes.
@@ -1291,7 +1293,7 @@ function move(dt, music) {
   pointer.wind = ease(pointer.wind, clamp((pointer.x - before) / Math.max(dt, 0.004), -1600, 1600) * calm, 4, dt);
 
   moveCamera(dt);
-  const colorful = edition === 'newyear' ? yearColorful() : along(COLORFUL, time);
+  const colorful = edition === 'newyear' ? yearColorful() : amountOf(COLORFUL);
   (edition === 'newyear' ? WARM_HUES : HUES).forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
 
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
@@ -1759,9 +1761,9 @@ function yearOnRoad() {
 }
 
 /** How much color the beat at this place in YEAR_COLORS has brought, 0 to 1: nearly all at once. */
-const yearColor = (i) => smooth((beatAt(time) - YEAR_COLORS[i]) * 3);
+const yearColor = (i) => smooth((beatAt(sceneTime()) - YEAR_COLORS[i]) * 3);
 /** How colorful the New Year's Eve edition is: one step for each digit, and one for the turn. */
-const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(time) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
+const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(sceneTime()) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
 
 /** How close the turn of the year is, 0 to 1. */
 const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
@@ -2248,6 +2250,7 @@ function seekTo(seconds) {
   ended = 0;
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
+  seeked = true;
   rockets = [];
   // The sounds set for the next beat are off, and this beat sets them again from the new place.
   sound.cancel();
@@ -2694,6 +2697,6 @@ requestAnimationFrame((now) => { lastFrame = now; frame(now); });
 // The installed app has no other way back to its menu; elsewhere the prompt leads to the music page.
 if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true) {
   $('home').href = 'start.html';
-  $('home').setAttribute('aria-label', 'Back to the start page');
+  $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
 }
 play(false);
