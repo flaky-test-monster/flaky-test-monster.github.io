@@ -270,17 +270,15 @@ button, .key {
 
 @media (max-width: 640px) {
   .chrome { gap: 10px; }
-  /* The bar still shows how far the song is, so its length makes room for the video key. */
+  /* The bar still shows how far the song is, and needs the room more. */
   #full, #total { display: none; }
   #score { top: 52px; }
-  /* The line being typed needs the room more. */
-  header.open > .key { display: none; }
   .flags button { line-height: 1.3; }
   .flags b { min-width: 100%; }
 }
 /* A long line ends before the score. */
 @media (min-width: 641px) {
-  .playing header:not(.open) #shell { max-width: calc(50vw - 16ch - var(--gutter)); margin-right: auto; }
+  .playing header:not(.open) #shell { max-width: calc(50vw - 16ch - var(--gutter)); }
 }
 /* Phones zoom in on text fields with smaller letters. */
 @media (hover: none) and (pointer: coarse) {
@@ -296,8 +294,6 @@ button, .key {
 @media (max-width: 460px) {
   .user { font-size: 0; }
   .user::after { content: '$'; font-size: 16px; }
-  header.chrome { gap: 4px; }
-  header .key { padding: 0; }
 }
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {

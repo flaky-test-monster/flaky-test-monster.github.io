@@ -2485,7 +2485,7 @@ const shell = createShell({
   without: document.fullscreenEnabled ? [] : ['full'],
   play: playWith,
   pause: () => song.pause(),
-  leave: () => { location.href = document.querySelector('header a').href; },
+  leave: () => { location.href = 'music.html'; },
 });
 
 $('start').addEventListener('click', () => {
@@ -2520,12 +2520,11 @@ for (const key of editionKeys) {
 }
 showEdition();
 
-/** The switch between hard characters and soft ones with a glow. The browser remembers it. */
+/** Hard characters or soft ones with a glow, by the flag on the command line. The browser remembers it. */
 let glow = false;
 try { glow = localStorage.getItem(GLOW_KEY) === 'on'; } catch { /* storage is switched off */ }
 function showGlow() {
   screen.setGlow(glow);
-  $('glow').setAttribute('aria-pressed', glow);
   shell.set('glow', glow);
 }
 function setGlow(on) {
@@ -2533,7 +2532,6 @@ function setGlow(on) {
   try { localStorage.setItem(GLOW_KEY, glow ? 'on' : 'off'); } catch { /* not kept */ }
   showGlow();
 }
-$('glow').addEventListener('click', () => setGlow(!glow));
 showGlow();
 
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
@@ -2643,8 +2641,6 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'l') seekTo(song.currentTime + 5);
   else if (event.key === 'j') seekTo(song.currentTime - 5);
   else if (event.key === 'm') $('mute').click();
-  else if (event.key === 'g') $('glow').click();
-  else if (event.key === 'v' && !film) openVideo();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
   else if (event.key === '-' && !film) {
     event.preventDefault(); // the line has the hyphens already
@@ -2967,7 +2963,6 @@ async function finishFilm(error = null) {
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
 }
 
-for (const button of document.querySelectorAll('.video')) button.addEventListener('click', () => openVideo());
 $('videoPart').addEventListener('change', showPart);
 for (const id of ['videoFrom', 'videoTo']) {
   $(id).addEventListener('input', () => { $('videoPart').value = 'own'; showVideoHint(); });

@@ -584,8 +584,8 @@ on a beat. It is nearly black and white until the song breaks loose at 2:31; the
 are there and at 3:01, marked `*` on the seek bar.
 
 - **Look:** the characters of the garden are hard-edged: every pixel is either lit or black. The
-  **glow** button at the top (or G) switches to soft, antialiased characters with a glow and back,
-  at any time, also while a video is recorded. The browser remembers the choice.
+  flag `--glow` on the command line makes them soft and antialiased, with a glow. The browser
+  remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
   The last seconds and the end screen say “Thx to Valentin!”.
@@ -658,11 +658,12 @@ are there and at 3:01, marked `*` on the seek bar.
   after the song, where that zooms), type flags or tap
   them in the list, and press Return: `play EliasV2.23b.mp3 --christmas --glow --from 2:31`.
   `--christmas` and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a
-  time in the song, `--full` full screen and `--video` opens the video dialog. The line always shows
+  time in the song, `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without buttons. The line always shows
   the switches that are on, also when they were pressed elsewhere; one that is taken out goes off.
-  Without `--from`, a song that plays goes on. `pause`, `help` and `cd ..` work too. Tab completes,
+  Without `--from`, a song that plays goes on. `pause` and `help` work too, and `cd ..` goes back to the
+  music page. Tab completes,
   up and down go through earlier lines, Escape leaves. On the start screen, Return alone plays.
-- **Save as video:** the **save as video** button (or V) records the garden with the song and the
+- **Save as video:** `--video` on the command line opens a dialog that records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
   thanks at the end) and the score. A
@@ -673,7 +674,7 @@ are there and at 3:01, marked `*` on the seek bar.
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also starts the song. The
   screen stays on while the song plays, where the browser allows it.
-- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `g` switches the glow, `f` is full screen.
+- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed
   and otherwise shows a play button.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
