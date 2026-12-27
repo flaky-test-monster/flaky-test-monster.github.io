@@ -649,6 +649,13 @@ are there and at 3:01, marked `*` on the seek bar.
   The last seconds and the end screen say “Happy New Year!” before the thanks. With
   reduced motion the fireworks are fewer, and the year is only in them. The address
   ends in `?newyear`.
+- **Command line:** the prompt at the top works. Tap or click it (or press `-`), type flags or tap
+  them in the list, and press Return: `play EliasV2.23b.mp3 --christmas --glow --from 2:31`.
+  `--christmas` and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a
+  time in the song, `--full` full screen and `--video` opens the video dialog. The line always shows
+  the switches that are on, also when they were pressed elsewhere; one that is taken out goes off.
+  Without `--from`, a song that plays goes on. `pause`, `help` and `cd ..` work too. Tab completes,
+  up and down go through earlier lines, Escape leaves. On the start screen, Return alone plays.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the

@@ -20,6 +20,7 @@
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter, thanksAt } from './bloom-opening.js';
+import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
 
 const TAU = Math.PI * 2;
@@ -2232,7 +2233,7 @@ function frame(now) {
   if (film) filmFrame(dt);
   else showOpening();
   if (screen.adapt(elapsed)) layout();
-  document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST);
+  document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST && !shell.isOpen());
 }
 
 /** The title as ASCII art, and the font of the page. */
@@ -2329,7 +2330,41 @@ function seekTo(seconds) {
 try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
 showScore();
 
-$('start').addEventListener('click', () => { play(true); $('start').blur(); });
+/**
+ * What `play` on the command line does. A switch whose flag is missing goes off, so that the line
+ * says it all. Without --from a song that plays just goes on.
+ * @returns {string | undefined} what is wrong with the flags, if nothing was done
+ */
+function playWith(flags) {
+  const from = flags.from === undefined ? null : seconds(flags.from);
+  if (from !== null && !(from < songLength())) return `play: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
+  if (flags.full && !document.fullscreenEnabled) return 'play: --full: this browser has no full screen for pages.';
+  setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? '');
+  setGlow(Boolean(flags.glow));
+  setMuted(Boolean(flags.mute));
+  if (from !== null) seekTo(from);
+  if (flags.video) {
+    openVideo(from);
+  } else if (song.paused) {
+    play(true);
+  }
+  if (flags.full && !document.fullscreenElement) $('full').click();
+  return undefined;
+}
+const shell = createShell({
+  form: $('shell'),
+  without: document.fullscreenEnabled ? [] : ['full'],
+  play: playWith,
+  pause: () => song.pause(),
+  leave: () => { location.href = document.querySelector('header a').href; },
+});
+
+$('start').addEventListener('click', () => {
+  // With the flags that are in the line, but a typo there does not keep the song from playing.
+  if (shell.plays()) shell.run();
+  else play(true);
+  $('start').blur();
+});
 $('toggle').addEventListener('click', toggle);
 
 /** The switches of the editions, one at a time. The edition is kept in the address, so it can be shared. */
@@ -2338,18 +2373,21 @@ const editionKeys = document.querySelectorAll('[data-edition]');
 function showEdition() {
   for (const key of editionKeys) key.setAttribute('aria-pressed', key.dataset.edition === edition);
   $('message').textContent = EDITIONS[edition] ?? usualMessage;
+  for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition);
   showPosition(); // the bar marks the fireworks of the edition
 }
+function setEdition(name) {
+  if (name === edition) return;
+  edition = name;
+  const address = new URL(location.href);
+  for (const each of Object.keys(EDITIONS)) address.searchParams.delete(each);
+  if (edition) address.searchParams.set(edition, '');
+  // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
+  try { history.replaceState(null, '', edition ? address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1') : address.href); } catch { /* not kept */ }
+  showEdition();
+}
 for (const key of editionKeys) {
-  key.addEventListener('click', () => {
-    edition = key.dataset.edition === edition ? '' : key.dataset.edition;
-    const address = new URL(location.href);
-    for (const name of Object.keys(EDITIONS)) address.searchParams.delete(name);
-    if (edition) address.searchParams.set(edition, '');
-    // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
-    try { history.replaceState(null, '', edition ? address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1') : address.href); } catch { /* not kept */ }
-    showEdition();
-  });
+  key.addEventListener('click', () => setEdition(key.dataset.edition === edition ? '' : key.dataset.edition));
 }
 showEdition();
 
@@ -2359,22 +2397,26 @@ try { glow = localStorage.getItem(GLOW_KEY) === 'on'; } catch { /* storage is sw
 function showGlow() {
   screen.setGlow(glow);
   $('glow').setAttribute('aria-pressed', glow);
+  shell.set('glow', glow);
 }
-$('glow').addEventListener('click', () => {
-  glow = !glow;
+function setGlow(on) {
+  glow = on;
   try { localStorage.setItem(GLOW_KEY, glow ? 'on' : 'off'); } catch { /* not kept */ }
   showGlow();
-});
+}
+$('glow').addEventListener('click', () => setGlow(!glow));
 showGlow();
 
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
-$('mute').addEventListener('click', () => {
-  muted = !muted;
+function setMuted(on) {
+  muted = on;
   // Once the song goes through Web Audio, muting it there keeps it in the video.
   song.muted = muted && !sound.hasSong;
   sound.mute(muted);
   $('mute').setAttribute('aria-pressed', muted);
-});
+  shell.set('mute', muted);
+}
+$('mute').addEventListener('click', () => setMuted(!muted));
 if (document.fullscreenEnabled) {
   $('full').addEventListener('click', () => {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -2436,6 +2478,7 @@ function changeLane(by) {
 
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
+  if ($('shell').contains(event.target)) return; // it has keys of its own
   const control = event.target.closest?.('button, a, input');
   // Buttons keep the space bar and the seek bar its arrows.
   if ((!control || (control.tagName !== 'INPUT' && event.key !== ' ')) && steerKey(event.key, true, event.repeat)) {
@@ -2450,6 +2493,10 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'g') $('glow').click();
   else if (event.key === 'v' && !film) openVideo();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
+  else if (event.key === '-' && !film) {
+    event.preventDefault(); // the line has the hyphens already
+    shell.typeFlag();
+  } else if (event.key === 'Enter' && !control && !event.repeat && song.paused && !film) shell.run();
 });
 // A page that could start by itself may still have to wait for a key or click with its sounds.
 for (const type of ['keydown', 'pointerup', 'touchend']) addEventListener(type, () => sound.unlock());
@@ -2488,6 +2535,7 @@ addEventListener('pointermove', (event) => {
 });
 
 stage.addEventListener('pointerdown', (event) => {
+  if (shell.close()) return; // only a tap beside the list of flags
   const { x, y } = placeOf(event);
   pointer.tx = x;
   pointer.ty = y;
@@ -2607,7 +2655,8 @@ function showPart() {
   showVideoHint();
 }
 
-async function openVideo() {
+/** @param {number | null} from where the video is to start, if that was asked for (seconds) */
+async function openVideo(from = null) {
   song.pause();
   try {
     exporter ??= await import('./bloom-export.js');
@@ -2622,6 +2671,11 @@ async function openVideo() {
     $('videoForm').elements.format.value = innerWidth > innerHeight ? 'landscape' : 'reel';
   }
   $('videoStatus').textContent = '';
+  if (from !== null) {
+    $('videoPart').value = 'own';
+    $('videoFrom').value = clockText(from);
+    $('videoTo').value = clockText(songLength());
+  }
   showPart();
   if (!$('videoDialog').open) $('videoDialog').showModal();
 }
@@ -2717,7 +2771,7 @@ async function finishFilm(error = null) {
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
 }
 
-for (const button of document.querySelectorAll('.video')) button.addEventListener('click', openVideo);
+for (const button of document.querySelectorAll('.video')) button.addEventListener('click', () => openVideo());
 $('videoPart').addEventListener('change', showPart);
 for (const id of ['videoFrom', 'videoTo']) {
   $(id).addEventListener('input', () => { $('videoPart').value = 'own'; showVideoHint(); });

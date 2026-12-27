@@ -24,7 +24,19 @@
   <canvas id="film" aria-hidden="true" hidden></canvas>
 
   <header class="chrome">
-    <p class="prompt"><span class="user">guest@garden:~$</span> play EliasV2.23b.mp3<span class="cursor" aria-hidden="true"></span></p>
+    <form id="shell">
+      <div class="prompt">
+        <label class="user" for="command">guest@garden:~$</label>
+        <input id="command" type="text" value="play EliasV2.23b.mp3" aria-label="Command line" enterkeyhint="go"
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <span class="cursor" aria-hidden="true"></span>
+        <button class="key" type="submit">return</button>
+      </div>
+      <div class="flags" hidden>
+        <p role="status"></p>
+        <ul aria-label="Flags"></ul>
+      </div>
+    </form>
     <button id="glow" class="key" type="button" aria-pressed="false">glow</button>
     <a class="key" href="music.html" aria-label="Back to the music page">cd ..</a>
   </header>

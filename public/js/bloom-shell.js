@@ -1,0 +1,254 @@
+/**
+ * The command line at the top of the ASCII garden (bloom.html). The line always says how the
+ * garden plays right now, such as `play EliasV2.23b.mp3 --christmas --glow`. Flags are typed, or
+ * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
+ */
+
+const SONG = 'EliasV2.23b.mp3';
+/** Other names of the only song there is. */
+const SONG_NAMES = [SONG, 'EliasV2.23b', 'elias2.mp3', 'elias2'].map((name) => name.toLowerCase());
+const PLAY = `play ${SONG}`;
+/**
+ * The flags of play. value: what the list puts after a flag that needs one; not: the flag it
+ * cannot be together with; once: it does something when the line runs, and is not kept in it.
+ */
+const FLAGS = {
+  christmas: { about: 'a Christmas tree at the end of the road', not: 'newyear' },
+  newyear: { about: 'the next year, and big fireworks', not: 'christmas' },
+  glow: { about: 'soft characters that glow' },
+  mute: { about: 'no sound' },
+  from: { about: '2:31 is the warp, 3:01 the finale', value: '2:31', once: true },
+  full: { about: 'full screen', once: true },
+  video: { about: 'save it as a video', once: true },
+};
+const COMMANDS = ['play', 'pause', 'help', 'cd'];
+const HELP = 'play [flags] plays the song, pause stops it, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
+
+/** Phones like to turn two hyphens into a dash. */
+const wordsOf = (line) => line.replace(/[–—]/g, '--').trim().split(/\s+/).filter(Boolean);
+/** The name of the flag a word stands for, or null. */
+const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
+
+/**
+ * Reads the words after `play`.
+ * @param {string[]} words
+ * @returns {{ flags: Record<string, string | true> } | { error: string }}
+ */
+export function readFlags(words) {
+  const flags = {};
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const name = flagOf(word);
+    if (name === null) {
+      if (!SONG_NAMES.includes(word.toLowerCase())) return { error: `play: ${word}: no such song. There is only ${SONG}.` };
+      continue;
+    }
+    if (name === 'help') return { error: HELP };
+    if (!Object.hasOwn(FLAGS, name)) return { error: `play: ${word}: no such flag. These are the ones there are:` };
+    const { value, not } = FLAGS[name];
+    if (not && flags[not]) return { error: `play: --${not} or --${name}, one at a time.` };
+    const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
+    if (!value) {
+      if (given !== null) return { error: `play: --${name} takes no value.` };
+      flags[name] = true;
+    } else {
+      flags[name] = given ?? (words[i + 1] && flagOf(words[i + 1]) === null ? words[++i] : '');
+      if (!flags[name]) return { error: `play: --${name} needs a value, for example --${name} ${value}` };
+    }
+  }
+  return { flags };
+}
+
+/** The line with a flag switched on or off; everything else in it stays. */
+export function withFlag(line, name, on) {
+  let words = wordsOf(line);
+  if (words[0]?.toLowerCase() !== 'play') words = wordsOf(PLAY);
+  const drop = on ? [name, FLAGS[name].not] : [name];
+  const kept = words.filter((word, i) => {
+    if (drop.includes(flagOf(word))) return false;
+    // The value of a flag goes with it.
+    const before = i ? flagOf(words[i - 1]) : null;
+    return !(drop.includes(before) && FLAGS[before].value && !words[i - 1].includes('=') && flagOf(word) === null);
+  });
+  if (on) kept.push(`--${name}`, ...(FLAGS[name].value ? [FLAGS[name].value] : []));
+  return kept.join(' ');
+}
+
+/**
+ * Makes the command line work.
+ * @param {{ form: HTMLFormElement, without: string[],
+ *   play: (flags: Record<string, string | true>) => string | undefined,
+ *   pause: () => void, leave: () => void }} options without: flags this browser cannot do;
+ *   play does what the flags say, or changes nothing and returns what is wrong with them
+ */
+export function createShell({ form, without, play, pause, leave }) {
+  const input = form.querySelector('input');
+  const panel = form.querySelector('.flags');
+  const list = panel.querySelector('ul');
+  const status = panel.querySelector('[role="status"]');
+  /** The flags that are on right now, for a fresh line. */
+  const active = new Set();
+  const history = [];
+  let historyAt = 0;
+
+  const keys = Object.entries(FLAGS).filter(([name]) => !without.includes(name)).map(([name, { about, value }]) => {
+    const key = document.createElement('button');
+    key.type = 'button';
+    const flag = document.createElement('b');
+    flag.textContent = `--${name}${value ? ` ${value}` : ''}`;
+    const text = document.createElement('span');
+    text.textContent = about;
+    key.append(flag, ' ', text);
+    key.addEventListener('click', () => {
+      write(withFlag(input.value, name, key.getAttribute('aria-pressed') !== 'true'));
+      status.textContent = '';
+    });
+    const item = document.createElement('li');
+    item.append(key);
+    list.append(item);
+    return { name, key };
+  });
+
+  /** After every change of the line: its width, for the cursor behind it, and the list. */
+  function show() {
+    input.style.setProperty('--length', input.value.length);
+    const words = wordsOf(input.value);
+    const flags = words[0]?.toLowerCase() === 'play' ? words.map(flagOf) : [];
+    for (const { name, key } of keys) key.setAttribute('aria-pressed', flags.includes(name));
+  }
+
+  function write(line) {
+    input.value = line;
+    // The end is where typing goes on. Out of focus, this would take the focus in Safari.
+    if (document.activeElement === input) {
+      input.setSelectionRange(line.length, line.length);
+      input.scrollLeft = input.scrollWidth;
+    }
+    show();
+  }
+
+  const reset = () => write([...active].reduce((line, name) => withFlag(line, name, true), PLAY));
+  const isOpen = () => !panel.hidden;
+
+  function open() {
+    if (isOpen()) return;
+    panel.hidden = false;
+    form.parentElement.classList.add('open');
+    fit();
+  }
+
+  /** @returns {boolean} whether it was open */
+  function close() {
+    if (!isOpen()) return false;
+    panel.hidden = true;
+    form.parentElement.classList.remove('open');
+    status.textContent = '';
+    if (form.contains(document.activeElement)) document.activeElement.blur();
+    return true;
+  }
+
+  /** The keyboard of a phone lies over the page, so the list gets the room above it. */
+  function fit() {
+    if (isOpen() && window.visualViewport) panel.style.maxHeight = `${visualViewport.height - panel.getBoundingClientRect().top - 8}px`;
+  }
+
+  function fail(text) {
+    open();
+    status.textContent = text;
+    panel.scrollTop = 0;
+  }
+
+  /** Runs the line. */
+  function run() {
+    const line = input.value.trim();
+    if (line && history.at(-1) !== line) history.push(line);
+    historyAt = history.length;
+    const [first = '', ...rest] = wordsOf(line);
+    const command = first.toLowerCase();
+    if (command === 'play') {
+      const { flags, error } = readFlags(rest);
+      const wrong = error ?? play(flags);
+      if (wrong) {
+        fail(wrong);
+        return;
+      }
+    } else if (command === 'pause') {
+      pause();
+    } else if (command === 'cd') {
+      if (rest.length && !/^\.\.\/?$/.test(rest[0])) {
+        fail(`cd: ${rest[0]}: no such place. cd .. goes back to the music page.`);
+        return;
+      }
+      leave();
+    } else if (command) {
+      fail(command === 'help' ? HELP : `${first}: command not found. ${HELP}`);
+      return;
+    }
+    reset();
+    close();
+  }
+
+  /** The line with the word at its end completed, or null if that is not clear. */
+  function completion() {
+    const [, before = '', word] = input.value.match(/^(.*\s)?(\S*)$/);
+    if (!word || input.selectionStart !== input.value.length) return null;
+    const names = before ? keys.map(({ name }) => `--${name}`) : COMMANDS;
+    const matches = names.filter((name) => name.startsWith(word.toLowerCase()) && name !== word);
+    return matches.length === 1 ? `${before}${matches[0]} ` : null;
+  }
+
+  form.addEventListener('submit', (event) => { event.preventDefault(); run(); });
+  input.addEventListener('focus', open);
+  input.addEventListener('input', () => { status.textContent = ''; show(); });
+  form.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
+    if (event.key === 'Escape') {
+      reset();
+      close();
+    } else if (event.target !== input) {
+      return;
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      historyAt = Math.max(0, Math.min(history.length, historyAt + (event.key === 'ArrowUp' ? -1 : 1)));
+      if (historyAt < history.length) write(history[historyAt]);
+      else reset();
+    } else if (event.key === 'Tab') {
+      // Only when there is something to complete: otherwise Tab moves on to the list.
+      const completed = completion();
+      if (completed === null) return;
+      write(completed);
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+  // A tap on a flag leaves the focus in the line, and with it the keyboard of a phone.
+  panel.addEventListener('mousedown', (event) => event.preventDefault());
+  // Without a new place for the focus it is only the keyboard of a phone that was put away.
+  form.addEventListener('focusout', (event) => { if (event.relatedTarget && !form.contains(event.relatedTarget)) close(); });
+  document.addEventListener('pointerdown', (event) => { if (!form.contains(event.target)) close(); });
+  window.visualViewport?.addEventListener('resize', fit);
+  reset();
+
+  return {
+    run,
+    close,
+    isOpen,
+    /** Whether the line can be run as it is and plays the song. */
+    plays() {
+      const [command, ...rest] = wordsOf(input.value);
+      return command?.toLowerCase() === 'play' && !readFlags(rest).error;
+    },
+    /** Goes to the line to type one more flag. */
+    typeFlag() {
+      write(`${input.value.trim()} --`);
+      input.focus();
+    },
+    /** Tells the line that an option was switched elsewhere on the page. */
+    set(name, on) {
+      if (active.has(name) === on) return;
+      if (on) active.add(name);
+      else active.delete(name);
+      write(withFlag(input.value, name, on));
+    },
+  };
+}
