@@ -167,9 +167,9 @@ const colorsOf = (tones) => Array.from(tones, (tone) => PARTS.find(([from]) => t
 
 /**
  * The small monster.
- * @returns {(step: number, going: number, across: number, down: number) => Float32Array} draws a
+ * @returns {(step: number, going: number, across: number, down: number, turned?: number) => Float32Array} draws a
  *   moment of its walk: step counts pairs of steps, going is 0 when it stands and 1 when it walks,
- *   and the picture has across x down samples, see painter()
+ *   and the picture has across x down samples, see painter(). turned: how far it is turned (radians)
  */
 function createWalker(rest) {
   const mesh = { ...rest, positions: new Float32Array(rest.positions.length) };
@@ -212,9 +212,9 @@ function createWalker(rest) {
     return swing;
   }
 
-  return (step, going, across, down) => {
+  return (step, going, across, down, turned = 0) => {
     const swing = pose(step, going);
-    return paint({ yaw: YAW + swing * TURN, pitch: PITCH }, across, down, (inside, edge, at, id) => {
+    return paint({ yaw: YAW + swing * TURN + turned, pitch: PITCH }, across, down, (inside, edge, at, id) => {
       for (let k = 0; k < 3; k++) {
         edge[at + k] = colors[id][k];
         inside[at + k] = colors[id][k] * (rest.tones[id] === 1 ? 1 : INSIDE);

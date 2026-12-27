@@ -612,7 +612,7 @@ are there and at 3:01, marked `*` on the seek bar.
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
-  less of it. Skipping in the song keeps the score, starting it from the beginning resets it, and
+  less of it. Skipping in the song keeps the score, and a starship that is beaten stays beaten; starting it from the beginning resets it, and
   the best score is kept in the browser.
 - **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
   how loud that part is, so it is easier to hit when it is loud.
