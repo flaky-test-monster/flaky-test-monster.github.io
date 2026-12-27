@@ -736,7 +736,7 @@ function advance(dt, music) {
   charge = waiting ? smooth((beatNow - WARP_BEAT + CHARGE_BEATS) / CHARGE_BEATS) : 0;
   warp = REDUCED.matches || song.paused ? ease(warp, 0, 3, dt) : ease(warp, along(WARP, time), 6, dt);
   if ((!song.paused && !waiting) || time === 0) {
-    const onward = dt * (song.paused ? STROLL : 2.03);
+    const onward = dt * (song.paused ? STROLL : 1 / BEAT_SECONDS);
     walk += onward;
     if (!song.paused) {
       // After a pause it can be a beat or two off. It catches up without a lurch, or stands
@@ -1028,8 +1028,9 @@ const ship = {
 
 /** Only from behind there is a road for it to be at the end of. */
 const isShipThere = () => edition === 'standard' && monster && !ship.gone && view > 0.01 && sceneTime() < SHIP.flees[1];
-/** The fight that goes on now, or -1. */
-const fightNow = () => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => time >= from && time < to && ship.hits > SHIP.left[i]));
+/** The fight that goes on at a time in the song, or -1. */
+const fightAt = (t) => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => t >= from && t < to && ship.hits > SHIP.left[i]));
+const fightNow = () => fightAt(time);
 
 /** After a jump in the song, it is as if the little flower had fought alone until there. */
 function resetShip() {
@@ -1070,12 +1071,15 @@ function hitShip({ x, y }) {
   ship.falls = BEATS[beat];
   ship.crosses = [];
   ship.sparked = time;
-  soundFall();
+  sound.cancel(); // of a cross that does not come any more
+  soundShip();
 }
 
-/** Sets the sound of the explosion for its beat, when it goes down and again after a pause. */
-function soundFall() {
-  sound.strike(ship.falls - time, CHORDS[Math.floor(Math.round(beatAt(ship.falls)) / 4)]);
+/** Sets what is to be heard of it on a coming beat: a cross that it throws, or the explosion. */
+function soundShip() {
+  if (ship.falls) sound.strike(ship.falls - time, CHORDS[Math.floor(Math.round(beatAt(ship.falls)) / 4)]);
+  const next = ship.crosses.find((cross) => !isThrown(cross));
+  if (next) sound.hurl(BEATS[next.due - CROSS.beats] - time);
 }
 
 /** It explodes, in fireworks. */
@@ -1092,15 +1096,16 @@ function explodeShip() {
   reward(SHIP_BEATEN);
 }
 
-/** It throws a cross on some beats of a fight, along the lane the little flower is in. */
+/** It throws a cross on some beats of a fight. That is settled a beat ahead, so that its sound is
+ *  exactly on the beat. */
 function armShip(index) {
-  const fight = fightNow();
-  if (fight < 0 || !isShipThere() || index % SHIP.every[fight] || BEATS[index + CROSS.beats] > SHIP.fights[fight][1]) return;
-  // After a pause the beat comes a second time.
-  if (ship.crosses.some(({ due }) => due === index + CROSS.beats)) return;
-  ship.crosses.push({ due: index + CROSS.beats, lane: heroLane(), passed: false, x: ship.x, y: ship.y });
-  sound.hurl(0);
+  const from = index + 1;
+  const fight = fightAt(BEATS[from]);
+  if (fight < 0 || !isShipThere() || from % SHIP.every[fight] || BEATS[from + CROSS.beats] > SHIP.fights[fight][1]) return;
+  ship.crosses.push({ due: from + CROSS.beats, lane: MIDDLE_LANE, passed: false, x: 0, y: 0 });
+  soundShip();
 }
+const isThrown = ({ due }) => beatAt(time) >= due - CROSS.beats;
 
 /** Where a cross is: it comes out of the monster's mouth and down onto the road. */
 function crossPlace({ due, lane, x, y }) {
@@ -1153,6 +1158,8 @@ function moveShip(dt, music, jump) {
   ship.bolts = ship.falls ? [] : ship.bolts.filter((bolt) => bolt.age < BOLT.seconds);
 
   for (const cross of ship.crosses) {
+    // It aims at the little flower until it throws.
+    if (!isThrown(cross)) Object.assign(cross, { lane: heroLane(), x: ship.x, y: ship.y });
     const { p } = crossPlace(cross);
     if (p < 1 || cross.passed) continue;
     cross.passed = true;
@@ -1209,7 +1216,7 @@ function drawFight(music) {
   }
   for (const cross of ship.crosses) {
     const { x, y, s, p } = crossPlace(cross);
-    if (!s) continue;
+    if (!s || p < 0) continue;
     const arm = CROSS.size * size * s * (1 + 0.25 * music.pulse);
     const light = clamp(1.3 - Math.max(0, p - 1) * 4);
     for (const off of [-0.18, 0, 0.18]) {
@@ -1453,10 +1460,10 @@ function level(curve, t) {
 
 /** Position in beats: 12.25 is a quarter of the way from beat 12 to beat 13. */
 function beatAt(t) {
-  if (t <= BEATS[0]) return (t - BEATS[0]) / 0.49;
+  if (t <= BEATS[0]) return (t - BEATS[0]) / BEAT_SECONDS;
   let low = 0;
   let high = BEATS.length - 1;
-  if (t >= BEATS[high]) return high + (t - BEATS[high]) / 0.49;
+  if (t >= BEATS[high]) return high + (t - BEATS[high]) / BEAT_SECONDS;
   while (high - low > 1) {
     const middle = (low + high) >> 1;
     if (BEATS[middle] <= t) low = middle; else high = middle;
@@ -1642,10 +1649,11 @@ function burst(rocket) {
   lights.push({ x, y, hue, power: Math.min(1, power), age: 0 });
 }
 
-/** Everything that happens on a beat. */
+/** Everything that happens on a beat, once for each. */
 function onBeat(index) {
   turnYear(index);
   armShip(index);
+  soundYear(index);
   const due = index + FLIGHT_BEATS;
   if (due >= BEATS.length) return;
   const act = actAt(BEATS[due] + 0.05);
@@ -2277,8 +2285,7 @@ function shatterYear(share) {
   });
 }
 
-/** The turn of the year on the road, beat by beat: sparks now, and the sound of the next beat, so
- *  that it is exactly on it. */
+/** The turn of the year on the road, beat by beat: its sparks. */
 function turnYear(index) {
   // There is no road with reduced motion.
   if (edition !== 'newyear' || REDUCED.matches) return;
@@ -2286,7 +2293,13 @@ function turnYear(index) {
   if (turned >= -YEAR_TENSE && turned < 0) shatterYear(0.04 + 0.12 * tensionAt(turned));
   // After a jump into the middle of the beat it is too late.
   else if (turned === 0 && time - BEATS[index] < 0.3) shatterYear(1);
-  const next = turned + 1;
+}
+
+/** Sets the sound of the beat after this one, before and at the turn of the year, so that it is
+ *  exactly on it. */
+function soundYear(index) {
+  if (edition !== 'newyear' || REDUCED.matches) return;
+  const next = index + 1 - YEAR_TURN;
   const wait = Math.max(0, BEATS[index + 1] - time);
   const chord = CHORDS[Math.floor((index + 1) / 4)];
   if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, chord, tensionAt(next), BEAT_SECONDS);
@@ -2895,8 +2908,9 @@ song.addEventListener('play', () => {
   // From here on the keys are for the daisy.
   if ($('intro').contains(document.activeElement)) document.activeElement.blur();
   $('toggle').textContent = 'pause';
-  lastBeat = -1;
-  if (ship.falls) soundFall(); // the pause took the sound away
+  // The beat goes on where it was, only its sounds are gone.
+  if (lastBeat >= 0) soundYear(lastBeat);
+  soundShip();
   film?.recorder?.resume();
 });
 song.addEventListener('pause', () => {
@@ -2923,6 +2937,7 @@ function letThrough() {
 }
 song.addEventListener('ended', () => {
   time = 0;
+  lastBeat = -1;
   over = true;
   ended = clock;
   say(`The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`);
