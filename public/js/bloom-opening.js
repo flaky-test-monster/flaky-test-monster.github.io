@@ -23,8 +23,8 @@ const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
 const THANKS_WORDS = 'Thx to Valentin!';
-/** The star in the studio's name has the yellow of the daisy's heart. */
-const STAR = '#ffcc1a';
+/** The star in the studio's name has the green of the monster (MONSTER_GREEN in monster-face.js). */
+const STAR = '#2fd12f';
 /** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
 const TITLE_WIDE = [0.62, 0.88];
 const STUDIO_WIDE = [0.42, 0.78];
