@@ -654,7 +654,8 @@ are there and at 3:01, marked `*` on the seek bar.
   The last seconds and the end screen say “Happy New Year!” before the thanks. With
   reduced motion the fireworks are fewer, and the year is only in them. The address
   ends in `?newyear`.
-- **Command line:** the prompt at the top works. Tap or click it (or press `-`, except
+- **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
+  plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap
   them in the list, and press Return: `play EliasV2.23b.mp3 --christmas --glow --from 2:31`.
   `--christmas` and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a

@@ -21,6 +21,8 @@ const FLAGS = {
   full: { about: 'full screen', once: true },
   video: { about: 'save it as a video', once: true },
 };
+/** Keys that do not edit the line, so they do not open the list. */
+const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 const COMMANDS = ['play', 'pause', 'help', 'cd'];
 const HELP = 'play [flags] plays the song, pause stops it, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
@@ -90,6 +92,7 @@ export function createShell({ form, without, play, pause, leave }) {
   const active = new Set();
   const history = [];
   let historyAt = 0;
+  let quiet = false; // while the page, not the visitor, moves the focus here
 
   const keys = Object.entries(FLAGS).filter(([name]) => !without.includes(name)).map(([name, { about, value }]) => {
     const key = document.createElement('button');
@@ -100,7 +103,7 @@ export function createShell({ form, without, play, pause, leave }) {
     text.textContent = about;
     key.append(flag, ' ', text);
     key.addEventListener('click', () => {
-      write(withFlag(input.value, name, key.getAttribute('aria-pressed') !== 'true'));
+      write(`${withFlag(input.value, name, key.getAttribute('aria-pressed') !== 'true')} `);
       status.textContent = '';
     });
     const item = document.createElement('li');
@@ -134,16 +137,19 @@ export function createShell({ form, without, play, pause, leave }) {
     if (isOpen()) return;
     panel.hidden = false;
     form.parentElement.classList.add('open');
+    // Ready for the next flag, so that nobody types it onto the name of the song.
+    if (input.value.trim()) write(`${input.value.trimEnd()} `);
     fit();
   }
 
-  /** @returns {boolean} whether it was open */
+  /** Lets go of the keys too. @returns {boolean} whether the list was open */
   function close() {
+    if (form.contains(document.activeElement)) document.activeElement.blur();
     if (!isOpen()) return false;
     panel.hidden = true;
     form.parentElement.classList.remove('open');
     status.textContent = '';
-    if (form.contains(document.activeElement)) document.activeElement.blur();
+    write(input.value.trimEnd());
     return true;
   }
 
@@ -198,10 +204,14 @@ export function createShell({ form, without, play, pause, leave }) {
   }
 
   form.addEventListener('submit', (event) => { event.preventDefault(); run(); });
-  input.addEventListener('focus', open);
-  input.addEventListener('input', () => { status.textContent = ''; show(); });
+  // The page gives the line the focus when it loads. The list would cover the start screen then, so
+  // it waits for a click or a key.
+  input.addEventListener('focus', () => { if (!quiet) open(); });
+  input.addEventListener('click', open);
+  input.addEventListener('input', () => { open(); status.textContent = ''; show(); });
   form.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
+    if (event.target === input && !KEYS_BESIDE.includes(event.key)) open();
     if (event.key === 'Escape') {
       reset();
       close();
@@ -235,6 +245,13 @@ export function createShell({ form, without, play, pause, leave }) {
 
   return {
     run,
+    /** Takes the keys, without the list. */
+    focus() {
+      quiet = true;
+      input.focus({ preventScroll: true });
+      write(input.value);
+      quiet = false;
+    },
     close,
     isOpen,
     /** Whether the line can be run as it is and plays the song. */
@@ -244,8 +261,8 @@ export function createShell({ form, without, play, pause, leave }) {
     },
     /** Goes to the line to type one more flag. */
     typeFlag() {
-      write(`${input.value.trim()} --`);
       input.focus();
+      write(`${input.value.trim()} --`);
     },
     /** Tells the line that an option was switched elsewhere on the page. */
     set(name, on) {

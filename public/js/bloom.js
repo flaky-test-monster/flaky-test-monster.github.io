@@ -2561,6 +2561,7 @@ song.addEventListener('play', () => {
   showHints();
   sound.unlock();
   document.body.classList.add('playing');
+  if (!shell.isOpen()) shell.close(); // from here on the keys are for the daisy
   $('toggle').textContent = 'pause';
   lastBeat = -1;
   film?.recorder?.resume();
@@ -2625,7 +2626,10 @@ function changeLane(by) {
 
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
-  if ($('shell').contains(event.target)) return; // it has keys of its own
+  if ($('shell').contains(event.target)) {
+    pointer.moved = clock; // the controls stay for a moment after Return
+    return; // it has keys of its own
+  }
   const control = event.target.closest?.('button, a, input');
   if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
     event.preventDefault();
@@ -3006,4 +3010,5 @@ pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
 layout();
 requestAnimationFrame((now) => { lastFrame = now; frame(now); });
+shell.focus();
 play(false);
