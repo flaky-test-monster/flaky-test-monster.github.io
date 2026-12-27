@@ -650,17 +650,17 @@ function reward({ points, food }, hit) {
 
 const times = () => Math.min(MOST_TIMES, 1 + Math.floor(game.streak / STREAK));
 
-/** A word that rises and fades: large where a flower was hit, otherwise small from the little flower. */
+/** A word that rises and fades, from where a flower was hit or else from the little flower. */
 function floatUp(text, hit) {
   const x = hit ? clamp(hit.x, WON_EDGE, width - WON_EDGE) : hero.headX;
   const y = Math.max(WON_TOP, hit ? hit.y : hero.headY - hero.head * 1.3);
   if (film) {
     // The page is hidden while it records, so there the word would never fade and go.
-    film.picture.addWord(text, x, y, Boolean(hit));
+    film.picture.addWord(text, x, y);
     return;
   }
   const word = document.createElement('span');
-  word.className = hit ? 'won hit' : 'won';
+  word.className = 'won';
   word.textContent = text;
   word.style.left = `${x}px`;
   word.style.top = `${y}px`;

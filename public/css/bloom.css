@@ -112,11 +112,9 @@ button, .key {
 #score b { font-weight: 700; }
 #times { display: inline-block; min-width: 2ch; }
 #won { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.won { position: absolute; font-weight: 700; font-size: 18px; transform: translate(-50%, -100%); animation: won .9s ease-out forwards; }
-/* Where a flower was hit: larger, with a black edge that keeps it readable on the burst. */
-.won.hit { font-size: 32px; -webkit-text-stroke: 6px #000; paint-order: stroke fill; animation: won-hit 1.4s ease-out forwards; }
-@keyframes won-hit { 60% { opacity: 1; } to { transform: translate(-50%, -100%) translateY(-48px); opacity: 0; } }
-@keyframes won { to { transform: translate(-50%, -100%) translateY(-48px); opacity: 0; } }
+/* Points that rise. The black edge keeps them readable on a burst, and they fade only at the end. */
+.won { position: absolute; font-weight: 700; font-size: 18px; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: translate(-50%, -100%); animation: won 1.2s ease-out forwards; }
+@keyframes won { 60% { opacity: 1; } to { transform: translate(-50%, -100%) translateY(-48px); opacity: 0; } }
 
 #intro {
   position: fixed;
@@ -227,7 +225,7 @@ button, .key {
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
-  .won, .won.hit { animation-name: won-still; }
+  .won { animation-name: won-still; }
   @keyframes won-still { to { transform: translate(-50%, -100%); opacity: 0; } }
   #intro, .chrome { transition: none; }
 }

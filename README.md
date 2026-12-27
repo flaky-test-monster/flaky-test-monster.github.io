@@ -605,8 +605,8 @@ are there and at 3:01, marked `*` on the seek bar.
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
   sixteenths; held down, space fires on every half beat. Mute silences them too.
-- **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise in
-  large digits where it was hit. Yellow pollen 5, a coin over an obstacle 10, and
+- **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
+  where it was hit. Yellow pollen 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
