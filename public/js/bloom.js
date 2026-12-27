@@ -55,6 +55,10 @@ const NEW_YEAR_ACTS = [
 const YEAR_TURN = 304;
 const YEAR_TENSE = 8;
 const YEAR_HOT = [1, 0.3, 0.1];
+/** Until the old year stands on the road, that edition is black and white. Then color comes in on
+ *  these beats (from 2:14 on, two bars apart), each time for one digit more and for everything
+ *  else by one step; the turn of the year brings the last one. */
+const YEAR_COLORS = [272, 280, 288, 296];
 const YEAR_SHARDS = 260;
 /** The beats on which a rocket writes the year into the sky, and for how many beats the other
  *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
@@ -154,6 +158,8 @@ const MIDDLE_LANE = 2;
 /** The little flower in the center: its yellow heart, and how tall it is at the end, as a
  *  part of the window's height. */
 const YELLOW = [1, 0.8, 0.1];
+/** What there is to collect has the green of the monster (MONSTER_GREEN in monster-face.js). */
+const GREEN = [0.18, 0.82, 0.18];
 const HERO_TALL = 0.36;
 
 /** The big stars are small round equalizers that move only when the camera turns: one ray for each band,
@@ -234,6 +240,8 @@ const SWIPE = 36;
 const SWIPE_LANE = 48;
 /** A hue that stands for white, for dust. */
 const WHITE = 90;
+/** And one for the green of what is collected, which stays when all else is black and white. */
+const COLLECTED = 100;
 /** Room under the ground for the player's controls. */
 const GROUND_HEIGHT = 74;
 /** Every how many cells something stands in the way, about. */
@@ -288,7 +296,10 @@ const WARM_TREE = [0.62, 0.22, 0.8];
 const WARM_STREAK = [1, 0.8, 0.62];
 /** The same hues as colorful as the song is right now, see COLORFUL. */
 const SHADES = HUES.map((rgb) => [...rgb]);
-const color = (hue) => (hue >= WHITE ? [0.8, 0.8, 0.8] : SHADES[Math.floor((hue - Math.floor(hue)) * 256) & 255]);
+const color = (hue) => {
+  if (hue >= COLLECTED) return GREEN;
+  return hue >= WHITE ? [0.8, 0.8, 0.8] : SHADES[Math.floor((hue - Math.floor(hue)) * 256) & 255];
+};
 
 // ---------------------------------------------------------------- state
 
@@ -650,12 +661,11 @@ function collect(cell, lane, thing) {
   if (taken.has(key)) return;
   taken.add(key);
   const at = project(cellX(cell + 0.5), thing === COIN ? coinUp() : pollenUp(cell), laneZ(lane));
-  const hue = pickHue();
   const count = thing === COIN ? 26 : 12;
   for (let i = 0; i < count * haze(at.s); i++) {
     const a = (i / count) * TAU;
     const speed = random(190, 120) * size * at.s * (thing === COIN ? 1 : 0.6);
-    addSpark(at.x, at.y, Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), hue + (i % 2) * 0.1, 2.4, 160, 1);
+    addSpark(at.x, at.y, Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), COLLECTED, 2.4, 160, 1);
   }
   reward(thing);
 }
@@ -1281,7 +1291,7 @@ function move(dt, music) {
   pointer.wind = ease(pointer.wind, clamp((pointer.x - before) / Math.max(dt, 0.004), -1600, 1600) * calm, 4, dt);
 
   moveCamera(dt);
-  const colorful = edition === 'newyear' && time > NEW_YEAR_FROM ? 1 : along(COLORFUL, time);
+  const colorful = edition === 'newyear' ? yearColorful() : along(COLORFUL, time);
   (edition === 'newyear' ? WARM_HUES : HUES).forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
 
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
@@ -1466,8 +1476,8 @@ function drawWay(music) {
         const light = at.s ? haze(at.s) : 0;
         if (light < 0.02) continue;
         const wide = (8 + music.pulse * 3) * size * at.s;
-        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...YELLOW, light);
-        screen.dot(at.x, at.y, ...YELLOW, light);
+        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...GREEN, light);
+        screen.dot(at.x, at.y, ...GREEN, light);
       }
       continue;
     }
@@ -1534,7 +1544,7 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
     const turn = Math.cos(music.beat * Math.PI) * 22 * size * s;
     const y = at.y - (coinUp() + music.pulse * 5) * s;
     const tall = 15 * size * s;
-    for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, 1, 1, 1, 0.9 * seen);
+    for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, ...GREEN, 0.9 * seen);
   }
 }
 
@@ -1719,12 +1729,12 @@ function drawTree(music) {
   drawShell(music, x, top, full * 0.2, full * 0.8);
 }
 
-/** A ring of warm light that leaves a point on every beat. */
-function drawShell(music, x, y, from, to) {
+/** A ring of light that leaves a point on every beat, the warmer the more colorful. */
+function drawShell(music, x, y, from, to, colorful = 1) {
   const phase = ((music.beat % 1) + 1) % 1;
   const light = song.paused || REDUCED.matches ? 0 : 0.4 * (1 - phase) ** 1.5;
   const shell = mix(from, to, 1 - (1 - phase) ** 2);
-  drawRing(x, y, shell, [1, 0.9, 0.6], light);
+  drawRing(x, y, shell, [1, 0.9, 0.6].map((value) => mix(1, value, colorful)), light);
 }
 
 function drawRing(x, y, shell, [r, g, b2], light) {
@@ -1748,6 +1758,11 @@ function yearOnRoad() {
   };
 }
 
+/** How much color the beat at this place in YEAR_COLORS has brought, 0 to 1: nearly all at once. */
+const yearColor = (i) => smooth((beatAt(time) - YEAR_COLORS[i]) * 3);
+/** How colorful the New Year's Eve edition is: one step for each digit, and one for the turn. */
+const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(time) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
+
 /** How close the turn of the year is, 0 to 1. */
 const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
 
@@ -1755,7 +1770,8 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
  * The year at the end of the road, two digits on each side of the little flower: the old one until
  * the warp, the next one from then on. Each digit grows from the horizon with its part of the
  * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
- * one lit with each beat. Before the turn, the digits that change are hit on every beat, glow and
+ * one lit with each beat. They are white at first, and get their color one after the other, each
+ * with a jump on its beat (YEAR_COLORS). Before the turn, the digits that change are hit on every beat, glow and
  * shake, and then collapse; on the beat the new ones jump out.
  */
 function drawYear(music) {
@@ -1778,15 +1794,19 @@ function drawYear(music) {
     } else if (changes) {
       grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
     }
+    const colored = yearColor(i);
+    const pop = colored * Math.exp(-(beatAt(time) - YEAR_COLORS[i]) * 1.5);
+    grown *= 1 + 0.35 * pop;
     // They grow around their middle.
     const [across, down] = [wide * grown, high * grown];
     const from = left + (wide - across) / 2 + shake;
     const top = foot - high / 2 - down / 2;
     const own = WARM[(i + 3) % WARM.length]; // purple, red, orange, yellow
-    const tint = own.map((value, k) => mix(mix(1, value, 0.85), changes && tension ? YEAR_HOT[k] : 1, Math.max(tension, flash * 0.8)));
+    const tint = own.map((value, k) => mix(mix(1, value, 0.85 * colored), changes && tension ? YEAR_HOT[k] : 1, Math.max(tension, flash * 0.8)));
     // The others step back while the turn comes closer.
-    const light = mix(0.5, 1, loud) * (changes ? 1 + tension : mix(1, 0.4, tension)) * (1 + flash);
+    const light = mix(0.5, 1, loud) * (changes ? 1 + tension : mix(1, 0.4, tension)) * (1 + flash + pop);
     const thick = Math.max(2.5, tall * 0.022);
+    const bulb = YELLOW.map((value) => mix(1, value, colored));
     for (const [k, [x0, y0, x1, y1, x2, y2]] of DIGITS[digit].entries()) {
       // Three strokes side by side, so that it reads as a bold digit; the middle one is white.
       for (const off of [-thick, 0, thick]) {
@@ -1795,10 +1815,10 @@ function drawYear(music) {
       }
       const [bx, by] = [from + x0 * across, top + y0 * down];
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
-      for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, YELLOW, lit);
+      for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, bulb, lit);
     }
   });
-  drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2);
+  drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
   // The turn itself sends out three strong rings, half a beat apart.
   for (let i = 0; i < 3 && turned >= 0; i++) {
     const p = (turned - i / 2) / 3;

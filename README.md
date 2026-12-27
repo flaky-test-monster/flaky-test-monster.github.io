@@ -590,7 +590,7 @@ are there and at 3:01, marked `*` on the seek bar.
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
   The last seconds and the end screen say “Thx to Valentin!”.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
-  something: pollen (0:08), stars (0:17), the daisy's first jump, for a yellow
+  something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
   pollen up high, right on the beat when the bass sets in (0:20), the run with obstacles and hills (0:34), the first
   flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
@@ -606,8 +606,8 @@ are there and at 3:01, marked `*` on the seek bar.
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
   sixteenths; held down, space fires on every half beat. Mute silences them too.
-- **Pollen:** it lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
-- **Score:** a flower shot gives 50 points, yellow pollen 5, a coin over an obstacle 10, and
+- **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
+- **Score:** a flower shot gives 50 points, pollen 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
@@ -638,9 +638,12 @@ are there and at 3:01, marked `*` on the seek bar.
   deer has a red nose. The address then ends in `?christmas`, so a link
   opens this edition.
 - **New Year's Eve edition:** the other switch puts the year there, in lights: the old one until
-  2:30, then the next one (in January the one that has just begun). For eight beats the digits that
+  2:30, then the next one (in January the one that has just begun). Until the year is there, all is
+  black and white but for the daisy's yellow heart and the green pollen and coins. From 2:14 on color comes
+  in on the beat, every two bars: one digit of the year after the other, and a step more in everything
+  else each time; the turn at 2:30 brings the last of it. For eight beats the digits that
   change are hit on every beat, glow and shake, with drums and a rush of air; on the first beat of
-  the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. Everything is in
+  the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
   The last seconds and the end screen say “Happy New Year!” before the thanks. With
