@@ -13,7 +13,7 @@
  *
  * It is seen from the side at first. In the middle of the song the camera slowly swings round
  * behind the flowers, and the flat picture opens into depth (see project()). In the break before
- * the finale it goes once all the way round the little flower.
+ * the finale it goes once all the way round the little flower, which walks and looks around.
  */
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
@@ -79,10 +79,12 @@ const BUILD = {
   nova: [[115, 0.45], [148, 0.6], [151, 1], [165, 1], [167, 0.5], [180, 0.5], [182, 1.15]],
 };
 /** How many of the other flowers come, as a part of them, from when on (seconds). */
-const COMING = [[0, 0], [51, 0.25], [67, 0.5], [83, 1], [115, 0.25], [150, 1], [166, 0.25], [181, 1], [213, 0.25], [221, 0]];
+const COMING = [[0, 0], [51, 0.25], [67, 0.5], [83, 1], [115, 0.25], [150, 1], [162, 0], [181, 1], [213, 0.25], [221, 0]];
 /** What lies on the way, from when on (seconds). It comes into view at the edge just then. */
 const ON_THE_WAY = [
   [0, { pollen: false, obstacles: false }], [8, { pollen: true, obstacles: false }], [33.8, { pollen: true, obstacles: true }],
+  // Nothing to jump over in the break, so that the little flower can walk and look around.
+  [162, { pollen: true, obstacles: false }], [182.5, { pollen: true, obstacles: true }],
   [213, { pollen: true, obstacles: false }], [225, { pollen: false, obstacles: false }],
 ];
 /**
@@ -104,16 +106,22 @@ const ORBIT = [340, 368];
 const ORBIT_FADE = 3;
 /** How far behind the little flower the others are still seen meanwhile. */
 const ORBIT_SIGHT = 2000;
+/** Where the little flower looks meanwhile, a new place every two beats: to the right and down on
+ *  the screen, -1 to 1. In the middle, seen from the front, it looks at the viewer. */
+const LOOKS = [[0, 0], [-1, 0], [-0.8, -0.5], [1, 0], [0.9, 0.1], [0.2, -0.9], [0, 0], [0, 0], [-0.9, 0.2], [-0.2, -0.9], [0.4, -0.8], [1, 0.1], [-0.9, 0], [0, 0]];
+const LOOK_BEATS = 2;
 /** Once behind them, all wait for the bridge of the song to end: from here (seconds) to the
  *  beat on which they shoot off at warp speed. The last beats before it they crouch. */
 const WAIT_FROM = 121;
 const WARP_BEAT = 304;
 const CHARGE_BEATS = 6;
-/** How much warp there is: the stars become streaks (seconds, 0 to 1). */
-const WARP = [[150.3, 0], [152.2, 1], [212, 1], [216, 0]];
+/** How much warp there is: the stars become streaks (seconds, 0 to 1). None in the break. */
+const WARP = [[150.3, 0], [152.2, 1], [166.2, 1], [168, 0], [181.2, 0], [182.4, 1], [212, 1], [216, 0]];
 const WARP_STARS = 110;
 /** How far the sky moves to the left while the camera turns, in widths of the window. */
 const SKY_TURN = 1.3;
+/** The way after which the hills repeat (px). */
+const HILLS_ROUND = TAU * 1000;
 /** The supernova that comes into view with the turn, a large round equalizer above the end of
  *  the road: its rays (twice from bass to treble and back), its height above the horizon and its size as parts of the window. */
 const NOVA_RAYS = 32;
@@ -192,7 +200,7 @@ const SINK = 9;
 /** Width of a cell at the start, before the game gets faster. */
 const CELL = 130;
 /** How fast the game is over the song, as [seconds, times the speed at the start]. */
-const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [150.3, 1.3], [152, 5], [212, 17], [217, 1.5], [243, 1]];
+const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [150.3, 1.3], [152, 5], [166.2, 7.8], [168, 1.3], [181.2, 1.3], [182.4, 11.1], [212, 17], [217, 1.5], [243, 1]];
 /** The pace at the start and at the end of the warp, between which it only gets faster. */
 const RUSH = [5, 17];
 const PACE_CALM = 1.4; // the most with reduced motion
@@ -202,8 +210,8 @@ const LONG_STRIDES = [[0, 1], [0.25, 2], [0.6, 4]];
 const LONGEST = 0.75; // how much further its legs reach at full size
 /** Steps per beat and how much of a run they are (0 to 1), as [from second, steps, run]:
  *  walking, running from the beat on which the melody sets off, slowing down for the wait, warp,
- *  and calming down. */
-const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [214, 2, 0.35], [229, 1, 0]];
+ *  a walk in the break, warp again, and calming down. */
+const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [166.7, 1, 0], [181, 4, 1], [214, 2, 0.35], [229, 1, 0]];
 /** The other flowers come toward the little one and have to be shot, in the bloom. How large
  *  and bright they are (from the side, from behind), how fast they walk themselves (px per
  *  beat), how far apart they come (beats), and how far they can be seen coming from behind. */
@@ -511,7 +519,7 @@ function moveCamera(dt) {
     // as that in the middle of the window, so that they are back in place as well.
     const off = yaw + orbit - (view * Math.PI) / 2;
     novaX = Math.cos(off) > 0.1 ? width / 2 + width * SKY_TURN * (1 - view) - Math.tan(off) / camera.near : width * 9;
-    sky += (orbit / TAU) * skyRound() * Math.max(1, Math.round(TAU / camera.near / skyRound()));
+    sky += (orbit / TAU) * skyRound() * Math.max(1, Math.round((TAU * FOCUS) / skyRound()));
   }
 }
 
@@ -723,6 +731,7 @@ const hero = {
   headX: 0, headY: 0, head: 0, footY: 0, // on the screen
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
   entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
+  lookX: 0, lookY: 0, // see LOOKS
   bounce: 0, // how high it bobs at a step
   within: 0, // the width of the garden at its last step
 };
@@ -946,6 +955,9 @@ function moveHero(dt, music, jump) {
   hero.grown = ease(hero.grown, game.food / FULL, 2.5, dt);
   hero.gulp = ease(hero.gulp, 0, 6, dt);
   hero.recoil = ease(hero.recoil, 0, 14, dt);
+  const [lookX, lookY] = orbit ? LOOKS[Math.floor((beatAt(time) - ORBIT[0]) / LOOK_BEATS)] ?? LOOKS[0] : LOOKS[0];
+  hero.lookX = ease(hero.lookX, lookX, 7, dt);
+  hero.lookY = ease(hero.lookY, lookY, 7, dt);
   steer(dt);
   hero.x = width / 2 + hero.offset;
   hero.z = ease(hero.z, -hero.lane * camera.lane * smooth(view * 2), 11, dt);
@@ -981,7 +993,7 @@ function moveHero(dt, music, jump) {
   const toward = clamp((pointer.x - hero.x) / 400, -1, 1) * pointer.pull * 0.3 * (hero.steered ? 0 : 1);
   const bank = hero.steered ? clamp((-hero.lane * camera.lane - hero.z) / -camera.lane, -1, 1) * 0.5 * view * Math.cos(orbit) + (keys.right - keys.left) * 0.22 * (1 - view) : 0;
   const sway = Math.sin((music.beat * Math.PI) / 2) * mix(0.16, 0.07, run);
-  hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view + view * camera.ahead) - hero.recoil * 0.12) * hero.tall, 7, dt)
+  hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view + view * camera.ahead) - hero.recoil * 0.12 + hero.lookX * 0.22) * hero.tall, 7, dt)
     + Math.sin(clock * 24) * hero.stumble * 5 * size + random(1, -1) * charge * 2 * size;
   const hip = project(hero.x, hero.up, hero.z);
   hero.headX = hip.x + hero.lean * hip.s;
@@ -1014,7 +1026,7 @@ function drawHero(music) {
     const long = hero.radius * 0.8 * s;
     screen.leaf(mix(hip.x, tipX, at * at), mix(hip.y, tipY, at), side * long, -long * (0.3 + arm), 1, 1, 1, 0.75);
   }
-  screen.flower(hero, tipX, tipY, hero.radius * s * (1 + music.pulse * 0.14), hero.lean * 0.004 / hero.small + Math.sin(clock * 20) * hero.stumble * 0.5, 0.96, 1, 1, 1, 1);
+  screen.flower(hero, tipX, tipY, hero.radius * s * (1 + music.pulse * 0.14), hero.lean * 0.004 / hero.small + Math.sin(clock * 20) * hero.stumble * 0.5, 0.96, 1, 1, 1, 1, Math.cos(hero.lookX));
 }
 
 // ---------------------------------------------------------------- music
@@ -1411,12 +1423,14 @@ function drawWay(music) {
   // stand on the horizon once it is behind.
   const foot = mix(ground, camera.horizon + 14 * size, view);
   const slide = view * width * 1.3;
+  // All the waves below fit into this way a whole number of times, so once round they are back in place.
+  const round = (orbit / TAU) * HILLS_ROUND;
   // At warp speed only what shows the speed is left: the road, the streaks and who is on it.
   const calm = 1 - warp;
   const hills = calm * amountOf(BUILD.hills);
   for (let x = 0; x < width && hills > 0.02; x += 2.5) {
-    const far = x + slide + distance * 0.25 * (1 - view);
-    const near = x + slide * 1.4 + distance * 0.5 * (1 - view);
+    const far = x + slide + round + distance * 0.25 * (1 - view);
+    const near = x + slide * 1.4 + round + distance * 0.5 * (1 - view);
     screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17 * hills);
     screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24 * hills);
   }
@@ -1444,7 +1458,7 @@ function drawWay(music) {
       for (let lane = 0; lane <= LANES; lane++) {
         const z = lane * camera.lane - edge;
         // A line that passes the camera is not drawn at all, so seen from beside it has to be in pieces.
-        const pieces = orbit ? parts : 1;
+        const pieces = orbit ? Math.ceil(cellWidth / 140) : 1;
         for (let i = 0; i < pieces; i++) {
           line(cellX(cell + i / pieces), -2, z, cellX(cell + (i + 1) / pieces), -2, z, (lane % LANES ? 0.1 * calm : 0.45) * depth);
         }
