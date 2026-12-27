@@ -135,6 +135,7 @@ button, .key {
   max-height: calc(100dvh - 10vh - 68px);
   overflow: hidden auto;
   scrollbar-width: thin;
+  pointer-events: none;
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
 #intro h1 { margin: 0; font-size: clamp(6px, 2.2vw, 22px); }
@@ -234,13 +235,14 @@ button, .key {
   .keys { display: none; }
 }
 
+#intro.scrolls { pointer-events: auto; }
 /* While it fades, the taps are for the garden already. */
 .playing #intro, .playing #intro * { pointer-events: none; }
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
 /* While somebody looks around after the song, the words step back and let the pointer through,
    unless the keyboard is on one of their buttons. */
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; transition-duration: .4s; }
-.looking #intro:not(:has(:focus-visible)) :is(button, .key) { pointer-events: none; }
+.looking #intro:not(:has(:focus-visible)) :is(button, label) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
 /* A tap must not press what cannot be seen. */
 .idle .chrome:not(:focus-within) * { pointer-events: none; }

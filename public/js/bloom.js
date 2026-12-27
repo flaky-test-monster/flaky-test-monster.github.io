@@ -1027,7 +1027,7 @@ const ship = {
 };
 
 /** Only from behind there is a road for it to be at the end of. */
-const isShipThere = () => edition === 'standard' && monster && !ship.gone && view > 0.01 && time < SHIP.flees[1];
+const isShipThere = () => edition === 'standard' && monster && !ship.gone && view > 0.01 && sceneTime() < SHIP.flees[1];
 /** The fight that goes on now, or -1. */
 const fightNow = () => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => time >= from && time < to && ship.hits > SHIP.left[i]));
 
@@ -2067,13 +2067,13 @@ function drawNova(music) {
     drawShip(music);
     return;
   }
-  // When it got away, there is nothing left of it.
-  if (edition === 'standard' && monster && !ship.gone && time >= SHIP.flees[1]) return;
+  // When it got away, there is nothing left of it; only after the song the road needs an end.
+  if (edition === 'standard' && monster && !ship.gone && !ended && time >= SHIP.flees[1]) return;
   const x = novaX;
   const y = camera.horizon - height * NOVA_UP;
   const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova)
     // In the standard edition it is what is left of the starship.
-    * (edition === 'standard' && ship.gone ? smooth((time - ship.gone) / 2) : 1);
+    * (edition === 'standard' && ship.gone ? smooth((sceneTime() - ship.gone) / 2) : 1);
   if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + full * 1.3) return;
   const bands = SPECTRUM.length;
   const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
@@ -2819,6 +2819,7 @@ const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
   $('message').textContent = EDITIONS[edition];
+  letThrough();
   showPosition(); // the bar marks the fireworks of the edition
 }
 for (const choice of choices) {
@@ -2906,12 +2907,19 @@ song.addEventListener('pause', () => {
 /** What the end screen says about looking around, for the keys and for touch. */
 const LOOK_HINTS = {
   keys: 'Look around: left and right arrow keys or dragging turn the garden, up and down or the wheel zoom.',
-  touch: 'Look around: drag to turn the garden, pinch to zoom. A tap plays again.',
+  touch: 'Look around: drag to turn the garden, pinch to zoom.',
 };
 const PLAY_HINTS = Object.fromEntries(Object.keys(LOOK_HINTS).map((kind) => [kind, document.querySelector(`#intro .hint.${kind}`).textContent]));
 /** Says how to look around after the song, and how to play otherwise. */
 function showHints() {
   for (const [kind, text] of Object.entries(ended ? LOOK_HINTS : PLAY_HINTS)) document.querySelector(`#intro .hint.${kind}`).textContent = text;
+  letThrough();
+}
+/** The garden takes the pointer through the words of the start screen, to look around, unless they
+ *  have to scroll, as in a small window. */
+function letThrough() {
+  const intro = $('intro');
+  intro.classList.toggle('scrolls', intro.scrollHeight > intro.clientHeight);
 }
 song.addEventListener('ended', () => {
   time = 0;
@@ -3326,6 +3334,7 @@ addEventListener('resize', () => {
   if (film) return;
   layout();
   resized = true; // build() then puts everything in place again
+  letThrough();
 });
 pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
