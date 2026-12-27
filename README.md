@@ -584,8 +584,8 @@ on a beat. It is nearly black and white until the song breaks loose at 2:31; the
 are there and at 3:01, marked `*` on the seek bar.
 
 - **Look:** the characters of the garden are hard-edged: every pixel is either lit or black. The
-  **glow** button at the top (or G) switches to soft, antialiased characters with a glow and back,
-  at any time, also while a video is recorded. The browser remembers the choice.
+  flag `--glow` on the command line makes them soft and antialiased, with a glow. The browser
+  remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
@@ -666,7 +666,18 @@ are there and at 3:01, marked `*` on the seek bar.
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
   The last words, in the song and on the end screen, are “Happy New Year!”. With
   reduced motion the fireworks are fewer, and the year is only in them.
-- **Save as video:** the **save as video** button (or V) records the garden with the song and the
+- **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
+  plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
+  after the song, where that zooms), type flags or tap them in the list, and press Return:
+  `play EliasV2.23b.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
+  `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without
+  buttons. The line always shows what is on, also when it was chosen elsewhere; a switch that is
+  taken out goes off, the edition stays until there is another, and the last one typed counts. Without `--from`, a song that plays
+  goes on. `pause` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
+  completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
+  plays.
+- **Save as video:** `--video` on the command line opens a dialog that records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
   wish at the end of an edition) and the score. A
@@ -678,8 +689,8 @@ are there and at 3:01, marked `*` on the seek bar.
   ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
 - **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
-- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `g` switches the glow, `f` is full screen.
-- Nothing starts by itself: choose the edition, then press play (or space).
+- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
+- Nothing starts by itself: choose the edition, then press play or Return.
 - **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen
   readers get names for all of them, and read out the edition chosen and the score at the end.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a

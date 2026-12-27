@@ -22,6 +22,7 @@ import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-sco
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
 import { drawOpening, drawWish, OPENING_ENDS, scoreAfter, wishAt } from './bloom-opening.js';
+import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
 
 const TAU = Math.PI * 2;
@@ -2751,7 +2752,7 @@ function frame(now) {
   if (film) filmFrame(dt);
   else showOpening();
   if (screen.adapt(elapsed)) layout();
-  document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST);
+  document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST && !shell.isOpen());
 }
 
 /** The title as ASCII art, and the font of the page. */
@@ -2849,12 +2850,46 @@ function seekTo(seconds) {
 try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
 showScore();
 
+/**
+ * What `play` on the command line does. A switch whose flag is missing goes off, so that the line
+ * says it all; only the edition stays, for there is always one. Without --from a song that plays just goes on.
+ * @returns {string | undefined} what is wrong with the flags, if nothing was done
+ */
+function playWith(flags) {
+  const from = flags.from === undefined ? null : seconds(flags.from);
+  if (from !== null && !(from < songLength())) return `play: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
+  if (flags.full && !document.fullscreenEnabled) return 'play: --full: this browser has no full screen for pages.';
+  setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? edition);
+  setGlow(Boolean(flags.glow));
+  setMuted(Boolean(flags.mute));
+  if (from !== null) seekTo(from);
+  if (flags.video) {
+    openVideo(from);
+  } else if (song.paused) {
+    play();
+  }
+  if (flags.full && !document.fullscreenElement) $('full').click();
+  return undefined;
+}
+const shell = createShell({
+  form: $('shell'),
+  without: document.fullscreenEnabled ? [] : ['full'],
+  play: playWith,
+  pause: () => song.pause(),
+  leave: () => { location.href = $('home').href; },
+});
+
+$('start').addEventListener('click', () => {
+  // With the flags that are in the line, but a typo there does not keep the song from playing.
+  if (shell.plays()) shell.run();
+  else play();
+  $('start').blur();
+});
+
 /** Shows a message on the start screen, and has screen readers read it out. */
 function say(text) {
   $('message').textContent = $('news').textContent = text;
 }
-
-$('start').addEventListener('click', play);
 $('toggle').addEventListener('click', toggle);
 
 /** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
@@ -2862,18 +2897,23 @@ const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
   $('message').textContent = EDITIONS[edition];
+  for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition);
   letThrough();
   showPosition(); // the bar marks the fireworks of the edition
 }
+function setEdition(name) {
+  if (name === edition) return;
+  edition = name;
+  const address = new URL(location.href);
+  for (const each of Object.keys(EDITIONS)) address.searchParams.delete(each);
+  address.searchParams.set(edition, '');
+  // Not possible everywhere, such as in a sandboxed frame; the choice works all the same.
+  try { history.replaceState(null, '', address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1')); } catch { /* not kept */ }
+  showEdition();
+}
 for (const choice of choices) {
   choice.addEventListener('change', () => {
-    edition = choice.value;
-    const address = new URL(location.href);
-    for (const name of Object.keys(EDITIONS)) address.searchParams.delete(name);
-    address.searchParams.set(edition, '');
-    // Not possible everywhere, such as in a sandboxed frame; the choice works all the same.
-    try { history.replaceState(null, '', address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1')); } catch { /* not kept */ }
-    showEdition();
+    setEdition(choice.value);
     $('news').textContent = EDITIONS[edition];
   });
   // After a click the keys go back to the garden, so that space plays. detail is 0 for the keyboard.
@@ -2895,28 +2935,30 @@ for (const choice of choices) {
 }
 showEdition();
 
-/** The switch between hard characters and soft ones with a glow. The browser remembers it. */
+/** Hard characters or soft ones with a glow, by the flag on the command line. The browser remembers it. */
 let glow = false;
 try { glow = localStorage.getItem(GLOW_KEY) === 'on'; } catch { /* storage is switched off */ }
 function showGlow() {
   screen.setGlow(glow);
-  $('glow').setAttribute('aria-pressed', glow);
+  shell.set('glow', glow);
 }
-$('glow').addEventListener('click', () => {
-  glow = !glow;
+function setGlow(on) {
+  glow = on;
   try { localStorage.setItem(GLOW_KEY, glow ? 'on' : 'off'); } catch { /* not kept */ }
   showGlow();
-});
+}
 showGlow();
 
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
-$('mute').addEventListener('click', () => {
-  muted = !muted;
+function setMuted(on) {
+  muted = on;
   // Once the song goes through Web Audio, muting it there keeps it in the video.
   song.muted = muted && !sound.hasSong;
   sound.mute(muted);
   $('mute').setAttribute('aria-pressed', muted);
-});
+  shell.set('mute', muted);
+}
+$('mute').addEventListener('click', () => setMuted(!muted));
 if (document.fullscreenEnabled) {
   $('full').addEventListener('click', () => {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -2935,6 +2977,7 @@ song.addEventListener('play', () => {
   showHints();
   sound.unlock();
   document.body.classList.add('playing');
+  if (!shell.isOpen()) shell.close(); // from here on the keys are for the daisy
   // From here on the keys are for the daisy.
   if ($('intro').contains(document.activeElement)) document.activeElement.blur();
   $('toggle').textContent = 'pause';
@@ -3013,6 +3056,10 @@ function changeLane(by) {
 
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
+  if ($('shell').contains(event.target)) {
+    pointer.moved = clock; // the controls stay for a moment after Return
+    return; // it has keys of its own
+  }
   const control = event.target.closest?.('button, a, input');
   if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
     event.preventDefault();
@@ -3028,9 +3075,11 @@ addEventListener('keydown', (event) => {
   else if (event.key === 'l') seekTo(song.currentTime + 5);
   else if (event.key === 'j') seekTo(song.currentTime - 5);
   else if (event.key === 'm') $('mute').click();
-  else if (event.key === 'g') $('glow').click();
-  else if (event.key === 'v' && !film) openVideo();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
+  else if (event.key === '-' && !film) {
+    event.preventDefault(); // the line has the hyphens already
+    shell.typeFlag();
+  } else if (event.key === 'Enter' && !control && !event.repeat && song.paused && !film) shell.run();
 });
 // Browsers allow sounds only from a key or a tap on, and may take that back; so every one asks again.
 for (const type of ['keydown', 'pointerup', 'touchend']) addEventListener(type, () => sound.unlock());
@@ -3069,6 +3118,7 @@ addEventListener('pointermove', (event) => {
 });
 
 function pressGarden(event) {
+  if (shell.close()) return; // only a tap beside the list of flags
   const { x, y } = placeOf(event);
   pointer.tx = x;
   pointer.ty = y;
@@ -3243,7 +3293,8 @@ function showPart() {
   showVideoHint();
 }
 
-async function openVideo() {
+/** @param {number | null} from where the video is to start, if that was asked for (seconds) */
+async function openVideo(from = null) {
   song.pause();
   try {
     exporter ??= await import('./bloom-export.js');
@@ -3258,6 +3309,11 @@ async function openVideo() {
     $('videoForm').elements.format.value = innerWidth > innerHeight ? 'landscape' : 'reel';
   }
   $('videoStatus').textContent = '';
+  if (from !== null) {
+    $('videoPart').value = 'own';
+    $('videoFrom').value = clockText(from);
+    $('videoTo').value = clockText(songLength());
+  }
   showPart();
   if (!$('videoDialog').open) $('videoDialog').showModal();
 }
@@ -3353,7 +3409,6 @@ async function finishFilm(error = null) {
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
 }
 
-for (const button of document.querySelectorAll('.video')) button.addEventListener('click', openVideo);
 $('videoPart').addEventListener('change', showPart);
 for (const id of ['videoFrom', 'videoTo']) {
   $(id).addEventListener('input', () => { $('videoPart').value = 'own'; showVideoHint(); });
@@ -3403,3 +3458,4 @@ if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches
   $('home').href = 'start.html';
   $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
 }
+shell.focus();

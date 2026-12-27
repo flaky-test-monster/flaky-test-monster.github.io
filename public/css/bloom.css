@@ -51,15 +51,65 @@ body {
 }
 .chrome > * { pointer-events: auto; }
 header.chrome { top: 0; }
-/* On the smallest phones the keys need the room more. */
-header .prompt { flex: 1; min-width: 0; overflow: hidden; }
 footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground) 60%); padding-top: 20px; }
 
-.prompt { margin: 0; white-space: nowrap; pointer-events: none; }
+/* ---- The command line (bloom-shell.js): as wide as its text, with the cursor behind it. ---- */
+#shell { flex: 1; min-width: 0; }
+.prompt { display: flex; align-items: center; min-height: 44px; white-space: nowrap; }
+#command {
+  --length: 20;
+  margin-left: 1ch;
+  width: calc(var(--length) * 1ch + 2px);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.prompt .cursor { flex: none; margin-left: 2px; }
+.prompt .key { display: none; }
+/* As in other terminals: hollow while the keys go elsewhere. */
+.prompt:not(:has(#command:focus)) .cursor { background: none; box-shadow: inset 0 0 0 1px var(--quiet); animation: none; }
+header:not(.open) #command { caret-color: transparent; }
+/* In use it lies over the score, and has the browser's own cursor. */
+header.open { z-index: 3; background: var(--ground); }
+.open .prompt .cursor { display: none; }
+.open .prompt .key { display: inline-flex; }
+.open #command { flex: 1; text-overflow: clip; }
+.open .prompt:has(:focus-visible) { box-shadow: 0 1px var(--ink); }
+.flags {
+  position: absolute;
+  top: 100%;
+  left: var(--gutter);
+  width: min(600px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100dvh - 68px);
+  overflow: auto;
+  border: 1px solid var(--quiet);
+  background: var(--ground);
+}
+.flags p { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--quiet); }
+.flags p:empty { display: none; }
+.flags ul { margin: 0; padding: 0; list-style: none; }
+.flags button { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2ch; width: 100%; padding: 4px 12px; text-align: left; }
+.flags b { min-width: 16ch; }
+.flags b::before { content: '[ ] '; white-space: pre; font-weight: 400; }
+.flags [aria-pressed='true'] b::before { content: '[x] '; }
+.flags span { color: var(--quiet); }
+@media (hover: hover) {
+  .flags button:hover span { color: inherit; }
+}
+.flags button:focus-visible { outline-offset: -2px; }
 .user { color: var(--quiet); }
 .star { color: var(--monster); }
 /* The name in the prompt is the way back to the other pages. */
-.prompt a { display: inline-block; min-width: 44px; line-height: 44px; text-decoration: none; pointer-events: auto; }
+.prompt a { flex: none; display: inline-block; min-width: 44px; line-height: 44px; text-decoration: none; pointer-events: auto; }
 .prompt a:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
   .prompt a:hover { color: var(--ink); text-decoration: underline; }
@@ -251,15 +301,21 @@ button, .key {
 .idle #stage { cursor: none; }
 
 /* The score is in the middle: below the prompt where the two would meet. */
-@media (max-width: 1200px) {
+@media (max-width: 1560px) {
   #score { top: 52px; }
 }
 @media (max-width: 640px) {
   /* One below the other, the boxes in line. */
   #editions { flex-direction: column; width: fit-content; margin-inline: auto; }
   .chrome { gap: 10px; }
-  /* The bar still shows how far the song is, so its length makes room for the video key. */
+  /* The bar still shows how far the song is, and needs the room more. */
   #full, #total { display: none; }
+  .flags button { line-height: 1.3; }
+  .flags b { min-width: 100%; }
+}
+/* Phones zoom in on text fields with smaller letters. */
+@media (hover: none) and (pointer: coarse) {
+  #command { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
@@ -269,7 +325,8 @@ button, .key {
 }
 /* No room for the whole prompt: only its last character stays. */
 @media (max-width: 660px) {
-  .prompt .user { font-size: 0; }
+  #command { margin-left: 0; }
+  .prompt .user { display: flex; align-items: center; font-size: 0; }
   .prompt .user::after { content: '$'; font-size: 16px; }
 }
 /* The smallest phones: without the time, the bar stays long enough to drag. */

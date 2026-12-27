@@ -172,6 +172,7 @@ grep -q "bloom-monster.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "ascii-monster.js?v=$VERSION" _site/public/js/bloom-monster.js
 grep -q "bloom-export.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "bloom-shell.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js
 grep -q "video-recorder.js?v=$VERSION" _site/public/js/bloom-export.js
 test -s _site/public/media/songs/elias2.mp3
