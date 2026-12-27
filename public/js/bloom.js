@@ -2503,7 +2503,7 @@ async function play() {
     await song.play();
   } catch (error) {
     // An AbortError is only a pause that came before the song had started.
-    if (error.name !== 'AbortError') $('message').textContent = 'The song could not be played. Check the connection and try again.';
+    if (error.name !== 'AbortError') say('The song could not be played. Check the connection and try again.');
   }
 }
 
@@ -2530,11 +2530,17 @@ function seekTo(seconds) {
 try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
 showScore();
 
-$('start').addEventListener('click', () => { play(); $('start').blur(); });
+/** Shows a message on the start screen, and has screen readers read it out. */
+function say(text) {
+  $('message').textContent = $('news').textContent = text;
+}
+
+// From here on the keys are for the daisy.
+$('start').addEventListener('click', () => { play(); document.activeElement.blur(); });
 $('toggle').addEventListener('click', toggle);
 
 /** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
-const choices = document.querySelectorAll('#editions input');
+const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
   $('message').textContent = EDITIONS[edition];
@@ -2549,8 +2555,21 @@ for (const choice of choices) {
     // Not possible everywhere, such as in a sandboxed frame; the choice works all the same.
     try { history.replaceState(null, '', address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1')); } catch { /* not kept */ }
     showEdition();
+    $('news').textContent = EDITIONS[edition];
   });
-  choice.addEventListener('keydown', (event) => { if (event.key === 'Enter') $('start').click(); });
+  // Tab stops at every edition, space chooses it, Enter starts it, and the arrow keys go through them.
+  choice.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (step) {
+      const next = choices.at((choices.indexOf(choice) + step) % choices.length);
+      next.focus();
+      next.click();
+      event.preventDefault();
+    } else if (event.key === 'Enter') {
+      choice.click();
+      $('start').click();
+    }
+  });
 }
 showEdition();
 
@@ -2581,6 +2600,7 @@ if (document.fullscreenEnabled) {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     change.catch(() => {});
   });
+  document.addEventListener('fullscreenchange', () => $('full').setAttribute('aria-pressed', Boolean(document.fullscreenElement)));
 } else {
   $('full').hidden = true;
   $('full').style.display = 'none';
@@ -2605,8 +2625,8 @@ song.addEventListener('ended', () => {
   time = 0;
   over = true;
   ended = clock;
-  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`;
-  $('start').textContent = '[ play again ]';
+  say(`The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`);
+  $('start').textContent = 'play again';
   document.body.classList.remove('playing');
   if (film) finishFilm();
 });
@@ -2813,7 +2833,7 @@ async function openVideo() {
   try {
     exporter ??= await import('./bloom-export.js');
   } catch {
-    $('message').textContent = 'The video export could not be loaded. Check the connection and try again.';
+    say('The video export could not be loaded. Check the connection and try again.');
     // The message is on the start screen; play goes on from the same place.
     document.body.classList.remove('playing');
     return;

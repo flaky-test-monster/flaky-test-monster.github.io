@@ -669,6 +669,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `g` switches the glow, `f` is full screen.
 - Nothing starts by itself: choose the edition, then press play (or space).
+- **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen
+  readers get names for all of them, and read out the edition chosen and the score at the end.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
