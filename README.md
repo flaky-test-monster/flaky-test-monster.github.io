@@ -572,6 +572,9 @@ burst into fireworks in the shape of the flower they were. More fireworks go up 
 on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
 are there and at 3:01, marked `*` on the seek bar.
 
+- **Look:** the characters of the garden are hard-edged: every pixel is either lit or black. The
+  **glow** button at the top (or G) switches to soft, antialiased characters with a glow and back,
+  at any time, also while a video is recorded. The browser remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
   The last seconds and the end screen say “Thx to Valentin!”.
@@ -632,7 +635,7 @@ are there and at 3:01, marked `*` on the seek bar.
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also starts the song. The
   screen stays on while the song plays, where the browser allows it.
-- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
+- **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `g` switches the glow, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed
   and otherwise shows a play button.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
