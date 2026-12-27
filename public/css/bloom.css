@@ -1,10 +1,11 @@
-/* bloom.html: a black and white terminal around a full-window ASCII canvas. The only color
-   on the page is in the fireworks. */
+/* bloom.html: a black and white terminal around a full-window ASCII canvas. The only colors
+   on the page are in the garden and the green star of the monster. */
 :root {
   color-scheme: dark;
   --ground: #000;
   --ink: #fff;
   --quiet: #a8a8a8;
+  --monster: #2fd12f; /* also STAR in bloom-opening.js */
   --gutter: clamp(12px, 2vw, 24px);
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
 }
@@ -56,6 +57,13 @@ footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground
 
 .prompt { margin: 0; white-space: nowrap; pointer-events: none; }
 .user { color: var(--quiet); }
+.star { color: var(--monster); }
+/* The name in the prompt is the way back to the other pages. */
+.prompt a { display: inline-block; min-width: 44px; line-height: 44px; text-decoration: none; pointer-events: auto; }
+.prompt a:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  .prompt a:hover { color: var(--ink); text-decoration: underline; }
+}
 
 .cursor {
   display: inline-block;
@@ -213,14 +221,17 @@ button, .key {
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
 .idle .chrome:not(:focus-within) { opacity: 0; }
 /* A tap must not press what cannot be seen. */
-.idle .chrome:not(:focus-within) > * { pointer-events: none; }
+.idle .chrome:not(:focus-within) * { pointer-events: none; }
 .idle #stage { cursor: none; }
 
+/* The score is in the middle: below the prompt where the two would meet. */
+@media (max-width: 1200px) {
+  #score { top: 52px; }
+}
 @media (max-width: 640px) {
   .chrome { gap: 10px; }
   /* The bar still shows how far the song is, so its length makes room for the video key. */
   #full, #total { display: none; }
-  #score { top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
@@ -229,9 +240,9 @@ button, .key {
   #intro, .chrome { transition: none; }
 }
 /* No room for the whole prompt: only its last character stays. */
-@media (max-width: 460px) {
-  .user { font-size: 0; }
-  .user::after { content: '$'; font-size: 16px; }
+@media (max-width: 660px) {
+  .prompt .user { font-size: 0; }
+  .prompt .user::after { content: '$'; font-size: 16px; }
 }
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {

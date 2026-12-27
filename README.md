@@ -655,6 +655,7 @@ are there and at 3:01, marked `*` on the seek bar.
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also starts the song. The
   screen stays on while the song plays, where the browser allows it.
+- **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `g` switches the glow, `f` is full screen.
 - Browsers usually block sound until a click, so the page starts by itself only where allowed
   and otherwise shows a play button.

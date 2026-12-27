@@ -2633,4 +2633,9 @@ pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
 layout();
 requestAnimationFrame((now) => { lastFrame = now; frame(now); });
+// The installed app has no other way back to its menu; elsewhere the prompt leads to the music page.
+if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true) {
+  $('home').href = 'start.html';
+  $('home').setAttribute('aria-label', 'Back to the start page');
+}
 play(false);
