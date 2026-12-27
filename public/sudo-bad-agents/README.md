@@ -1,7 +1,7 @@
 # Sudo Bad Agents (private page)
 
-A song with a prompting session that plays along with it. The page is **not linked from the
-site** and asks search engines not to index it (`robots: noindex`); it has no page-view
+A song with a prompting session that plays along with it. The page is **linked only from
+the unlisted terminal start page** (`start.html`) and asks search engines not to index it (`robots: noindex`); it has no page-view
 counting, link previews or QR tracking. It is served at `/sudo-bad-agents/` by `npm start`
 and at `sudo-bad-agents/` in the Pages build (and its PR previews).
 

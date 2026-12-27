@@ -13,21 +13,30 @@ const HELP = [
   ['open <name or number>', 'open a page, or a match of the last search'],
   ['ls', 'list the pages'],
   ['monster', 'print the monster'],
+  ['install', 'install the pages as an app'],
   ['clear', 'empty the screen'],
   ['exit', 'back to the menu, like Escape'],
 ];
 /** Other names people try. */
 const ALIASES = { grep: 'search', find: 'search', cd: 'open', dir: 'ls', '?': 'help', cls: 'clear', quit: 'exit', menu: 'exit' };
+/** What installing came to, by the outcome (install.js); the dialog says the rest itself. */
+const INSTALL_NOTES = {
+  accepted: 'Installing …',
+  dismissed: 'Not installed. Flaky understands.',
+  installed: 'This is the app already.',
+  manual: 'This browser has no install dialog for a page to open. Look in its menu for “Install”, “Add to Dock” or “Add to Home Screen”.',
+};
 const WITH_ARGUMENT = ['search', 'open'];
 
 /**
  * Makes the terminal in its section of the page.
  * @param {{ section: HTMLElement, pages: { name: string, href: string, about: string }[],
- *   monster: () => string, onToggle: (open: boolean) => void }} options monster returns the
+ *   monster: () => string, install: () => Promise<import('./install.js').InstallOutcome>,
+ *   onToggle: (open: boolean) => void }} options monster returns the
  *   picture as it was last drawn, or '' when there is none
  * @returns {{ toggle: () => void, isOpen: () => boolean }}
  */
-export function createTerminal({ section, pages, monster, onToggle }) {
+export function createTerminal({ section, pages, monster, install, onToggle }) {
   const output = section.querySelector('[role="log"]');
   const form = section.querySelector('form');
   const input = section.querySelector('input');
@@ -71,7 +80,7 @@ export function createTerminal({ section, pages, monster, onToggle }) {
     },
     open(target) {
       const name = target.toLowerCase().replace(/^[./]+|(\.html)?\/?$/g, '');
-      const found = /^\d+$/.test(name) ? listed[Number(name) - 1] : pages.find((page) => page.name === name || page.href === `${name}.html`);
+      const found = /^\d+$/.test(name) ? listed[Number(name) - 1] : pages.find((page) => page.name === name || [`${name}.html`, `${name}/`].includes(page.href));
       if (found) {
         print(`Opening ${found.name ?? found.page.name} …`);
         location.href = found.href;
@@ -111,6 +120,9 @@ export function createTerminal({ section, pages, monster, onToggle }) {
       picture.setAttribute('role', 'img');
       picture.setAttribute('aria-label', 'The Flaky Test Monster in ASCII');
       output.append(picture);
+    },
+    async install() {
+      print(INSTALL_NOTES[await install()]);
     },
     clear: () => output.replaceChildren(),
     exit: () => toggle(),

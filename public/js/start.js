@@ -5,6 +5,7 @@
  */
 
 import { GLYPHS, REGIONS_X, REGIONS_Y, createAsciiRenderer, decodeMesh } from './ascii-monster.js';
+import { installApp, setUpApp } from './install.js';
 import { createTerminal } from './terminal.js';
 
 const MESH_URL = new URL('../media/monster/flaky.mesh', import.meta.url);
@@ -242,6 +243,7 @@ const terminal = createTerminal({
     about: link.querySelector('.about').textContent,
   })),
   monster: () => picture.textContent,
+  install: installApp,
   onToggle(open) {
     held.clear();
     if (open) return;
@@ -252,6 +254,11 @@ const terminal = createTerminal({
 $('terminal-open').addEventListener('click', terminal.toggle);
 $('terminal-close').addEventListener('click', terminal.toggle);
 $('terminal-open').hidden = false;
+
+// ---- The app ----
+
+setUpApp((available) => { $('install').hidden = !available; });
+$('install').addEventListener('click', installApp);
 
 // ---- The keyboard ----
 
@@ -288,6 +295,7 @@ addEventListener('keydown', (event) => {
   else if (links[Number(key) - 1]) select(Number(key) - 1);
   else if (key === ' ' && !onControl && draw) { if (!event.repeat) setSwaying(!swaying); }
   else if (key.toLowerCase() === 'l' && draw) { if (!event.repeat) setLines(!lines); }
+  else if (key.toLowerCase() === 'i' && !$('install').hidden) { if (!event.repeat) installApp(); }
   else if (key === 'Enter' && document.activeElement === document.body) links[selected].click();
   else return;
   event.preventDefault();

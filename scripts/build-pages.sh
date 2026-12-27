@@ -14,8 +14,8 @@ HTML_MINIFIER=html-minifier-terser@7.2.0
 
 rm -rf _site
 mkdir -p _site/public
-# Images and anything else that is not minified, copied as is.
-find public -maxdepth 1 -type f ! -name '*.html' -exec cp {} _site/public/ \;
+# Images and anything else that is not minified, copied as is (sw.js goes to the root, below).
+find public -maxdepth 1 -type f ! -name '*.html' ! -name sw.js -exec cp {} _site/public/ \;
 # Videos and other media, also as is (the spaceship page's own in its folder).
 cp -R public/media _site/public/
 mkdir -p _site/public/spaceship
@@ -72,7 +72,7 @@ page flakifier "s#<html lang=\"en\">#<html lang=\"en\" data-backend=\"none\">#;$
 grep -q 'data-backend="none"' _site/flakifier.html
 # The about page needs no backend either.
 page about "$(project)"
-# The Sudo Bad Agents page: private, not linked from the site, self-contained in its folder,
+# The Sudo Bad Agents page: private, linked from start.html only, self-contained in its folder,
 # which keeps its place in the build (sudo-bad-agents/). Its script and stylesheet are minified
 # like the others and its media copied as is; the page links them relatively.
 mkdir -p _site/sudo-bad-agents
@@ -100,6 +100,25 @@ sed -E -i.bak "s#\"((\.\./)*(\./|public/(js|css|admin|spaceship)/|js/)[A-Za-z0-9
   _site/*.html _site/admin/*.html _site/spaceship/*.html _site/sudo-bad-agents/*.html \
   _site/public/js/*.js _site/public/admin/*.js _site/public/spaceship/*.js
 rm -f _site/*.bak _site/*/*.bak _site/public/*/*.bak
+# The service worker of the installed app, at the root, where it covers every page. It gets the
+# list of what to keep for being offline: the pages (those in folders by the address they are
+# linked with), the scripts and stylesheets with their version, the fonts, and what start.html shows.
+shell_files() {
+  (cd _site && ls ./*.html && ls -d admin spaceship sudo-bad-agents | sed 's#$#/#' \
+    && ls public/*/*.js public/*/*.css sudo-bad-agents/*.js sudo-bad-agents/*.css | sed "s#\$#?v=$VERSION#")
+  (cd _site && ls public/spaceship/media/fonts/*.woff2)
+  printf '%s\n' ./ public/monster.jpg public/start.webmanifest public/media/monster/{flaky.mesh,icon-192.png}
+}
+SHELL_LIST=$(shell_files | sed "s#.*#'&'#" | paste -sd, -)
+sed "s#^const VERSION = .*#const VERSION = '$VERSION';#;s#^const SHELL = .*#const SHELL = [$SHELL_LIST];#" public/sw.js \
+  | npx --yes "$ESBUILD" --minify --target=es2022 --log-level=warning > _site/sw.js
+grep -q "public/js/start.js?v=$VERSION" _site/sw.js
+grep -q "public/spaceship/spaceship-game.js?v=$VERSION" _site/sw.js
+grep -q '"sudo-bad-agents/"' _site/sw.js
+grep -q 'rel="manifest" href="public/start.webmanifest"' _site/start.html
+grep -q "install.js?v=$VERSION" _site/public/js/start.js
+test -s _site/public/start.webmanifest
+test -s _site/public/media/monster/icon-maskable-512.png
 grep -q "music-photo.js?v=$VERSION" _site/public/js/music-vote.js
 grep -q "music-online.js?v=$VERSION" _site/public/js/music-scoreboard.js
 grep -q "\"\.\./js/music-online.js?v=$VERSION\"" _site/public/admin/admin.js

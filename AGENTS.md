@@ -59,17 +59,20 @@ public/
   flakifier.html        main app page (import map for Three.js lives here)
   music.html            music page, also the start page (/); optional Supabase vote (meta tags)
   start.html            terminal start page (unlisted experiment: nothing links to it): a menu
-                        of the pages, the monster in ASCII 3D (start.css, js/start.js,
+                        of all the pages, installable as an app (start.webmanifest,
+                        js/install.js), the monster in ASCII 3D (start.css, js/start.js,
                         js/ascii-monster.js, media/monster/) and, behind Escape, a command line
                         that searches the pages (js/terminal.js)
-  sudo-bad-agents/      private page, not linked, served at /sudo-bad-agents/: self-contained
+  sw.js                 service worker of the installed app, served at /sw.js: offline copies of
+                        the pages; the Pages build fills in its version and file list
+  sudo-bad-agents/      private page, linked from start.html only, served at /sudo-bad-agents/: self-contained
                         (index.html, sudo.css, sudo.js, media/); see its README.md
   admin/                admin page of the vote, served at /admin/: index.html (sign in, list,
                         add and delete ballots, QR codes), admin.js, admin-qr.js (the QR
                         codes), admin.css; imports the shared modules with '../js/x.js'
   about.html            about page: the monster's story, a timeline with photos (media/about/)
   spooky.html           “From Failure to Fun”, two Halloween stories for Syntax (spooky.css)
-  spaceship/            “DIY Spaceship” (unlisted: nothing links to it), served at /spaceship/;
+  spaceship/            “DIY Spaceship” (unlisted: only start.html links to it), served at /spaceship/;
                         all its files are here: index.html, a console with the screen of an
                         invaders shooter on the song's beat whose invaders are the song's
                         words, over a deck of icon keys; spaceship.css plus
@@ -89,6 +92,7 @@ public/
     start.js            start.html: menu keys, turning the monster; terminal.js is its command
                         line, site-search.js searches the text of the pages for it (and reads
                         SLIDES in rochuspark.html)
+    install.js          start.html as an app: registers sw.js, opens the install dialog
     ascii-monster.js    low-poly mesh → ASCII text; runs in browser and Node (no DOM)
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
@@ -167,7 +171,8 @@ There is no test suite and no linter config. To check a change:
 - **`.env.example`** when adding or renaming an environment variable.
 - **`scripts/build-pages.sh`** when adding, moving or renaming files under `public/`: it
   copies media, minifies `public/js/*.js` and `public/css/*.css`, and rewrites asset links
-  with a `?v=<commit>` cache buster. New HTML pages need their own build line, and the
+  with a `?v=<commit>` cache buster. It also lists the pages, scripts and stylesheets for
+  `sw.js`, which keeps them for being offline: a page in a new folder has to be added there. New HTML pages need their own build line, and the
   `sed` that versions links must still match the new paths.
 - **`STATIC_TYPES` in `server.js`** when serving a new file extension.
 - **`lib/figures.js`** (and `figures/` + `figures/README.md` for reference images) when
