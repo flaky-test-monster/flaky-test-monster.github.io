@@ -72,6 +72,9 @@ void main() {
   result.rgb = result.rgb * 1.12 + glow * glow * 0.012 + glow * 0.012;
 }`;
 
+/** How far the center of a flower moves when it looks to the side, as a part of its radius. */
+const LOOK_SHIFT = 0.42;
+
 /** @param {HTMLCanvasElement} canvas */
 export function createScreen(canvas) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
@@ -379,9 +382,10 @@ export function createScreen(canvas) {
     /**
      * A flower head, over whatever is behind it. turn squeezes it sideways, as when it is
      * turned: 1 faces the viewer, 0 is edge-on, -1 faces away. A flower with a heart color
-     * has a center of that color, core wide, and hides what is behind its gaps.
+     * has a center of that color, core wide, and hides what is behind its gaps. The center
+     * stands out, so it moves to where the flower looks (lookX, lookY, -1 to 1).
      */
-    flower({ kind, petals, heart, core }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
+    flower({ kind, petals, heart, core, lookX = 0, lookY = 0 }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
       if (radius < 2) return;
       const facing = (turn < 0 ? -1 : 1) * Math.max(0.16, Math.abs(turn));
       const cx = x * scaleX;
@@ -404,8 +408,9 @@ export function createScreen(canvas) {
           let shade = petal(kind, petals, u, v, away);
           const i = (py * across + px) * 3;
           if (heart) {
-            if (away < core) {
-              const glow = 1.05 - 0.35 * (away / core) ** 2;
+            const off = lookX || lookY ? Math.hypot(dx - lookX * LOOK_SHIFT, dy / squash - lookY * LOOK_SHIFT) : away;
+            if (off < core) {
+              const glow = 1.05 - 0.35 * (off / core) ** 2;
               for (let k = 0; k < 3; k++) scene[i + k] = heart[k] * glow;
               continue;
             }
