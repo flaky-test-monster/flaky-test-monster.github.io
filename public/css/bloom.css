@@ -1,10 +1,11 @@
-/* bloom.html: a black and white terminal around a full-window ASCII canvas. The only color
-   on the page is in the fireworks. */
+/* bloom.html: a black and white terminal around a full-window ASCII canvas. The only colors
+   on the page are in the garden and the green star of the monster. */
 :root {
   color-scheme: dark;
   --ground: #000;
   --ink: #fff;
   --quiet: #a8a8a8;
+  --monster: #2fd12f; /* also STAR in bloom-opening.js */
   --gutter: clamp(12px, 2vw, 24px);
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
 }
@@ -56,6 +57,13 @@ footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground
 
 .prompt { margin: 0; white-space: nowrap; pointer-events: none; }
 .user { color: var(--quiet); }
+.star { color: var(--monster); }
+/* The name in the prompt is the way back to the other pages. */
+.prompt a { display: inline-block; min-width: 44px; line-height: 44px; text-decoration: none; pointer-events: auto; }
+.prompt a:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  .prompt a:hover { color: var(--ink); text-decoration: underline; }
+}
 
 .cursor {
   display: inline-block;
@@ -79,8 +87,9 @@ button, .key {
   touch-action: manipulation;
 }
 .key { display: inline-flex; align-items: center; padding: 0 4px; white-space: nowrap; }
-.key::before { content: '['; margin-right: .5ch; color: var(--quiet); }
-.key::after { content: ']'; margin-left: .5ch; color: var(--quiet); }
+.key::before { content: '['; content: '[' / ''; margin-right: .5ch; color: var(--quiet); }
+/* The empty text after the slash keeps screen readers from reading the brackets. */
+.key::after { content: ']'; content: ']' / ''; margin-left: .5ch; color: var(--quiet); }
 #toggle { min-width: 9ch; justify-content: space-between; }
 .key[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
 /* On a touch screen hover would stick after a tap. */
@@ -121,7 +130,11 @@ button, .key {
   inset: 10vh 0 auto;
   z-index: 1;
   text-align: center;
-  padding: 0 var(--gutter);
+  padding: 0 var(--gutter) 4px;
+  /* Zoomed in, it scrolls above the controls, also to what gets the focus. */
+  max-height: calc(100dvh - 10vh - 68px);
+  overflow: hidden auto;
+  scrollbar-width: thin;
   pointer-events: none;
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
@@ -133,14 +146,25 @@ button, .key {
 @media (hover: hover) {
   #start:hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
 }
+#start::before { content: '[ '; content: '[ ' / ''; }
+#start::after { content: ' ]'; content: ' ]' / ''; }
 .touch { display: none; }
 
 /* ---- Saving a video: a dialog, then the video itself in front, with a line below it. ---- */
 [hidden] { display: none !important; }
 #intro .key { margin-left: 12px; pointer-events: auto; font-size: 16px; background: var(--ground); }
-#intro .key[aria-pressed='true'] { background: var(--ink); }
+/* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
+#editions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; margin: 0 0 16px; padding: 0; border: 0; font-size: 16px; }
+#editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding: 0 8px; pointer-events: auto; cursor: pointer; color: var(--quiet); background: var(--ground); }
+#editions label::before { content: '[ ]'; content: '[ ]' / ''; white-space: pre; margin-right: 1ch; }
+#editions label:has(:checked) { color: var(--ink); }
+#editions label:has(:checked)::before { content: '[x]'; content: '[x]' / ''; }
+#editions label:has(:focus-visible) { outline: 2px solid var(--ink); }
+#editions input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) {
   #intro .key:hover { background: var(--ink); }
+  #editions label:hover { color: var(--ink); }
 }
 /* The opening of the song, over the garden. */
 #opening { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -211,21 +235,31 @@ button, .key {
   .keys { display: none; }
 }
 
+#intro.scrolls { pointer-events: auto; }
+/* After the song only up and down is for the words; to the side, a finger turns the garden. */
+#intro.scrolls.turns { touch-action: pan-y; }
+/* While it fades, the taps are for the garden already. */
+.playing #intro, .playing #intro * { pointer-events: none; }
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
 /* While somebody looks around after the song, the words step back and let the pointer through,
    unless the keyboard is on one of their buttons. */
-.looking #intro:not(:has(:focus-visible)) { opacity: .08; transition-duration: .4s; }
-.looking #intro:not(:has(:focus-visible)) :is(button, .key) { pointer-events: none; }
+.looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }
+.looking #intro:not(:has(:focus-visible)) :is(button, label) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
 /* A tap must not press what cannot be seen. */
-.idle .chrome:not(:focus-within) > * { pointer-events: none; }
+.idle .chrome:not(:focus-within) * { pointer-events: none; }
 .idle #stage { cursor: none; }
 
+/* The score is in the middle: below the prompt where the two would meet. */
+@media (max-width: 1200px) {
+  #score { top: 52px; }
+}
 @media (max-width: 640px) {
+  /* One below the other, the boxes in line. */
+  #editions { flex-direction: column; width: fit-content; margin-inline: auto; }
   .chrome { gap: 10px; }
   /* The bar still shows how far the song is, so its length makes room for the video key. */
   #full, #total { display: none; }
-  #score { top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
@@ -234,19 +268,24 @@ button, .key {
   #intro, .chrome { transition: none; }
 }
 /* No room for the whole prompt: only its last character stays. */
-@media (max-width: 460px) {
-  .user { font-size: 0; }
-  .user::after { content: '$'; font-size: 16px; }
+@media (max-width: 660px) {
+  .prompt .user { font-size: 0; }
+  .prompt .user::after { content: '$'; font-size: 16px; }
 }
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {
   #elapsed { display: none; }
 }
+/* Forced colors take the background away, which is all that shows that a key is on. */
+@media (forced-colors: active) {
+  .key[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 /* A phone on its side. */
 @media (max-height: 480px) {
-  #intro { top: 40px; }
+  #intro { top: 52px; max-height: calc(100dvh - 120px); }
   #intro h1 { font-size: 13px; }
   /* The words lie over the garden here. */
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
   #intro .hint { font-size: 13px; }
+  #editions { margin-bottom: 0; }
 }

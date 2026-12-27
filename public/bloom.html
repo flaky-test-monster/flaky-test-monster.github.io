@@ -24,14 +24,14 @@
   <canvas id="film" aria-hidden="true" hidden></canvas>
 
   <header class="chrome">
-    <p class="prompt"><span class="user">guest@garden:~$</span> play EliasV2.23b.mp3<span class="cursor" aria-hidden="true"></span></p>
+    <p class="prompt"><a id="home" class="user" href="music.html" aria-label="guest@the-flaky-*-monster:~$, back to the music page">guest@the-flaky-<span class="star">*</span>-monster:~$</a> play EliasV2.23b.mp3<span class="cursor" aria-hidden="true"></span></p>
     <button id="glow" class="key" type="button" aria-pressed="false">glow</button>
-    <a class="key" href="music.html" aria-label="Back to the music page">cd ..</a>
   </header>
 
   <p id="score">score <b id="points">00000</b> <b id="times"></b> <span class="user">best <span id="best">00000</span></span></p>
   <div id="won" aria-hidden="true"></div>
 
+  <p id="news" class="unseen" role="status"></p>
   <main id="intro">
     <h1 aria-label="EliasV2.23b">
 <pre aria-hidden="true">
@@ -42,11 +42,17 @@
 |_____||_||_| \__,_||___/    \_/    |_____|(_)|_____||____/ |_.__/
 </pre>
     </h1>
-    <p id="message">The big flowers are coming. Jump up and shoot them in the bloom, and collect pollen and coins to grow.</p>
-    <button id="start" type="button">[ play ]</button>
+    <p id="message">Shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.</p>
+    <!-- Each has a name of its own, so that Tab stops at every one; bloom.js keeps it a choice of one. -->
+    <fieldset id="editions" role="radiogroup">
+      <legend class="unseen">Edition</legend>
+      <label><input type="radio" name="edition-standard" value="standard" aria-posinset="1" aria-setsize="4" autocomplete="off"> Standard Edition</label>
+      <label><input type="radio" name="edition-supernova" value="supernova" aria-posinset="2" aria-setsize="4" autocomplete="off"> Supernova Edition</label>
+      <label><input type="radio" name="edition-christmas" value="christmas" aria-posinset="3" aria-setsize="4" autocomplete="off"> Christmas Edition</label>
+      <label><input type="radio" name="edition-newyear" value="newyear" aria-posinset="4" aria-setsize="4" autocomplete="off" checked> New Year's Edition</label>
+    </fieldset>
+    <button id="start" type="button">play</button>
     <button class="key video" type="button">save as video</button>
-    <button data-edition="christmas" class="key" type="button" aria-pressed="false">christmas edition</button>
-    <button data-edition="newyear" class="key" type="button" aria-pressed="false">new year's eve edition</button>
     <p class="hint keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
     <p class="hint touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
   </main>
@@ -60,8 +66,8 @@
     </div>
     <span id="total" class="time">4:03</span>
     <button id="mute" class="key" type="button" aria-pressed="false">mute</button>
-    <button id="videoKey" class="key video" type="button">video</button>
-    <button id="full" class="key" type="button">full screen</button>
+    <button id="videoKey" class="key video" type="button" aria-label="save as video">video</button>
+    <button id="full" class="key" type="button" aria-pressed="false">full screen</button>
   </footer>
 
   <p id="rec" hidden><span id="recTime">rec 0:00</span> <button id="recStop" class="key" type="button">stop and save</button></p>
@@ -80,13 +86,13 @@
         <legend>Part of the song</legend>
         <label>Part <select id="videoPart"></select></label>
         <p class="range">
-          <label>From <input id="videoFrom" type="text" inputmode="numeric" size="5" autocomplete="off"></label>
-          <label>to <input id="videoTo" type="text" inputmode="numeric" size="5" autocomplete="off"></label>
+          <label>From <input id="videoFrom" type="text" aria-describedby="videoHint" inputmode="numeric" size="5" autocomplete="off"></label>
+          <label>to <input id="videoTo" type="text" aria-describedby="videoHint" inputmode="numeric" size="5" autocomplete="off"></label>
         </p>
       </fieldset>
       <fieldset>
         <legend>In the picture</legend>
-        <label><input type="checkbox" name="title" checked> <span>The opening and the thanks, as in a trailer</span></label>
+        <label><input type="checkbox" name="title" checked> <span>The opening, and the wish at the end of an edition</span></label>
         <label><input type="checkbox" name="score" checked> <span>The score</span></label>
       </fieldset>
       <p id="videoHint"></p>
