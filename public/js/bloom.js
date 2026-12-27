@@ -610,8 +610,8 @@ function moveCamera(dt) {
     sky += (orbit / TAU) * skyRound() * Math.max(1, Math.round((TAU * FOCUS) / skyRound()));
   }
   if (gaze.depth) {
-    const away = Math.PI / 2 - gaze.yaw;
-    novaX = width / 2 + FOCUS * Math.atan2(Math.sin(away), Math.cos(away));
+    // Where the lines of the road meet, and out of sight while that is behind the camera.
+    novaX = camera.sin > 0.1 ? width / 2 + camera.cos / camera.sin / camera.near : width * 9;
     sky += gazeShift(skyRound());
   }
 }
@@ -2443,6 +2443,7 @@ const toggle = () => (song.paused ? play(true) : song.pause());
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
   ended = 0;
+  showHints();
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
@@ -2517,6 +2518,7 @@ song.addEventListener('play', () => {
   if (over || song.currentTime < 0.5) newGame();
   over = false;
   ended = 0;
+  showHints();
   sound.unlock();
   document.body.classList.add('playing');
   $('toggle').textContent = 'pause';
@@ -2533,6 +2535,11 @@ const LOOK_HINTS = {
   keys: 'Look around: left and right arrow keys or dragging turn the garden, up and down or the wheel zoom.',
   touch: 'Look around: drag to turn the garden, pinch to zoom. A tap plays again.',
 };
+const PLAY_HINTS = Object.fromEntries(Object.keys(LOOK_HINTS).map((kind) => [kind, document.querySelector(`#intro .hint.${kind}`).textContent]));
+/** Says how to look around after the song, and how to play otherwise. */
+function showHints() {
+  for (const [kind, text] of Object.entries(ended ? LOOK_HINTS : PLAY_HINTS)) document.querySelector(`#intro .hint.${kind}`).textContent = text;
+}
 song.addEventListener('ended', () => {
   time = 0;
   over = true;
@@ -2540,7 +2547,7 @@ song.addEventListener('ended', () => {
   $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} ${wish() && `${wish()} `}Thx to Valentin!`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
-  for (const [kind, text] of Object.entries(LOOK_HINTS)) document.querySelector(`#intro .hint.${kind}`).textContent = text;
+  showHints();
   if (film) finishFilm();
 });
 for (const type of ['timeupdate', 'loadedmetadata']) song.addEventListener(type, showPosition);
