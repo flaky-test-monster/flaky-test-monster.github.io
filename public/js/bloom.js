@@ -101,6 +101,9 @@ const TURN_BACK = [214, 230];
 const WAIT_FROM = 121;
 const WARP_BEAT = 304;
 const CHARGE_BEATS = 6;
+/** The beat on which the bass sets in (0:20). The little flower takes off on it for its first jump,
+ *  to get the pollen above it. */
+const FIRST_JUMP_BEAT = 40;
 /** How much warp there is: the stars become streaks (seconds, 0 to 1). */
 const WARP = [[150.3, 0], [152.2, 1], [212, 1], [216, 0]];
 const WARP_STARS = 110;
@@ -430,6 +433,8 @@ const hasLane = (cell, lane) => lane === MIDDLE_LANE || chance(cell, lane + 20) 
  *  that nothing appears or goes away in sight. */
 let way = [{ from: -Infinity, has: ON_THE_WAY[0][1] }];
 let builtAt = 0; // the time in the song at the last frame
+let resized = false; // whether the window has a new size since then
+let firstJump = null; // the cell of the first jump, see FIRST_JUMP_BEAT
 const wayAt = (cell) => {
   let i = way.length - 1;
   while (i > 0 && cell < way[i].from) i--;
@@ -439,13 +444,38 @@ const isComing = (flower) => flower.order < Math.ceil(COMING.findLast(([from]) =
 /** Where a flower waits until its section starts: out of sight, one behind the other. */
 const waitingPlace = (flower) => sight() + 60 * size + flower.order * FOE_GAP[1] * foeStep();
 
+/** How far the walk is behind the music, in beats. A cell starts on an even beat, so jumps start
+ *  and land on those, and what lies in the middle of a cell is reached on an odd one. Until the
+ *  first jump is over, it has to be the cell of that jump that comes on its beat. */
+function beatsOff() {
+  const beat = beatAt(time);
+  if (firstJump !== null && beat < FIRST_JUMP_BEAT + 2) return firstJump * 2 + beat - FIRST_JUMP_BEAT - walk;
+  const off = beat - walk;
+  return off - 2 * Math.round(off / 2);
+}
+
 /** Keeps what is on the way in step with the song. */
 function build() {
   const has = ON_THE_WAY.findLast(([from]) => time >= from)[1];
-  const jumped = time < builtAt || time > builtAt + 1; // also after a new size, see layout()'s callers
+  // When the sound starts late or stutters, the time goes back a little; that is no jump.
+  const jumped = time < builtAt - 0.5 || time > builtAt + 1;
+  const again = jumped || resized;
   builtAt = time;
-  if (jumped) {
-    // After a jump in the song everything is as it would be there.
+  resized = false;
+  if (jumped) firstJump = null;
+  // Until there is something on the way, and after a jump in the song, nobody sees it move.
+  if (jumped || (!song.paused && time < ON_THE_WAY[1][0])) {
+    const off = beatsOff();
+    if (Math.abs(off) > 0.5) {
+      walk += off;
+      hero.at += off;
+    }
+  }
+  // Its place stays the same from then on, also over a pause; the walk goes by it.
+  const toGo = FIRST_JUMP_BEAT - beatAt(time);
+  if (!song.paused && firstJump === null && toGo > -0.25) firstJump = Math.round((walk + toGo) / 2);
+  if (again) {
+    // After a jump in the song, or with a new edge, everything is as it would be there.
     way = [{ from: -Infinity, has }];
     for (const flower of flowers) if (!isComing(flower)) flower.ahead = waitingPlace(flower);
   } else if (way.at(-1).has !== has) {
@@ -455,6 +485,8 @@ function build() {
 
 /** Never two in a row, so there is always a cell to land and step in. */
 const isObstacle = (cell) => wayAt(cell).obstacles && cell % 2 === 0 && chance(cell) < 2 / OBSTACLE_EVERY;
+/** Where the little flower jumps by itself. */
+const isJump = (cell) => isObstacle(cell) || cell === firstJump;
 const cellX = (cell) => width / 2 + (cell - walk / 2) * cellWidth;
 
 // ---------------------------------------------------------------- camera
@@ -510,10 +542,14 @@ function advance(dt, music) {
   charge = waiting ? smooth((beatNow - WARP_BEAT + CHARGE_BEATS) / CHARGE_BEATS) : 0;
   warp = REDUCED.matches || song.paused ? ease(warp, 0, 3, dt) : ease(warp, along(WARP, time), 6, dt);
   if ((!song.paused && !waiting) || time === 0) {
-    walk += dt * (song.paused ? STROLL : 2.03);
+    const onward = dt * (song.paused ? STROLL : 2.03);
+    walk += onward;
     if (!song.paused) {
-      const off = music.beat - walk;
-      walk += (off - Math.round(off)) * (1 - Math.exp(-7 * dt));
+      // After a pause it can be a beat or two off. It catches up without a lurch, or stands
+      // until the music is there, but never walks backward.
+      const off = beatsOff();
+      const most = Math.abs(off) > 0.5 ? dt : Infinity;
+      walk += clamp(off * (1 - Math.exp(-7 * dt)), -onward, most);
     }
   } else {
     // Finish the step or the jump that was begun. The little flower's jumps take two beats.
@@ -570,7 +606,7 @@ function along(table, t) {
 }
 
 /**
- * Where the flower is in its own jump over an obstacle when it walks by itself.
+ * Where the flower is in its own jump, over an obstacle or for the first pollen up high, when it walks by itself.
  * @param {number} at how far along the way, in beats; a jump takes two
  * @param {number | null} [leap] a cell it jumps in all the same, to shoot
  * @param {number} bend how long the knees are bent before and after, in the same beats
@@ -578,10 +614,10 @@ function along(table, t) {
 function jumpAt(at, bend, leap = null) {
   const cell = Math.floor(at / 2);
   const part = at / 2 - cell; // in the cell, whose middle is the obstacle
-  const air = isObstacle(cell) || cell === leap ? 4 * part * (1 - part) : 0;
+  const air = isJump(cell) || cell === leap ? 4 * part * (1 - part) : 0;
   let crouch = 0;
-  if (part * 2 < bend && isObstacle(cell - 1)) crouch = Math.sin(((part * 2) / bend) * Math.PI);
-  if ((1 - part) * 2 < bend && isObstacle(cell + 1)) crouch = Math.sin((((1 - part) * 2) / bend) * Math.PI);
+  if (part * 2 < bend && isJump(cell - 1)) crouch = Math.sin(((part * 2) / bend) * Math.PI);
+  if ((1 - part) * 2 < bend && isJump(cell + 1)) crouch = Math.sin((((1 - part) * 2) / bend) * Math.PI);
   return { cell, part, air, crouch };
 }
 
@@ -599,11 +635,13 @@ function kickDust(x, z, strength) {
 const lookOf = (cell) => Math.floor(chance(cell, 3) * 3);
 const highOf = (cell) => mix(34, 54, chance(cell, 1)) * size * (lookOf(cell) === 2 ? 1.5 : 1);
 
-/** Where there is pollen: between the obstacles, from behind in one lane for a few cells. */
-const hasPollen = (cell, lane) => wayAt(cell).pollen && !isObstacle(cell) && chance(cell, 80) < 0.62
-  && (view < 0.3 || lane === Math.floor(chance(Math.floor(cell / 4), 81) * LANES));
-/** Some of it hangs high, so only a jump gets it. The flower alone leaves that. */
-const isHigh = (cell) => chance(cell, 82) < 0.35;
+/** Where there is pollen: between the obstacles, in a fixed rhythm of three cells and a rest, so it
+ *  is taken on the beat; from behind in one lane for a few cells. The first jump always has some. */
+const hasPollen = (cell, lane) => (cell === firstJump && lane === MIDDLE_LANE)
+  || (wayAt(cell).pollen && !isObstacle(cell) && cell % 4 !== 2
+    && (view < 0.3 || lane === Math.floor(chance(Math.floor(cell / 4), 81) * LANES)));
+/** Some of it hangs high, so only a jump gets it. The flower alone leaves that, but for the first. */
+const isHigh = (cell) => cell === firstJump || chance(cell, 82) < 0.35;
 const pollenUp = (cell) => (isHigh(cell) ? coinUp() : 30 * size);
 
 /** Takes the coin or pollen of a cell, in sparks. */
@@ -812,7 +850,7 @@ function steer(dt) {
   if (wanted && !hero.steered && own.air === 0) hero.steered = true;
   // Back in the center first, since only there its own jumps are on the beat.
   if (!wanted && hero.steered && hero.jump >= 1) {
-    if (isObstacle(own.cell)) {
+    if (isJump(own.cell)) {
       if (own.part > 0.05 && own.part < 0.4) keys.jumpAsked = clock;
     } else if (Math.abs(hero.offset) < 3 && Math.abs(hero.z) < 3) {
       hero.steered = false;
@@ -2525,7 +2563,7 @@ async function startFilm() {
   pointer.tx = picture.size.width / 2;
   pointer.ty = picture.size.height / 3;
   layout();
-  builtAt = Infinity; // what waits out of sight has to move with the new edge
+  resized = true; // what waits out of sight has to move with the new edge
   try {
     await song.play();
     game.food = film?.food ?? 0; // a start at 0:00 has just made a new game
@@ -2627,7 +2665,7 @@ document.addEventListener('visibilitychange', keepAwake);
 addEventListener('resize', () => {
   if (film) return;
   layout();
-  builtAt = Infinity; // build() then puts everything in place again
+  resized = true; // build() then puts everything in place again
 });
 pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
