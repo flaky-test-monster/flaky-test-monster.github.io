@@ -30,8 +30,10 @@ export const FORMATS = {
 const OPENING_FASTER = 0.55;
 const OPENING_PART = 0.5;
 /** How long a "+50" is seen (seconds), and how far it rises. */
-const WORD_LIFE = 0.9;
+const WORD_LIFE = 1.2;
 const WORD_RISE = 48;
+/** The black edge that keeps it readable on a burst (px), as in bloom.css. */
+const WORD_EDGE = 4;
 /** Fades at the start and end of a part of the song (seconds). */
 const FADE_IN = 0.4;
 const FADE_OUT = 1.2;
@@ -92,9 +94,14 @@ export class Picture {
     if (this.score && counts) {
       ctx.textAlign = 'center';
       ctx.font = `700 18px ${this.font}`;
+      ctx.lineWidth = WORD_EDGE;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000';
       for (const { text, x, y, age } of this.words) {
-        ctx.globalAlpha = counts * (1 - (age / WORD_LIFE) ** 2);
-        ctx.fillText(text, x, y - WORD_RISE * (1 - (1 - age / WORD_LIFE) ** 2));
+        const up = y - WORD_RISE * (1 - (1 - age / WORD_LIFE) ** 2);
+        ctx.globalAlpha = counts * (1 - (age / WORD_LIFE) ** 4);
+        ctx.strokeText(text, x, up);
+        ctx.fillText(text, x, up);
       }
       ctx.globalAlpha = counts;
       // Upright, the apps put their own buttons over the top edge.

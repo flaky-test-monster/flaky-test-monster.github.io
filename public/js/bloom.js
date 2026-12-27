@@ -313,6 +313,9 @@ const FULL = 345;
  *  Only for those who steer: the flower alone does not play for the best score. */
 const STREAK = 8;
 const MOST_TIMES = 5;
+/** The points that rise stay this far from the sides and from the top, where the score is (px). */
+const WON_EDGE = 50;
+const WON_TOP = 70;
 const BEST_KEY = 'bloom-best';
 /** Whether the characters glow, in the browser's storage. */
 const GLOW_KEY = 'bloom-glow';
@@ -772,14 +775,19 @@ function collect(cell, lane, thing) {
   reward(thing);
 }
 
-/** Points on the screen, and food for the flower. */
 /**
  * Whether it only walks behind the start screen, for show. In a pause it still counts what the
  * little flower meets, since it finishes the step or the jump that was begun.
  */
 const isShow = () => song.paused && time === 0;
 
-function reward({ points, food }) {
+/**
+ * Points on the screen, and food for the little flower.
+ * @param {{ points: number, food: number }} thing that it got
+ * @param {{ x: number, y: number }} [hit] where on the screen a flower was shot; without it the
+ *   points rise from the little flower
+ */
+function reward({ points, food }, hit) {
   if (isShow()) return;
   game.food = Math.min(FULL, game.food + food);
   if (food) hero.gulp = 1;
@@ -787,23 +795,25 @@ function reward({ points, food }) {
   const won = points * times();
   game.score += won;
   showScore();
-  floatUp(`+${won}`);
+  floatUp(`+${won}`, hit);
 }
 
 const times = () => Math.min(MOST_TIMES, 1 + Math.floor(game.streak / STREAK));
 
-/** A word that rises from the flower and fades. */
-function floatUp(text) {
+/** A word that rises and fades, from where a flower was hit or else from the little flower. */
+function floatUp(text, hit) {
+  const x = hit ? clamp(hit.x, WON_EDGE, width - WON_EDGE) : hero.headX;
+  const y = Math.max(WON_TOP, hit ? hit.y : hero.headY - hero.head * 1.3);
   if (film) {
     // The page is hidden while it records, so there the word would never fade and go.
-    film.picture.addWord(text, hero.headX, Math.max(70, hero.headY - hero.head * 1.3));
+    film.picture.addWord(text, x, y);
     return;
   }
   const word = document.createElement('span');
   word.className = 'won';
   word.textContent = text;
-  word.style.left = `${hero.headX}px`;
-  word.style.top = `${Math.max(70, hero.headY - hero.head * 1.3)}px`;
+  word.style.left = `${x}px`;
+  word.style.top = `${y}px`;
   word.addEventListener('animationend', () => word.remove());
   $('won').append(word);
 }
@@ -912,7 +922,7 @@ function moveShots(dt) {
       });
       const { wait, chord } = onGrid(SHOT_GRID);
       sound.hit(wait, chord, BEAT_SECONDS / 8);
-      reward(SHOT);
+      reward(SHOT, { x: flower.tipX, y: flower.tipY });
       sendAgain(flower);
       break;
     }

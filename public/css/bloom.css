@@ -121,8 +121,9 @@ button, .key {
 #score b { font-weight: 700; }
 #times { display: inline-block; min-width: 2ch; }
 #won { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.won { position: absolute; font-weight: 700; font-size: 18px; transform: translate(-50%, -100%); animation: won .9s ease-out forwards; }
-@keyframes won { to { transform: translate(-50%, -100%) translateY(-48px); opacity: 0; } }
+/* Points that rise. The black edge keeps them readable on a burst, and they fade only at the end. */
+.won { position: absolute; font-weight: 700; font-size: 18px; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: translate(-50%, -100%); animation: won 1.2s ease-out forwards; }
+@keyframes won { 60% { opacity: 1; } to { transform: translate(-50%, -100%) translateY(-48px); opacity: 0; } }
 
 #intro {
   position: fixed;
