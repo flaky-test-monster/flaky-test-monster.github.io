@@ -12,7 +12,9 @@
  * more ground per beat, and still every jump starts and lands on one.
  *
  * It is seen from the side at first. In the middle of the song the camera slowly swings round
- * behind the flowers, and the flat picture opens into depth (see project()). In the break before
+ * behind the flowers, and the flat picture opens into depth (see project()). When the bass drops
+ * out there, the little flower dances and the camera steps back with every hit, then far back, like
+ * a bow that is drawn, and shoots in as the beat returns (see diveAt()). In the break before
  * the finale it goes round the little flower, which walks and looks around, slowly at first and
  * then like a whirlwind. After the song the visitor turns it all the way round and zooms (see
  * lookAround()).
@@ -54,21 +56,42 @@ const NEW_YEAR_ACTS = [
   { from: 221.5, every: 2, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
   { from: 237.2, every: 1, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
 ];
-/** On the road the old year stands until the beat of the warp, and turns into the next one there:
- *  for how many beats before it that builds up, how hot the digits that change get, and how many
+/** On the road the old year stands until the beat is back after the break (3:02), and turns into the
+ *  next one there, just as the camera has come round (see ORBIT): for how many beats before it that builds up, and how many
  *  sparks each of them breaks into. */
-const YEAR_TURN = 304;
+const YEAR_TURN = 368;
 const YEAR_TENSE = 8;
-const YEAR_HOT = [1, 0.3, 0.1];
+/** Until then the old year is what there is to shoot at, like the starship in the standard edition.
+ *  from, to: the beats of the warp, in which the little flower alone hits it once a beat; whoever
+ *  steers can go on until the turn. hits: what it can take; the last ones are left for the turn,
+ *  so that it never comes too early. low: with so much of its bar left it starts to smoke. In the
+ *  last beats before the turn it falls apart by itself, however much of the bar is left. */
+const YEAR_FIGHT = { from: 304, to: 336, hits: 36, last: 3, low: 0.5 };
+/** Right before the turn the little flower fires at it by itself, whoever steers, faster and faster:
+ *  from which beat on how many shots per beat. The last ones arrive just as it explodes. */
+const YEAR_BARRAGE = [[360, 1], [364, 2], [366, 4], [367, 8], [367.6, 0]];
+/** The bar stays this far from the top, where the score is (px). */
+const YEAR_BAR_TOP = 84;
+/** The more it was hit, the more of it is missing. A digit is made of pieces about this long, as a
+ *  part of its height, and so much of them is gone when the bar is empty: it can still be read. */
+const YEAR_PIECE = 0.17;
+const YEAR_MISSING = 0.5;
+/** The puffs of smoke over each digit: how many, how high they rise as a part of the digit, how
+ *  large they are at first and at the end, and how many times per second each of them rises;
+ *  bits: the specks between them per second, from all digits. */
+const YEAR_SMOKE = { many: 6, rises: 1.15, size: [0.06, 0.2], often: 0.35, bits: 200 };
 /** Until the old year stands on the road, that edition is black and white. Then color comes in on
- *  these beats (from 2:14 on, two bars apart), each time for one digit more and for everything
- *  else by one step; the turn of the year brings the last one. */
+ *  these beats (from 2:14 on, two bars apart), each time by one step, and one digit jumps. The old
+ *  year itself stays white; the turn of the year brings the last step, and the new one in color. */
 const YEAR_COLORS = [272, 280, 288, 296];
 const YEAR_SHARDS = 260;
 /** The beats on which a rocket writes the year into the sky, and for how many beats the other
  *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
 const YEAR_BEATS = [448, 464];
 const YEAR_CLEAR = 10;
+/** From here on (seconds) there is no year any more, also not at the end of the road when the visitor
+ *  looks around after the song. */
+const YEAR_GONE = 240;
 const YEAR_BEFORE = 3;
 /** The year in sparks: its middle, height and most width as parts of the window, how many sparks
  *  for each digit, and how long they glow (seconds, from, to). */
@@ -158,11 +181,41 @@ const LOOK_BEATS = 2;
 const WAIT_FROM = 121;
 const WARP_BEAT = 304;
 const CHARGE_BEATS = 6;
+/** The bass drops out at 2:11 and only single hits are left: on which beats they are, and how strong.
+ *  The flowers dance to them: a hop takes the beat before a hit and lands on it. The last ones are
+ *  in the build-up that follows. */
+const HITS = [[264, 1], [268, 0.6], [272, 1], [276, 0.6], [280, 1], [284, 1], [288, 1], [290, 0.5], [292, 0.6], [294, 0.7], [296, 0.8]];
+/** While they dance (beats), how high they hop as a part of a jump, and how far they sway. */
+const DANCE = { from: 263, to: 298, hop: 0.35, sway: 0.3 };
+/** The camera meanwhile, as [from beat, how many beats it takes, how close it is then, how it moves]:
+ *  a step back along the road on every hit, then far back, like a bow that is drawn and held for a
+ *  moment. Then it is let go and shoots in like an arrow, see glide(). */
+const push = (p) => 1 - (1 - p) ** 3;
+/** The shot begins on this beat and gets faster until it lands on that of the warp: over all but the
+ *  last bit of the way, which takes only a few frames more, so that it stops without a jolt. From
+ *  the same beat on the road rushes past at full speed, see PACE and WARP. */
+const SHOT_FROM = 302.6;
+const SHOT_LANDS = WARP_BEAT - 0.04 - SHOT_FROM; // beats
+const SHOT_BEATS = SHOT_LANDS + 0.5;
+const SHOT_FAST = 0.93;
+function glide(p) {
+  const at = (p * SHOT_BEATS) / SHOT_LANDS;
+  if (at < 1) return SHOT_FAST * at ** 2;
+  const left = 1 - SHOT_FAST;
+  return 1 - left * Math.exp((-2 * SHOT_FAST / left) * (at - 1));
+}
+const DIVE = [
+  [264, 0.8, 0.91, push], [268, 0.8, 0.85, push], [272, 0.8, 0.76, push], [276, 0.8, 0.7, push],
+  [280, 0.8, 0.62, push], [284, 0.8, 0.55, push], [288, 0.8, 0.48, push], [290, 0.8, 0.45, push],
+  [292, 0.8, 0.42, push], [294, 0.8, 0.39, push], [296, 0.8, 0.36, push],
+  [298, 4, 0.28, (p) => smooth(p)], [SHOT_FROM, SHOT_BEATS, 1, glide],
+];
 /** The beat on which the bass sets in (0:20). The little flower takes off on it for its first jump,
  *  to get the pollen above it. */
 const FIRST_JUMP_BEAT = 40;
-/** How much warp there is: the stars become streaks (seconds, 0 to 1). None in the break. */
-const WARP = [[150.3, 0], [152.2, 1], [166.2, 1], [168, 0], [181.2, 0], [182.4, 1], [212, 1], [216, 0]];
+/** How much warp there is: the stars become streaks (seconds, 0 to 1). It begins as the camera
+ *  shoots in, and is all there on the beat on which that lands. None in the break before the finale. */
+const WARP = [[149.8, 0], [150.2, 1], [166.2, 1], [168, 0], [181.2, 0], [182.4, 1], [212, 1], [216, 0]];
 const WARP_STARS = 110;
 /** How far the sky moves to the left while the camera turns, in widths of the window. */
 const SKY_TURN = 1.3;
@@ -262,7 +315,7 @@ const SINK = 9;
 /** Width of a cell at the start, before the game gets faster. */
 const CELL = 130;
 /** How fast the game is over the song, as [seconds, times the speed at the start]. */
-const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [150.3, 1.3], [152, 5], [166.2, 7.8], [168, 1.3], [181.2, 1.3], [182.4, 11.1], [212, 17], [217, 1.5], [243, 1]];
+const PACE = [[0, 1], [33.8, 1], [35.2, 1.75], [67, 1.9], [100, 2.2], [118, 1.3], [149.7, 1.3], [149.8, 5], [152, 5], [166.2, 7.8], [168, 1.3], [181.2, 1.3], [182.4, 11.1], [212, 17], [217, 1.5], [243, 1]];
 /** The pace at the start and at the end of the warp, between which it only gets faster. */
 const RUSH = [5, 17];
 const PACE_CALM = 1.4; // the most with reduced motion
@@ -397,7 +450,7 @@ let ground = 0; // height of the ground on the screen
 let swung = 0; // by the song: 0 from the side, 1 from behind
 let view = 0; // how much depth there is: as much as it has turned, or all of it while looking around
 let camera = {
-  cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, eye: 0, lane: 0, zoom: 1, rest: 1,
+  cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, eye: 0, lane: 0, zoom: 1, rest: 1, wider: 1,
   turned: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0,
 };
 let orbit = 0; // how far the camera has gone round the little flower, as an angle
@@ -419,6 +472,7 @@ let running = 0; // how much of a run they are
 let run = 0; // 0 walking, 1 racing
 let waiting = false; // for the bridge to end
 let charge = 0; // 0 to 1 while they crouch for the warp
+let dance = { on: 0, hop: 0, crouch: 0 }; // to the hits while they wait, see danceAt()
 let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
@@ -427,7 +481,7 @@ const EDITIONS = {
   standard: 'Shoot the big flowers in the bloom, and fight the giant Flaky Test Monster starship at the end of the road.',
   supernova: 'Shoot the big flowers in the bloom, and fly to the supernova at the end of the road.',
   christmas: 'Shoot the big flowers in the bloom, and run to the tree at the end of the road.',
-  newyear: 'Shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.',
+  newyear: 'Shoot the big flowers in the bloom, shoot down the old year, and stay for the fireworks at the end.',
 };
 const DEFAULT_EDITION = 'newyear';
 /** The last words of an edition. */
@@ -627,6 +681,17 @@ function moveOrbit() {
   orbiting = on ? smooth(Math.min(beat - from, to - beat) / ORBIT_FADE) : 0;
 }
 
+/** How close the camera is at a beat, by the song: 1 is its usual place, 0.5 twice as far. It moves
+ *  evenly in the distance, as something that flies along the road does. */
+function diveAt(beat) {
+  let close = 1;
+  for (const [from, takes, to, moves] of DIVE) {
+    if (beat <= from) break;
+    close = 1 / mix(1 / close, 1 / to, moves(clamp((beat - from) / takes)));
+  }
+  return close;
+}
+
 /** Turns and zooms the view as the keys ask, and back to the side when a new game starts. */
 function lookAround(dt) {
   if (!ended) {
@@ -669,13 +734,20 @@ function moveCamera(dt) {
   // At warp speed, a wider lens, the wider the faster: what is near rushes past.
   const near = view / mix(FOCUS, FOCUS * mix(0.72, 0.5, rush), warp);
   const rest = 1 / (1 + STAND_BACK * view * near); // the scale in the middle without any zoom
-  const back = gaze.zoom === 1 || !near ? STAND_BACK * view : (1 / (rest * gaze.zoom) - 1) / near;
+  const dived = REDUCED.matches ? 1 : diveAt(beatAt(time)) ** swung;
+  const zoom = gaze.zoom * dived;
+  const back = zoom === 1 || !near ? STAND_BACK * view : (1 / (rest * zoom) - 1) / near;
   const horizon = height * (0.47 + 0.05 * swung * pointer.pull * (0.5 - pointer.y / height));
   const eye = ground - horizon;
   // Zooming keeps the little flower, not its feet, where it is in the window.
   const middle = (hero.leg + hero.tall) * 0.55;
   camera = {
-    cos: Math.cos(yaw + orbit), sin: Math.sin(yaw + orbit), near, back, eye, rest, zoom: gaze.zoom,
+    cos: Math.cos(yaw + orbit), sin: Math.sin(yaw + orbit), near, back, eye, rest,
+    // By the song it only moves along the road, at the same height: so the road looks the same from
+    // far back as in the run, and the little flower stands further along it.
+    zoom: gaze.zoom * dived,
+    // How much more of the road is in the picture ahead.
+    wider: 1 / dived,
     // Away from the end of the road, by the pointer and on the way round.
     turned: byPointer - (swung * Math.PI) / 2 + orbit,
     // It goes round the little flower, which stays at its place on the screen, in any lane.
@@ -730,13 +802,30 @@ function project(x, up, z) {
 const haze = (s) => mix(1, clamp((s / camera.zoom - 0.27) * 1.7) * clamp((2.1 - s) * 2), view);
 const laneZ = (lane) => (lane - MIDDLE_LANE) * camera.lane;
 
+/** The dance at a beat: how much of it there is, how high the hop is, and how deep the knees bend
+ *  after it has landed. */
+function danceAt(beat) {
+  const on = smooth(beat - DANCE.from) * smooth((DANCE.to - beat) / 2);
+  let [hop, crouch] = [0, 0];
+  for (const [hit, strong] of HITS) {
+    const p = beat - hit + 1;
+    if (p > 0 && p < 1) hop = 4 * p * (1 - p) * strong * DANCE.hop;
+    if (p >= 1) crouch = Math.exp((1 - p) * 3) * strong;
+  }
+  return { on, hop, crouch };
+}
+
 /** Takes the flowers forward in step with the beat, and lets them stop on both feet. */
 function advance(dt, music) {
   build();
   const before = walk;
   const beatNow = beatAt(time);
+  const waited = waiting;
   waiting = !song.paused && !REDUCED.matches && time >= WAIT_FROM && beatNow < WARP_BEAT;
   charge = waiting ? smooth((beatNow - WARP_BEAT + CHARGE_BEATS) / CHARGE_BEATS) : 0;
+  // In a pause a hop comes down softly from where it is.
+  const danced = waiting ? danceAt(beatNow) : { ...dance, on: 0 };
+  dance = { ...danced, on: ease(dance.on, danced.on, 12, dt) };
   warp = REDUCED.matches || song.paused ? ease(warp, 0, 3, dt) : ease(warp, along(WARP, time), 6, dt);
   if ((!song.paused && !waiting) || time === 0) {
     const onward = dt * (song.paused ? STROLL : 1 / BEAT_SECONDS);
@@ -762,10 +851,10 @@ function advance(dt, music) {
   cellWidth = CELL * size * pace;
   distance += (moved * cellWidth) / 2;
   farDistance += ((moved * cellWidth) / 2) * (1 - gaze.depth);
-  run = ease(run, REDUCED.matches || waiting ? 0 : running, 3.5, dt);
+  const setsOff = waited && !waiting && !song.paused; // on the beat of the warp
 
   const now = Math.floor(walk);
-  if (now !== step) {
+  if (now !== step || setsOff) {
     step = now;
     const [, steps, asRun] = CADENCE.findLast(([from]) => time >= from);
     running = asRun;
@@ -773,6 +862,8 @@ function advance(dt, music) {
     for (const gone of [taken, squashed]) for (const key of gone.keys()) if (key / LANES < walk / 2 - 20) gone.delete(key);
     for (const key of broken) if (key / LANES < walk / 2 - 20) broken.delete(key);
   }
+  // From the wait it is in full run at once.
+  run = setsOff ? running : ease(run, REDUCED.matches || waiting ? 0 : running, 3.5, dt);
   // A foot comes down on every beat, also right after the steps have become faster.
   const longer = LONG_STRIDES.findLast(([from]) => hero.grown >= from)[1];
   for (const [who, pairs] of [['hero', Math.max(Math.min(1, cadence), cadence / longer) / 2], ['others', Math.max(1, cadence / 2)]]) {
@@ -916,6 +1007,9 @@ function showScore() {
 function newGame() {
   Object.assign(ship, { falls: 0, taken: 0, beaten: false });
   resetShip();
+  foeYear.taken = 0;
+  foeYear.beaten = false;
+  resetYear();
   Object.assign(game, { score: 0, food: 0, streak: 0 });
   showScore();
 }
@@ -934,6 +1028,8 @@ const hero = {
   steered: false, offset: 0, lane: 0, jump: 1, at: 0, stumble: 0, gulp: 0,
   entered: 0, leap: null, reload: 0, recoil: 0, // for shooting
   lookX: 0, lookY: 0, // see LOOKS
+  barrage: null, // the beat of its last shot in fireBarrage()
+  dances: 0, hopped: 0, // how much it dances, and how high the hop was a frame ago
   bounce: 0, // how high it bobs at a step
   within: 0, // the width of the garden at its last step
 };
@@ -1011,11 +1107,13 @@ function moveShots(dt) {
       break;
     }
   }
-  if (isShipThere() && isShipInWindow() && !ship.falls && time > SHIP.fights[0][0]) {
+  const atShip = isShipThere() && isShipInWindow() && !ship.falls && time > SHIP.fights[0][0];
+  if (atShip || isYearInReach()) {
     for (const shot of shots) {
       if (shot.x === Infinity || shot.x < width / 2 + sight() * BOLT.from) continue;
       const { x, y, s } = project(shot.x, shot.up, shot.z);
-      if (s) ship.bolts.push({ x, y, age: 0, aim: random(0.3, -0.3) });
+      if (s && atShip) ship.bolts.push({ x, y, age: 0, aim: random(0.3, -0.3) });
+      else if (s) foeYear.bolts.push({ x, y, age: 0, digit: Math.floor(random(oldYear.length)), part: random() });
       shot.x = Infinity;
     }
   }
@@ -1053,6 +1151,7 @@ function resetShip() {
 /** What was in the air while nothing was drawn hits nobody; the fight itself goes on as it was. */
 function missFight() {
   ship.bolts = [];
+  foeYear.bolts = [];
   ship.crosses = ship.crosses.filter(({ due }) => due > beatAt(time));
 }
 
@@ -1203,9 +1302,11 @@ function drawShip(music) {
   }
   if (time < SHIP.fights[0][0]) return;
   if (fightNow() < 0 && !ship.falls) drawRing(x, y, wide * 0.52, [0.5, 0.8, 1], 0.25 + 0.2 * music.pulse + ship.shield);
-  const bar = Math.min(wide * 0.6, width * 0.5);
-  const left = ship.hits / SHIP.hits;
-  const top = y - tall / 2 - 10;
+  drawBar(x, y - tall / 2 - 10, Math.min(wide * 0.6, width * 0.5), ship.hits / SHIP.hits);
+}
+
+/** How much something can still take, as a bar around x. @param {number} left 0 to 1 */
+function drawBar(x, top, bar, left) {
   const line = (from, to, rgb, light) => {
     for (const dy of [-2, 1]) screen.curve(x + (from - 0.5) * bar, top + dy, x + ((from + to) / 2 - 0.5) * bar, top + dy, x + (to - 0.5) * bar, top + dy, ...rgb, light);
   };
@@ -1213,15 +1314,17 @@ function drawShip(music) {
   if (left > 0) line(0, left, left > 0.35 ? GREEN : RED, 1);
 }
 
+function drawBolt({ x, y, age }, [toX, toY]) {
+  const p = age / BOLT.seconds;
+  const [a, b] = [Math.max(0, p - 0.3), p];
+  screen.curve(mix(x, toX, a), mix(y, toY, a), mix(x, toX, (a + b) / 2), mix(y, toY, (a + b) / 2), mix(x, toX, b), mix(y, toY, b), 1, 1, 1, 1);
+}
+
 /** What flies between the two of them, in front of the road. */
 function drawFight(music) {
+  for (const bolt of foeYear.bolts) drawBolt(bolt, yearPoint(bolt));
   if (!isShipThere()) return;
-  for (const { x, y, age, aim } of ship.bolts) {
-    const p = age / BOLT.seconds;
-    const [toX, toY] = [ship.x + aim * ship.tall, ship.y + aim * 0.4 * ship.tall];
-    const [a, b] = [Math.max(0, p - 0.3), p];
-    screen.curve(mix(x, toX, a), mix(y, toY, a), mix(x, toX, (a + b) / 2), mix(y, toY, (a + b) / 2), mix(x, toX, b), mix(y, toY, b), 1, 1, 1, 1);
-  }
+  for (const bolt of ship.bolts) drawBolt(bolt, [ship.x + bolt.aim * ship.tall, ship.y + bolt.aim * 0.4 * ship.tall]);
   for (const cross of ship.crosses) {
     const { x, y, s, p } = crossPlace(cross);
     if (!s || p < 0) continue;
@@ -1257,6 +1360,24 @@ function drawShots() {
     }
     for (let i = 0; i < 6; i++) screen.dot(b.x + Math.cos(i) * 5 * b.s, b.y + Math.sin(i) * 5 * b.s, 1, 1, 1, 1);
   }
+}
+
+/** The shots that bring the old year down, see YEAR_BARRAGE. */
+function fireBarrage() {
+  const beat = beatAt(time);
+  const rate = isYearFought() ? YEAR_BARRAGE.findLast(([from]) => beat >= from)?.[1] ?? 0 : 0;
+  const slot = rate ? Math.floor(beat * rate) / rate : null; // the beat of the shot
+  if (rate && slot !== hero.barrage) {
+    hero.reload = 0; // faster than it could otherwise
+    shoot();
+    // As soon as the camera is back, they go straight for the digits: along the road the last ones
+    // would come too late.
+    if (beat >= YEAR_TURN - 2 && isYearInReach()) {
+      shots.pop();
+      foeYear.bolts.push({ x: hero.headX, y: hero.headY, age: 0, digit: Math.floor(random(oldYear.length)), part: random() });
+    }
+  }
+  hero.barrage = slot;
 }
 
 /** Steers with the keys, or walks by itself. Sets how high it is in a jump, from 0 to 1. */
@@ -1306,12 +1427,13 @@ function steer(dt) {
     shoot();
   }
   if (!firing) keys.fired = null;
+  fireBarrage();
   if (!hero.steered) {
     if (foe && Math.abs(foe.headUp - muzzle()) < foe.reach * 0.6 && Math.abs(foe.z - hero.z) < camera.lane * 0.4) shoot();
     if (view >= 0.3) hero.lane = dodge(foe ? MIDDLE_LANE - foe.lane : hero.lane);
-    // One shot on every beat for the starship.
+    // One shot on every beat for the starship, or for the old year.
     const beat = Math.floor(beatAt(time));
-    if (isShipThere() && fightNow() >= 0 && beat !== keys.aimed) shoot();
+    if (((isShipThere() && fightNow() >= 0) || (isYearInReach() && beat < YEAR_FIGHT.to)) && beat !== keys.aimed) shoot();
     keys.aimed = beat;
     hero.jump = 1;
     hero.air = own.air;
@@ -1384,6 +1506,11 @@ function moveHero(dt, music, jump) {
   hero.lookX = ease(hero.lookX, lookX, 7, dt);
   hero.lookY = ease(hero.lookY, lookY, 7, dt);
   steer(dt);
+  // Who steers it decides how it moves.
+  hero.dances = ease(hero.dances, hero.steered ? 0 : dance.on, 9, dt);
+  hero.air = Math.max(hero.air, dance.hop * hero.dances);
+  if (hero.hopped > 0 && !dance.hop && hero.dances > 0.5) for (let i = 0; i < 3; i++) kickDust(hero.x, hero.z, 1);
+  hero.hopped = dance.hop;
   if (gaze.depth) hero.lane = 0; // the view turns around it
   hero.x = width / 2 + hero.offset;
   hero.z = ease(hero.z, -hero.lane * camera.lane * smooth(view * 2), 11, dt);
@@ -1407,7 +1534,7 @@ function moveHero(dt, music, jump) {
 
   hero.stumble = Math.max(0, hero.stumble - dt * 1.5);
   // Waiting, it bends its knees to the beat, and crouches deep before the start.
-  if (waiting) hero.crouch = Math.max(hero.crouch, mix(music.pulse * 0.4, 1.1, charge));
+  if (waiting) hero.crouch = Math.max(hero.crouch, mix(music.pulse * 0.4, 1.1, charge), dance.crouch * hero.dances);
   hero.bounce = mix(7, 12 + 14 * hero.grown, run) * hero.small * size;
   const bob = Math.abs(Math.sin(strides.hero * TAU)) * hero.bounce * going * (1 - hero.air);
   // Dust at every step once it runs.
@@ -1418,7 +1545,7 @@ function moveHero(dt, music, jump) {
   hero.up = hero.leg * (1 - 0.4 * hero.crouch) + hero.air * jump + bob;
   const toward = clamp((pointer.x - hero.x) / 400, -1, 1) * pointer.pull * 0.3 * (hero.steered ? 0 : 1);
   const bank = hero.steered ? clamp((-hero.lane * camera.lane - hero.z) / -camera.lane, -1, 1) * 0.5 * view + (keys.right - keys.left) * 0.22 * (1 - view) : 0;
-  const sway = Math.sin((music.beat * Math.PI) / 2) * mix(0.16, 0.07, run);
+  const sway = Math.sin((music.beat * Math.PI) / 2) * mix(mix(0.16, 0.07, run), DANCE.sway, hero.dances);
   hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view + view * camera.ahead) - hero.recoil * 0.12 + hero.lookX * 0.22) * hero.tall, 7, dt)
     + Math.sin(clock * 24) * hero.stumble * 5 * size + random(1, -1) * charge * 2 * size;
   const hip = project(hero.x, hero.up, hero.z);
@@ -1448,7 +1575,9 @@ function drawHero(music) {
   for (const wide of hero.grown > 0.25 ? [0, 3.5] : [0]) screen.curve(hip.x + wide, hip.y, hip.x + wide, bendY, tipX, tipY, 1, 1, 1, 0.8);
   for (const side of [-1, 1]) {
     const at = side < 0 ? 0.3 : 0.46;
-    const arm = Math.sin(strides.hero * TAU) * side * mix(0.25, 0.5, run) * going * (1 - hero.air) + hero.air * 0.6;
+    const arm = Math.sin(strides.hero * TAU) * side * mix(0.25, 0.5, run) * going * (1 - hero.air) + hero.air * 0.6
+      // Dancing, the leaves swing up and down in turn, and both go up in a hop.
+      + hero.dances * (Math.sin(music.beat * Math.PI) * side * 0.45 + hero.air);
     const long = hero.radius * 0.8 * s;
     screen.leaf(mix(hip.x, tipX, at * at), mix(hip.y, tipY, at), side * long, -long * (0.3 + arm), 1, 1, 1, 0.75);
   }
@@ -1726,6 +1855,7 @@ function move(dt, music) {
   moveHero(dt, music, jump);
   moveShots(dt);
   moveShip(dt, music, jump);
+  moveYear(dt);
   const sway = Math.sin((music.beat * Math.PI) / 2);
   for (const flower of flowers) {
     flower.x = width / 2 + flower.ahead;
@@ -1734,8 +1864,8 @@ function move(dt, music) {
     flower.leg = flower.longLeg * flower.small;
     // They jump over what is in the way too, just high enough.
     const over = jumpAt(walk + (flower.ahead / cellWidth) * 2, 0.3);
-    flower.air = over.air;
-    flower.crouch = Math.max(over.crouch, waiting ? mix(music.pulse * 0.4, 0.9, charge) : 0);
+    flower.air = Math.max(over.air, dance.hop * dance.on);
+    flower.crouch = Math.max(over.crouch, waiting ? mix(music.pulse * 0.4, 0.9, charge) : 0, dance.crouch * dance.on);
     const bob = Math.abs(Math.sin(strides.others * TAU)) * mix(5, 10, run) * size * flower.small * going * (1 - flower.air);
     flower.up = flower.leg * (1 - 0.4 * flower.crouch) + flower.air * 95 * size + bob;
     const foot = project(flower.x, 0, flower.z);
@@ -1845,6 +1975,10 @@ const coinUp = () => jumpUp() + 34 * size;
 /** How high the little flower jumps: high enough for the blooms of the others. */
 const jumpUp = () => clamp(height * 0.29, 90, 280) * (REDUCED.matches ? 0.7 : 1);
 
+/** From far back all that is on the road would lie on top of the tiny flower: how much of it is
+ *  left, 1 to 0, until there is only the bare road. */
+const clearRoad = () => 1 - smooth((camera.wider - 1.4) / 1.6);
+
 /** Hills far away, the ground, and in every few cells something to jump over. */
 function drawWay(music) {
   const [r, g, b] = tintAt(width / 2, ground, hueDrift + 0.3);
@@ -1874,9 +2008,11 @@ function drawWay(music) {
   // From the side all lanes lie on top of each other, so only one is drawn; the others come
   // in with the depth.
   const depth = smooth(view * 4);
-  // When the camera goes round, the way behind comes into view too.
-  const first = Math.floor(walk / 2 - mix(width / 2, sight(), Math.max(orbiting, gaze.depth)) / cellWidth) - 1 - Math.ceil(view);
-  const last = Math.ceil(walk / 2 + mix(width / 2, sight(), view) / cellWidth) + 1;
+  // When the camera goes round or stands far back, the way behind comes into view too.
+  const behind = Math.max(mix(width / 2, sight(), Math.max(orbiting, gaze.depth)), camera.wider > 1 ? camera.back : 0);
+  const first = Math.floor(walk / 2 - behind / cellWidth) - 1 - Math.ceil(view);
+  const last = Math.ceil(walk / 2 + (mix(width / 2, sight(), view) * camera.wider) / cellWidth) + 1;
+  const clear = clearRoad();
   const parts = 8; // of a cell, every other one a dash on the road
   const edge = (LANES / 2) * camera.lane;
   for (let cell = first; cell <= last; cell++) {
@@ -1889,18 +2025,20 @@ function drawWay(music) {
         // A line that passes the camera is not drawn at all, so seen from beside it has to be in pieces.
         const pieces = orbit ? Math.ceil(cellWidth / 140) : 1;
         for (let i = 0; i < pieces; i++) {
-          line(cellX(cell + i / pieces), -2, z, cellX(cell + (i + 1) / pieces), -2, z, (lane % LANES ? 0.1 * calm : 0.45) * depth);
+          line(cellX(cell + i / pieces), -2, z, cellX(cell + (i + 1) / pieces), -2, z, (lane % LANES ? 0.1 * calm * clear : 0.45) * depth);
         }
         // Dashes, that rush by at speed.
         for (let i = 0; i < parts && run > 0.1; i += 2) {
-          line(cellX(cell + i / parts), -2, z, cellX(cell + (i + 1) / parts), -2, z, (lane % LANES ? 0.5 : 0.7) * depth * run);
+          line(cellX(cell + i / parts), -2, z, cellX(cell + (i + 1) / parts), -2, z, (lane % LANES ? 0.5 * clear : 0.7) * depth * run);
         }
       }
       // One line across per beat, coming toward the viewer.
       // In pieces while looking around: one end may then be behind the camera.
       const pieces = gaze.depth ? LANES : 1;
+      // Where they are close together, around the tiny flower, they step back as well.
+      const apart = mix(smooth((project(start, 0, 0).s - 0.25) / 0.3), 1, clear);
       for (let i = 0; i < pieces; i++) {
-        line(start, -2, mix(-edge, edge, i / pieces), start, -2, mix(-edge, edge, (i + 1) / pieces), (0.17 + music.pulse * 0.2) * depth * calm);
+        line(start, -2, mix(-edge, edge, i / pieces), start, -2, mix(-edge, edge, (i + 1) / pieces), (0.17 + music.pulse * 0.2) * depth * calm * apart);
       }
     }
     // Pebbles in the earth show how fast the way goes by.
@@ -1911,7 +2049,7 @@ function drawWay(music) {
       for (let lane = 0; lane < LANES; lane++) {
         if ((view < 0.3 && lane !== MIDDLE_LANE) || !hasPollen(cell, lane) || taken.has(cell * LANES + lane)) continue;
         const at = project(cellX(cell + 0.5), pollenUp(cell) + Math.sin(clock * 3 + cell) * 4 * size, laneZ(lane));
-        const light = at.s ? haze(at.s) : 0;
+        const light = at.s ? haze(at.s) * clear : 0;
         if (light < 0.02) continue;
         const wide = (8 + music.pulse * 3) * size * at.s;
         for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...GREEN, light);
@@ -1922,7 +2060,7 @@ function drawWay(music) {
     for (let lane = 0; lane < LANES; lane++) {
       // With depth, a row has gaps, and steps back so that the flowers stand out.
       const there = hasLane(cell, lane) ? 1 : 0;
-      const light = mix(lane === MIDDLE_LANE ? 1 : 0, there * 0.55, depth);
+      const light = mix(lane === MIDDLE_LANE ? 1 : 0, there * 0.55, depth) * clear;
       if (light > 0.02 && !broken.has(cell * LANES + lane)) drawObstacle(cell, lane, light, music, line, [r, g, b]);
     }
   }
@@ -2214,61 +2352,198 @@ const yearColor = (i) => smooth((beatAt(sceneTime()) - YEAR_COLORS[i]) * 3);
 /** How colorful the New Year's Eve edition is: one step for each digit, and one for the turn. */
 const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(sceneTime()) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
 
+// The old year as something to shoot at, see YEAR_FIGHT.
+
+const foeYear = {
+  hits: YEAR_FIGHT.hits, flash: 0, bolts: [],
+  lost: null, // the pieces that have come off, or null if nobody has seen them come off
+  taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was shot down
+};
+const isYearFought = () => edition === 'newyear' && !ended && view > 0.01 && beatAt(time) >= YEAR_FIGHT.from && beatAt(time) < YEAR_TURN;
+/** Not while the camera goes round and looks away from it. */
+const isYearInReach = () => isYearFought() && Math.abs(novaX - width / 2) < width / 2;
+/** How much of its bar is left, 0 to 1. Whatever that is, it is used up at the turn. */
+const yearLeft = () => (foeYear.hits / YEAR_FIGHT.hits) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
+/** Its digits in pieces, in a box from 0 to 1 like DIGITS. at: how soon a piece comes off, 0 to 1:
+ *  in a mixed order, but every digit loses its pieces as fast as the others. */
+const yearPieces = oldYear.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1, y1, x2, y2], c) => {
+  const long = Math.hypot((x1 - x0) * DIGIT_WIDE, y1 - y0) + Math.hypot((x2 - x1) * DIGIT_WIDE, y2 - y1);
+  const count = Math.max(1, Math.round(long / YEAR_PIECE));
+  /** The point of the curve for two places on it: the bend between them, or the place itself. */
+  const point = (s, e) => [[x0, x1, x2], [y0, y1, y2]].map(([a, b, d]) => (1 - s) * (1 - e) * a + ((1 - s) * e + s * (1 - e)) * b + s * e * d);
+  return Array.from({ length: count }, (_, k) => {
+    const [s, e] = [k / count, (k + 1) / count];
+    return { key: `${i} ${c} ${k}`, first: k === 0, at: chance(c * 10 + k, i + 80), curve: [...point(s, s), ...point(s, e), ...point(e, e)] };
+  });
+}).map((piece, _, all) => ({ ...piece, at: (all.filter(({ at }) => at < piece.at).length + 0.5) / all.length })));
+const isMissing = (piece) => piece.at < (1 - yearLeft()) * YEAR_MISSING;
+/** How much it smokes, 0 to 1: soon a lot, once it does. */
+const yearSmokes = () => (isYearFought() ? Math.sqrt(clamp(1 - yearLeft() / YEAR_FIGHT.low)) : 0);
+
+/** After a jump in the song, it is as if the little flower had fought alone until there, as in resetShip(). */
+function resetYear() {
+  const fought = clamp(beatAt(time), YEAR_FIGHT.from, YEAR_FIGHT.to) - YEAR_FIGHT.from;
+  const hits = Math.min(Math.round(YEAR_FIGHT.hits - fought), YEAR_FIGHT.hits - foeYear.taken);
+  Object.assign(foeYear, { hits: Math.max(YEAR_FIGHT.last, hits), flash: 0, bolts: [], lost: null });
+}
+
+/** Points along a digit of the old year on the road, about as it is drawn. */
+function yearPoints(i, many) {
+  const { x, foot, tall } = yearOnRoad();
+  const { digit, wide, left } = yearPlaces(x, tall, YEAR_ROAD.open, oldYear)[i];
+  return digitPoints(digit, left, foot - tall * 0.9, wide, tall * 0.9, many);
+}
+/** The one that a shot goes for. */
+function yearPoint({ digit, part }) {
+  const points = yearPoints(digit, 40);
+  return points[Math.floor(part * points.length)];
+}
+
+/** A shot arrives. */
+function hitYear(bolt) {
+  const [x, y] = yearPoint(bolt);
+  const { wait, step: at, chord } = onGrid(SHOT_GRID);
+  sound.clang(wait, chord, at, true);
+  for (let i = 0; i < 14; i++) {
+    const a = random(TAU);
+    const fast = random(260, 60) * size;
+    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), WHITE, 2.6, 120, 1.2);
+  }
+  foeYear.flash = 1;
+  // The last ones are left for the turn, but every hit counts.
+  foeYear.hits = Math.max(YEAR_FIGHT.last, foeYear.hits - 1);
+  foeYear.taken++;
+  reward(SHIP_HIT);
+}
+
+function moveYear(dt) {
+  // Not in explodeYear(), which does not come when the turn passes in a hidden tab.
+  if (edition === 'newyear' && !song.paused && beatAt(time) >= YEAR_TURN) settleYear();
+  foeYear.flash = ease(foeYear.flash, 0, 9, dt);
+  if (!isYearInReach()) {
+    foeYear.bolts = [];
+    return;
+  }
+  // In a pause the shots hang in the air, and nothing falls apart.
+  if (song.paused) return;
+  for (const bolt of foeYear.bolts) {
+    bolt.age += dt;
+    if (bolt.age >= BOLT.seconds) hitYear(bolt);
+  }
+  foeYear.bolts = foeYear.bolts.filter((bolt) => bolt.age < BOLT.seconds);
+  dropPieces();
+  // Specks of smoke between the puffs.
+  const { tall } = yearOnRoad();
+  const many = yearSmokes() * YEAR_SMOKE.bits * dt;
+  for (let i = Math.floor(many + Math.random()); i > 0 && many; i--) {
+    const [x, y] = yearPoint({ digit: Math.floor(random(oldYear.length)), part: random() });
+    addSpark(x + random(12, -12) * size, y - tall * random(0.45, 0.2), random(50, -20) * size, random(-30, -80) * size, random(2.6, 1.2), WHITE, 0.6, -25, random(0.5, 0.25), 1);
+  }
+}
+
+/** Lets the pieces that come off fall down as crumbs. */
+function dropPieces() {
+  const seen = foeYear.lost !== null; // after a jump in the song they are gone already
+  foeYear.lost ??= new Set();
+  const { x, foot, tall } = yearOnRoad();
+  yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ wide, left }, i) => {
+    for (const piece of yearPieces[i]) {
+      if (!isMissing(piece) || foeYear.lost.has(piece.key)) continue;
+      foeYear.lost.add(piece.key);
+      const [x0, y0, , , x2, y2] = piece.curve;
+      for (let k = 0; seen && k < 22; k++) {
+        const part = random();
+        addSpark(left + mix(x0, x2, part) * wide + random(3, -3), foot - tall * 0.9 * (1 - mix(y0, y2, part)) + random(3, -3),
+          random(70, -70) * size, random(20, -110) * size, random(1.3, 0.6), WHITE, 0.8, 420, 1.3);
+      }
+    }
+  });
+}
+
+/** Gray puffs that rise from a digit, grow, drift and thin out. x is its middle, top its upper edge. */
+function drawSmoke(i, x, top, tall, smokes) {
+  for (let k = 0; k < YEAR_SMOKE.many; k++) {
+    if (chance(k, i + 40) > smokes) continue;
+    const p = (time * YEAR_SMOKE.often * mix(0.8, 1.2, chance(k, i + 50)) + chance(k, i + 60)) % 1;
+    const round = tall * mix(...YEAR_SMOKE.size, p);
+    const px = x + (chance(k, i + 70) - 0.5) * tall * 0.5 + Math.sin(p * 5 + k * 2) * tall * 0.1 * p + p * tall * 0.15;
+    const py = top + tall * 0.1 - p * tall * YEAR_SMOKE.rises;
+    const light = 1.5 * smooth(smokes * 1.6) * smooth(p * 5) * (1 - p) ** 0.7;
+    // Lobes around the middle, as a cloud is drawn, that slowly turn.
+    for (let lobe = 0; lobe < 6; lobe++) {
+      const [a, b, c] = [0, 0.5, 1].map((part) => ((lobe + part) / 6) * TAU + time * 0.4 + k);
+      stroke(px + Math.cos(a) * round, py + Math.sin(a) * round * 0.8, px + Math.cos(b) * round * 1.7, py + Math.sin(b) * round * 1.36,
+        px + Math.cos(c) * round, py + Math.sin(c) * round * 0.8, [0.55, 0.55, 0.55], light);
+      // And a second line further in, so that it is not only an outline.
+      stroke(px, py, px + Math.cos(a) * round * 0.4, py + Math.sin(a) * round * 0.3, px + Math.cos(b) * round * 0.8, py + Math.sin(b) * round * 0.65, [0.4, 0.4, 0.4], light);
+    }
+  }
+}
+
 /** How close the turn of the year is, 0 to 1. */
 const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
 
 /**
  * The year at the end of the road, two digits on each side of the little flower: the old one until
- * the warp, the next one from then on. Each digit grows from the horizon with its part of the
+ * the finale (YEAR_TURN), the next one from then on. Each digit grows from the horizon with its part of the
  * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
- * one lit with each beat. They are white at first, and get their color one after the other, each
- * with a jump on its beat (YEAR_COLORS). Before the turn, the digits that change are hit on every beat, glow and
- * shake, and then collapse; on the beat the new ones jump out.
+ * one lit with each beat. The old year is always white, and one digit after the other
+ * jumps as color comes into all the rest (YEAR_COLORS). The new one has a color for each digit. The old year
+ * has a bar over it that is to be shot: with every hit there is less of it, and when the bar is low it smokes. Before the turn it is hit on every beat and shakes, and then collapses; on the beat it
+ * explodes, and the new one jumps out.
  */
 function drawYear(music) {
+  if (sceneTime() >= YEAR_GONE) return;
   const { turned, x, foot, tall } = yearOnRoad();
   if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + tall * 2) return;
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
   const tension = tensionAt(turned);
-  const flash = turned < 0 ? 0 : Math.exp(-turned * 0.9);
+  const flash = turned < 0 ? foeYear.flash * 0.5 : Math.exp(-turned * 0.9);
+  const smokes = yearSmokes();
   yearPlaces(x, tall, YEAR_ROAD.open, turned < 0 ? oldYear : newYear).forEach(({ digit, wide, left }, i) => {
     const heard = skyLevels.slice(Math.floor(i * perDigit), Math.floor((i + 1) * perDigit));
     const loud = heard.reduce((sum, value) => sum + value, 0) / heard.length;
     const high = tall * (0.72 + 0.35 * loud + 0.05 * music.pulse);
-    const changes = oldYear[i] !== newYear[i];
     let grown = 1;
     let shake = 0;
-    if (changes && turned < 0) {
+    if (turned < 0) {
       grown = (1 + 0.3 * tension * Math.exp(-(turned - Math.floor(turned)) * 5)) * (1 - 0.95 * smooth(turned * 2 + 1));
       shake = Math.sin(time * 75) * tall * 0.035 * tension ** 2;
-    } else if (changes) {
+    } else {
       grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
     }
-    const colored = yearColor(i);
-    const pop = colored * Math.exp(-(beatAt(sceneTime()) - YEAR_COLORS[i]) * 1.5);
+    const colored = turned < 0 ? 0 : 1;
+    const pop = yearColor(i) * Math.exp(-(beatAt(sceneTime()) - YEAR_COLORS[i]) * 1.5);
     grown *= 1 + 0.35 * pop;
     // They grow around their middle.
     const [across, down] = [wide * grown, high * grown];
     const from = left + (wide - across) / 2 + shake;
     const top = foot - high / 2 - down / 2;
     const own = WARM[(i + 3) % WARM.length]; // purple, red, orange, yellow
-    const tint = own.map((value, k) => mix(mix(1, value, 0.85 * colored), changes && tension ? YEAR_HOT[k] : 1, Math.max(tension, flash * 0.8)));
-    // The others step back while the turn comes closer.
-    const light = mix(0.5, 1, loud) * (changes ? 1 + tension : mix(1, 0.4, tension)) * (1 + flash + pop);
+    const tint = own.map((value) => mix(1, value, 0.85 * colored * (1 - flash * 0.8)));
+    const light = mix(0.5, 1, loud) * (1 + tension) * (1 + flash + pop);
     const thick = Math.max(2.5, tall * 0.022);
     const bulb = YELLOW.map((value) => mix(1, value, colored));
-    for (const [k, [x0, y0, x1, y1, x2, y2]] of DIGITS[digit].entries()) {
+    const whole = DIGITS[digit].map((curve) => ({ curve, first: true }));
+    let bulbs = 0;
+    for (const piece of turned < 0 ? yearPieces[i] : whole) {
+      const k = piece.first ? bulbs++ : bulbs;
+      if (turned < 0 && isYearFought() && isMissing(piece)) continue;
+      const [x0, y0, x1, y1, x2, y2] = piece.curve;
       // Three strokes side by side, so that it reads as a bold digit; the middle one is white.
       for (const off of [-thick, 0, thick]) {
         stroke(from + x0 * across + off, top + y0 * down + off * 0.5, from + x1 * across + off, top + y1 * down + off * 0.5, from + x2 * across + off, top + y2 * down + off * 0.5,
           off ? tint : [1, 1, 1], light);
       }
+      if (!piece.first) continue;
       const [bx, by] = [from + x0 * across, top + y0 * down];
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
       for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, bulb, lit);
     }
+    if (smokes) drawSmoke(i, left + wide / 2, foot - high, tall, smokes);
   });
+  if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), yearLeft());
   drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
   // The turn itself sends out three strong rings, half a beat apart.
   for (let i = 0; i < 3 && turned >= 0; i++) {
@@ -2277,17 +2552,16 @@ function drawYear(music) {
   }
 }
 
-/** Sparks off the digits that change: some on every beat before the turn, all of them at it. */
+/** Sparks off the old year: some on every beat before the turn, all of it at the turn. */
 function shatterYear(share) {
   const { x, foot, tall } = yearOnRoad();
-  yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ digit, wide, left }, i) => {
-    if (oldYear[i] === newYear[i]) return;
+  yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ digit, wide, left }) => {
     const [midX, midY] = [left + wide / 2, foot - tall / 2];
     for (const [atX, atY] of digitPoints(digit, left, foot - tall, wide, tall, Math.round(YEAR_SHARDS * share))) {
       // Fast and short, so that they are out of the way of the digits at once.
       const fast = random(13, 5);
       addSpark(atX, atY, (atX - midX) * fast + random(60, -60), (atY - midY) * fast + random(20, -90), random(1.3, 0.5) * mix(0.5, 1, share),
-        random(0.45), 1.8, 110, random(1.5, 0.7), 1);
+        WHITE, 1.8, 110, random(1.5, 0.7), 1);
     }
     if (share === 1) lights.push({ x: midX, y: midY, hue: 0.1, power: 1, age: 0 });
   });
@@ -2300,7 +2574,25 @@ function turnYear(index) {
   const turned = index - YEAR_TURN;
   if (turned >= -YEAR_TENSE && turned < 0) shatterYear(0.04 + 0.12 * tensionAt(turned));
   // After a jump into the middle of the beat it is too late.
-  else if (turned === 0 && time - BEATS[index] < 0.3) shatterYear(1);
+  else if (turned === 0 && time - BEATS[index] < 0.3) explodeYear();
+}
+
+/** The points for the old year, once in a game and only for hits that were made in it: after a jump
+ *  in the song the bar can be low without them. */
+function settleYear() {
+  if (foeYear.beaten || foeYear.taken < YEAR_FIGHT.hits * (1 - YEAR_FIGHT.low)) return;
+  foeYear.beaten = true;
+  reward(SHIP_BEATEN);
+}
+
+/** The old year explodes. */
+function explodeYear() {
+  shatterYear(1);
+  const { x, foot, tall } = yearOnRoad();
+  // Around the digits, so that the new ones can be read at once.
+  for (const [i, [across, up]] of [[-2.1, 0.9], [-1, 1.5], [1, 1.5], [2.1, 0.9]].entries()) {
+    burst({ target: { x: x + across * tall, y: foot - up * tall }, kind: i, petals: 8, power: 0.5, hue: i * 0.13, angle: i });
+  }
 }
 
 /** Sets the sound of the beat after this one, before and at the turn of the year, so that it is
@@ -2680,7 +2972,7 @@ function draw(dt, music) {
     const x = (((blade.x - shift) % field) + field) % field;
     const wave = Math.sin(x * 0.009 - (music.beat * Math.PI) / 2 + blade.phase * 0.12);
     const root = project(x, 0, blade.across * camera.lane);
-    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) * (1 - warp) * (1 - gaze.depth) * grass : 0; // the meadow takes over
+    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) * (1 - warp) * (1 - gaze.depth) * grass * clearRoad() : 0; // the meadow takes over
     if (light < 0.02) continue;
     const distance = (root.x - pointer.x) / 200;
     const bend = (wave * mix(4, 10, music.low) + pointer.wind * 0.03 * Math.exp(-distance * distance)) * root.s;
@@ -2838,6 +3130,7 @@ function seekTo(seconds) {
   time = song.currentTime;
   seeked = true;
   resetShip(); // at once, before the next beat makes it throw something
+  resetYear();
   rockets = [];
   // The sounds set for the next beat are off, and this beat sets them again from the new place.
   sound.cancel();
@@ -3011,6 +3304,7 @@ function letThrough() {
 }
 song.addEventListener('ended', () => {
   if (ship.falls) explodeShip(false); // in a hidden tab nothing else has done it
+  if (edition === 'newyear') settleYear();
   time = 0;
   lastBeat = -1;
   over = true;

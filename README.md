@@ -633,19 +633,22 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Speed:** it walks at first, one step per beat, and runs from 0:34, when the melody sets off.
   The larger the daisy, the longer its strides: it takes fewer steps, still on the beat.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
-  behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
-  first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there
+  behind. There they all stop and wait for the bridge of the song to end. When the bass drops out
+  (2:11) they dance: they sway, and hop to land on every hit, and with each hit the camera takes
+  a step back. Shortly before the beat is back (2:27) it draws far back, like a bow, and then
+  shoots in along the road like an arrow, to land exactly on the beat, on which the
+  run is at full speed at once. They crouch, and on that beat (2:31) shoot off at warp speed: stars become streaks, and from there
   it gets faster, to 17 times the speed of the start. Everything that does not show the
   speed is gone by then, until the break: hills, grass, the round stars and most fireworks. In the
   break (2:46) the daisy slows down to a walk and looks around, with nothing in its way, while
   the camera (from 2:48) goes round the daisy, slowly at first and
   then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
-  reduced motion there is no turn, no wait, no warp and no way round.
+  reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
-  wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova, the Christmas tree or
-  the new year stands at the end of the road. The words step back meanwhile, and playing again
+  wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree
+  stands at the end of the road; in the New Year's Edition the road is empty, as the year is gone from 4:00 on. The words step back meanwhile, and playing again
   turns the view back to the side.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
   Left to right picks the colors, higher makes the bursts wider.
@@ -656,12 +659,17 @@ are there and at 3:01, marked `*` on the seek bar.
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The last words are “Merry Xmas!”.
 - **New Year's Edition:** it puts the year there, in lights: the old one until
-  2:30, then the next one (in January the one that has just begun). Until the year is there, all is
+  3:02, then the next one (in January the one that has just begun). Until the year is there, all is
   black and white but for the daisy's yellow heart and the green pollen and coins. From 2:14 on color comes
-  in on the beat, every two bars: one digit of the year after the other, and a step more in everything
-  else each time; the turn at 2:30 brings the last of it. For eight beats the digits that
-  change are hit on every beat, glow and shake, with drums and a rush of air; on the first beat of
-  the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. From then on everything is in
+  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white; the turn at 3:02 brings the last of the color, and the new year in purple, red, orange and yellow. From the warp on (2:31) the old year
+  is there to be shot at: every shot that gets past the flowers flies on to it, for 10 points a hit, and the bar over it shows
+  what it can still take. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
+  in view. The lower the bar, the more pieces of the year are missing: they break off and fall down, and from half
+  of the bar on it smokes. In the last eight beats before 3:02 it is hit on every beat and
+  shakes, with drums and a rush of air, and the rest of the bar runs out. The daisy, whoever steers it, fires at it by itself
+  meanwhile, faster and faster, until it explodes. When the beat is back it
+  explodes with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
+  but the 1000 points for it need 18 hits in this game, half of the bar; what is missing after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
   The last words, in the song and on the end screen, are “Happy New Year!”. With
