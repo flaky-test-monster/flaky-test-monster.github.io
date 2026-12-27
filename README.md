@@ -605,7 +605,8 @@ are there and at 3:01, marked `*` on the seek bar.
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
   sixteenths; held down, space fires on every half beat. Mute silences them too.
-- **Score:** a flower shot gives 50 points, yellow pollen 5, a coin over an obstacle 10, and
+- **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
+  where it was hit. Yellow pollen 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
@@ -623,9 +624,13 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
   behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
   first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there
-  it only gets faster, to 17 times the speed of the start. Everything that does not show the
-  speed is gone by then: hills, grass, the round stars and most fireworks. At 3:34 the view turns back and they slow down to a walk. With
-  reduced motion there is no turn, no wait and no warp.
+  it gets faster, to 17 times the speed of the start. Everything that does not show the
+  speed is gone by then, until the break: hills, grass, the round stars and most fireworks. In the
+  break (2:46) the daisy slows down to a walk and looks around, with nothing in its way, while
+  the camera (from 2:48) goes round the daisy, slowly at first and
+  then like a whirlwind, five times in all. It is behind it again on the bar
+  where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
+  reduced motion there is no turn, no wait, no warp and no way round.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova, the Christmas tree or
