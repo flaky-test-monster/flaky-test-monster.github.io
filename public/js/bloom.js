@@ -538,6 +538,8 @@ function build() {
   // When the sound starts late or stutters, the time goes back a little; that is no jump.
   const jumped = seeked || time < builtAt - 0.5 || time > builtAt + 1;
   const again = jumped || resized;
+  // The song also goes on while nothing is drawn, as in a hidden tab. What came in that time is past.
+  if (jumped) missFight();
   builtAt = time;
   resized = seeked = false;
   if (jumped) firstJump = null;
@@ -557,7 +559,6 @@ function build() {
     // After a jump in the song, or with a new edge, everything is as it would be there.
     way = [{ from: -Infinity, has }];
     for (const flower of flowers) if (!isComing(flower)) flower.ahead = waitingPlace(flower);
-    if (jumped) resetShip();
   } else if (way.at(-1).has !== has) {
     way = [...way.slice(-2), { from: Math.ceil(walk / 2 + sight() / cellWidth) + 1, has }];
   }
@@ -833,6 +834,7 @@ function showScore() {
 
 function newGame() {
   Object.assign(game, { score: 0, food: 0, streak: 0 });
+  resetShip();
   showScore();
 }
 
@@ -958,6 +960,12 @@ function resetShip() {
   Object.assign(ship, { hits: Math.max(1, hits), falls: 0, gone: 0, flash: 0, bolts: [], crosses: [] });
   // Near the end of its fight it is gone already.
   if (!hits) ship.gone = Math.max(0.001, time - 10);
+}
+
+/** What was in the air while nothing was drawn hits nobody; the fight itself goes on as it was. */
+function missFight() {
+  ship.bolts = [];
+  ship.crosses = ship.crosses.filter(({ due }) => due > beatAt(time));
 }
 
 /** A shot arrives. */
@@ -2655,6 +2663,7 @@ function seekTo(seconds) {
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   seeked = true;
+  resetShip(); // at once, before the next beat makes it throw something
   rockets = [];
   // The sounds set for the next beat are off, and this beat sets them again from the new place.
   sound.cancel();
@@ -2672,8 +2681,7 @@ function say(text) {
   $('message').textContent = $('news').textContent = text;
 }
 
-// From here on the keys are for the daisy.
-$('start').addEventListener('click', () => { play(); document.activeElement.blur(); });
+$('start').addEventListener('click', play);
 $('toggle').addEventListener('click', toggle);
 
 /** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
@@ -2694,8 +2702,11 @@ for (const choice of choices) {
     showEdition();
     $('news').textContent = EDITIONS[edition];
   });
+  // After a click the keys go back to the garden, so that space plays. detail is 0 for the keyboard.
+  choice.addEventListener('click', (event) => { if (event.detail) choice.blur(); });
   // Tab stops at every edition, space chooses it, Enter starts it, and the arrow keys go through them.
   choice.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || !song.paused) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (step) {
       const next = choices.at((choices.indexOf(choice) + step) % choices.length);
@@ -2749,10 +2760,11 @@ song.addEventListener('play', () => {
   ended = 0;
   sound.unlock();
   document.body.classList.add('playing');
+  // From here on the keys are for the daisy.
+  if ($('intro').contains(document.activeElement)) document.activeElement.blur();
   $('toggle').textContent = 'pause';
   lastBeat = -1;
-  // The pause took the sound away. After a jump the fight starts anew, without it.
-  if (ship.falls && !seeked) soundFall();
+  if (ship.falls) soundFall(); // the pause took the sound away
   film?.recorder?.resume();
 });
 song.addEventListener('pause', () => {
@@ -2903,8 +2915,8 @@ function liftFinger(event) {
   keys.down = [...fingers.values()].some((other) => other.ducks);
   if (event.type !== 'pointerup' || !finger.tap || event.timeStamp - finger.since > TAP_TIME) return;
   if (song.paused) {
-    // Before the start it may be a tap that missed one of the editions.
-    startsSong = song.currentTime > 0;
+    // Before the start and after the end it may be a tap that missed one of the editions.
+    startsSong = song.currentTime > 0 && !over;
     return;
   }
   // One thumb for each: the left side jumps, the right side shoots.
