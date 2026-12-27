@@ -588,7 +588,6 @@ are there and at 3:01, marked `*` on the seek bar.
   at any time, also while a video is recorded. The browser remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
-  The last seconds and the end screen say “Thx to Valentin!”.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
   something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
   pollen up high, right on the beat when the bass sets in (0:20), the run with obstacles and hills (0:34), the first
@@ -636,7 +635,7 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
   is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
-  deer has a red nose. The address then ends in `?christmas`, so a link
+  deer has a red nose. The last words are “Merry Xmas!”. The address then ends in `?christmas`, so a link
   opens this edition.
 - **New Year's Eve edition:** the other switch puts the year there, in lights: the old one until
   2:30, then the next one (in January the one that has just begun). Until the year is there, all is
@@ -647,13 +646,13 @@ are there and at 3:01, marked `*` on the seek bar.
   the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
-  The last seconds and the end screen say “Happy New Year!” before the thanks. With
+  The last words, in the song and on the end screen, are “Happy New Year!”. With
   reduced motion the fireworks are fewer, and the year is only in them. The address
   ends in `?newyear`.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
-  thanks at the end) and the score. A
+  wish at the end of an edition) and the score. A
   video from the middle of the song has a faster opening. It records in real time, so keep the tab
   in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
   **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.

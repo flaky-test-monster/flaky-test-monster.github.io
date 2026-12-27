@@ -18,7 +18,7 @@
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE } from './bloom-monster.js';
-import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter, thanksAt } from './bloom-opening.js';
+import { drawOpening, drawWish, OPENING_ENDS, scoreAfter, wishAt } from './bloom-opening.js';
 import { createSound } from './bloom-sound.js';
 
 const TAU = Math.PI * 2;
@@ -346,8 +346,9 @@ const EDITIONS = {
   christmas: 'Christmas edition: shoot the big flowers in the bloom, and run to the tree at the end of the road.',
   newyear: "New Year's Eve edition: shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.",
 };
-/** What the New Year's Eve edition says at the end, before the thanks. */
-const wish = () => (edition === 'newyear' ? 'Happy New Year!' : '');
+/** The last words of an edition. */
+const WISHES = { christmas: 'Merry Xmas!', newyear: 'Happy New Year!' };
+const wish = () => WISHES[edition] ?? '';
 let edition = Object.keys(EDITIONS).find((name) => new URLSearchParams(location.search).has(name)) ?? ''; // '' is the usual garden
 /** The year to welcome: the next one, and in January the one that has just begun. */
 const today = new Date();
@@ -1123,7 +1124,7 @@ function yearPlaces(x, tall, open = 0, year = newYear) {
 const yearTall = ({ tall, wide, open = 0 }) => Math.min(height * tall,
   (width * wide) / (DIGIT_WIDE * (newYear.length * (1 + DIGIT_SPACE) - DIGIT_SPACE + open)));
 
-/** Whether the middle of the sky has to stay clear on a beat, for the year or, after the last one, for the thanks. */
+/** Whether the middle of the sky has to stay clear on a beat, for the year or, after the last one, for the wish. */
 const isClear = (beat) => YEAR_BEATS.some((from) => beat >= from - YEAR_BEFORE && beat < from + YEAR_CLEAR) || beat >= YEAR_BEATS.at(-1);
 /** Fireworks around the middle: large ones at the edges of the sky, small ones lower and closer. */
 function launchBeside(flight, power, left, small) {
@@ -2027,8 +2028,8 @@ function drawBirds(now) {
   const count = Math.round(clamp(width / 90, 6, 14));
   const come = now - FOREST.birds;
   if (come < 0) return;
-  // Behind the thanks and the words of the end screen they are only faint.
-  const light = ended ? 0.25 : mix(0.8, 0.2, thanksAt(time));
+  // Behind the wish and the words of the end screen they are only faint.
+  const light = ended ? 0.25 : mix(0.8, 0.2, wish() ? wishAt(time) : 0);
   // After the song the clock goes on, so they fly on.
   const flown = (come + (ended ? clock - ended : 0)) * 46 * size;
   const round = width * 1.5;
@@ -2206,10 +2207,10 @@ const openingCanvas = $('opening');
 const openingContext = openingCanvas.getContext('2d');
 let opening = false; // whether something may be on that canvas
 
-/** The opening, over the start of the song, and the thanks at its end. It follows the song, so a pause or a jump fits. */
+/** The opening, over the start of the song, and the wish at the end of an edition. It follows the song, so a pause or a jump fits. */
 function showOpening() {
   const now = document.body.classList.contains('playing') ? time : Infinity;
-  const on = now < OPENING_ENDS || thanksAt(now) > 0;
+  const on = now < OPENING_ENDS || (wish() && wishAt(now) > 0);
   if (on || opening) {
     const density = Math.min(devicePixelRatio || 1, 2);
     // A new size empties the canvas too.
@@ -2220,7 +2221,7 @@ function showOpening() {
     const look = { font: pageFont, still: REDUCED.matches };
     if (on) {
       drawOpening(openingContext, size, now, { title: titleArt, ...look });
-      drawThanks(openingContext, size, now, { wish: wish(), ...look });
+      drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
   }
   opening = on;
@@ -2369,7 +2370,7 @@ song.addEventListener('ended', () => {
   time = 0;
   over = true;
   ended = clock;
-  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} ${wish() && `${wish()} `}Thx to Valentin!`;
+  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
   if (film) finishFilm();
