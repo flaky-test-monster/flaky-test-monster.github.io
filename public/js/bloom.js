@@ -1364,6 +1364,7 @@ function drawShots() {
 
 /** The shots that bring the old year down, see YEAR_BARRAGE. */
 function fireBarrage() {
+  if (song.paused) return; // somebody may move through the song meanwhile, and that must not hit anything
   const beat = beatAt(time);
   const rate = isYearFought() ? YEAR_BARRAGE.findLast(([from]) => beat >= from)?.[1] ?? 0 : 0;
   const slot = rate ? Math.floor(beat * rate) / rate : null; // the beat of the shot
