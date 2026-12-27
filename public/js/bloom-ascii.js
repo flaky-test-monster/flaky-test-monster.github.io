@@ -420,6 +420,30 @@ export function createScreen(canvas) {
       }
     },
 
+    /**
+     * A picture over whatever is behind it.
+     * @param {number} left @param {number} top @param {number} width @param {number} height
+     *   where it is, in CSS pixels
+     * @param {(across: number, down: number) => Float32Array} draw gives it in samples: red,
+     *   green, blue (already as strong as they are covered) and how much is covered
+     */
+    picture(left, top, width, height, draw) {
+      const wide = Math.max(1, Math.round(width * scaleX));
+      const high = Math.max(1, Math.round(height * scaleY));
+      const [x0, y0] = [Math.round(left * scaleX), Math.round(top * scaleY)];
+      if (x0 >= across || x0 + wide <= 0) return;
+      const pixels = draw(wide, high);
+      for (let y = Math.max(0, -y0); y < high && y0 + y < down; y++) {
+        for (let x = Math.max(0, -x0); x < wide && x0 + x < across; x++) {
+          const from = (y * wide + x) * 4;
+          const behind = 1 - pixels[from + 3];
+          if (behind === 1) continue;
+          const i = ((y0 + y) * across + x0 + x) * 3;
+          for (let k = 0; k < 3; k++) scene[i + k] = scene[i + k] * behind + pixels[from + k];
+        }
+      }
+    },
+
     /** Turns the light into characters and shows them. */
     end() {
       const samples = ACROSS * DOWN;

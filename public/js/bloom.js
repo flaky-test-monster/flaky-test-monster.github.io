@@ -17,6 +17,7 @@
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
+import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE } from './bloom-monster.js';
 import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter, thanksAt } from './bloom-opening.js';
 import { createSound } from './bloom-sound.js';
 
@@ -91,10 +92,15 @@ const ON_THE_WAY = [
 /**
  * The forest at the end (seconds): when the first and the last tree starts to grow and how long
  * one takes, when the birds come, and when the first deer walks in, how far apart they come and
- * how long each takes to its place.
+ * how long each takes to its place. The Flaky Test Monster comes last.
  */
-const FOREST = { trees: [214, 231], grows: 3, birds: 219, deer: 224, apart: 2.2, walksIn: 5 };
+const FOREST = { trees: [214, 231], grows: 3, birds: 219, deer: 224, apart: 2.2, walksIn: 5, monster: 229 };
 const DEER = [0.95, 0.78, 0.45];
+/** The monster: when its mesh is loaded, and how long until the next try if that fails (seconds), its height as parts of the window's height and
+ *  width, the smaller one counts, and its place as a part of the width, also in a narrow window. */
+const MONSTER = { loads: 150, retry: 10, tall: [0.16, 0.21], home: [0.33, 0.17] };
+/** Below this width (CSS pixels) there is only room for one on each side of the little flower. */
+const NARROW = 700;
 /** Where the fireworks peak, marked on the seek bar (seconds). */
 const PEAKS = [150, 181.5];
 /** When the camera swings behind the flowers, and back to the side (from, to; seconds). */
@@ -1938,8 +1944,8 @@ function drawTrees(now, foot, music, deer) {
 
 /** Where each deer is that has come: its feet, and u, its height at the head. */
 function deerPlaces(now, foot) {
-  // On both sides of the little flower, with room around it.
-  const homes = width < 700 ? [0.83, 0.17] : [0.76, 0.17, 0.93];
+  // On both sides of the little flower, with room around it and for the monster.
+  const homes = width < NARROW ? [0.83] : [0.76, 0.14, 0.93];
   return homes.flatMap((home, i) => {
     const come = clamp((now - FOREST.deer - i * FOREST.apart) / FOREST.walksIn);
     if (!come) return [];
@@ -1990,6 +1996,30 @@ function drawDeer(deer, music) {
       for (const dy of [-0.02, 0, 0.02]) line(0.61, 0.83 + nod + dy, 0.63, 0.83 + nod + dy, 0.66, 0.83 + nod + dy, 1.4 + music.pulse, [1, 0.15, 0.15]);
     }
   }
+}
+
+let drawMonster = null; // once it is loaded
+let monsterAsked = false;
+
+/** The Flaky Test Monster walks in from the left and goes along with them, in step with the deer. */
+function drawFlaky() {
+  const now = sceneTime();
+  if (now > MONSTER.loads && !monsterAsked) {
+    monsterAsked = true;
+    // Without it, the others walk on alone.
+    loadMonster().then((draw) => { drawMonster = draw; }, (error) => {
+      console.warn(error);
+      setTimeout(() => { monsterAsked = false; }, MONSTER.retry * 1000);
+    });
+  }
+  const come = clamp((now - FOREST.monster) / FOREST.walksIn);
+  if (!come || !drawMonster) return;
+  const tall = Math.min(height * MONSTER.tall[0], width * MONSTER.tall[1]);
+  const [wide, high] = [tall * MONSTER_WIDE, tall * MONSTER_HIGH];
+  const x = mix(-wide / 2, width * MONSTER.home[width < NARROW ? 1 : 0], 1 - (1 - come) ** 2);
+  // While the camera still turns back, it comes down from the horizon with the deer.
+  const foot = mix(ground, camera.horizon + 14 * size, view);
+  screen.picture(x - wide / 2, foot - high * MONSTER_FEET, wide, high, (across, down) => drawMonster(strides.others, going, across, down));
 }
 
 /** A flock that crosses the sky, its wings on the beat. */
@@ -2115,6 +2145,7 @@ function draw(dt, music) {
     screen.flower(blossom, blossom.x, blossom.y, blossom.radius * smooth(p * 5) * (1 + music.pulse * 0.2), blossom.angle, 0.9, r, g, b, 0.85 * (1 - p) ** 0.8);
   }
 
+  drawFlaky();
   drawHero(music);
 
   for (const rocket of rockets) {

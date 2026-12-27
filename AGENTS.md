@@ -100,6 +100,7 @@ public/
     video-recorder.js   records a canvas with a sound track as MP4/WebM (Rochuspark, spaceship; the garden takes its settings)
     bloom.js            the ASCII garden: player and choreography
     bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
+    bloom-monster.js    the Flaky Test Monster that walks along at its end (mesh: media/monster/)
     bloom-sound.js      its shots and hits as notes, with Web Audio
     bloom-opening.js    the opening as in a trailer, on the page and in the video
     bloom-export.js     records the garden, as it is played, as MP4/WebM

@@ -595,7 +595,8 @@ are there and at 3:01, marked `*` on the seek bar.
   flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
   (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
-  other, birds cross the sky and deer walk along with it, also behind the end screen.
+  other, birds cross the sky and deer walk along with it. Last of all, at 3:49, the Flaky Test Monster comes in
+  from the left and walks along too. They all go on behind the end screen.
 - **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
   beat. The first key hands it to you: left and right move it (from behind they change the lane),
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
