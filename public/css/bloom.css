@@ -134,7 +134,6 @@ button, .key {
   max-height: calc(100dvh - 10vh - 68px);
   overflow: hidden auto;
   scrollbar-width: thin;
-  pointer-events: none;
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
 #intro h1 { margin: 0; font-size: clamp(6px, 2.2vw, 22px); }
@@ -234,6 +233,8 @@ button, .key {
   .keys { display: none; }
 }
 
+/* While it fades, the taps are for the garden already. */
+.playing #intro, .playing #intro * { pointer-events: none; }
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
 .idle .chrome:not(:focus-within) { opacity: 0; }
 /* A tap must not press what cannot be seen. */

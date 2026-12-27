@@ -911,7 +911,12 @@ function hitShip({ x, y }) {
   ship.falls = BEATS[beat];
   ship.crosses = [];
   ship.sparked = time;
-  sound.strike(ship.falls - time, CHORDS[Math.floor(beat / 4)]);
+  soundFall();
+}
+
+/** Sets the sound of the explosion for its beat, when it goes down and again after a pause. */
+function soundFall() {
+  sound.strike(ship.falls - time, CHORDS[Math.floor(Math.round(beatAt(ship.falls)) / 4)]);
 }
 
 /** It explodes, in fireworks. */
@@ -932,6 +937,8 @@ function explodeShip() {
 function armShip(index) {
   const fight = fightNow();
   if (fight < 0 || !isShipThere() || index % SHIP.every[fight] || BEATS[index + CROSS.beats] > SHIP.fights[fight][1]) return;
+  // After a pause the beat comes a second time.
+  if (ship.crosses.some(({ due }) => due === index + CROSS.beats)) return;
   ship.crosses.push({ due: index + CROSS.beats, lane: heroLane(), passed: false, x: ship.x, y: ship.y });
   sound.hurl(0);
 }
@@ -979,6 +986,8 @@ function moveShip(dt, music, jump) {
   }
 
   for (const bolt of ship.bolts) {
+    // In a pause they hang in the air, so that nothing is hit.
+    if (song.paused) break;
     bolt.age += dt;
     if (bolt.age >= BOLT.seconds) hitShip({ x: ship.x + bolt.aim * ship.tall, y: ship.y + bolt.aim * 0.4 * ship.tall });
   }
@@ -1994,7 +2003,7 @@ function drawRing(x, y, shell, [r, g, b2], light) {
 /** Where the year stands on the road: its middle, its foot and its height, which swells before the
  *  year turns and jumps when it does. */
 function yearOnRoad() {
-  const turned = beatAt(time) - YEAR_TURN; // in beats, negative before
+  const turned = beatAt(sceneTime()) - YEAR_TURN; // in beats, negative before
   const swell = turned < 0 ? 0.2 * tensionAt(turned) : 0.4 * Math.exp(-turned * 1.2);
   const tall = yearTall(YEAR_ROAD) * mix(0.85, 1.1, rush) * Math.min(1, amountOf(BUILD.nova)) * (1 + swell);
   return {
@@ -2041,7 +2050,7 @@ function drawYear(music) {
       grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
     }
     const colored = yearColor(i);
-    const pop = colored * Math.exp(-(beatAt(time) - YEAR_COLORS[i]) * 1.5);
+    const pop = colored * Math.exp(-(beatAt(sceneTime()) - YEAR_COLORS[i]) * 1.5);
     grown *= 1 + 0.35 * pop;
     // They grow around their middle.
     const [across, down] = [wide * grown, high * grown];
@@ -2614,6 +2623,8 @@ song.addEventListener('play', () => {
   document.body.classList.add('playing');
   $('toggle').textContent = 'pause';
   lastBeat = -1;
+  // The pause took the sound away. After a jump the fight starts anew, without it.
+  if (ship.falls && !seeked) soundFall();
   film?.recorder?.resume();
 });
 song.addEventListener('pause', () => {
