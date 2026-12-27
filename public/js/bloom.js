@@ -97,7 +97,7 @@ const ON_THE_WAY = [
 const FOREST = { trees: [214, 231], grows: 3, birds: 219, deer: 224, apart: 2.2, walksIn: 5, monster: 229 };
 const DEER = [0.95, 0.78, 0.45];
 /**
- * The giant Flaky Test Monster starship at the end of the road, in the garden without an edition.
+ * The giant Flaky Test Monster starship at the end of the road, in the standard edition.
  * fights: when it can be hit and fires (seconds, from, to); between them, in the quiet bars, and
  * before, it has its shield. left: the hits it can still take when each fight is won; it starts
  * with hits. The little flower alone hits it once a beat, so it always wins, just before the end.
@@ -369,13 +369,15 @@ let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
 /** The editions, by their name in the address, and what the start screen says about them. */
 const EDITIONS = {
-  christmas: 'Christmas edition: shoot the big flowers in the bloom, and run to the tree at the end of the road.',
-  newyear: "New Year's Eve edition: shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.",
+  standard: 'Shoot the big flowers in the bloom, and fight the giant Flaky Test Monster starship at the end of the road.',
+  christmas: 'Shoot the big flowers in the bloom, and run to the tree at the end of the road.',
+  newyear: 'Shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.',
 };
+const DEFAULT_EDITION = 'newyear';
 /** The last words of an edition. */
 const WISHES = { christmas: 'Merry Xmas!', newyear: 'Happy New Year!' };
 const wish = () => WISHES[edition] ?? '';
-let edition = Object.keys(EDITIONS).find((name) => new URLSearchParams(location.search).has(name)) ?? ''; // '' is the usual garden
+let edition = Object.keys(EDITIONS).find((name) => new URLSearchParams(location.search).has(name)) ?? DEFAULT_EDITION;
 /** The year to welcome: the next one, and in January the one that has just begun. */
 const today = new Date();
 const nextYear = today.getFullYear() + (today.getMonth() === 0 ? 0 : 1);
@@ -872,7 +874,7 @@ const ship = {
 };
 
 /** Only from behind there is a road for it to be at the end of. */
-const isShipThere = () => edition === '' && monster && !ship.gone && view > 0.01 && time < SHIP.flees[1];
+const isShipThere = () => edition === 'standard' && monster && !ship.gone && view > 0.01 && time < SHIP.flees[1];
 /** The fight that goes on now, or -1. */
 const fightNow = () => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => time >= from && time < to && ship.hits > SHIP.left[i]));
 
@@ -2495,22 +2497,20 @@ function showPosition() {
   $('seek').setAttribute('aria-valuetext', `${clockText(song.currentTime)} of ${clockText(songLength())}`);
 }
 
-/** @param {boolean} asked whether the visitor pressed something, or the page tries by itself */
-async function play(asked) {
-  if (asked) sound.unlock();
+async function play() {
+  sound.unlock();
   try {
     await song.play();
   } catch (error) {
-    // Browsers refuse sound before the first click; the play button is there for that.
     // An AbortError is only a pause that came before the song had started.
-    if (asked && error.name !== 'AbortError') $('message').textContent = 'The song could not be played. Check the connection and try again.';
+    if (error.name !== 'AbortError') $('message').textContent = 'The song could not be played. Check the connection and try again.';
   }
 }
 
 let muted = false;
 let over = false; // the song has ended, so the next start is a new game
 
-const toggle = () => (song.paused ? play(true) : song.pause());
+const toggle = () => (song.paused ? play() : song.pause());
 
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
@@ -2530,27 +2530,27 @@ function seekTo(seconds) {
 try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
 showScore();
 
-$('start').addEventListener('click', () => { play(true); $('start').blur(); });
+$('start').addEventListener('click', () => { play(); $('start').blur(); });
 $('toggle').addEventListener('click', toggle);
 
-/** The switches of the editions, one at a time. The edition is kept in the address, so it can be shared. */
-const usualMessage = $('message').textContent;
-const editionKeys = document.querySelectorAll('[data-edition]');
+/** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
+const choices = document.querySelectorAll('#editions input');
 function showEdition() {
-  for (const key of editionKeys) key.setAttribute('aria-pressed', key.dataset.edition === edition);
-  $('message').textContent = EDITIONS[edition] ?? usualMessage;
+  for (const choice of choices) choice.checked = choice.value === edition;
+  $('message').textContent = EDITIONS[edition];
   showPosition(); // the bar marks the fireworks of the edition
 }
-for (const key of editionKeys) {
-  key.addEventListener('click', () => {
-    edition = key.dataset.edition === edition ? '' : key.dataset.edition;
+for (const choice of choices) {
+  choice.addEventListener('change', () => {
+    edition = choice.value;
     const address = new URL(location.href);
     for (const name of Object.keys(EDITIONS)) address.searchParams.delete(name);
-    if (edition) address.searchParams.set(edition, '');
-    // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
-    try { history.replaceState(null, '', edition ? address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1') : address.href); } catch { /* not kept */ }
+    address.searchParams.set(edition, '');
+    // Not possible everywhere, such as in a sandboxed frame; the choice works all the same.
+    try { history.replaceState(null, '', address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1')); } catch { /* not kept */ }
     showEdition();
   });
+  choice.addEventListener('keydown', (event) => { if (event.key === 'Enter') $('start').click(); });
 }
 showEdition();
 
@@ -2623,7 +2623,7 @@ function steerKey(key, down, repeated) {
   if (!down) return true;
   keys.last = clock;
   if (repeated) return true;
-  if (key === ' ' && song.paused) play(true);
+  if (key === ' ' && song.paused) play();
   else if (key === 'ArrowUp') keys.jumpAsked = clock;
   // From behind, left and right change the lane.
   if (view >= 0.3 && (key === 'ArrowLeft' || key === 'ArrowRight')) changeLane(key === 'ArrowRight' ? 1 : -1);
@@ -2743,7 +2743,8 @@ function liftFinger(event) {
   keys.down = [...fingers.values()].some((other) => other.ducks);
   if (event.type !== 'pointerup' || !finger.tap || event.timeStamp - finger.since > TAP_TIME) return;
   if (song.paused) {
-    startsSong = true;
+    // Before the start it may be a tap that missed one of the editions.
+    startsSong = song.currentTime > 0;
     return;
   }
   // One thumb for each: the left side jumps, the right side shoots.
@@ -2753,12 +2754,12 @@ function liftFinger(event) {
 let startsSong = false;
 stage.addEventListener('pointerup', liftFinger);
 stage.addEventListener('pointercancel', liftFinger);
-// A tap also starts a song that is not playing. Browsers allow sound from touchend, not from
+// A tap also goes on with a paused song. Browsers allow sound from touchend, not from
 // every pointerup. Without the default there is no click either, which could hit a control
 // that has just come back into view.
 stage.addEventListener('touchend', (event) => {
   if (event.cancelable) event.preventDefault();
-  if (startsSong) play(true);
+  if (startsSong) play();
   startsSong = false;
 });
 
@@ -2911,7 +2912,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `EliasV2.23b-${edition && `${edition}-`}${format}.${ext}`;
+  link.download = `EliasV2.23b-${edition}-${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
@@ -2932,7 +2933,7 @@ document.addEventListener('visibilitychange', () => {
     film.away = !song.paused;
     song.pause();
   } else if (film.away) {
-    play(true);
+    play();
   }
 });
 
@@ -2966,4 +2967,3 @@ if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches
   $('home').href = 'start.html';
   $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
 }
-play(false);

@@ -617,7 +617,9 @@ are there and at 3:01, marked `*` on the seek bar.
   how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
   louder it is. They stay in place until the view turns, and then move to the left with it.
-- **Starship (standard edition):** the turn brings it into view, above the end of the road: a giant
+- **Editions:** the start screen has three to choose from, the Standard Edition, the Christmas Edition and the New Year's
+  Edition, which is chosen at first. The address keeps the choice (`?standard`, `?christmas`, `?newyear`), so a link opens it.
+- **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
   Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
   flowers flies on to it: 10 points a hit, and the bar over it shows what it can still take. On the
   beat it throws red crosses, failed tests, along the daisy's lane: change the lane or jump over them, or it
@@ -638,12 +640,11 @@ are there and at 3:01, marked `*` on the seek bar.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
-- **Christmas edition:** the switch on the start screen puts a Christmas tree where the starship
+- **Christmas Edition:** it puts a Christmas tree where the starship
   is, without a fight: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
-  deer has a red nose. The last words are “Merry Xmas!”. The address then ends in `?christmas`, so a link
-  opens this edition.
-- **New Year's Eve edition:** the other switch puts the year there, in lights: the old one until
+  deer has a red nose. The last words are “Merry Xmas!”.
+- **New Year's Edition:** it puts the year there, in lights: the old one until
   2:30, then the next one (in January the one that has just begun). Until the year is there, all is
   black and white but for the daisy's yellow heart and the green pollen and coins. From 2:14 on color comes
   in on the beat, every two bars: one digit of the year after the other, and a step more in everything
@@ -653,8 +654,7 @@ are there and at 3:01, marked `*` on the seek bar.
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
   The last words, in the song and on the end screen, are “Happy New Year!”. With
-  reduced motion the fireworks are fewer, and the year is only in them. The address
-  ends in `?newyear`.
+  reduced motion the fireworks are fewer, and the year is only in them.
 - **Save as video:** the **save as video** button (or V) records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
@@ -664,12 +664,11 @@ are there and at 3:01, marked `*` on the seek bar.
   **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
   and on the right half to shoot; swipe up jumps too, swipe down
-  ducks. One finger can drag while another taps. A tap also starts the song. The
+  ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
 - **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `g` switches the glow, `f` is full screen.
-- Browsers usually block sound until a click, so the page starts by itself only where allowed
-  and otherwise shows a play button.
+- Nothing starts by itself: choose the edition, then press play (or space).
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
