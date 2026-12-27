@@ -40,6 +40,30 @@ const ACTS = [
   { from: 213.3, every: 8, count: 1, soak: 0.3, power: 1, hop: 4 },
   { from: 222, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
 ];
+/** In the New Year's Eve edition the song ends with the big fireworks. fan: rockets side by side
+ *  across the sky, every four bars. */
+const NEW_YEAR_FROM = 213.3;
+const NEW_YEAR_ACTS = [
+  ...ACTS.filter(({ from }) => from < NEW_YEAR_FROM),
+  { from: NEW_YEAR_FROM, every: 4, count: 2, soak: 0.3, power: 1.1, hop: 4, fan: 6 },
+  { from: 221.5, every: 2, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
+  { from: 237.2, every: 1, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
+];
+/** On the road the old year stands until the beat of the warp, and turns into the next one there:
+ *  for how many beats before it that builds up, how hot the digits that change get, and how many
+ *  sparks each of them breaks into. */
+const YEAR_TURN = 304;
+const YEAR_TENSE = 8;
+const YEAR_HOT = [1, 0.3, 0.1];
+const YEAR_SHARDS = 260;
+/** The beats on which a rocket writes the year into the sky, and for how many beats the other
+ *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
+const YEAR_BEATS = [448, 464];
+const YEAR_CLEAR = 10;
+const YEAR_BEFORE = 3;
+/** The year in sparks: its middle, height and most width as parts of the window, how many sparks
+ *  for each digit, and how long they glow (seconds, from, to). */
+const YEAR_SKY = { up: 0.2, tall: 0.24, wide: 0.86, sparks: 190, life: [3.4, 4.5] };
 /**
  * The garden builds up with the song: it starts with the little flower on a line, every section
  * adds something, the bridge and the quiet bars before the finale take most of it away, and at
@@ -92,6 +116,29 @@ const NOVA_SIZE = [0.34, 0.21]; // of the width, of the height; the smaller one 
 const TREE_WIDE = 0.76;
 const TREE_GREEN = [0.12, 0.85, 0.3];
 const BAUBLES = [[1, 0.2, 0.2], [1, 0.8, 0.2], [0.35, 0.6, 1], [1, 0.45, 0.85]];
+/** In the New Year's Eve edition it is the next year. Its height and most width as parts of the
+ *  window, and how far its middle opens for the little flower, in widths of a digit. */
+const YEAR_ROAD = { tall: 0.27, wide: 0.86, open: 0.9 };
+/** The width of a digit as a part of its height, and the space after it as a part of its width. */
+const DIGIT_WIDE = 0.62;
+const DIGIT_SPACE = 0.32;
+/** An oval in four curves, for the digits below. */
+const oval = (x, y, rx, ry) => [[1, 0, 1, 1], [0, 1, -1, 1], [-1, 0, -1, -1], [0, -1, 1, -1]]
+  .map(([ax, ay, bx, by], i, all) => [x + ax * rx, y + ay * ry, x + bx * rx, y + by * ry, x + all[(i + 1) % 4][0] * rx, y + all[(i + 1) % 4][1] * ry]);
+const SIX = [[0.85, 0.05, 0, 0.05, 0, 0.67], ...oval(0.5, 0.69, 0.5, 0.31)];
+/** The digits as curves [x0, y0, x1, y1, x2, y2] in a box from 0 to 1, y down; x1, y1 bends. */
+const DIGITS = [
+  oval(0.5, 0.5, 0.5, 0.5),
+  [[0.15, 0.25, 0.4, 0.18, 0.55, 0], [0.55, 0, 0.55, 0.5, 0.55, 1], [0.15, 1, 0.5, 1, 0.95, 1]],
+  [[0, 0.28, 0.02, 0, 0.5, 0], [0.5, 0, 1, 0, 1, 0.3], [1, 0.3, 1, 0.5, 0, 1], [0, 1, 0.5, 1, 1, 1]],
+  [[0.03, 0.12, 0.25, 0, 0.5, 0], [0.5, 0, 0.95, 0, 0.95, 0.24], [0.95, 0.24, 0.95, 0.47, 0.4, 0.47], [0.4, 0.47, 1, 0.47, 1, 0.73], [1, 0.73, 1, 1, 0.5, 1], [0.5, 1, 0.2, 1, 0, 0.86]],
+  [[0.7, 0, 0.35, 0.35, 0, 0.7], [0, 0.7, 0.5, 0.7, 1, 0.7], [0.7, 0, 0.7, 0.5, 0.7, 1]],
+  [[0.95, 0, 0.5, 0, 0.12, 0], [0.12, 0, 0.1, 0.2, 0.06, 0.45], [0.06, 0.45, 0.3, 0.36, 0.5, 0.36], [0.5, 0.36, 1, 0.36, 1, 0.68], [1, 0.68, 1, 1, 0.5, 1], [0.5, 1, 0.2, 1, 0, 0.88]],
+  SIX,
+  [[0, 0, 0.5, 0, 1, 0], [1, 0, 0.5, 0.45, 0.35, 1]],
+  [...oval(0.5, 0.24, 0.42, 0.24), ...oval(0.5, 0.74, 0.5, 0.26)],
+  SIX.map((curve) => curve.map((value) => 1 - value)), // upside down
+];
 /** How colorful the fireworks and their light are: nearly black and white at first. */
 const COLORFUL = [[0, 0], [60, 0], [106, 0.25], [148, 0.4], [151, 1], [214, 1], [240, 0.35]];
 /** Distance from the camera at which things are drawn at half size, when seen from behind. */
@@ -226,6 +273,16 @@ const ease = (value, target, rate, dt) => target + (value - target) * Math.exp(-
 /** Bright, slightly pastel colors around the circle of hues, as [r, g, b] from 0 to 1. */
 const HUES = Array.from({ length: 256 }, (_, i) => [0, 0.33, 0.67]
   .map((shift) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(TAU * (i / 256 - shift))) ** 0.85));
+/** The colors of the New Year's Eve edition, from yellow to purple and back, so that the circle
+ *  has no seam; its trees and its streaks at warp speed. */
+const WARM = [[1, 0.85, 0.12], [1, 0.5, 0.08], [1, 0.14, 0.14], [0.72, 0.2, 1], [1, 0.14, 0.14], [1, 0.5, 0.08]];
+const WARM_HUES = HUES.map((_, i) => {
+  const at = (i / HUES.length) * WARM.length;
+  const from = Math.floor(at);
+  return WARM[from].map((value, k) => mix(value, WARM[(from + 1) % WARM.length][k], at - from));
+});
+const WARM_TREE = [0.62, 0.22, 0.8];
+const WARM_STREAK = [1, 0.8, 0.62];
 /** The same hues as colorful as the song is right now, see COLORFUL. */
 const SHADES = HUES.map((rgb) => [...rgb]);
 const color = (hue) => (hue >= WHITE ? [0.8, 0.8, 0.8] : SHADES[Math.floor((hue - Math.floor(hue)) * 256) & 255]);
@@ -264,7 +321,18 @@ let charge = 0; // 0 to 1 while they crouch for the warp
 let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
-let christmas = new URLSearchParams(location.search).has('christmas'); // the edition with the tree
+/** The editions, by their name in the address, and what the start screen says about them. */
+const EDITIONS = {
+  christmas: 'Christmas edition: shoot the big flowers in the bloom, and run to the tree at the end of the road.',
+  newyear: "New Year's Eve edition: shoot the big flowers in the bloom, run into the next year, and stay for the fireworks at the end.",
+};
+/** What the New Year's Eve edition says at the end, before the thanks. */
+const wish = () => (edition === 'newyear' ? 'Happy New Year!' : '');
+let edition = Object.keys(EDITIONS).find((name) => new URLSearchParams(location.search).has(name)) ?? ''; // '' is the usual garden
+/** The year to welcome: the next one, and in January the one that has just begun. */
+const today = new Date();
+const nextYear = today.getFullYear() + (today.getMonth() === 0 ? 0 : 1);
+const [oldYear, newYear] = [nextYear - 1, nextYear].map((year) => [...String(year)].map(Number));
 let ended = 0; // the clock when the song came to its end; 0 while it plays, and before
 let sky = 0; // how far the stars have moved to the left, on the screen
 const broken = new Set(); // obstacles the little flower ran into
@@ -917,7 +985,7 @@ function drawHero(music) {
 
 // ---------------------------------------------------------------- music
 
-const actAt = (t) => ACTS.findLast((act) => t >= act.from) ?? ACTS[0];
+const actAt = (t) => (edition === 'newyear' ? NEW_YEAR_ACTS : ACTS).findLast((act) => t >= act.from) ?? ACTS[0];
 
 /** A loudness curve at a time, between its samples. */
 function level(curve, t) {
@@ -966,8 +1034,9 @@ const pickHue = () => hueDrift + (pointer.x / width) * 0.8 + random(0.22, -0.22)
  * @param {number} flight seconds until it bursts
  * @param {{ x: number, y: number } | null} [aim] where it bursts; without it, near the pointer
  * @param {number} [power]
+ * @param {boolean} [year] whether it writes the new year
  */
-function launch(flight, aim = null, power = 1) {
+function launch(flight, aim = null, power = 1, year = false) {
   const x = random(width);
   // From the grass; seen from behind, from far away.
   const base = mix(ground, camera.horizon + 30, view);
@@ -979,8 +1048,63 @@ function launch(flight, aim = null, power = 1) {
     radius: random(40, 26),
     angle: 0,
     spin: random(5, 2) * (Math.random() < 0.5 ? -1 : 1),
-    age: 0, flight, due: time + flight, power, hue: pickHue(),
+    age: 0, flight, due: time + flight, power, year, hue: pickHue(),
   });
+}
+
+/** The place of each digit of the year, with the middle at x: its left edge and its width. open
+ *  widens the gap in the middle, in widths of a digit. */
+function yearPlaces(x, tall, open = 0, year = newYear) {
+  const wide = tall * DIGIT_WIDE;
+  const step = wide * (1 + DIGIT_SPACE);
+  const { length } = year;
+  return year.map((digit, i) => ({
+    digit, wide, left: x - (length * step - wide * DIGIT_SPACE) / 2 + i * step + (i < length / 2 ? -0.5 : 0.5) * open * wide,
+  }));
+}
+
+/** The height of the year in a window: as given, or less where it would be too wide. */
+const yearTall = ({ tall, wide, open = 0 }) => Math.min(height * tall,
+  (width * wide) / (DIGIT_WIDE * (newYear.length * (1 + DIGIT_SPACE) - DIGIT_SPACE + open)));
+
+/** Whether the middle of the sky has to stay clear on a beat, for the year or, after the last one, for the thanks. */
+const isClear = (beat) => YEAR_BEATS.some((from) => beat >= from - YEAR_BEFORE && beat < from + YEAR_CLEAR) || beat >= YEAR_BEATS.at(-1);
+/** Fireworks around the middle: large ones at the edges of the sky, small ones lower and closer. */
+function launchBeside(flight, power, left, small) {
+  const x = small ? random(0.34, 0.26) : random(0.18, 0.05);
+  const y = small ? random(0.52, 0.46) : random(0.42, 0.24);
+  launch(flight, { x: width * (left ? x : 1 - x), y: height * y }, power * (small ? 0.42 : 0.85));
+}
+
+/** Points along the curves of a digit in a box, as far apart on a long curve as on a short one. */
+function digitPoints(digit, left, top, wide, tall, many) {
+  const curves = DIGITS[digit];
+  const lengths = curves.map(([x0, y0, x1, y1, x2, y2]) => Math.hypot((x1 - x0) * wide, (y1 - y0) * tall) + Math.hypot((x2 - x1) * wide, (y2 - y1) * tall));
+  const all = lengths.reduce((sum, long) => sum + long, 0);
+  return curves.flatMap(([x0, y0, x1, y1, x2, y2], c) => {
+    const count = Math.round((many * lengths[c]) / all);
+    return Array.from({ length: count }, (_, k) => {
+      const t = (k + 0.5) / count;
+      const [a, b, d] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+      return [left + (a * x0 + b * x1 + d * x2) * wide, top + (a * y0 + b * y1 + d * y2) * tall];
+    });
+  });
+}
+
+/** Bursts a rocket into the year. */
+function burstYear({ target: { x, y }, hue }) {
+  const { sparks, life } = YEAR_SKY;
+  const tall = yearTall(YEAR_SKY);
+  const drag = 2.6;
+  yearPlaces(x, tall).forEach(({ digit, wide, left }, i) => {
+    for (const [atX, atY] of digitPoints(digit, left, y - tall / 2, wide, tall, sparks)) {
+      const toX = atX + random(2, -2) * size;
+      const toY = atY + random(2, -2) * size;
+      // The air stops a spark after its speed / drag, which is right at its place.
+      addSpark(x, y, (toX - x) * drag, (toY - y) * drag, random(...life), hue + i * 0.2, drag, 2, 1.7, 1);
+    }
+  });
+  lights.push({ x, y, hue, power: 1, age: 0 });
 }
 
 /** Size of a burst: the higher the pointer, the wider it opens. */
@@ -1012,7 +1136,12 @@ function addSpark(x, y, vx, vy, life, hue, drag, fall, glow, shy = 0) {
 }
 
 /** Bursts a rocket into sparks that draw the flower it was. */
-function burst({ target: { x, y }, kind, petals, power, hue, angle }) {
+function burst(rocket) {
+  if (rocket.year) {
+    burstYear(rocket);
+    return;
+  }
+  const { target: { x, y }, kind, petals, power, hue, angle } = rocket;
   const radius = burstRadius(power) * random(1.12, 0.85);
   const count = Math.round(clamp(radius * 1.05, 90, 260));
   const tilt = random(1, 0.62);
@@ -1058,13 +1187,36 @@ function burst({ target: { x, y }, kind, petals, power, hue, angle }) {
 
 /** Everything that happens on a beat. */
 function onBeat(index) {
+  turnYear(index);
   const due = index + FLIGHT_BEATS;
   if (due >= BEATS.length) return;
   const act = actAt(BEATS[due] + 0.05);
-  if (act.every && due % act.every === 0) {
+  // With reduced motion the fireworks are fewer.
+  const every = REDUCED.matches && act.every ? Math.max(act.every, 8) : act.every;
+  if (every && due % every === 0) {
     const flight = BEATS[due] - time;
+    if (edition === 'newyear' && due === YEAR_TURN) {
+      // One on each side of the year as it turns, small enough to leave the digits free.
+      for (const x of [0.08, 0.92]) launch(flight, { x: width * x, y: height * 0.14 }, act.power * 0.45);
+      return;
+    }
+    if (edition === 'newyear' && due >= YEAR_BEATS[0] - YEAR_BEFORE) {
+      if (YEAR_BEATS.includes(due)) {
+        launch(flight, { x: width / 2, y: height * YEAR_SKY.up }, 1, true);
+        return;
+      }
+      if (isClear(due)) {
+        const turn = Math.floor(due / every) % 2;
+        launchBeside(flight, act.power, turn === 0, false);
+        if (!REDUCED.matches) {
+          launchBeside(flight, act.power, turn === 1, false);
+          launchBeside(flight, act.power, turn === 0, true);
+        }
+        return;
+      }
+    }
     // Each four bars of the big acts open with a fan across the whole sky, open in the middle.
-    const fan = due % 16 === 0 ? act.fan ?? 0 : 0;
+    const fan = due % 16 === 0 && !REDUCED.matches ? act.fan ?? 0 : 0;
     for (let i = 0; i < fan; i++) {
       const out = i < fan / 2 ? i : fan - 1 - i; // 0 at the edges
       const x = 0.08 + 0.17 * out;
@@ -1091,8 +1243,8 @@ function move(dt, music) {
   pointer.wind = ease(pointer.wind, clamp((pointer.x - before) / Math.max(dt, 0.004), -1600, 1600) * calm, 4, dt);
 
   moveCamera(dt);
-  const colorful = along(COLORFUL, time);
-  HUES.forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
+  const colorful = edition === 'newyear' && time > NEW_YEAR_FROM ? 1 : along(COLORFUL, time);
+  (edition === 'newyear' ? WARM_HUES : HUES).forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
 
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
   advance(dt, music);
@@ -1428,8 +1580,12 @@ function skyX(x) {
  * shell of light that leaves it on every beat. It stays at warp speed, as the place they fly to.
  */
 function drawNova(music) {
-  if (christmas) {
+  if (edition === 'christmas') {
     drawTree(music);
+    return;
+  }
+  if (edition === 'newyear') {
+    drawYear(music);
     return;
   }
   const x = width / 2 + width * SKY_TURN - sky;
@@ -1522,13 +1678,126 @@ function drawTree(music) {
     const [c, d] = [Math.cos(a) * long, Math.sin(a) * long];
     stroke(x, top, x + c / 2, top + d / 2, x + c, top + d, YELLOW, 0.8 + 0.4 * music.pulse);
   }
+  drawShell(music, x, top, full * 0.2, full * 0.8);
+}
+
+/** A ring of warm light that leaves a point on every beat. */
+function drawShell(music, x, y, from, to) {
   const phase = ((music.beat % 1) + 1) % 1;
   const light = song.paused || REDUCED.matches ? 0 : 0.4 * (1 - phase) ** 1.5;
-  const shell = full * mix(0.2, 0.8, 1 - (1 - phase) ** 2);
+  const shell = mix(from, to, 1 - (1 - phase) ** 2);
+  drawRing(x, y, shell, [1, 0.9, 0.6], light);
+}
+
+function drawRing(x, y, shell, [r, g, b2], light) {
   for (let i = 0; i < NOVA_RAYS && light > 0.02; i++) {
     const [a, b, c] = [i, i + 0.5, i + 1].map((at) => (at / NOVA_RAYS) * TAU);
-    stroke(x + Math.cos(a) * shell, top + Math.sin(a) * shell, x + Math.cos(b) * shell, top + Math.sin(b) * shell, x + Math.cos(c) * shell, top + Math.sin(c) * shell, [1, 0.9, 0.6], light);
+    const [bx, by] = [x + Math.cos(b) * shell, y + Math.sin(b) * shell];
+    screen.curve(x + Math.cos(a) * shell, y + Math.sin(a) * shell, bx, by, x + Math.cos(c) * shell, y + Math.sin(c) * shell, r, g, b2, light * mix(0.12, 1, room(bx, by)));
   }
+}
+
+/** Where the year stands on the road: its middle, its foot and its height, which swells before the
+ *  year turns and jumps when it does. */
+function yearOnRoad() {
+  const turned = beatAt(time) - YEAR_TURN; // in beats, negative before
+  const swell = turned < 0 ? 0.2 * tensionAt(turned) : 0.4 * Math.exp(-turned * 1.2);
+  const tall = yearTall(YEAR_ROAD) * mix(0.85, 1.1, rush) * Math.min(1, amountOf(BUILD.nova)) * (1 + swell);
+  return {
+    turned, x: width / 2 + width * SKY_TURN - sky, foot: camera.horizon - 6 * size,
+    // It never outgrows the window.
+    tall: Math.min(tall, yearTall({ ...YEAR_ROAD, tall: 1, wide: 0.97 })),
+  };
+}
+
+/** How close the turn of the year is, 0 to 1. */
+const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
+
+/**
+ * The year at the end of the road, two digits on each side of the little flower: the old one until
+ * the warp, the next one from then on. Each digit grows from the horizon with its part of the
+ * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
+ * one lit with each beat. Before the turn, the digits that change are hit on every beat, glow and
+ * shake, and then collapse; on the beat the new ones jump out.
+ */
+function drawYear(music) {
+  const { turned, x, foot, tall } = yearOnRoad();
+  if (view < 0.01 || x - tall * 2 > width) return;
+  const beat = Math.floor(music.beat);
+  const perDigit = SPECTRUM.length / newYear.length;
+  const tension = tensionAt(turned);
+  const flash = turned < 0 ? 0 : Math.exp(-turned * 0.9);
+  yearPlaces(x, tall, YEAR_ROAD.open, turned < 0 ? oldYear : newYear).forEach(({ digit, wide, left }, i) => {
+    const heard = skyLevels.slice(Math.floor(i * perDigit), Math.floor((i + 1) * perDigit));
+    const loud = heard.reduce((sum, value) => sum + value, 0) / heard.length;
+    const high = tall * (0.72 + 0.35 * loud + 0.05 * music.pulse);
+    const changes = oldYear[i] !== newYear[i];
+    let grown = 1;
+    let shake = 0;
+    if (changes && turned < 0) {
+      grown = (1 + 0.3 * tension * Math.exp(-(turned - Math.floor(turned)) * 5)) * (1 - 0.95 * smooth(turned * 2 + 1));
+      shake = Math.sin(time * 75) * tall * 0.035 * tension ** 2;
+    } else if (changes) {
+      grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
+    }
+    // They grow around their middle.
+    const [across, down] = [wide * grown, high * grown];
+    const from = left + (wide - across) / 2 + shake;
+    const top = foot - high / 2 - down / 2;
+    const own = WARM[(i + 3) % WARM.length]; // purple, red, orange, yellow
+    const tint = own.map((value, k) => mix(mix(1, value, 0.85), changes && tension ? YEAR_HOT[k] : 1, Math.max(tension, flash * 0.8)));
+    // The others step back while the turn comes closer.
+    const light = mix(0.5, 1, loud) * (changes ? 1 + tension : mix(1, 0.4, tension)) * (1 + flash);
+    const thick = Math.max(2.5, tall * 0.022);
+    for (const [k, [x0, y0, x1, y1, x2, y2]] of DIGITS[digit].entries()) {
+      // Three strokes side by side, so that it reads as a bold digit; the middle one is white.
+      for (const off of [-thick, 0, thick]) {
+        stroke(from + x0 * across + off, top + y0 * down + off * 0.5, from + x1 * across + off, top + y1 * down + off * 0.5, from + x2 * across + off, top + y2 * down + off * 0.5,
+          off ? tint : [1, 1, 1], light);
+      }
+      const [bx, by] = [from + x0 * across, top + y0 * down];
+      const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
+      for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, YELLOW, lit);
+    }
+  });
+  drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2);
+  // The turn itself sends out three strong rings, half a beat apart.
+  for (let i = 0; i < 3 && turned >= 0; i++) {
+    const p = (turned - i / 2) / 3;
+    if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i], 1.1 * (1 - p) ** 1.5);
+  }
+}
+
+/** Sparks off the digits that change: some on every beat before the turn, all of them at it. */
+function shatterYear(share) {
+  const { x, foot, tall } = yearOnRoad();
+  yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ digit, wide, left }, i) => {
+    if (oldYear[i] === newYear[i]) return;
+    const [midX, midY] = [left + wide / 2, foot - tall / 2];
+    for (const [atX, atY] of digitPoints(digit, left, foot - tall, wide, tall, Math.round(YEAR_SHARDS * share))) {
+      // Fast and short, so that they are out of the way of the digits at once.
+      const fast = random(13, 5);
+      addSpark(atX, atY, (atX - midX) * fast + random(60, -60), (atY - midY) * fast + random(20, -90), random(1.3, 0.5) * mix(0.5, 1, share),
+        random(0.45), 1.8, 110, random(1.5, 0.7), 1);
+    }
+    if (share === 1) lights.push({ x: midX, y: midY, hue: 0.1, power: 1, age: 0 });
+  });
+}
+
+/** The turn of the year on the road, beat by beat: sparks now, and the sound of the next beat, so
+ *  that it is exactly on it. */
+function turnYear(index) {
+  // There is no road with reduced motion.
+  if (edition !== 'newyear' || REDUCED.matches) return;
+  const turned = index - YEAR_TURN;
+  if (turned >= -YEAR_TENSE && turned < 0) shatterYear(0.04 + 0.12 * tensionAt(turned));
+  // After a jump into the middle of the beat it is too late.
+  else if (turned === 0 && time - BEATS[index] < 0.3) shatterYear(1);
+  const next = turned + 1;
+  const wait = Math.max(0, BEATS[index + 1] - time);
+  const chord = CHORDS[Math.floor((index + 1) / 4)];
+  if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, chord, tensionAt(next), BEAT_SECONDS);
+  else if (next === 0) sound.strike(wait, chord);
 }
 
 // ---------------------------------------------------------------- the forest at the end
@@ -1551,7 +1820,7 @@ function drawForest(music) {
   const deer = deerPlaces(now, foot);
   drawTrees(now, foot, music, deer);
   drawDeer(deer, music);
-  drawBirds(now);
+  if (edition !== 'newyear') drawBirds(now); // they stay away from the big fireworks
 }
 
 function drawTrees(now, foot, music, deer) {
@@ -1580,7 +1849,7 @@ function drawTrees(now, foot, music, deer) {
     const wide = tall * 0.3 * mix(0.8, 1.15, skyLevels[band]);
     const sway = Math.sin((music.beat * Math.PI) / 2 + i) * tall * 0.012;
     const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]);
-    const green = [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
+    const green = edition === 'newyear' ? WARM_TREE : [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
     branch(x, base, x, base - tall * 0.08, x, base - tall * 0.16, [0.7, 0.5, 0.3], light);
     const tiers = near > 0.4 ? 5 : 4;
     for (let tier = 0; tier < tiers; tier++) {
@@ -1592,13 +1861,13 @@ function drawTrees(now, foot, music, deer) {
         for (const part of [0.35, 0.7, 1]) {
           branch(x + lean, high, x + lean + side * out * part * 0.4, mix(high, low, 0.6), x + lean + side * out * part, low, green, light * mix(0.5, 1, part));
         }
-        if (christmas && near > 0.3) {
+        if (edition === 'christmas' && near > 0.3) {
           const lit = (tier + i + (side > 0 ? 1 : 0) + Math.floor(music.beat)) % 2 ? 0.5 : 0.8 + 0.5 * music.pulse;
           branch(x + lean + side * out - 2, low + 2, x + lean + side * out, low + 2, x + lean + side * out + 2, low + 2, BAUBLES[(tier + i) % BAUBLES.length], lit * grown);
         }
       }
     }
-    if (christmas && near > 0.3) {
+    if (edition === 'christmas' && near > 0.3) {
       for (const [dx, dy] of [[1, 0], [0, 1]]) {
         const long = tall * 0.035 * (1 + 0.5 * music.pulse);
         branch(x + sway * tiers - dx * long, base - tall - dy * long, x + sway * tiers, base - tall, x + sway * tiers + dx * long, base - tall + dy * long, YELLOW, 0.9 * grown);
@@ -1657,7 +1926,7 @@ function drawDeer(deer, music) {
       line(ax - 0.09 - back, ay + 0.21, ax - 0.16 - back, ay + 0.24, ax - 0.17 - back, ay + 0.33, 0.8);
     }
     // In the Christmas edition the first one is known for its nose.
-    if (christmas && i === 0) {
+    if (edition === 'christmas' && i === 0) {
       for (const dy of [-0.02, 0, 0.02]) line(0.61, 0.83 + nod + dy, 0.63, 0.83 + nod + dy, 0.66, 0.83 + nod + dy, 1.4 + music.pulse, [1, 0.15, 0.15]);
     }
   }
@@ -1705,7 +1974,8 @@ function drawStars(dt, music) {
     if (lit <= i) break;
     const x = skyX(star.x);
     // Next to the supernova there is no other star.
-    const beside = smooth((Math.hypot(x - nova, star.y - camera.horizon + height * NOVA_UP) / Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) - 1.2) / 0.5);
+    const across = edition === 'newyear' ? 0.5 : 1; // the year is wider than it is high
+    const beside = smooth((Math.hypot((x - nova) * across, star.y - camera.horizon + height * NOVA_UP) / Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) - 1.2) / 0.5);
     // They keep to the background: dim, gone at warp speed, dimmer around the little flower.
     const light = 0.5 * mix(0.2, 1, room(x, star.y)) * beside * (1 - warp) * smooth(lit - i);
     const [r, g, b] = color(star.hue + hueDrift).map((value) => mix(1, value, 0.5));
@@ -1730,6 +2000,7 @@ function drawWarp(dt) {
   if (warp < 0.02) return;
   const center = project(width / 2 + 1e6, 0, 0);
   const many = amountOf(BUILD.streaks) * warpStars.length;
+  const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
   for (const [i, star] of warpStars.entries()) {
     if (many <= i) break;
     star.z -= dt * warp * mix(0.7, 3.2, rush);
@@ -1746,7 +2017,7 @@ function drawWarp(dt) {
     }
     const x0 = center.x + star.x / tail;
     const y0 = center.y + star.y / tail;
-    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, 0.72, 0.86, 1, star.shade * warp * clamp(many - i) * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
+    screen.curve(x0, y0, (x0 + x) / 2, (y0 + y) / 2, x, y, r, g, b, star.shade * warp * clamp(many - i) * clamp((1.6 - star.z) * 1.4, 0.15, 0.9) * room(x0, y0));
   }
 }
 
@@ -1858,7 +2129,7 @@ function showOpening() {
     const look = { font: pageFont, still: REDUCED.matches };
     if (on) {
       drawOpening(openingContext, size, now, { title: titleArt, ...look });
-      drawThanks(openingContext, size, now, look);
+      drawThanks(openingContext, size, now, { wish: wish(), ...look });
     }
   }
   opening = on;
@@ -1885,7 +2156,7 @@ function showPosition() {
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
   const at = Math.round((song.currentTime / songLength()) * (cells - 1));
-  const peaks = PEAKS.map((peak) => Math.round((peak / songLength()) * (cells - 1)));
+  const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
     if (i === at) return '@';
     if (peaks.includes(i)) return '*';
@@ -1920,6 +2191,9 @@ function seekTo(seconds) {
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
+  // The sounds set for the next beat are off, and this beat sets them again from the new place.
+  sound.cancel();
+  lastBeat = -1;
   // Back at the beginning it is a new game, also when the song just plays on.
   if (seconds <= 0) newGame();
   showPosition();
@@ -1931,21 +2205,25 @@ showScore();
 $('start').addEventListener('click', () => { play(true); $('start').blur(); });
 $('toggle').addEventListener('click', toggle);
 
-/** The switch of the Christmas edition. It is kept in the address, so the edition can be shared. */
+/** The switches of the editions, one at a time. The edition is kept in the address, so it can be shared. */
 const usualMessage = $('message').textContent;
+const editionKeys = document.querySelectorAll('[data-edition]');
 function showEdition() {
-  $('edition').setAttribute('aria-pressed', christmas);
-  $('message').textContent = christmas ? 'Christmas edition: shoot the big flowers in the bloom, and run to the tree at the end of the road.' : usualMessage;
+  for (const key of editionKeys) key.setAttribute('aria-pressed', key.dataset.edition === edition);
+  $('message').textContent = EDITIONS[edition] ?? usualMessage;
+  showPosition(); // the bar marks the fireworks of the edition
 }
-$('edition').addEventListener('click', () => {
-  christmas = !christmas;
-  const address = new URL(location.href);
-  if (christmas) address.searchParams.set('christmas', '');
-  else address.searchParams.delete('christmas');
-  // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
-  try { history.replaceState(null, '', address.href.replace('christmas=', 'christmas')); } catch { /* not kept */ }
-  showEdition();
-});
+for (const key of editionKeys) {
+  key.addEventListener('click', () => {
+    edition = key.dataset.edition === edition ? '' : key.dataset.edition;
+    const address = new URL(location.href);
+    for (const name of Object.keys(EDITIONS)) address.searchParams.delete(name);
+    if (edition) address.searchParams.set(edition, '');
+    // Not possible everywhere, such as in a sandboxed frame; the switch works all the same.
+    try { history.replaceState(null, '', edition ? address.href.replace(new RegExp(`([?&]${edition})=(?=[&#]|$)`), '$1') : address.href); } catch { /* not kept */ }
+    showEdition();
+  });
+}
 showEdition();
 
 /** The switch between hard characters and soft ones with a glow. The browser remembers it. */
@@ -1991,6 +2269,7 @@ song.addEventListener('play', () => {
   film?.recorder?.resume();
 });
 song.addEventListener('pause', () => {
+  sound.cancel(); // playing on sets them again
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
@@ -1998,7 +2277,7 @@ song.addEventListener('ended', () => {
   time = 0;
   over = true;
   ended = clock;
-  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} Thx to Valentin!`;
+  $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} ${wish() && `${wish()} `}Thx to Valentin!`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
   if (film) finishFilm();
@@ -2230,7 +2509,7 @@ async function startFilm() {
   sound.mute(muted);
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
-    title: title.checked ? titleArt : '',
+    title: title.checked ? titleArt : '', wish: wish(),
     start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));
@@ -2304,7 +2583,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `EliasV2.23b-${christmas ? 'christmas-' : ''}${format}.${ext}`;
+  link.download = `EliasV2.23b-${edition && `${edition}-`}${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;

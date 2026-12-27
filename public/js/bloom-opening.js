@@ -13,6 +13,8 @@ const OPENING = { studio: [0.6, 3.7], presents: [4.1, 6.6], title: [8.1, 13.6] }
 export const OPENING_ENDS = OPENING.title[1];
 /** The thanks, as [from, to] in the song; the picture of a video goes dark right after it. */
 const THANKS = [235, 242.4];
+/** With a wish before them, such as for the new year, the thanks come from here on. */
+const AFTER_WISH = 238.7;
 /** Where the middle of the words is, as a part of the height, wide and upright. The thanks are
  *  higher up: by then the daisy is tall. */
 const OPENING_UP = [0.38, 0.34];
@@ -55,9 +57,12 @@ const shownAt = (at, [from, to]) => Math.min(clamp((at - from) / FADES), clamp((
 /** How much of the thanks is seen at this time in the song, 0 to 1. */
 export const thanksAt = (time) => shownAt(time, THANKS);
 
-/** Draws a moment of the thanks. time is that in the song, the rest is as in drawOpening(). */
-export function drawThanks(ctx, size, time, look) {
-  drawCard(ctx, size, time, THANKS, { words: THANKS_WORDS, up: THANKS_UP, ...look });
+/** Draws a moment of the thanks. time is that in the song, wish are words to show before them, if
+ *  any, and the rest is as in drawOpening(). */
+export function drawThanks(ctx, size, time, { wish = '', ...look }) {
+  const [from, to] = THANKS;
+  if (wish) drawCard(ctx, size, time, [from, AFTER_WISH], { words: wish, up: THANKS_UP, ...look });
+  drawCard(ctx, size, time, [wish ? AFTER_WISH : from, to], { words: THANKS_WORDS, up: THANKS_UP, ...look });
 }
 
 /** Words or a title that fade in and out in the upper half of the picture. */
