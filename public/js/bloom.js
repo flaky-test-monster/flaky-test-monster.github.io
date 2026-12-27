@@ -329,7 +329,7 @@ let soak = 0;
 let size = 1; // scale of everything for the window
 let ground = 0; // height of the ground on the screen
 let view = 0; // 0 from the side, 1 from behind
-let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0 };
+let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0, turned: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0 };
 let orbit = 0; // how far the camera has gone round the little flower, as an angle
 let orbiting = 0; // 0 to 1 while it does
 let spin = 0; // how far it went in this frame
@@ -441,7 +441,8 @@ function plant() {
       turn: random(TAU), hue: i * 0.17, phase: random(TAU),
     });
   }
-  warpStars = Array.from({ length: WARP_STARS }, () => ({ x: 0, y: 0, z: 0, shade: 1 }));
+  // So far behind that each gets its place as soon as it is drawn.
+  warpStars = Array.from({ length: WARP_STARS }, () => ({ x: 0, y: 0, z: -Infinity, shade: 1 }));
 }
 
 // ---------------------------------------------------------------- the way
@@ -517,6 +518,8 @@ function moveCamera(dt) {
   const yaw = view * (Math.PI / 2 + (pointer.x / width - 0.5) * 0.22 * pointer.pull);
   camera = {
     cos: Math.cos(yaw + orbit), sin: Math.sin(yaw + orbit),
+    // Away from the end of the road, by the pointer and on the way round.
+    turned: yaw - (view * Math.PI) / 2 + orbit,
     // It goes round the little flower, which stays at its place on the screen, in any lane.
     pivot: hero.z, pivotRight: -hero.z * Math.sin(yaw), pivotAway: hero.z * Math.cos(yaw),
     // Which way the road leads on the screen: 1 to the right, -1 to the left, 0 away or closer.
@@ -535,8 +538,7 @@ function moveCamera(dt) {
   if (orbit) {
     // The end of the road goes with the road. The stars go round a whole number of times, as fast
     // as that in the middle of the window, so that they are back in place as well.
-    const off = yaw + orbit - (view * Math.PI) / 2;
-    novaX = Math.cos(off) > 0.1 ? width / 2 + width * SKY_TURN * (1 - view) - Math.tan(off) / camera.near : width * 9;
+    novaX = Math.cos(camera.turned) > 0.1 ? width / 2 + width * SKY_TURN * (1 - view) - Math.tan(camera.turned) / camera.near : width * 9;
     sky += (orbit / TAU) * skyRound() * Math.max(1, Math.round((TAU * FOCUS) / skyRound()));
   }
 }
@@ -1009,7 +1011,7 @@ function moveHero(dt, music, jump) {
   hero.foot = steps;
   hero.up = hero.leg * (1 - 0.4 * hero.crouch) + hero.air * jump + bob;
   const toward = clamp((pointer.x - hero.x) / 400, -1, 1) * pointer.pull * 0.3 * (hero.steered ? 0 : 1);
-  const bank = hero.steered ? clamp((-hero.lane * camera.lane - hero.z) / -camera.lane, -1, 1) * 0.5 * view * Math.cos(orbit) + (keys.right - keys.left) * 0.22 * (1 - view) : 0;
+  const bank = hero.steered ? clamp((-hero.lane * camera.lane - hero.z) / -camera.lane, -1, 1) * 0.5 * view + (keys.right - keys.left) * 0.22 * (1 - view) : 0;
   const sway = Math.sin((music.beat * Math.PI) / 2) * mix(0.16, 0.07, run);
   hero.lean = ease(hero.lean, (sway + toward + bank + run * 0.34 * (1 - view + view * camera.ahead) - hero.recoil * 0.12 + hero.lookX * 0.22) * hero.tall, 7, dt)
     + Math.sin(clock * 24) * hero.stumble * 5 * size + random(1, -1) * charge * 2 * size;
@@ -2111,7 +2113,7 @@ function drawWarp(dt) {
 function drawWarpAround(dt) {
   const many = mix(amountOf(BUILD.streaks), 0.6, orbiting) * warpStars.length;
   const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
-  const [cos, sin] = [Math.cos(orbit), Math.sin(orbit)];
+  const [cos, sin] = [Math.cos(camera.turned), Math.sin(camera.turned)];
   const [near, far] = [0.06, 1.7]; // as in drawWarp()
   for (const [i, star] of warpStars.entries()) {
     if (many <= i) break;
@@ -2418,8 +2420,8 @@ function steerKey(key, down, repeated) {
 }
 
 function changeLane(by) {
-  // Seen from the front, right on the screen is the other way. In the whirlwind nobody could follow that.
-  hero.lane = clamp(hero.lane + (orbit < TAU && Math.cos(orbit) < 0 ? -by : by), -MIDDLE_LANE, MIDDLE_LANE);
+  // Also while the camera goes round: the flower keeps its place on the screen, see moveCamera().
+  hero.lane = clamp(hero.lane + by, -MIDDLE_LANE, MIDDLE_LANE);
 }
 
 addEventListener('keydown', (event) => {
