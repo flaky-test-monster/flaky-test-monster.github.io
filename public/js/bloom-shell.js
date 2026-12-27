@@ -208,9 +208,13 @@ export function createShell({ form, without, play, pause, leave }) {
     } else if (event.target !== input) {
       return;
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      historyAt = Math.max(0, Math.min(history.length, historyAt + (event.key === 'ArrowUp' ? -1 : 1)));
-      if (historyAt < history.length) write(history[historyAt]);
-      else reset();
+      const at = Math.max(0, Math.min(history.length, historyAt + (event.key === 'ArrowUp' ? -1 : 1)));
+      // At either end there is no other line, and what was typed stays.
+      if (at !== historyAt) {
+        historyAt = at;
+        if (at < history.length) write(history[at]);
+        else reset();
+      }
     } else if (event.key === 'Tab') {
       // Only when there is something to complete: otherwise Tab moves on to the list.
       const completed = completion();
