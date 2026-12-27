@@ -642,6 +642,11 @@ are there and at 3:01, marked `*` on the seek bar.
   then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no warp and no way round.
+- **Looking around:** after the song the end scene can be turned all the way round the daisy: with
+  the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
+  wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova, the Christmas tree or
+  the new year stands at the end of the road. The words step back meanwhile, and playing again
+  turns the view back to the side.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
