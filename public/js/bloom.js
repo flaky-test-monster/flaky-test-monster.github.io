@@ -17,7 +17,7 @@
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
-import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE } from './bloom-monster.js';
+import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
 import { drawOpening, drawWish, OPENING_ENDS, scoreAfter, wishAt } from './bloom-opening.js';
 import { createSound } from './bloom-sound.js';
 
@@ -96,9 +96,33 @@ const ON_THE_WAY = [
  */
 const FOREST = { trees: [214, 231], grows: 3, birds: 219, deer: 224, apart: 2.2, walksIn: 5, monster: 229 };
 const DEER = [0.95, 0.78, 0.45];
+/**
+ * The giant Flaky Test Monster starship at the end of the road, in the garden without an edition.
+ * fights: when it can be hit and fires (seconds, from, to); between them, in the quiet bars, and
+ * before, it has its shield. left: the hits it can still take when each fight is won; it starts
+ * with hits. The little flower alone hits it once a beat, so it always wins, just before the end.
+ * flees: when it leaves, if it was not beaten. every: beats between two things it throws, for each
+ * fight. grows: its height as a part of the window's, by seconds; wide: the most of its width.
+ */
+const SHIP = {
+  fights: [[151, 165.5], [181.6, 211.5]], hits: 68, left: [44, 0], flees: [211.5, 213.8], every: [8, 4],
+  grows: [[115, 0.24], [148, 0.3], [152, 0.38], [181, 0.38], [184, 0.44], [213, 0.5]], wide: 0.94,
+  up: -0.05, // of the height, how far it hovers above the horizon
+  top: 92, // px over it for the score and its own bar
+  weaves: 0.1, // of the width, to each side
+};
+/** Beaten, it shakes and bursts for this many beats, and then explodes on the next one. */
+const SHIP_FALLS = 4;
+/** What it throws are red crosses, failed tests: how many beats one takes to the little flower, from
+ *  how far away it comes (px), its size (px), and how high one has to jump over it (px). */
+const CROSS = { beats: 4, from: 1900, size: 30, high: 60 };
+const RED = [1, 0.16, 0.12];
+/** How far a shot flies along the road, as a part of what can be seen, before it goes for the
+ *  starship, and how long it takes from there (seconds). */
+const BOLT = { from: 0.7, seconds: 0.22 };
 /** The monster: when its mesh is loaded, and how long until the next try if that fails (seconds), its height as parts of the window's height and
  *  width, the smaller one counts, and its place as a part of the width, also in a narrow window. */
-const MONSTER = { loads: 150, retry: 10, tall: [0.16, 0.21], home: [0.33, 0.17] };
+const MONSTER = { loads: 95, retry: 10, tall: [0.16, 0.21], home: [0.33, 0.17] };
 /** Below this width (CSS pixels) there is only room for one on each side of the little flower. */
 const NARROW = 700;
 /** Where the fireworks peak, marked on the seek bar (seconds). */
@@ -258,6 +282,8 @@ const POLLEN = { points: 5, food: 1 };
 const COIN = { points: 10, food: 2 };
 const STOMP = { points: 25, food: 3 };
 const SHOT = { points: 50, food: 3 };
+const SHIP_HIT = { points: 10, food: 0 };
+const SHIP_BEATEN = { points: 1000, food: 10 };
 const CRASH_FOOD = 4;
 const FULL = 345;
 /** Every so many things in a row without a crash multiply the points once more, up to a most.
@@ -498,6 +524,7 @@ function build() {
     // After a jump in the song, or with a new edge, everything is as it would be there.
     way = [{ from: -Infinity, has }];
     for (const flower of flowers) if (!isComing(flower)) flower.ahead = waitingPlace(flower);
+    if (jumped) resetShip();
   } else if (way.at(-1).has !== has) {
     way = [...way.slice(-2), { from: Math.ceil(walk / 2 + sight() / cellWidth) + 1, has }];
   }
@@ -510,6 +537,8 @@ const isJump = (cell) => isObstacle(cell) || cell === firstJump;
 const cellX = (cell) => width / 2 + (cell - walk / 2) * cellWidth;
 
 // ---------------------------------------------------------------- camera
+
+let monster = null; // the walking one and the starship, once they are loaded
 
 /** Where the camera should be at a time in the song. With reduced motion it stays put. */
 const viewAt = (t) => (REDUCED.matches ? 0
@@ -689,7 +718,7 @@ const isShow = () => song.paused && time === 0;
 function reward({ points, food }) {
   if (isShow()) return;
   game.food = Math.min(FULL, game.food + food);
-  hero.gulp = 1;
+  if (food) hero.gulp = 1;
   game.streak = hero.steered ? game.streak + 1 : 0;
   const won = points * times();
   game.score += won;
@@ -750,7 +779,7 @@ const hero = {
   within: 0, // the width of the garden at its last step
 };
 let shots = [];
-const keys = { left: false, right: false, down: false, fire: false, mouse: false, fired: null, last: -Infinity, jumpAsked: -Infinity };
+const keys = { left: false, right: false, down: false, fire: false, mouse: false, fired: null, aimed: null, last: -Infinity, jumpAsked: -Infinity };
 /** Fingers on the garden, by pointer id, and how far they still have to drag the flower. */
 const fingers = new Map();
 let drag = 0;
@@ -823,7 +852,199 @@ function moveShots(dt) {
       break;
     }
   }
+  if (isShipThere() && !ship.falls && time > SHIP.fights[0][0]) {
+    for (const shot of shots) {
+      if (shot.x === Infinity || shot.x < width / 2 + sight() * BOLT.from) continue;
+      const { x, y, s } = project(shot.x, shot.up, shot.z);
+      if (s) ship.bolts.push({ x, y, age: 0, aim: random(0.3, -0.3) });
+      shot.x = Infinity;
+    }
+  }
   shots = shots.filter((shot) => shot.x < width / 2 + sight() + 60 * size);
+}
+
+// ---------------------------------------------------------------- the starship
+
+const ship = {
+  hits: SHIP.hits, falls: 0, gone: 0, // falls and gone: the time in the song when it explodes, and when it did
+  flash: 0, shield: 0, x: 0, y: 0, tall: 0, roll: 0, // the middle of it on the screen, its height
+  bolts: [], crosses: [], sparked: 0,
+};
+
+/** Only from behind there is a road for it to be at the end of. */
+const isShipThere = () => edition === '' && monster && !ship.gone && view > 0.01 && time < SHIP.flees[1];
+/** The fight that goes on now, or -1. */
+const fightNow = () => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => time >= from && time < to && ship.hits > SHIP.left[i]));
+
+/** After a jump in the song, it is as if the little flower had fought alone until there. */
+function resetShip() {
+  const hits = SHIP.fights.reduce((left, [from, to], i) => (time > from
+    ? Math.max(SHIP.left[i], Math.round(left - Math.max(0, beatAt(Math.min(time, to)) - beatAt(from)))) : left), SHIP.hits);
+  Object.assign(ship, { hits: Math.max(1, hits), falls: 0, gone: 0, flash: 0, bolts: [], crosses: [] });
+  // Near the end of its fight it is gone already.
+  if (!hits) ship.gone = Math.max(0.001, time - 10);
+}
+
+/** A shot arrives. */
+function hitShip({ x, y }) {
+  const fight = fightNow();
+  const { wait, step: at, chord } = onGrid(SHOT_GRID);
+  sound.clang(wait, chord, at, fight >= 0);
+  const many = fight >= 0 ? 14 : 5;
+  for (let i = 0; i < many; i++) {
+    const a = random(TAU);
+    const fast = random(260, 60) * size;
+    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), fight >= 0 ? pickHue() : WHITE, 2.6, 120, 1.2);
+  }
+  if (fight < 0) {
+    ship.shield = 1;
+    return;
+  }
+  ship.hits--;
+  ship.flash = 1;
+  reward(SHIP_HIT);
+  if (ship.hits > 0) return;
+  // It goes down for a bar, and explodes on a beat.
+  const beat = Math.min(BEATS.length - 1, Math.ceil(beatAt(time)) + SHIP_FALLS);
+  ship.falls = BEATS[beat];
+  ship.crosses = [];
+  ship.sparked = time;
+  sound.strike(ship.falls - time, CHORDS[Math.floor(beat / 4)]);
+}
+
+/** It explodes, in fireworks. */
+function explodeShip() {
+  const { x, y, tall } = ship;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 5) * TAU;
+    const out = i < 5 ? tall * 0.55 : 0;
+    burst({ target: { x: x + Math.cos(a) * out * 1.4, y: y + Math.sin(a) * out * 0.7 }, kind: i, petals: 8, power: i < 5 ? 0.6 : 1.2, hue: hueDrift + i * 0.17, angle: a });
+  }
+  ship.gone = ship.falls;
+  ship.falls = 0;
+  ship.bolts = [];
+  reward(SHIP_BEATEN);
+}
+
+/** It throws a cross on some beats of a fight, along the lane the little flower is in. */
+function armShip(index) {
+  const fight = fightNow();
+  if (fight < 0 || !isShipThere() || index % SHIP.every[fight] || BEATS[index + CROSS.beats] > SHIP.fights[fight][1]) return;
+  ship.crosses.push({ due: index + CROSS.beats, lane: heroLane(), passed: false, x: ship.x, y: ship.y });
+  sound.hurl(0);
+}
+
+/** Where a cross is: it comes out of the monster's mouth and down onto the road. */
+function crossPlace({ due, lane, x, y }) {
+  const p = 1 - (due - beatAt(time)) / CROSS.beats; // 1 when it is there
+  const road = project(hero.x + (1 - p) * CROSS.from * size, CROSS.size * size * 1.2, laneZ(lane));
+  const down = smooth(p * 2.2);
+  return { p, x: mix(x, road.x, down), y: mix(y, road.y, down), s: mix(0.25, road.s, down) };
+}
+
+function moveShip(dt, music, jump) {
+  ship.flash = ease(ship.flash, 0, 9, dt);
+  ship.shield = ease(ship.shield, 0, 4, dt);
+  if (!isShipThere()) {
+    ship.bolts = [];
+    ship.crosses = [];
+    return;
+  }
+  const calm = smooth((time - SHIP.fights[0][0]) / 3) * (ship.falls ? 0.3 : 1);
+  const sway = Math.sin((music.beat * Math.PI) / 8);
+  const flees = smooth((time - SHIP.flees[0]) / (SHIP.flees[1] - SHIP.flees[0])) * (ship.falls ? 0 : 1);
+  ship.tall = Math.min(height * along(SHIP.grows, time), (width * SHIP.wide) / SHIP_SHAPE, camera.horizon - height * SHIP.up - SHIP.top);
+  ship.x = width / 2 + width * SKY_TURN - sky + sway * width * SHIP.weaves * calm;
+  ship.y = camera.horizon - height * SHIP.up - ship.tall / 2 + Math.sin(clock * 1.7) * 5 * size - flees * height;
+  // It leans into its curves.
+  ship.roll = -Math.cos((music.beat * Math.PI) / 8) * 0.13 * calm;
+  if (ship.falls) {
+    ship.x += Math.sin(clock * 60) * 6 * size;
+    ship.roll += Math.sin(clock * 9) * 0.12;
+    if (time - ship.sparked > BEAT_SECONDS / 2) {
+      ship.sparked = time;
+      burst({ target: { x: ship.x + random(0.8, -0.8) * ship.tall, y: ship.y + random(0.35, -0.35) * ship.tall }, kind: DAISY, petals: 7, power: 0.3, hue: pickHue(), angle: 0 });
+    }
+    if (time >= ship.falls) {
+      explodeShip();
+      return;
+    }
+  }
+  // The more it was hit, the more it burns.
+  const hurt = 1 - ship.hits / SHIP.hits;
+  if (!song.paused && Math.random() < hurt * dt * 40) {
+    addSpark(ship.x + random(1, -1) * ship.tall, ship.y + random(0.2, -0.2) * ship.tall, random(30, -30), random(-20, -90) * size, random(1, 0.4), random(0.12), 1.2, -30, 0.9);
+  }
+
+  for (const bolt of ship.bolts) {
+    bolt.age += dt;
+    if (bolt.age >= BOLT.seconds) hitShip({ x: ship.x + bolt.aim * ship.tall, y: ship.y + bolt.aim * 0.4 * ship.tall });
+  }
+  ship.bolts = ship.falls ? [] : ship.bolts.filter((bolt) => bolt.age < BOLT.seconds);
+
+  for (const cross of ship.crosses) {
+    const { p } = crossPlace(cross);
+    if (p < 1 || cross.passed) continue;
+    cross.passed = true;
+    if (Math.abs(laneZ(cross.lane) - hero.z) > camera.lane * 0.5 || hero.air * jump > CROSS.high * size) continue;
+    crash();
+    const at = project(hero.x, CROSS.size * size, hero.z);
+    for (let i = 0; i < 40; i++) addSpark(at.x, at.y, random(300, -300) * size, random(60, -340) * size, random(1, 0.4), random(0.06, -0.03), 1.6, 420, 1);
+  }
+  ship.crosses = ship.crosses.filter(({ due }) => beatAt(time) < due + 0.5);
+}
+
+/** The lane the little flower goes to by itself, out of the way of a cross. */
+function dodge(lane) {
+  const beat = beatAt(time);
+  const isHit = (at) => ship.crosses.some((cross) => !cross.passed && cross.due - beat < 1.8 && cross.lane === MIDDLE_LANE - at);
+  if (!isHit(lane)) return lane;
+  return lane > 0 ? lane - 1 : lane + 1;
+}
+
+/** The starship with its shield, and over it how much it can still take. */
+function drawShip(music) {
+  const { x, y, tall } = ship;
+  const wide = tall * SHIP_SHAPE;
+  if (x - wide / 2 > width) return;
+  const look = { turn: clamp((pointer.x - x) / width, -0.5, 0.5) * 0.3 * pointer.pull - ship.roll * 0.8, roll: ship.roll, colorful: amountOf(COLORFUL), flash: ship.flash * 0.55 };
+  screen.picture(x - wide / 2, y - tall / 2, wide, tall, (across, down) => monster.ship(look, across, down));
+  // The fire of its engine, longer on the beat.
+  for (let i = -3; i <= 3; i++) {
+    const long = tall * (0.05 + 0.09 * music.pulse + 0.04 * Math.random()) * (1 - Math.abs(i) / 5);
+    const from = y + tall * 0.44;
+    stroke(x + i * tall * 0.035, from, x + i * tall * 0.035, from + long / 2, x + i * tall * 0.03, from + long, [1, 0.6, 0.2], 0.8);
+  }
+  if (time < SHIP.fights[0][0]) return;
+  if (fightNow() < 0 && !ship.falls) drawRing(x, y, wide * 0.52, [0.5, 0.8, 1], 0.25 + 0.2 * music.pulse + ship.shield);
+  const bar = Math.min(wide * 0.6, width * 0.5);
+  const left = ship.hits / SHIP.hits;
+  const top = y - tall / 2 - 10;
+  const line = (from, to, rgb, light) => {
+    for (const dy of [-2, 1]) screen.curve(x + (from - 0.5) * bar, top + dy, x + ((from + to) / 2 - 0.5) * bar, top + dy, x + (to - 0.5) * bar, top + dy, ...rgb, light);
+  };
+  line(0, 1, [1, 1, 1], 0.12);
+  if (left > 0) line(0, left, left > 0.35 ? GREEN : RED, 1);
+}
+
+/** What flies between the two of them, in front of the road. */
+function drawFight(music) {
+  if (!isShipThere()) return;
+  for (const { x, y, age, aim } of ship.bolts) {
+    const p = age / BOLT.seconds;
+    const [toX, toY] = [ship.x + aim * ship.tall, ship.y + aim * 0.4 * ship.tall];
+    const [a, b] = [Math.max(0, p - 0.3), p];
+    screen.curve(mix(x, toX, a), mix(y, toY, a), mix(x, toX, (a + b) / 2), mix(y, toY, (a + b) / 2), mix(x, toX, b), mix(y, toY, b), 1, 1, 1, 1);
+  }
+  for (const cross of ship.crosses) {
+    const { x, y, s, p } = crossPlace(cross);
+    if (!s) continue;
+    const arm = CROSS.size * size * s * (1 + 0.25 * music.pulse);
+    const light = clamp(1.3 - Math.max(0, p - 1) * 4);
+    for (const off of [-0.18, 0, 0.18]) {
+      for (const side of [-1, 1]) screen.curve(x - side * arm + off * arm, y - arm, x + off * arm, y, x + side * arm + off * arm, y + arm, ...RED, light);
+    }
+  }
 }
 
 /** A flower that is gone comes again from far ahead, behind the last one on its way. */
@@ -901,7 +1122,11 @@ function steer(dt) {
   if (!firing) keys.fired = null;
   if (!hero.steered) {
     if (foe && Math.abs(foe.headUp - muzzle()) < foe.reach * 0.6 && Math.abs(foe.z - hero.z) < camera.lane * 0.4) shoot();
-    if (view >= 0.3) hero.lane = foe ? MIDDLE_LANE - foe.lane : hero.lane;
+    if (view >= 0.3) hero.lane = dodge(foe ? MIDDLE_LANE - foe.lane : hero.lane);
+    // One shot on every beat for the starship.
+    const beat = Math.floor(beatAt(time));
+    if (isShipThere() && fightNow() >= 0 && beat !== keys.aimed) shoot();
+    keys.aimed = beat;
     hero.jump = 1;
     hero.air = own.air;
     hero.crouch = own.crouch;
@@ -1245,6 +1470,7 @@ function burst(rocket) {
 /** Everything that happens on a beat. */
 function onBeat(index) {
   turnYear(index);
+  armShip(index);
   const due = index + FLIGHT_BEATS;
   if (due >= BEATS.length) return;
   const act = actAt(BEATS[due] + 0.05);
@@ -1308,6 +1534,7 @@ function move(dt, music) {
   const jump = jumpUp();
   moveHero(dt, music, jump);
   moveShots(dt);
+  moveShip(dt, music, jump);
   const sway = Math.sin((music.beat * Math.PI) / 2);
   for (const flower of flowers) {
     flower.x = width / 2 + flower.ahead;
@@ -1645,9 +1872,17 @@ function drawNova(music) {
     drawYear(music);
     return;
   }
+  if (isShipThere()) {
+    drawShip(music);
+    return;
+  }
+  // When it got away, there is nothing left of it.
+  if (monster && !ship.gone && time >= SHIP.flees[1]) return;
   const x = width / 2 + width * SKY_TURN - sky;
   const y = camera.horizon - height * NOVA_UP;
-  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova);
+  const full = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * mix(0.85, 1.1, rush) * amountOf(BUILD.nova)
+    // It is what is left of the starship.
+    * (ship.gone ? smooth((time - ship.gone) / 2) : 1);
   if (view < 0.01 || x - full * 1.3 > width) return;
   const bands = SPECTRUM.length;
   const heart = full * (0.2 + 0.1 * skyLevels[0] + 0.06 * music.pulse);
@@ -1999,7 +2234,6 @@ function drawDeer(deer, music) {
   }
 }
 
-let drawMonster = null; // once it is loaded
 let monsterAsked = false;
 
 /** The Flaky Test Monster walks in from the left and goes along with them, in step with the deer. */
@@ -2007,20 +2241,20 @@ function drawFlaky() {
   const now = sceneTime();
   if (now > MONSTER.loads && !monsterAsked) {
     monsterAsked = true;
-    // Without it, the others walk on alone.
-    loadMonster().then((draw) => { drawMonster = draw; }, (error) => {
+    // Without it, there is a supernova in place of the starship, and the others walk on alone.
+    loadMonster().then((loaded) => { monster = loaded; }, (error) => {
       console.warn(error);
       setTimeout(() => { monsterAsked = false; }, MONSTER.retry * 1000);
     });
   }
   const come = clamp((now - FOREST.monster) / FOREST.walksIn);
-  if (!come || !drawMonster) return;
+  if (!come || !monster) return;
   const tall = Math.min(height * MONSTER.tall[0], width * MONSTER.tall[1]);
   const [wide, high] = [tall * MONSTER_WIDE, tall * MONSTER_HIGH];
   const x = mix(-wide / 2, width * MONSTER.home[width < NARROW ? 1 : 0], 1 - (1 - come) ** 2);
   // While the camera still turns back, it comes down from the horizon with the deer.
   const foot = mix(ground, camera.horizon + 14 * size, view);
-  screen.picture(x - wide / 2, foot - high * MONSTER_FEET, wide, high, (across, down) => drawMonster(strides.others, going, across, down));
+  screen.picture(x - wide / 2, foot - high * MONSTER_FEET, wide, high, (across, down) => monster.walk(strides.others, going, across, down));
 }
 
 /** A flock that crosses the sky, its wings on the beat. */
@@ -2122,6 +2356,7 @@ function draw(dt, music) {
   drawOthers(music);
   drawWay(music);
   drawShots();
+  drawFight(music);
 
   // Grass, in waves that travel across the window once a bar.
   const shift = distance;

@@ -183,6 +183,20 @@ export function createSound(echo, given = null) {
       note({ at, frequency, type: 'square', length: 0.12, loud: 0.16, bright: 3200, slide: 2 });
     },
 
+    /** A shot that hits the starship: short and metallic, or only a tick when it is of no use. */
+    clang(wait, chord, step, hurts) {
+      if (!ready()) return;
+      const at = context.currentTime + wait;
+      note({ at, frequency: pitch(chord, step % 3) / 2, type: 'square', length: hurts ? 0.2 : 0.06, loud: hurts ? 0.3 : 0.12, bright: hurts ? 3600 : 1500, slide: 1.5 });
+    },
+
+    /** The starship throws something. */
+    hurl(wait) {
+      if (!ready()) return;
+      const at = context.currentTime + wait;
+      later(at, drum({ at, from: 240, to: 60, length: 0.45, loud: 0.7 }));
+    },
+
     /** The chord, upward, spread over a few moments. @param {number} spread seconds between notes */
     hit(wait, chord, spread) {
       if (!ready()) return;

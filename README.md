@@ -617,9 +617,15 @@ are there and at 3:01, marked `*` on the seek bar.
   how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
   louder it is. They stay in place until the view turns, and then move to the left with it.
-- **Supernova:** the turn brings it into view, above the end of the road: a large round equalizer
-  that sends out a ring of light on every beat. It is
-  what they fly to at warp speed, and leaves again to the right when the view turns back.
+- **Starship (standard edition):** the turn brings it into view, above the end of the road: a giant
+  Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
+  flowers flies on to it: 10 points a hit, and the bar over it shows what it can still take. On the
+  beat it throws red crosses, failed tests, along the daisy's lane: change the lane or jump over them, or it
+  counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. Beaten, it goes down for a bar and
+  explodes on a beat, for 1000 points. The daisy alone beats it at about 3:26, a player who keeps
+  shooting sooner; if it is still there at 3:31, it gets away. With reduced motion there is no starship.
+- **Supernova:** it is what is left of the starship: a large round equalizer
+  that sends out a ring of light on every beat, and leaves to the right when the view turns back.
 - **Speed:** it walks at first, one step per beat, and runs from 0:34, when the melody sets off.
   The larger the daisy, the longer its strides: it takes fewer steps, still on the beat.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
@@ -632,8 +638,8 @@ are there and at 3:01, marked `*` on the seek bar.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
-- **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
-  is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+- **Christmas edition:** the switch on the start screen puts a Christmas tree where the starship
+  is, without a fight: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The last words are “Merry Xmas!”. The address then ends in `?christmas`, so a link
   opens this edition.

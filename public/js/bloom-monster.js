@@ -1,7 +1,8 @@
 /**
- * The Flaky Test Monster that walks along at the end of the ASCII garden: the low-poly mesh of
- * the start page (ascii-monster.js), with legs and arms that swing. It gives light and color for
- * the samples of the garden's screen, which picks the characters itself.
+ * The Flaky Test Monster in the ASCII garden, twice: the small one that walks along at the end,
+ * with legs and arms that swing, and the giant starship to fight, the monster with a hull, wings
+ * and engines. Both are made of the low-poly mesh of the start page (ascii-monster.js). They give
+ * light and color for the samples of the garden's screen, which picks the characters itself.
  */
 
 import { decodeMesh, rasterBuffers, rasterize } from './ascii-monster.js';
@@ -47,18 +48,116 @@ const INSIDE = 0.22;
 const TAU = Math.PI * 2;
 const clamp = (x) => Math.min(1, Math.max(0, x));
 
-/** Loads the mesh. @returns {Promise<(step: number, going: number, across: number, down: number) => Float32Array>}
- *  a function that draws a moment of its walk: step counts pairs of steps, going is 0 when it
- *  stands and 1 when it walks, and the picture has across x down samples of red, green, blue and
- *  how much of the sample is covered, all from 0 to 1 */
-export async function loadMonster() {
-  const response = await fetch(MESH_URL);
-  if (!response.ok) throw new Error(`The monster did not load: ${response.status}`);
-  const rest = decodeMesh(await response.arrayBuffer());
-  const mesh = { ...rest, positions: new Float32Array(rest.positions.length) };
-  const colors = Array.from(rest.tones, (tone) => PARTS.find(([from]) => tone >= from)[1]);
+/** The starship: its picture in the units of the mesh, and where the monster's legs are cut off. */
+const SHIP_WIDE = 2.5;
+const SHIP_HIGH = 1.16;
+/** The width of the starship's picture as a part of its height. */
+export const SHIP_SHAPE = SHIP_WIDE / SHIP_HIGH;
+const WAIST = -0.29;
+/** Its own parts: steel, and the mouths of the engines and guns, which shine by themselves. */
+const STEEL = [0.62, 0.7, 0.86];
+const FIRE = [1, 0.42, 0.12];
+const PART_TONE = 0.6;
+/** It is large enough for shades: deep shadows, and dark edges between its parts. */
+const SHADOW = 0.36;
+const DARKEST = 0.1;
+const STEEP = 1.3;
+
+/** A solid between two rings of points, closed at both ends. @returns {number[][][]} triangles */
+function solid(near, far) {
+  const n = near.length;
+  const middle = [...near, ...far].reduce((sum, point) => sum.map((v, k) => v + point[k] / (2 * n)), [0, 0, 0]);
+  const triangles = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    triangles.push([near[i], near[j], far[j]], [near[i], far[j], far[i]]);
+    if (i > 1) triangles.push([near[0], near[i - 1], near[i]], [far[0], far[i - 1], far[i]]);
+  }
+  // Every triangle has to be seen from outside.
+  return triangles.map(([a, b, c]) => {
+    const [u, v] = [b, c].map((point) => point.map((value, k) => value - a[k]));
+    const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const out = normal.reduce((sum, value, k) => sum + value * ((a[k] + b[k] + c[k]) / 3 - middle[k]), 0);
+    return out < 0 ? [a, c, b] : [a, b, c];
+  });
+}
+
+/** What the monster needs to fly, as [triangles, color, whether it shines]. */
+function shipParts() {
+  const ring = (count, point) => Array.from({ length: count }, (_, i) => point((i / count) * TAU));
+  const level = (radius, y) => ring(14, (a) => [Math.cos(a) * radius, y, Math.sin(a) * radius * 0.7]);
+  const parts = [
+    // The hull it sits in, like a bowl with a rim, and the engine under it.
+    [solid(level(0.44, -0.27), level(0.48, -0.32)), STEEL, false],
+    [solid(level(0.48, -0.32), level(0.2, -0.46)), STEEL, false],
+    [solid(level(0.16, -0.46), level(0.12, -0.5)), FIRE, true],
+  ];
+  for (const side of [-1, 1]) {
+    // Larger pupils, or they would be lost between the characters, and brows that mean it.
+    const pupil = (z) => ring(10, (a) => [side * 0.066 + Math.cos(a) * 0.04, 0.212 + Math.sin(a) * 0.045, z]);
+    parts.push([solid(pupil(0.24), pupil(0.2)), [0, 0, 0], true]);
+    const brow = (z) => [[0.005, 0.225], [0.17, 0.3], [0.17, 0.35], [0.005, 0.29]].map(([x, y]) => [side * x, y, z]);
+    parts.push([solid(brow(0.27), brow(0.16)), PARTS[1][1], false]);
+    // A wing from the back out and down, thinner toward its end, and a fin on it.
+    const wing = (x, high, low, front, back) => [[side * x, high, front], [side * x, low, front], [side * x, low, back], [side * x, high, back]];
+    parts.push([solid(wing(0.2, 0.1, -0.14, 0, -0.2), wing(1.04, -0.12, -0.2, 0.02, -0.14)), STEEL, false]);
+    parts.push([solid(wing(0.98, 0.2, -0.36, -0.04, -0.14), wing(1.05, 0.26, -0.42, -0.06, -0.12)), STEEL, false]);
+    // A gun at the end of the wing and one halfway.
+    for (const [x, y, radius] of [[1.02, -0.16, 0.1], [0.62, -0.1, 0.07]]) {
+      const round = (r, z) => ring(8, (a) => [side * x + Math.cos(a) * r, y + Math.sin(a) * r, z]);
+      parts.push([solid(round(radius, 0.2), round(radius * 0.8, -0.2)), STEEL, false]);
+      parts.push([solid(round(radius * 0.55, 0.22), round(radius * 0.55, 0.19)), FIRE, true]);
+    }
+  }
+  return parts;
+}
+
+/** Makes what turns a mesh into samples: red, green, blue (as strong as they are covered) and how
+ *  much of the sample is covered, all from 0 to 1. */
+function painter(mesh, [wide, high]) {
   let buffers = null;
   let picture = null;
+  /** light gives the color of a fine sample in out, from the triangle and whether it is on an edge. */
+  return (view, across, down, light) => {
+    const [width, height] = [across * FINE, down * FINE];
+    if (picture?.length !== across * down * 4 || buffers.width !== width) {
+      buffers = { ...rasterBuffers(mesh, width * height), width };
+      picture = new Float32Array(across * down * 4);
+    }
+    rasterize(mesh, view, { width, height, scaleX: width / wide, scaleY: height / high }, buffers);
+    picture.fill(0);
+    const { ids, shades } = buffers;
+    const rgb = [0, 0, 0];
+    for (let at = 0; at < ids.length; at++) {
+      const id = ids[at];
+      if (id < 0) continue;
+      const out = (Math.floor(at / width / FINE) * across + Math.floor((at % width) / FINE)) * 4;
+      light(rgb, id, at, buffers, shades);
+      for (let k = 0; k < 3; k++) picture[out + k] += rgb[k] / FINE ** 2;
+      picture[out + 3] += 1 / FINE ** 2;
+    }
+    return picture;
+  };
+}
+
+/** Whether a sample is in front of the one at other, or that one is empty. */
+const isFront = ({ ids, depths }, at, other) => !(ids[other] >= 0) || depths[at] - depths[other] > EDGE_DEPTH;
+/** Whether it is behind it. */
+const isBehind = ({ ids, depths }, at, other) => ids[other] >= 0 && depths[other] - depths[at] > EDGE_DEPTH;
+const isEdge = (test, buffers, at) => [-EDGE, EDGE, -EDGE * buffers.width, EDGE * buffers.width].some((off) => test(buffers, at, at + off));
+
+const colorsOf = (tones) => Array.from(tones, (tone) => PARTS.find(([from]) => tone >= from)[1]);
+
+/**
+ * The small monster.
+ * @returns {(step: number, going: number, across: number, down: number) => Float32Array} draws a
+ *   moment of its walk: step counts pairs of steps, going is 0 when it stands and 1 when it walks,
+ *   and the picture has across x down samples, see painter()
+ */
+function createWalker(rest) {
+  const mesh = { ...rest, positions: new Float32Array(rest.positions.length) };
+  const colors = colorsOf(rest.tones);
+  const paint = painter(mesh, [WIDE, HIGH]);
 
   /** Puts arms and legs where they are at this step. */
   function pose(step, going) {
@@ -96,26 +195,70 @@ export async function loadMonster() {
     return swing;
   }
 
-  return function draw(step, going, across, down) {
-    const [width, height] = [across * FINE, down * FINE];
-    if (picture?.length !== across * down * 4) {
-      buffers = rasterBuffers(mesh, width * height);
-      picture = new Float32Array(across * down * 4);
-    }
+  return (step, going, across, down) => {
     const swing = pose(step, going);
-    rasterize(mesh, { yaw: YAW + swing * TURN, pitch: PITCH }, { width, height, scaleX: width / WIDE, scaleY: height / HIGH }, buffers);
-    picture.fill(0);
-    const { ids, depths } = buffers;
-    const isFront = (at, other) => !(ids[other] >= 0) || depths[at] - depths[other] > EDGE_DEPTH;
-    for (let at = 0; at < ids.length; at++) {
-      const id = ids[at];
-      if (id < 0) continue;
-      const edge = isFront(at, at - EDGE) || isFront(at, at + EDGE) || isFront(at, at - EDGE * width) || isFront(at, at + EDGE * width);
-      const out = (Math.floor(at / width / FINE) * across + Math.floor((at % width) / FINE)) * 4;
-      const lit = edge || rest.tones[id] === 1 ? 1 : INSIDE;
-      for (let k = 0; k < 3; k++) picture[out + k] += (colors[id][k] * lit) / FINE ** 2;
-      picture[out + 3] += 1 / FINE ** 2;
-    }
-    return picture;
+    return paint({ yaw: YAW + swing * TURN, pitch: PITCH }, across, down, (rgb, id, at, buffers) => {
+      const lit = rest.tones[id] === 1 || isEdge(isFront, buffers, at) ? 1 : INSIDE;
+      for (let k = 0; k < 3; k++) rgb[k] = colors[id][k] * lit;
+    });
   };
+}
+
+/**
+ * The starship, which looks at the viewer.
+ * @returns {(look: { turn: number, roll: number, colorful: number, flash: number }, across: number,
+ *   down: number) => Float32Array} draws it: turn and roll in radians, colorful from 0 (gray) to 1,
+ *   flash from 0 to 1 (all white); the picture is as in createWalker()
+ */
+function createShip({ positions, indices, tones }) {
+  // Without the legs, for which there is the hull.
+  const kept = [...tones.keys()].filter((t) => [0, 1, 2].some((k) => positions[indices[t * 3 + k] * 3 + 1] > WAIST));
+  const colors = kept.map((t) => colorsOf([tones[t]])[0]);
+  const shines = kept.map((t) => tones[t] === 1);
+  const points = [...positions];
+  const corners = kept.flatMap((t) => [...indices.subarray(t * 3, t * 3 + 3)]);
+  const allTones = kept.map((t) => tones[t]);
+  for (const [triangles, color, shining] of shipParts()) {
+    for (const triangle of triangles) {
+      for (const point of triangle) {
+        corners.push(points.length / 3);
+        points.push(...point);
+      }
+      colors.push(color);
+      shines.push(shining);
+      allTones.push(PART_TONE);
+    }
+  }
+  const rest = Float32Array.from(points);
+  const mesh = { positions: new Float32Array(rest.length), indices: Uint16Array.from(corners), tones: Float32Array.from(allTones) };
+  const paint = painter(mesh, [SHIP_WIDE, SHIP_HIGH]);
+  return ({ turn, roll, colorful, flash }, across, down) => {
+    const [c, s] = [Math.cos(roll), Math.sin(roll)];
+    for (let i = 0; i < rest.length; i += 3) {
+      mesh.positions[i] = rest[i] * c - rest[i + 1] * s;
+      mesh.positions[i + 1] = rest[i] * s + rest[i + 1] * c;
+      mesh.positions[i + 2] = rest[i + 2];
+    }
+    return paint({ yaw: turn, pitch: PITCH }, across, down, (rgb, id, at, buffers, shades) => {
+      const tone = mesh.tones[id];
+      const shade = tone ? clamp((shades[id] / tone - SHADOW) / (1 - SHADOW)) : 0;
+      let lit = DARKEST + (1 - DARKEST) * shade ** STEEP;
+      if (shines[id]) lit = Math.max(lit, 0.85);
+      else if (isEdge(isBehind, buffers, at)) lit = 0;
+      const [r, g, b] = colors[id];
+      const gray = Math.max(r, g, b) * 0.8;
+      for (let k = 0; k < 3; k++) {
+        const own = (gray + (colors[id][k] - gray) * colorful) * lit;
+        rgb[k] = own + (1 - own) * flash;
+      }
+    });
+  };
+}
+
+/** Loads the mesh. @returns {Promise<{ walk: Function, ship: Function }>} see createWalker() and createShip() */
+export async function loadMonster() {
+  const response = await fetch(MESH_URL);
+  if (!response.ok) throw new Error(`The monster did not load: ${response.status}`);
+  const mesh = decodeMesh(await response.arrayBuffer());
+  return { walk: createWalker(mesh), ship: createShip(mesh) };
 }
