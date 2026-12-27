@@ -32,6 +32,12 @@ const OPENING_PART = 0.5;
 /** How long a "+50" is seen (seconds), and how far it rises. */
 const WORD_LIFE = 0.9;
 const WORD_RISE = 48;
+/** Points for a flower that was hit stay longer, and fade only at the end. */
+const HIT_LIFE = 1.4;
+/** Their size, that where a flower was hit, and its black edge (px), as in bloom.css. */
+const WORD_SIZE = 18;
+const HIT_SIZE = 32;
+const HIT_EDGE = 6;
 /** Fades at the start and end of a part of the song (seconds). */
 const FADE_IN = 0.4;
 const FADE_OUT = 1.2;
@@ -67,9 +73,9 @@ export class Picture {
     this.speed = this.midSong ? Math.min(OPENING_FASTER, (length * OPENING_PART) / OPENING_ENDS) : Math.min(1, length / OPENING_ENDS);
   }
 
-  /** A "+50" that rises from a place in the garden. */
-  addWord(text, x, y) {
-    if (this.score) this.words.push({ text, x, y, age: 0 });
+  /** A "+50" that rises from a place in the garden, larger where a flower was hit. */
+  addWord(text, x, y, hit = false) {
+    if (this.score) this.words.push({ text, x, y, hit, age: 0 });
   }
 
   /**
@@ -88,14 +94,24 @@ export class Picture {
     ctx.textBaseline = 'alphabetic';
     // The opening has the picture to itself; the score comes after it.
     const counts = this.title ? scoreAfter(at / this.speed) : 1;
-    this.words = this.words.filter((word) => (word.age += dt) < WORD_LIFE);
+    this.words = this.words.filter((word) => (word.age += dt) < (word.hit ? HIT_LIFE : WORD_LIFE));
     if (this.score && counts) {
       ctx.textAlign = 'center';
-      ctx.font = `700 18px ${this.font}`;
-      for (const { text, x, y, age } of this.words) {
-        ctx.globalAlpha = counts * (1 - (age / WORD_LIFE) ** 2);
-        ctx.fillText(text, x, y - WORD_RISE * (1 - (1 - age / WORD_LIFE) ** 2));
+      for (const { text, x, y, hit, age } of this.words) {
+        const part = age / (hit ? HIT_LIFE : WORD_LIFE);
+        const up = y - WORD_RISE * (1 - (1 - part) ** 2);
+        ctx.globalAlpha = counts * (1 - part ** (hit ? 4 : 2));
+        ctx.font = `700 ${hit ? HIT_SIZE : WORD_SIZE}px ${this.font}`;
+        if (hit) {
+          // The black edge keeps it readable on the burst.
+          ctx.lineWidth = HIT_EDGE;
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#000';
+          ctx.strokeText(text, x, up);
+        }
+        ctx.fillText(text, x, up);
       }
+      ctx.font = `700 ${WORD_SIZE}px ${this.font}`;
       ctx.globalAlpha = counts;
       // Upright, the apps put their own buttons over the top edge.
       ctx.fillText(`score ${score}${times ? ` ${times}` : ''}`, width / 2, height > width * 1.5 ? height * 0.09 : 34);
