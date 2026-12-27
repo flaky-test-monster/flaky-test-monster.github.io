@@ -5,7 +5,7 @@
  * bloom.js loads this module when its video dialog opens.
  */
 
-import { drawOpening, drawThanks, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
+import { drawOpening, drawWish, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
 import { FPS, videoType } from './video-recorder.js';
 
 export { videoType };
@@ -51,8 +51,8 @@ export class Picture {
    * @param {HTMLCanvasElement} canvas what is recorded
    * @param {HTMLCanvasElement} stage the garden's own canvas
    * @param {{ format: keyof FORMATS, title: string, wish: string, score: boolean, font: string, start: number,
-   *   length: number }} options title is ASCII art, or empty for no opening and no thanks; wish is said before
-   *   the thanks, if it is not empty; start and length are those of the part of the song, in seconds
+   *   length: number }} options title is ASCII art, or empty for no opening and no wish; wish is what the
+   *   edition ends with, empty for nothing; start and length are those of the part of the song, in seconds
    */
   constructor(canvas, stage, { format, title, wish, score, font, start, length }) {
     this.size = FORMATS[format];
@@ -111,7 +111,7 @@ export class Picture {
     if (this.title) {
       // In the middle of the song there is a lot behind it.
       drawOpening(ctx, this.size, at / this.speed, { title: this.title, font: this.font, shade: this.midSong });
-      drawThanks(ctx, this.size, time, { wish: this.wish, font: this.font });
+      drawWish(ctx, this.size, time, { wish: this.wish, font: this.font });
     }
     if (light < 1) {
       ctx.globalAlpha = 1 - light;

@@ -588,13 +588,14 @@ are there and at 3:01, marked `*` on the seek bar.
   remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
-  The last seconds and the end screen say “Thx to Valentin!”.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
-  something: pollen (0:08), stars (0:17), the run with obstacles and hills (0:34), the first
+  something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
+  pollen up high, right on the beat when the bass sets in (0:20), the run with obstacles and hills (0:34), the first
   flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
   (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
-  other, birds cross the sky and deer walk along with it, also behind the end screen.
+  other, birds cross the sky and deer walk along with it. Last of all, at 3:49, the Flaky Test Monster comes in
+  from the left and walks along too. They all go on behind the end screen.
 - **Steering:** the daisy walks, jumps and shoots by itself, and its jumps start and land on a
   beat. The first key hands it to you: left and right move it (from behind they change the lane),
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
@@ -605,20 +606,30 @@ are there and at 3:01, marked `*` on the seek bar.
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
   sixteenths; held down, space fires on every half beat. Mute silences them too.
+- **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
 - **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
-  where it was hit. Yellow pollen 5, a coin over an obstacle 10, and
+  where it was hit. Pollen gives 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
-  less of it. Skipping in the song keeps the score, starting it from the beginning resets it, and
+  less of it. Skipping in the song keeps the score, and a starship that is beaten stays beaten; starting it from the beginning resets it, and
   the best score is kept in the browser.
 - **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
   how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
   louder it is. They stay in place until the view turns, and then move to the left with it.
-- **Supernova:** the turn brings it into view, above the end of the road: a large round equalizer
-  that sends out a ring of light on every beat. It is
-  what they fly to at warp speed, and leaves again to the right when the view turns back.
+- **Editions:** the start screen has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
+  Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
+- **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
+  Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
+  flowers flies on to it: 10 points a hit, and the bar over it shows what it can still take. On the
+  beat it throws red crosses, failed tests, along the daisy's lane: change the lane or jump over them, or it
+  counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. Beaten, it goes down for a bar and
+  explodes on a beat, for 1000 points. The daisy alone beats it at about 3:26, a player who keeps
+  shooting sooner; if it is still there at 3:31, it gets away. With reduced motion there is no starship.
+- **Supernova:** in the Supernova Edition it is at the end of the road from the start, without a fight; in the
+  Standard Edition it is what is left of the starship. It is a large round equalizer
+  that sends out a ring of light on every beat, and leaves to the right when the view turns back.
 - **Speed:** it walks at first, one step per beat, and runs from 0:34, when the melody sets off.
   The larger the daisy, the longer its strides: it takes fewer steps, still on the beat.
 - **Camera and warp:** from 1:46 the view slowly turns from the side into a 3D scene, seen from
@@ -640,44 +651,48 @@ are there and at 3:01, marked `*` on the seek bar.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
-- **Christmas edition:** the switch on the start screen puts a Christmas tree where the supernova
-  is: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+- **Christmas Edition:** it puts a Christmas tree where the starship
+  is, without a fight: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
-  deer has a red nose. The address then ends in `?christmas`, so a link
-  opens this edition.
-- **New Year's Eve edition:** the other switch puts the year there, in lights: the old one until
-  2:30, then the next one (in January the one that has just begun). For eight beats the digits that
+  deer has a red nose. The last words are “Merry Xmas!”.
+- **New Year's Edition:** it puts the year there, in lights: the old one until
+  2:30, then the next one (in January the one that has just begun). Until the year is there, all is
+  black and white but for the daisy's yellow heart and the green pollen and coins. From 2:14 on color comes
+  in on the beat, every two bars: one digit of the year after the other, and a step more in everything
+  else each time; the turn at 2:30 brings the last of it. For eight beats the digits that
   change are hit on every beat, glow and shake, with drums and a rush of air; on the first beat of
-  the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. Everything is in
+  the warp they shatter with a boom, a crash and a chord, and the new ones jump out. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
-  The last seconds and the end screen say “Happy New Year!” before the thanks. With
-  reduced motion the fireworks are fewer, and the year is only in them. The address
-  ends in `?newyear`.
+  The last words, in the song and on the end screen, are “Happy New Year!”. With
+  reduced motion the fireworks are fewer, and the year is only in them.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
-  after the song, where that zooms), type flags or tap
-  them in the list, and press Return: `play EliasV2.23b.mp3 --christmas --glow --from 2:31`.
-  `--christmas` and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a
-  time in the song, `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without buttons. The line always shows
-  the switches that are on, also when they were pressed elsewhere; one that is taken out goes off.
-  Without `--from`, a song that plays goes on. `pause` and `help` work too, and `cd ..` goes back to the
-  music page. Tab completes,
-  up and down go through earlier lines, Escape leaves. On the start screen, Return alone plays.
+  after the song, where that zooms), type flags or tap them in the list, and press Return:
+  `play EliasV2.23b.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
+  `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without
+  buttons. The line always shows what is on, also when it was chosen elsewhere; a switch that is
+  taken out goes off, the edition stays until there is another, and the last one typed counts. Without `--from`, a song that plays
+  goes on. `pause` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
+  completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
+  plays.
 - **Save as video:** `--video` on the command line opens a dialog that records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
-  thanks at the end) and the score. A
+  wish at the end of an edition) and the score. A
   video from the middle of the song has a faster opening. It records in real time, so keep the tab
   in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
   **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
   and on the right half to shoot; swipe up jumps too, swipe down
-  ducks. One finger can drag while another taps. A tap also starts the song. The
+  ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
+- **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
-- Browsers usually block sound until a click, so the page starts by itself only where allowed
-  and otherwise shows a play button.
+- Nothing starts by itself: choose the edition, then press play or Return.
+- **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen
+  readers get names for all of them, and read out the edition chosen and the score at the end.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.

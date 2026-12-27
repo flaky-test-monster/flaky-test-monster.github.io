@@ -9,20 +9,23 @@ const SONG = 'EliasV2.23b.mp3';
 const SONG_NAMES = [SONG, 'EliasV2.23b', 'elias2.mp3', 'elias2'].map((name) => name.toLowerCase());
 const PLAY = `play ${SONG}`;
 /**
- * The flags of play. value: what the list puts after a flag that needs one; not: the flag it
- * cannot be together with; once: it does something when the line runs, and is not kept in it.
+ * The flags of play. value: what the list puts after a flag that needs one; edition: the last
+ * one of those counts.
  */
 const FLAGS = {
-  christmas: { about: 'a Christmas tree at the end of the road', not: 'newyear' },
-  newyear: { about: 'the next year, and big fireworks', not: 'christmas' },
+  standard: { about: 'a giant starship to fight', edition: true },
+  supernova: { about: 'a supernova at the end of the road', edition: true },
+  christmas: { about: 'a Christmas tree at the end of the road', edition: true },
+  newyear: { about: 'the next year, and big fireworks', edition: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
-  from: { about: '2:31 is the warp, 3:01 the finale', value: '2:31', once: true },
-  full: { about: 'full screen', once: true },
-  video: { about: 'save it as a video', once: true },
+  from: { about: '2:31 is the warp, 3:01 the finale', value: '2:31' },
+  full: { about: 'full screen' },
+  video: { about: 'save it as a video' },
 };
 /** Keys that do not edit the line, so they do not open the list. */
 const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
+const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
 const COMMANDS = ['play', 'pause', 'help', 'cd'];
 const HELP = 'play [flags] plays the song, pause stops it, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
@@ -47,8 +50,9 @@ export function readFlags(words) {
     }
     if (name === 'help') return { error: HELP };
     if (!Object.hasOwn(FLAGS, name)) return { error: `play: ${word}: no such flag. These are the ones there are:` };
-    const { value, not } = FLAGS[name];
-    if (not && flags[not]) return { error: `play: --${not} or --${name}, one at a time.` };
+    const { value, edition } = FLAGS[name];
+    // The line always has an edition, so one that is typed behind it takes its place.
+    if (edition) for (const other of EDITIONS) delete flags[other];
     const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
     if (!value) {
       if (given !== null) return { error: `play: --${name} takes no value.` };
@@ -65,7 +69,7 @@ export function readFlags(words) {
 export function withFlag(line, name, on) {
   let words = wordsOf(line);
   if (words[0]?.toLowerCase() !== 'play') words = wordsOf(PLAY);
-  const drop = on ? [name, FLAGS[name].not] : [name];
+  const drop = on && FLAGS[name].edition ? EDITIONS : [name];
   const kept = words.filter((word, i) => {
     const flag = flagOf(word);
     // Bare hyphens, or the first letters of this flag at the end, are its unfinished name.
@@ -119,7 +123,8 @@ export function createShell({ form, without, play, pause, leave }) {
     input.style.setProperty('--length', input.value.length);
     const words = wordsOf(input.value);
     const flags = words[0]?.toLowerCase() === 'play' ? words.map(flagOf) : [];
-    for (const { name, key } of keys) key.setAttribute('aria-pressed', flags.includes(name));
+    const edition = flags.findLast((name) => EDITIONS.includes(name));
+    for (const { name, key } of keys) key.setAttribute('aria-pressed', FLAGS[name].edition ? name === edition : flags.includes(name));
   }
 
   function write(line) {

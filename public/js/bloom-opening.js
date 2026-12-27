@@ -1,7 +1,7 @@
 /**
  * The opening of the ASCII garden, as in a cinema trailer: who presents it, and the title. The
- * page draws it over the start of the song, and a video has it too (bloom-export.js). The thanks
- * in the last seconds of the song look the same.
+ * page draws it over the start of the song, and a video has it too (bloom-export.js). The wish
+ * in the last seconds of an edition looks the same.
  */
 
 /**
@@ -11,20 +11,17 @@
 const OPENING = { studio: [0.6, 3.7], presents: [4.1, 6.6], title: [8.1, 13.6] };
 /** When the opening is over (seconds). */
 export const OPENING_ENDS = OPENING.title[1];
-/** The thanks, as [from, to] in the song; the picture of a video goes dark right after it. */
-const THANKS = [235, 242.4];
-/** With a wish before them, such as for the new year, the thanks come from here on. */
-const AFTER_WISH = 238.7;
-/** Where the middle of the words is, as a part of the height, wide and upright. The thanks are
+/** The wish an edition ends with, such as for the new year, as [from, to] in the song; the picture of a video goes dark right after it. */
+const WISH = [235, 242.4];
+/** Where the middle of the words is, as a part of the height, wide and upright. The wish is
  *  higher up: by then the daisy is tall. */
 const OPENING_UP = [0.38, 0.34];
-const THANKS_UP = [0.2, 0.2];
+const WISH_UP = [0.2, 0.2];
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
-const THANKS_WORDS = 'Thx to Valentin!';
-/** The star in the studio's name has the yellow of the daisy's heart. */
-const STAR = '#ffcc1a';
+/** The star in the studio's name has the green of the monster (MONSTER_GREEN in monster-face.js). */
+const STAR = '#2fd12f';
 /** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
 const TITLE_WIDE = [0.62, 0.88];
 const STUDIO_WIDE = [0.42, 0.78];
@@ -54,15 +51,13 @@ export function drawOpening(ctx, size, at, { title, ...look }) {
 /** How much of a card is seen: it fades in and out. */
 const shownAt = (at, [from, to]) => Math.min(clamp((at - from) / FADES), clamp((to - at) / FADES));
 
-/** How much of the thanks is seen at this time in the song, 0 to 1. */
-export const thanksAt = (time) => shownAt(time, THANKS);
+/** How much of the wish is seen at this time in the song, 0 to 1. */
+export const wishAt = (time) => shownAt(time, WISH);
 
-/** Draws a moment of the thanks. time is that in the song, wish are words to show before them, if
- *  any, and the rest is as in drawOpening(). */
-export function drawThanks(ctx, size, time, { wish = '', ...look }) {
-  const [from, to] = THANKS;
-  if (wish) drawCard(ctx, size, time, [from, AFTER_WISH], { words: wish, up: THANKS_UP, ...look });
-  drawCard(ctx, size, time, [wish ? AFTER_WISH : from, to], { words: THANKS_WORDS, up: THANKS_UP, ...look });
+/** Draws a moment of the wish. time is that in the song, wish are the words, empty for none, and
+ *  the rest is as in drawOpening(). */
+export function drawWish(ctx, size, time, { wish, ...look }) {
+  if (wish) drawCard(ctx, size, time, WISH, { words: wish, up: WISH_UP, ...look });
 }
 
 /** Words or a title that fade in and out in the upper half of the picture. */
