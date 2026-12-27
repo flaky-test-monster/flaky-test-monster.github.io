@@ -14,7 +14,8 @@
  * It is seen from the side at first. In the middle of the song the camera slowly swings round
  * behind the flowers, and the flat picture opens into depth (see project()). In the break before
  * the finale it goes round the little flower, which walks and looks around, slowly at first and
- * then like a whirlwind.
+ * then like a whirlwind. After the song the visitor turns it all the way round and zooms (see
+ * lookAround()).
  */
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
@@ -169,6 +170,18 @@ const COLORFUL = [[0, 0], [60, 0], [106, 0.25], [148, 0.4], [151, 1], [214, 1], 
 const FOCUS = 800;
 /** How far the camera stands back behind the middle of the way. */
 const STAND_BACK = 330;
+/** Looking around after the song: how fast held keys turn (radians per second) and zoom (times per
+ *  second), how much of a full turn a drag across the window is, how close and how far it goes, how
+ *  fast the view follows, and for how long the words step back after the last touch (seconds). */
+const LOOK = { turn: 1.5, zoom: 2.2, drag: 0.5, zooms: [0.5, 2.4], follows: 9, back: 3 };
+const LOOK_KEYS = {
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'closer', ArrowDown: 'away', '+': 'closer', '=': 'closer', '-': 'away',
+};
+/** Grass all around, only for looking around: how many blades, and how far it reaches (px). */
+const MEADOW = 700;
+const MEADOW_REACH = 1500;
+/** How far beside the road the deer walk (px). */
+const DEER_BESIDE = 300;
 /** Lanes side by side that the flowers walk in; from the side they look like one. */
 const LANES = 5;
 const MIDDLE_LANE = 2;
@@ -320,6 +333,7 @@ let width = 0;
 let height = 0;
 let flowers = [];
 let blades = [];
+let meadow = [];
 let stars = [];
 let dust = []; // tiny stars between them, only points
 const skyLevels = SPECTRUM.map(() => 0);
@@ -332,17 +346,26 @@ let lastBeat = -1;
 let soak = 0;
 let size = 1; // scale of everything for the window
 let ground = 0; // height of the ground on the screen
-let view = 0; // 0 from the side, 1 from behind
-let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0, turned: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0 };
+let swung = 0; // by the song: 0 from the side, 1 from behind
+let view = 0; // how much depth there is: as much as it has turned, or all of it while looking around
+let camera = {
+  cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, eye: 0, lane: 0, zoom: 1, rest: 1,
+  turned: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0,
+};
 let orbit = 0; // how far the camera has gone round the little flower, as an angle
 let orbiting = 0; // 0 to 1 while it does
 let spin = 0; // how far it went in this frame
+/** Looking around after the song. depth: how much of it there is, 0 to 1; yaw and zoom follow
+ *  toYaw and toZoom; used: since when nobody has touched it. */
+const gaze = { on: false, depth: 0, yaw: 0, toYaw: 0, zoom: 1, toZoom: 1, used: -Infinity };
+const lookKeys = new Set(); // that are held, by what they do
 let walk = 0; // how far the little flower has walked, in beats, in step with the music
 let step = 0; // the whole part of walk
 let going = 0; // 0 standing, 1 walking
 let pace = 1; // width of a cell compared to the start
 let cellWidth = CELL; // width of a cell on the screen, from the side
 let distance = 0; // way covered on the screen, for what has no place in a cell
+let farDistance = 0; // the same for what is far off, which stays in place while looking around
 let cadence = 1; // steps per beat
 let running = 0; // how much of a run they are
 let run = 0; // 0 walking, 1 racing
@@ -425,6 +448,9 @@ function plant() {
   }).sort((a, b) => a.depth - b.depth);
   blades = Array.from({ length: Math.round(width / 5) }, (_, i) => ({
     x: i * 5 + random(4), across: random(2.6, -2.6), tall: random(24, 6) * size * (0.7 + 0.3 * Math.sin(i * 0.09)), phase: random(TAU), shade: random(0.34, 0.14),
+  }));
+  meadow = Array.from({ length: MEADOW }, () => ({
+    x: random(MEADOW_REACH, -MEADOW_REACH), z: random(MEADOW_REACH, -MEADOW_REACH), tall: random(26, 8), phase: random(TAU), shade: random(0.6, 0.25),
   }));
   dust = Array.from({ length: Math.round((width * height) / 11000) }, () => ({
     x: random(width), y: random(height * 0.7), phase: random(TAU), shade: random(0.3, 0.1),
@@ -514,38 +540,88 @@ function moveOrbit() {
   orbiting = on ? smooth(Math.min(beat - from, to - beat) / ORBIT_FADE) : 0;
 }
 
+/** Turns and zooms the view as the keys ask, and back to the side when a new game starts. */
+function lookAround(dt) {
+  if (!ended) {
+    lookKeys.clear();
+    if (gaze.on) {
+      // Back the short way, however often it went round.
+      gaze.yaw = Math.atan2(Math.sin(gaze.yaw), Math.cos(gaze.yaw));
+      gaze.on = false;
+      gaze.toYaw = 0;
+      gaze.toZoom = 1;
+    }
+  }
+  const turn = lookKeys.has('right') - lookKeys.has('left');
+  const zoom = lookKeys.has('closer') - lookKeys.has('away');
+  if (turn || zoom) lookBy(turn * LOOK.turn * dt, LOOK.zoom ** (zoom * dt));
+  gaze.yaw = ease(gaze.yaw, gaze.toYaw, LOOK.follows, dt);
+  gaze.zoom = ease(gaze.zoom, gaze.toZoom, LOOK.follows, dt);
+  gaze.depth = ease(gaze.depth, gaze.on ? 1 : 0, 3.5, dt);
+  if (!gaze.on && gaze.depth < 0.002) Object.assign(gaze, { depth: 0, yaw: 0, zoom: 1 });
+  document.body.classList.toggle('looking', gaze.on && clock - gaze.used < LOOK.back);
+}
+
+/** @param {number} yaw how much further to the right @param {number} [zoom] how many times closer */
+function lookBy(yaw, zoom = 1) {
+  gaze.on = true;
+  gaze.used = clock;
+  gaze.toYaw += yaw;
+  gaze.toZoom = clamp(gaze.toZoom * zoom, ...LOOK.zooms);
+}
+
 function moveCamera(dt) {
   moveOrbit();
-  view = ease(view, viewAt(time), 1.6, dt);
-  if (view < 0.0005) view = 0;
+  swung = ease(swung, viewAt(time), 1.6, dt);
+  if (swung < 0.0005) swung = 0;
+  lookAround(dt);
+  view = Math.max(swung, gaze.depth);
   // From behind, the pointer looks around a little.
-  const yaw = view * (Math.PI / 2 + (pointer.x / width - 0.5) * 0.22 * pointer.pull);
+  const byPointer = swung * (Math.PI / 2 + (pointer.x / width - 0.5) * 0.22 * pointer.pull);
+  const yaw = byPointer + gaze.yaw;
+  // At warp speed, a wider lens, the wider the faster: what is near rushes past.
+  const near = view / mix(FOCUS, FOCUS * mix(0.72, 0.5, rush), warp);
+  const rest = 1 / (1 + STAND_BACK * view * near); // the scale in the middle without any zoom
+  const back = gaze.zoom === 1 || !near ? STAND_BACK * view : (1 / (rest * gaze.zoom) - 1) / near;
+  const horizon = height * (0.47 + 0.05 * swung * pointer.pull * (0.5 - pointer.y / height));
+  const eye = ground - horizon;
+  // Zooming keeps the little flower, not its feet, where it is in the window.
+  const middle = (hero.leg + hero.tall) * 0.55;
   camera = {
-    cos: Math.cos(yaw + orbit), sin: Math.sin(yaw + orbit),
+    cos: Math.cos(yaw + orbit), sin: Math.sin(yaw + orbit), near, back, eye, rest, zoom: gaze.zoom,
     // Away from the end of the road, by the pointer and on the way round.
-    turned: yaw - (view * Math.PI) / 2 + orbit,
+    turned: byPointer - (swung * Math.PI) / 2 + orbit,
     // It goes round the little flower, which stays at its place on the screen, in any lane.
-    pivot: hero.z, pivotRight: -hero.z * Math.sin(yaw), pivotAway: hero.z * Math.cos(yaw),
+    pivot: hero.z, pivotRight: -hero.z * Math.sin(byPointer), pivotAway: hero.z * Math.cos(byPointer),
     // Which way the road leads on the screen: 1 to the right, -1 to the left, 0 away or closer.
-    ahead: -Math.sin(orbit),
-    // At warp speed, a wider lens, the wider the faster: what is near rushes past.
-    near: view / mix(FOCUS, FOCUS * mix(0.72, 0.5, rush), warp), back: STAND_BACK * view,
+    ahead: gaze.depth ? Math.cos(yaw) : -Math.sin(orbit),
     // A narrow window has a short way; from behind it needs the depth all the same.
-    stretch: mix(1, Math.max(1.1, 1200 / width), view),
-    horizon: height * (0.47 + 0.05 * view * pointer.pull * (0.5 - pointer.y / height)),
+    stretch: mix(1, Math.max(1.1, 1200 / width), swung),
+    horizon: horizon + (eye - middle) * rest * (1 - gaze.zoom),
     lane: Math.min(width * 0.18, 230 * size),
   };
   // The sky is too far off for perspective: it only turns, with the look of the pointer too.
-  const look = view > 0 ? Math.tan(yaw - view * Math.PI / 2) * view / camera.near : 0;
-  sky = view * width * SKY_TURN + look;
+  const look = swung > 0 ? Math.tan(byPointer - swung * Math.PI / 2) * swung / camera.near : 0;
+  sky = swung * width * SKY_TURN + look;
   novaX = width / 2 + width * SKY_TURN - sky;
   if (orbit) {
     // The end of the road goes with the road. The stars go round a whole number of times, as fast
     // as that in the middle of the window, so that they are back in place as well.
-    novaX = Math.cos(camera.turned) > 0.1 ? width / 2 + width * SKY_TURN * (1 - view) - Math.tan(camera.turned) / camera.near : width * 9;
+    novaX = Math.cos(camera.turned) > 0.1 ? width / 2 + width * SKY_TURN * (1 - swung) - Math.tan(camera.turned) / camera.near : width * 9;
     sky += (orbit / TAU) * skyRound() * Math.max(1, Math.round((TAU * FOCUS) / skyRound()));
   }
+  if (gaze.depth) {
+    // Where the lines of the road meet, and out of sight while that is behind the camera.
+    novaX = camera.sin > 0.1 ? width / 2 + camera.cos / camera.sin / camera.near : width * 9;
+    sky += gazeShift(skyRound());
+  }
 }
+
+/**
+ * How far something that repeats every so many pixels moves to the left when the visitor looks
+ * around: after a full turn it is in its place again, as fast as the ground turns or nearly so.
+ */
+const gazeShift = (round) => gaze.yaw * Math.max(1, Math.round((TAU * FOCUS) / round)) * (round / TAU);
 
 /**
  * Puts a point of the world on the screen. From the side there is no perspective at all, so
@@ -560,11 +636,11 @@ function project(x, up, z) {
   const right = along * camera.cos - across * camera.sin + camera.pivotRight;
   const away = 1 + (along * camera.sin + across * camera.cos + camera.pivotAway + camera.back) * camera.near;
   const s = away < 0.4 ? 0 : 1 / away;
-  return { x: width / 2 + right * s, y: camera.horizon + (ground - camera.horizon - up) * s, s };
+  return { x: width / 2 + right * s, y: camera.horizon + (camera.eye - up) * s, s };
 }
 
 /** Things fade in the distance, and when they come too close to the camera. */
-const haze = (s) => mix(1, clamp((s - 0.27) * 1.7) * clamp((2.1 - s) * 2), view);
+const haze = (s) => mix(1, clamp((s / camera.zoom - 0.27) * 1.7) * clamp((2.1 - s) * 2), view);
 const laneZ = (lane) => (lane - MIDDLE_LANE) * camera.lane;
 
 /** Takes the flowers forward in step with the beat, and lets them stop on both feet. */
@@ -594,6 +670,7 @@ function advance(dt, music) {
   rush = warp * clamp((pace - RUSH[0]) / (RUSH[1] - RUSH[0]));
   cellWidth = CELL * size * pace;
   distance += (moved * cellWidth) / 2;
+  farDistance += ((moved * cellWidth) / 2) * (1 - gaze.depth);
   run = ease(run, REDUCED.matches || waiting ? 0 : running, 3.5, dt);
 
   const now = Math.floor(walk);
@@ -615,7 +692,7 @@ function advance(dt, music) {
   // The others come closer, by the way that goes by and by their own steps.
   for (const flower of flowers) {
     flower.stepped = moved * foeStep();
-    if (!isComing(flower) && flower.ahead > sight() + 50 * size) {
+    if (!isComing(flower) && (gaze.depth || flower.ahead > sight() + 50 * size)) {
       // It does not move at all while it waits, or a slow frame could carry it into view.
       flower.stepped = 0;
       flower.ahead = waitingPlace(flower);
@@ -990,10 +1067,11 @@ function moveHero(dt, music, jump) {
   hero.lookX = ease(hero.lookX, lookX, 7, dt);
   hero.lookY = ease(hero.lookY, lookY, 7, dt);
   steer(dt);
+  if (gaze.depth) hero.lane = 0; // the view turns around it
   hero.x = width / 2 + hero.offset;
   hero.z = ease(hero.z, -hero.lane * camera.lane * smooth(view * 2), 11, dt);
   // It keeps its size on the screen when the camera stands back, so it never seems to shrink.
-  const fit = size * (1 + camera.back * camera.near);
+  const fit = size / camera.rest;
   hero.leg = mix(20, 74, hero.grown) * fit;
   hero.tall = mix(26 * size, height * HERO_TALL, hero.grown) * (fit / size);
   hero.radius = mix(25, 92, hero.grown) * fit * (1 + hero.gulp * 0.16);
@@ -1453,15 +1531,15 @@ function drawWay(music) {
   // The hills are too far off for perspective: they slide past as the camera turns, and
   // stand on the horizon once it is behind.
   const foot = mix(ground, camera.horizon + 14 * size, view);
-  const slide = view * width * 1.3;
+  const slide = swung * width * SKY_TURN;
   // All the waves below fit into this way a whole number of times, so once round they are back in place.
-  const round = (orbit / TAU) * HILLS_ROUND;
+  const round = ((orbit + gaze.yaw) / TAU) * HILLS_ROUND;
   // At warp speed only what shows the speed is left: the road, the streaks and who is on it.
   const calm = 1 - warp;
   const hills = calm * amountOf(BUILD.hills);
   for (let x = 0; x < width && hills > 0.02; x += 2.5) {
-    const far = x + slide + round + distance * 0.25 * (1 - view);
-    const near = x + slide * 1.4 + round + distance * 0.5 * (1 - view);
+    const far = x + slide + round + farDistance * 0.25 * (1 - swung);
+    const near = x + slide * 1.4 + round + farDistance * 0.5 * (1 - swung);
     screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17 * hills);
     screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24 * hills);
   }
@@ -1477,7 +1555,7 @@ function drawWay(music) {
   // in with the depth.
   const depth = smooth(view * 4);
   // When the camera goes round, the way behind comes into view too.
-  const first = Math.floor(walk / 2 - mix(width / 2, sight(), orbiting) / cellWidth) - 1 - Math.ceil(view);
+  const first = Math.floor(walk / 2 - mix(width / 2, sight(), Math.max(orbiting, gaze.depth)) / cellWidth) - 1 - Math.ceil(view);
   const last = Math.ceil(walk / 2 + mix(width / 2, sight(), view) / cellWidth) + 1;
   const parts = 8; // of a cell, every other one a dash on the road
   const edge = (LANES / 2) * camera.lane;
@@ -1499,7 +1577,11 @@ function drawWay(music) {
         }
       }
       // One line across per beat, coming toward the viewer.
-      line(start, -2, -edge, start, -2, edge, (0.17 + music.pulse * 0.2) * depth * calm);
+      // In pieces while looking around: one end may then be behind the camera.
+      const pieces = gaze.depth ? LANES : 1;
+      for (let i = 0; i < pieces; i++) {
+        line(start, -2, mix(-edge, edge, i / pieces), start, -2, mix(-edge, edge, (i + 1) / pieces), (0.17 + music.pulse * 0.2) * depth * calm);
+      }
     }
     // Pebbles in the earth show how fast the way goes by.
     for (let i = 0; i < 7 && depth < 1; i++) {
@@ -1789,7 +1871,7 @@ function drawRing(x, y, shell, [r, g, b2], light) {
 /** Where the year stands on the road: its middle, its foot and its height, which swells before the
  *  year turns and jumps when it does. */
 function yearOnRoad() {
-  const turned = beatAt(time) - YEAR_TURN; // in beats, negative before
+  const turned = beatAt(sceneTime()) - YEAR_TURN; // in beats, negative before
   const swell = turned < 0 ? 0.2 * tensionAt(turned) : 0.4 * Math.exp(-turned * 1.2);
   const tall = yearTall(YEAR_ROAD) * mix(0.85, 1.1, rush) * Math.min(1, amountOf(BUILD.nova)) * (1 + swell);
   return {
@@ -1922,6 +2004,8 @@ function drawTrees(now, foot, music, deer) {
     }
     stroke(x0, y0, x1, y1, x2, y2, color, light * behind);
   };
+  // Looking down the road, what stands at its end is not behind trees.
+  const clearing = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * (edition === 'newyear' ? 1.7 : 1.1);
   const count = Math.round(clamp(width / 75, 7, 18));
   const edge = 90 * size;
   const round = width + edge * 2;
@@ -1931,13 +2015,15 @@ function drawTrees(now, foot, music, deer) {
     const grown = smooth((now - start) / FOREST.grows);
     if (!grown) continue;
     const near = chance(i, 90); // 0 far, 1 near
-    const x = ((((i + chance(i, 91) * 0.7) / count) * round - view * width * SKY_TURN - distance * mix(0.2, 0.55, near)) % round + round) % round - edge;
+    const x = ((((i + chance(i, 91) * 0.7) / count) * round - swung * width * SKY_TURN - gazeShift(round) - farDistance * mix(0.2, 0.55, near)) % round + round) % round - edge;
     const base = foot - mix(20, 2, near) * size * (1 - view);
     const tall = height * mix(0.16, 0.36, near) * mix(0.8, 1.15, chance(i, 92)) * grown;
     const band = i % SPECTRUM.length;
     const wide = tall * 0.3 * mix(0.8, 1.15, skyLevels[band]);
     const sway = Math.sin((music.beat * Math.PI) / 2 + i) * tall * 0.012;
-    const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]);
+    const open = gaze.depth ? smooth((Math.abs(x - novaX) / clearing - 1) / 0.4) : 1;
+    const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]) * open;
+    if (light < 0.01) continue;
     const green = edition === 'newyear' ? WARM_TREE : [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
     branch(x, base, x, base - tall * 0.08, x, base - tall * 0.16, [0.7, 0.5, 0.3], light);
     const tiers = near > 0.4 ? 5 : 4;
@@ -1965,7 +2051,8 @@ function drawTrees(now, foot, music, deer) {
   }
 }
 
-/** Where each deer is that has come: its feet, and u, its height at the head. */
+/** Where each deer is that has come: its feet, and u, its height at the head. While looking around
+ *  they have a place in the world too: at is a point of one on the screen, in its own measure. */
 function deerPlaces(now, foot) {
   // On both sides of the little flower, with room around it.
   const homes = width < 700 ? [0.83, 0.17] : [0.76, 0.17, 0.93];
@@ -1974,29 +2061,47 @@ function deerPlaces(now, foot) {
     if (!come) return [];
     const u = Math.min(height * 0.24, width * 0.26) * DEER[i];
     const from = home < 0.5 ? -u : width + u;
-    return [{ i, u, x: mix(from, home * width, 1 - (1 - come) ** 2), base: foot - (1 - DEER[i]) * 30 * size }];
+    const x = mix(from, home * width, 1 - (1 - come) ** 2);
+    const above = (1 - DEER[i]) * 30 * size;
+    if (!gaze.depth) return [{ i, u, x, base: foot - above, seen: 1, at: (x0, y0) => ({ x: x + x0 * u, y: foot - above - y0 * u }) }];
+    // As far away as they are, they are larger, so that nothing changes in the first moment.
+    const z = DEER_BESIDE * size;
+    const large = 1 + (z + STAND_BACK * view) * camera.near;
+    const alongX = width / 2 + (x - width / 2) * large;
+    const tall = u * large;
+    const at = (x0, y0, z0) => project(alongX + x0 * tall, above * (1 - gaze.depth) + y0 * tall, z + z0 * tall);
+    const feet = at(0, 0, 0);
+    if (!feet.s) return [];
+    return [{ i, u: tall * feet.s, x: feet.x, base: feet.y, seen: clamp((2.1 - feet.s) * 2), at }];
   });
 }
 
 /** Deer that walk along with the little flower, in step with it. */
 function drawDeer(deer, music) {
-  for (const { i, u, x, base } of deer) {
-    const light = mix(0.45, 0.8, DEER[i]);
+  for (const { i, at, seen } of deer) {
+    const light = mix(0.45, 0.8, DEER[i]) * seen;
     const coat = [1, 0.8, 0.58];
     const step = strides.others + i * 0.3;
     const bob = Math.abs(Math.sin(step * TAU)) * 0.02 * going;
-    /** A stroke in the deer's own measure: 1 is its height at the head, x to the right. */
-    const line = (x0, y0, x1, y1, x2, y2, bright = 1, color = coat) => stroke(x + x0 * u, base - (y0 + bob) * u, x + x1 * u, base - (y1 + bob) * u, x + x2 * u, base - (y2 + bob) * u, color, light * bright);
+    /** A stroke in the deer's own measure: 1 is its height at the head, x to the right, z away. */
+    const line = (x0, y0, x1, y1, x2, y2, bright = 1, color = coat, z = 0) => {
+      const [a, b, c] = [at(x0, y0 + bob, z), at(x1, y1 + bob, z), at(x2, y2 + bob, z)];
+      if (a.s !== 0 && b.s !== 0 && c.s !== 0) stroke(a.x, a.y, b.x, b.y, c.x, c.y, color, light * bright);
+    };
     // Legs: two pairs, each with a knee; a foot on the ground goes back as the body passes.
     for (const [hip, off] of [[-0.36, 0], [-0.3, 0.5], [0.2, 0.25], [0.26, 0.75]]) {
       const swing = Math.sin((step + off) * TAU) * 0.13 * going;
       const lift = Math.max(0, Math.cos((step + off) * TAU)) * 0.07 * going;
-      line(hip, 0.42, hip + swing * 0.3 + 0.03, 0.22, hip + swing, lift - bob, 0.85);
+      line(hip, 0.42, hip + swing * 0.3 + 0.03, 0.22, hip + swing, lift - bob, 0.85, coat, off % 0.5 ? 0.07 : -0.07);
     }
     // The body, from the back down to the belly, and a short white tail.
     for (let row = 0; row <= 4; row++) {
       const p = row / 4;
-      line(-0.42 + p * 0.03, 0.6 - p * 0.18, -0.08, 0.6 - p * 0.24, 0.3 - p * 0.04, 0.62 - p * 0.2, row % 4 ? 0.55 : 0.9);
+      // Round, so that from behind it is not just a line; from the side both halves are one.
+      const round = gaze.depth * 0.09 * Math.sin((p * 0.8 + 0.1) * Math.PI);
+      for (const side of round ? [-0.5, 0.5] : [1]) {
+        line(-0.42 + p * 0.03, 0.6 - p * 0.18, -0.08, 0.6 - p * 0.24, 0.3 - p * 0.04, 0.62 - p * 0.2, (row % 4 ? 0.55 : 0.9) * Math.abs(side), coat, round * side * 2);
+      }
     }
     line(-0.42, 0.6, -0.48, 0.64, -0.5, 0.56, 1.2, [1, 1, 1]);
     // Neck and head nod with the beat.
@@ -2010,9 +2115,9 @@ function drawDeer(deer, music) {
     // Antlers, two beams with three points each. The smallest is a fawn and has none.
     for (const back of DEER[i] > 0.5 ? [0, 0.09] : []) {
       const [ax, ay] = [0.42 - back * 0.5, 0.93 + nod];
-      line(ax, ay, ax - 0.14 - back, ay + 0.12, ax - 0.04 - back, ay + 0.34, 0.9);
-      line(ax - 0.07 - back * 0.6, ay + 0.12, ax + 0.02 - back * 0.6, ay + 0.15, ax + 0.06 - back * 0.6, ay + 0.24, 0.8);
-      line(ax - 0.09 - back, ay + 0.21, ax - 0.16 - back, ay + 0.24, ax - 0.17 - back, ay + 0.33, 0.8);
+      line(ax, ay, ax - 0.14 - back, ay + 0.12, ax - 0.04 - back, ay + 0.34, 0.9, coat, back ? 0.06 : -0.06);
+      line(ax - 0.07 - back * 0.6, ay + 0.12, ax + 0.02 - back * 0.6, ay + 0.15, ax + 0.06 - back * 0.6, ay + 0.24, 0.8, coat, back ? 0.06 : -0.06);
+      line(ax - 0.09 - back, ay + 0.21, ax - 0.16 - back, ay + 0.24, ax - 0.17 - back, ay + 0.33, 0.8, coat, back ? 0.06 : -0.06);
     }
     // In the Christmas edition the first one is known for its nose.
     if (edition === 'christmas' && i === 0) {
@@ -2034,7 +2139,9 @@ function drawBirds(now) {
   for (let i = 0; i < count; i++) {
     const row = i % 7; // two loose arrows, one after the other
     const wing = Math.ceil(row / 2) * (row % 2 ? 1 : -1);
-    const x = ((flown - Math.floor(i / 7) * width * 0.62 - Math.abs(wing) * 44 * size + chance(i, 95) * 14 * size) % round) - 40 * size;
+    let along = flown - Math.floor(i / 7) * width * 0.62 - Math.abs(wing) * 44 * size + chance(i, 95) * 14 * size;
+    if (gaze.depth) along = ((along - gazeShift(round)) % round) + round;
+    const x = (along % round) - 40 * size;
     if (x < -40 * size) continue;
     const y = height * (i < 7 ? 0.2 : 0.32) + wing * 21 * size + Math.sin(clock * 0.9 + i) * 7 * size;
     const span = mix(15, 21, chance(i, 96)) * size;
@@ -2120,6 +2227,25 @@ function drawWarp(dt) {
   }
 }
 
+/** Grass on both sides of the way and all around, for looking around. It goes by with the ground. */
+function drawMeadow(music) {
+  const [r, g, b] = tintAt(width / 2, ground, hueDrift + 0.3);
+  const field = MEADOW_REACH * 2;
+  const thin = Math.min(1, camera.zoom); // from further away the blades are closer together
+  for (const blade of meadow) {
+    const x = ((((blade.x - distance) % field) + field) % field) - MEADOW_REACH;
+    // Round, so that it ends in the same distance everywhere.
+    const rim = clamp((1 - Math.hypot(x, blade.z) / MEADOW_REACH) * 4);
+    if (!rim) continue;
+    const root = project(width / 2 + x, 0, blade.z);
+    const light = root.s ? blade.shade * rim * haze(root.s) * gaze.depth * thin : 0;
+    if (light < 0.02 || root.x < 0 || root.x > width) continue;
+    const bend = Math.sin(x * 0.009 - (music.beat * Math.PI) / 2 + blade.phase * 0.12) * 7 * root.s;
+    const tall = blade.tall * size * root.s;
+    screen.curve(root.x, root.y, root.x, root.y - tall * 0.6, root.x + bend, root.y - tall, r, g, b, light);
+  }
+}
+
 /** The same stars while the camera goes round: they fly by on all sides, also behind. */
 function drawWarpAround(dt) {
   const many = mix(amountOf(BUILD.streaks), 0.6, orbiting) * warpStars.length;
@@ -2156,7 +2282,7 @@ function draw(dt, music) {
   drawNova(music);
   drawWarp(dt);
   drawForest(music);
-  drawOthers(music);
+  if (!gaze.depth) drawOthers(music); // after the song none are left
   drawWay(music);
   drawShots();
 
@@ -2168,7 +2294,7 @@ function draw(dt, music) {
     const x = (((blade.x - shift) % field) + field) % field;
     const wave = Math.sin(x * 0.009 - (music.beat * Math.PI) / 2 + blade.phase * 0.12);
     const root = project(x, 0, blade.across * camera.lane);
-    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) * (1 - warp) * grass : 0;
+    const light = root.s ? blade.shade * haze(root.s) * (1 - view * 0.5) * (1 - warp) * (1 - gaze.depth) * grass : 0; // the meadow takes over
     if (light < 0.02) continue;
     const distance = (root.x - pointer.x) / 200;
     const bend = (wave * mix(4, 10, music.low) + pointer.wind * 0.03 * Math.exp(-distance * distance)) * root.s;
@@ -2176,6 +2302,8 @@ function draw(dt, music) {
     const [r, g, b] = tintAt(root.x, ground, hueDrift + 0.3);
     screen.curve(root.x, root.y, root.x, root.y - tall * 0.6, root.x + bend, root.y - tall * (1 + music.pulse * 0.12), r, g, b, light);
   }
+
+  if (gaze.depth) drawMeadow(music);
 
   for (const blossom of blossoms) {
     const p = blossom.age / blossom.life;
@@ -2316,6 +2444,7 @@ const toggle = () => (song.paused ? play(true) : song.pause());
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
   ended = 0;
+  showHints();
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   rockets = [];
@@ -2431,6 +2560,7 @@ song.addEventListener('play', () => {
   if (over || song.currentTime < 0.5) newGame();
   over = false;
   ended = 0;
+  showHints();
   sound.unlock();
   document.body.classList.add('playing');
   $('toggle').textContent = 'pause';
@@ -2442,6 +2572,16 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
+/** What the end screen says about looking around, for the keys and for touch. */
+const LOOK_HINTS = {
+  keys: 'Look around: left and right arrow keys or dragging turn the garden, up and down or the wheel zoom.',
+  touch: 'Look around: drag to turn the garden, pinch to zoom. A tap plays again.',
+};
+const PLAY_HINTS = Object.fromEntries(Object.keys(LOOK_HINTS).map((kind) => [kind, document.querySelector(`#intro .hint.${kind}`).textContent]));
+/** Says how to look around after the song, and how to play otherwise. */
+function showHints() {
+  for (const [kind, text] of Object.entries(ended ? LOOK_HINTS : PLAY_HINTS)) document.querySelector(`#intro .hint.${kind}`).textContent = text;
+}
 song.addEventListener('ended', () => {
   time = 0;
   over = true;
@@ -2449,6 +2589,7 @@ song.addEventListener('ended', () => {
   $('message').textContent = `The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} ${wish() && `${wish()} `}Thx to Valentin!`;
   $('start').textContent = '[ play again ]';
   document.body.classList.remove('playing');
+  showHints();
   if (film) finishFilm();
 });
 for (const type of ['timeupdate', 'loadedmetadata']) song.addEventListener(type, showPosition);
@@ -2471,6 +2612,14 @@ function steerKey(key, down, repeated) {
   return true;
 }
 
+/** After the song the arrow keys look around instead. */
+function lookKey(key, down) {
+  const does = LOOK_KEYS[key];
+  if (!does || (down && !ended)) return false;
+  if (down) lookKeys.add(does); else lookKeys.delete(does);
+  return down;
+}
+
 function changeLane(by) {
   // Also while the camera goes round: the flower keeps its place on the screen, see moveCamera().
   hero.lane = clamp(hero.lane + by, -MIDDLE_LANE, MIDDLE_LANE);
@@ -2480,6 +2629,10 @@ addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
   if ($('shell').contains(event.target)) return; // it has keys of its own
   const control = event.target.closest?.('button, a, input');
+  if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
+    event.preventDefault();
+    return;
+  }
   // Buttons keep the space bar and the seek bar its arrows.
   if ((!control || (control.tagName !== 'INPUT' && event.key !== ' ')) && steerKey(event.key, true, event.repeat)) {
     event.preventDefault();
@@ -2500,8 +2653,8 @@ addEventListener('keydown', (event) => {
 });
 // A page that could start by itself may still have to wait for a key or click with its sounds.
 for (const type of ['keydown', 'pointerup', 'touchend']) addEventListener(type, () => sound.unlock());
-addEventListener('keyup', (event) => steerKey(event.key, false, false));
-addEventListener('blur', () => { fingers.clear(); keys.left = keys.right = keys.down = keys.fire = keys.mouse = false; });
+addEventListener('keyup', (event) => { lookKey(event.key, false); steerKey(event.key, false, false); });
+addEventListener('blur', () => { fingers.clear(); lookKeys.clear(); looksWithMouse = false; keys.left = keys.right = keys.down = keys.fire = keys.mouse = false; });
 // After a click on a control the keys go back to the flower. detail is 0 for the keyboard.
 for (const control of document.querySelectorAll('.chrome button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
@@ -2542,6 +2695,11 @@ stage.addEventListener('pointerdown', (event) => {
   pointer.moved = clock;
   if (event.pointerType === 'touch') {
     fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, since: event.timeStamp, tap: true, ducks: false });
+    // Two fingers after the song are a pinch, not a tap that starts it again.
+    if (ended && fingers.size > 1) for (const finger of fingers.values()) finger.tap = false;
+  } else if (ended) {
+    looksWithMouse = event.button === 0;
+    stage.setPointerCapture(event.pointerId);
   } else {
     keys.last = clock;
     // At once, so that a short click counts too; steer() goes on while the button is held.
@@ -2552,7 +2710,35 @@ stage.addEventListener('pointerdown', (event) => {
 });
 // The button may come up anywhere, also over a control.
 for (const type of ['pointerup', 'pointercancel']) {
-  addEventListener(type, (event) => { if (event.pointerType !== 'touch') keys.mouse = false; });
+  addEventListener(type, (event) => { if (event.pointerType !== 'touch') keys.mouse = looksWithMouse = false; });
+}
+
+// After the song: dragging turns the garden, and the wheel zooms. Browsers report a pinch on a
+// touchpad as a wheel with ctrl, Safari on the Mac with events of its own.
+let looksWithMouse = false;
+const lookDrag = (dx) => lookBy((-dx / width) * TAU * LOOK.drag);
+stage.addEventListener('pointermove', (event) => {
+  if (looksWithMouse && ended && event.pointerType !== 'touch') lookDrag(event.movementX);
+});
+stage.addEventListener('wheel', (event) => {
+  if (!ended) return;
+  event.preventDefault();
+  const lines = event.deltaMode ? 16 : 1; // some mice count in lines
+  lookBy(0, Math.exp(clamp(-event.deltaY * lines * (event.ctrlKey ? 0.01 : 0.002), -0.5, 0.5)));
+}, { passive: false });
+let gesture = 1;
+stage.addEventListener('gesturestart', (event) => { event.preventDefault(); gesture = event.scale; });
+stage.addEventListener('gesturechange', (event) => {
+  event.preventDefault();
+  // On a touch screen the fingers do it, below.
+  if (ended && !fingers.size) lookBy(0, event.scale / gesture);
+  gesture = event.scale;
+});
+
+/** How far apart the first two fingers are, or 0 if there is only one. */
+function fingerSpan() {
+  const [a, b] = fingers.values();
+  return b ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : 0;
 }
 
 // Touch: a tap on the left jumps and on the right shoots, dragging moves the little flower, or changes the lane from behind, and
@@ -2563,6 +2749,16 @@ stage.addEventListener('pointermove', (event) => {
   const { x, y } = placeOf(event);
   if (finger.tap && Math.hypot(x - finger.fromX, y - finger.fromY) < TAP_MOVE) return;
   finger.tap = false;
+  if (ended) {
+    // One finger turns. Two pinch, and turn by how far the middle between them moves.
+    const before = fingerSpan();
+    const dx = (x - finger.x) / fingers.size;
+    finger.x = x;
+    finger.y = y;
+    lookDrag(dx);
+    if (before) lookBy(0, fingerSpan() / before);
+    return;
+  }
   if (song.paused) return;
   if (view < 0.3) drag += x - finger.x;
   finger.x = x;

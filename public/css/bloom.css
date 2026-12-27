@@ -259,6 +259,10 @@ button, .key {
 }
 
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
+/* While somebody looks around after the song, the words step back and let the pointer through,
+   unless the keyboard is on one of their buttons. */
+.looking #intro:not(:has(:focus-visible)) { opacity: .08; transition-duration: .4s; }
+.looking #intro:not(:has(:focus-visible)) :is(button, .key) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
 /* A tap must not press what cannot be seen. */
 .idle .chrome:not(:focus-within) > * { pointer-events: none; }
