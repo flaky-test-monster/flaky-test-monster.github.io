@@ -624,8 +624,10 @@ are there and at 3:01, marked `*` on the seek bar.
   behind. There they all stop and wait for the bridge of the song to end, crouch, and on the
   first beat after it (2:31) shoot off at warp speed: stars become streaks, and from there
   it only gets faster, to 17 times the speed of the start. Everything that does not show the
-  speed is gone by then: hills, grass, the round stars and most fireworks. At 3:34 the view turns back and they slow down to a walk. With
-  reduced motion there is no turn, no wait and no warp.
+  speed is gone by then: hills, grass, the round stars and most fireworks. In the
+  break (2:48) the camera goes once all the way round the daisy, and is behind it again on the bar
+  where the beat is back (3:02). At 3:34 the view turns back and they slow down to a walk. With
+  reduced motion there is no turn, no wait, no warp and no way round.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
   Left to right picks the colors, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
