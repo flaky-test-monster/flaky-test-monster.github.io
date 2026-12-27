@@ -120,7 +120,7 @@ export function createSound(echo, given = null) {
     return source;
   }
 
-  /** Sounds of the turn of the year that are set for a coming beat, to take back: { at, source }. */
+  /** Sounds that are set for a coming beat, to take back: { at, source }. */
   let pending = [];
   function later(at, source) {
     pending = pending.filter((sound) => sound.at > context.currentTime);

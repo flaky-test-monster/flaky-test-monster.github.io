@@ -48,12 +48,11 @@ const INSIDE = 0.22;
 const TAU = Math.PI * 2;
 const clamp = (x) => Math.min(1, Math.max(0, x));
 
-/** The starship: its picture in the units of the mesh, and where the monster's legs are cut off. */
+/** The starship's picture in the units of the mesh. The monster's legs are cut off at the hips. */
 const SHIP_WIDE = 2.5;
 const SHIP_HIGH = 1.16;
 /** The width of the starship's picture as a part of its height. */
 export const SHIP_SHAPE = SHIP_WIDE / SHIP_HIGH;
-const WAIST = -0.29;
 /** Its own parts: steel, and the mouths of the engines and guns, which shine by themselves. */
 const STEEL = [0.62, 0.7, 0.86];
 const FIRE = [1, 0.42, 0.12];
@@ -112,12 +111,21 @@ function shipParts() {
   return parts;
 }
 
-/** Makes what turns a mesh into samples: red, green, blue (as strong as they are covered) and how
- *  much of the sample is covered, all from 0 to 1. */
-function painter(mesh, [wide, high]) {
+/**
+ * Makes what turns a mesh into samples: red, green, blue (as strong as they are covered) and how
+ * much of the sample is covered, all from 0 to 1.
+ * @param {object} mesh see decodeMesh()
+ * @param {[number, number]} size of the picture in the units of the mesh
+ * @param {number} side 1 for an edge on what is in front where two parts meet, -1 on what is behind
+ */
+function painter(mesh, [wide, high], side) {
   let buffers = null;
   let picture = null;
-  /** light gives the color of a fine sample in out, from the triangle and whether it is on an edge. */
+  // The colors of the triangles that are seen, inside and on an edge: once for each, not for every sample.
+  const inside = new Float32Array(mesh.tones.length * 3);
+  const edge = new Float32Array(mesh.tones.length * 3);
+  const known = new Uint8Array(mesh.tones.length);
+  /** light puts the colors of a triangle into inside and edge, from at on, given how lit it is. */
   return (view, across, down, light) => {
     const [width, height] = [across * FINE, down * FINE];
     if (picture?.length !== across * down * 4 || buffers.width !== width) {
@@ -127,24 +135,33 @@ function painter(mesh, [wide, high]) {
     rasterize(mesh, view, { width, height, scaleX: width / wide, scaleY: height / high }, buffers);
     picture.fill(0);
     const { ids, shades } = buffers;
-    const rgb = [0, 0, 0];
-    for (let at = 0; at < ids.length; at++) {
-      const id = ids[at];
-      if (id < 0) continue;
-      const out = (Math.floor(at / width / FINE) * across + Math.floor((at % width) / FINE)) * 4;
-      light(rgb, id, at, buffers, shades);
-      for (let k = 0; k < 3; k++) picture[out + k] += rgb[k] / FINE ** 2;
-      picture[out + 3] += 1 / FINE ** 2;
+    known.fill(0);
+    const share = 1 / FINE ** 2;
+    for (let y = 0, at = 0; y < height; y++) {
+      const row = Math.floor(y / FINE) * across;
+      for (let x = 0; x < width; x++, at++) {
+        const id = ids[at];
+        if (id < 0) continue;
+        if (!known[id]) {
+          light(inside, edge, id * 3, id, shades[id]);
+          known[id] = 1;
+        }
+        const colors = isEdge(buffers, at, side) ? edge : inside;
+        const out = (row + Math.floor(x / FINE)) * 4;
+        for (let k = 0; k < 3; k++) picture[out + k] += colors[id * 3 + k] * share;
+        picture[out + 3] += share;
+      }
     }
     return picture;
   };
 }
 
-/** Whether a sample is in front of the one at other, or that one is empty. */
-const isFront = ({ ids, depths }, at, other) => !(ids[other] >= 0) || depths[at] - depths[other] > EDGE_DEPTH;
-/** Whether it is behind it. */
-const isBehind = ({ ids, depths }, at, other) => ids[other] >= 0 && depths[other] - depths[at] > EDGE_DEPTH;
-const isEdge = (test, buffers, at) => [-EDGE, EDGE, -EDGE * buffers.width, EDGE * buffers.width].some((off) => test(buffers, at, at + off));
+/** Whether the part at a sample ends near it, in front of another one (side 1) or behind it (-1).
+ *  In front of nothing it ends as well. */
+function isEdge({ ids, depths, width }, at, side) {
+  const ends = (other) => (ids[other] >= 0 ? (depths[at] - depths[other]) * side > EDGE_DEPTH : side > 0);
+  return ends(at - EDGE) || ends(at + EDGE) || ends(at - EDGE * width) || ends(at + EDGE * width);
+}
 
 const colorsOf = (tones) => Array.from(tones, (tone) => PARTS.find(([from]) => tone >= from)[1]);
 
@@ -157,7 +174,7 @@ const colorsOf = (tones) => Array.from(tones, (tone) => PARTS.find(([from]) => t
 function createWalker(rest) {
   const mesh = { ...rest, positions: new Float32Array(rest.positions.length) };
   const colors = colorsOf(rest.tones);
-  const paint = painter(mesh, [WIDE, HIGH]);
+  const paint = painter(mesh, [WIDE, HIGH], 1);
 
   /** Puts arms and legs where they are at this step. */
   function pose(step, going) {
@@ -197,9 +214,11 @@ function createWalker(rest) {
 
   return (step, going, across, down) => {
     const swing = pose(step, going);
-    return paint({ yaw: YAW + swing * TURN, pitch: PITCH }, across, down, (rgb, id, at, buffers) => {
-      const lit = rest.tones[id] === 1 || isEdge(isFront, buffers, at) ? 1 : INSIDE;
-      for (let k = 0; k < 3; k++) rgb[k] = colors[id][k] * lit;
+    return paint({ yaw: YAW + swing * TURN, pitch: PITCH }, across, down, (inside, edge, at, id) => {
+      for (let k = 0; k < 3; k++) {
+        edge[at + k] = colors[id][k];
+        inside[at + k] = colors[id][k] * (rest.tones[id] === 1 ? 1 : INSIDE);
+      }
     });
   };
 }
@@ -212,7 +231,7 @@ function createWalker(rest) {
  */
 function createShip({ positions, indices, tones }) {
   // Without the legs, for which there is the hull.
-  const kept = [...tones.keys()].filter((t) => [0, 1, 2].some((k) => positions[indices[t * 3 + k] * 3 + 1] > WAIST));
+  const kept = [...tones.keys()].filter((t) => [0, 1, 2].some((k) => positions[indices[t * 3 + k] * 3 + 1] > HIP));
   const colors = kept.map((t) => colorsOf([tones[t]])[0]);
   const shines = kept.map((t) => tones[t] === 1);
   const points = [...positions];
@@ -231,7 +250,7 @@ function createShip({ positions, indices, tones }) {
   }
   const rest = Float32Array.from(points);
   const mesh = { positions: new Float32Array(rest.length), indices: Uint16Array.from(corners), tones: Float32Array.from(allTones) };
-  const paint = painter(mesh, [SHIP_WIDE, SHIP_HIGH]);
+  const paint = painter(mesh, [SHIP_WIDE, SHIP_HIGH], -1);
   return ({ turn, roll, colorful, flash }, across, down) => {
     const [c, s] = [Math.cos(roll), Math.sin(roll)];
     for (let i = 0; i < rest.length; i += 3) {
@@ -239,17 +258,18 @@ function createShip({ positions, indices, tones }) {
       mesh.positions[i + 1] = rest[i] * s + rest[i + 1] * c;
       mesh.positions[i + 2] = rest[i + 2];
     }
-    return paint({ yaw: turn, pitch: PITCH }, across, down, (rgb, id, at, buffers, shades) => {
+    return paint({ yaw: turn, pitch: PITCH }, across, down, (inside, edge, at, id, bright) => {
       const tone = mesh.tones[id];
-      const shade = tone ? clamp((shades[id] / tone - SHADOW) / (1 - SHADOW)) : 0;
+      const shade = tone ? clamp((bright / tone - SHADOW) / (1 - SHADOW)) : 0;
       let lit = DARKEST + (1 - DARKEST) * shade ** STEEP;
       if (shines[id]) lit = Math.max(lit, 0.85);
-      else if (isEdge(isBehind, buffers, at)) lit = 0;
       const [r, g, b] = colors[id];
       const gray = Math.max(r, g, b) * 0.8;
       for (let k = 0; k < 3; k++) {
         const own = (gray + (colors[id][k] - gray) * colorful) * lit;
-        rgb[k] = own + (1 - own) * flash;
+        inside[at + k] = own + (1 - own) * flash;
+        // Dark between its parts, but not where it shines by itself.
+        edge[at + k] = shines[id] ? inside[at + k] : flash;
       }
     });
   };
