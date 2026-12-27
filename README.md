@@ -626,7 +626,8 @@ are there and at 3:01, marked `*` on the seek bar.
   it gets faster, to 17 times the speed of the start. Everything that does not show the
   speed is gone by then, until the break: hills, grass, the round stars and most fireworks. In the
   break (2:46) the daisy slows down to a walk and looks around, with nothing in its way, while
-  the camera (from 2:48) goes once all the way round the daisy, and is behind it again on the bar
+  the camera (from 2:48) goes round the daisy, slowly at first and
+  then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no warp and no way round.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.

@@ -13,7 +13,8 @@
  *
  * It is seen from the side at first. In the middle of the song the camera slowly swings round
  * behind the flowers, and the flat picture opens into depth (see project()). In the break before
- * the finale it goes once all the way round the little flower, which walks and looks around.
+ * the finale it goes round the little flower, which walks and looks around, slowly at first and
+ * then like a whirlwind.
  */
 
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
@@ -99,16 +100,22 @@ const PEAKS = [150, 181.5];
 /** When the camera swings behind the flowers, and back to the side (from, to; seconds). */
 const TURN_BEHIND = [106, 128];
 const TURN_BACK = [214, 230];
-/** In the break before the finale the camera goes once round the little flower: from the bar in
+/** In the break before the finale the camera goes round the little flower: from the bar in
  *  which the beat is gone to the one on which it is back (beats). What only this needs, such as
  *  the way behind, comes and goes within so many beats at both ends. */
 const ORBIT = [340, 368];
 const ORBIT_FADE = 3;
+/** How many times it goes round, a whole number, so that it ends where it began. The first time
+ *  takes more than half of the break, then it is a whirlwind. How late that gets fast, and how
+ *  late it stops: the higher, the later. At its fastest it goes round about once a second. */
+const ORBIT_TURNS = 5;
+const ORBIT_GAIN = 2;
+const ORBIT_STOP = 14;
 /** How far behind the little flower the others are still seen meanwhile. */
 const ORBIT_SIGHT = 2000;
 /** Where the little flower looks meanwhile, a new place every two beats: to the right and down on
  *  the screen, -1 to 1. In the middle, seen from the front, it looks at the viewer. */
-const LOOKS = [[0, 0], [-1, 0], [-0.8, -0.5], [1, 0], [0.9, 0.1], [0.2, -0.9], [0, 0], [0, 0], [-0.9, 0.2], [-0.2, -0.9], [0.4, -0.8], [1, 0.1], [-0.9, 0], [0, 0]];
+const LOOKS = [[0, 0], [-1, 0], [-0.8, -0.5], [1, 0], [0.9, 0.1], [0.2, -0.9], [0, 0], [0, 0], [-0.9, 0.2], [-0.2, -0.9], [0.4, -0.8], [0, 0], [0, 0], [0, 0]];
 const LOOK_BEATS = 2;
 /** Once behind them, all wait for the bridge of the song to end: from here (seconds) to the
  *  beat on which they shoot off at warp speed. The last beats before it they crouch. */
@@ -325,6 +332,7 @@ let view = 0; // 0 from the side, 1 from behind
 let camera = { cos: 1, sin: 0, near: 0, back: 0, stretch: 1, horizon: 0, lane: 0, pivot: 0, pivotRight: 0, pivotAway: 0, ahead: 0 };
 let orbit = 0; // how far the camera has gone round the little flower, as an angle
 let orbiting = 0; // 0 to 1 while it does
+let spin = 0; // how far it went in this frame
 let walk = 0; // how far the little flower has walked, in beats, in step with the music
 let step = 0; // the whole part of walk
 let going = 0; // 0 standing, 1 walking
@@ -482,12 +490,22 @@ const cellX = (cell) => width / 2 + (cell - walk / 2) * cellWidth;
 const viewAt = (t) => (REDUCED.matches ? 0
   : smooth((t - TURN_BEHIND[0]) / (TURN_BEHIND[1] - TURN_BEHIND[0])) - smooth((t - TURN_BACK[0]) / (TURN_BACK[1] - TURN_BACK[0])));
 
+/** How much of the way round is done, 0 to 1. The speed is p ** GAIN * (1 - p ** STOP), from zero
+ *  to zero, and this is the sum of it. */
+function whirl(p) {
+  const sum = (x) => x ** (ORBIT_GAIN + 1) / (ORBIT_GAIN + 1) - x ** (ORBIT_GAIN + ORBIT_STOP + 1) / (ORBIT_GAIN + ORBIT_STOP + 1);
+  return sum(clamp(p)) / sum(1);
+}
+
 /** Goes round in step with the song, so that it is back exactly on the beat. */
 function moveOrbit() {
   const [from, to] = ORBIT;
   const beat = beatAt(time);
   const on = !REDUCED.matches && beat > from && beat < to;
-  orbit = on ? TAU * smooth((beat - from) / (to - from)) : 0;
+  const before = orbit;
+  orbit = on ? TAU * ORBIT_TURNS * whirl((beat - from) / (to - from)) : 0;
+  // A jump in the song is no turn.
+  spin = on && Math.abs(orbit - before) < 0.6 ? orbit - before : 0;
   orbiting = on ? smooth(Math.min(beat - from, to - beat) / ORBIT_FADE) : 0;
 }
 
@@ -2022,8 +2040,12 @@ function drawStars(dt, music) {
   });
   // Too much beside the streaks, but when the camera goes round, they show that it does.
   const seen = Math.max(1 - warp, orbiting);
+  // In the whirlwind the small ones are drawn out along the way they go.
+  const smear = spin * FOCUS * 1.5;
   for (const speck of dust) {
-    screen.dot(skyX(speck.x), speck.y, 1, 1, 1, seen * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase)));
+    const [x, light] = [skyX(speck.x), seen * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase))];
+    if (smear < 8) screen.dot(x, speck.y, 1, 1, 1, light);
+    else screen.curve(x, speck.y, x + smear / 2, speck.y, x + smear, speck.y, 1, 1, 1, light);
   }
   const bands = SPECTRUM.length;
   if (seen < 0.05) return;
@@ -2396,8 +2418,8 @@ function steerKey(key, down, repeated) {
 }
 
 function changeLane(by) {
-  // Seen from the front, right on the screen is the other way.
-  hero.lane = clamp(hero.lane + (Math.cos(orbit) < 0 ? -by : by), -MIDDLE_LANE, MIDDLE_LANE);
+  // Seen from the front, right on the screen is the other way. In the whirlwind nobody could follow that.
+  hero.lane = clamp(hero.lane + (orbit < TAU && Math.cos(orbit) < 0 ? -by : by), -MIDDLE_LANE, MIDDLE_LANE);
 }
 
 addEventListener('keydown', (event) => {
