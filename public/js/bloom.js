@@ -23,7 +23,7 @@
 import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
-import { drawOpening, drawWish, OPENING_ENDS, scoreAfter, wishAt } from './bloom-opening.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, WISH_STARTS, wishAt } from './bloom-opening.js';
 import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
 
@@ -90,7 +90,7 @@ const YEAR_SHARDS = 260;
 const YEAR_BEATS = [448, 464];
 const YEAR_CLEAR = 10;
 /** From here on (seconds) there is no year any more, also not at the end of the road when the visitor
- *  looks around after the song. */
+ *  looks around after the song. Only a picture with a name brings it back, see drawCardYear(). */
 const YEAR_GONE = 240;
 const YEAR_BEFORE = 3;
 /** The year in sparks: its middle, height and most width as parts of the window, how many sparks
@@ -2531,11 +2531,7 @@ function drawYear(music) {
       const k = piece.first ? bulbs++ : bulbs;
       if (turned < 0 && isYearFought() && isMissing(piece)) continue;
       const [x0, y0, x1, y1, x2, y2] = piece.curve;
-      // Three strokes side by side, so that it reads as a bold digit; the middle one is white.
-      for (const off of [-thick, 0, thick]) {
-        stroke(from + x0 * across + off, top + y0 * down + off * 0.5, from + x1 * across + off, top + y1 * down + off * 0.5, from + x2 * across + off, top + y2 * down + off * 0.5,
-          off ? tint : [1, 1, 1], light);
-      }
+      drawBold([from + x0 * across, top + y0 * down, from + x1 * across, top + y1 * down, from + x2 * across, top + y2 * down], thick, tint, light);
       if (!piece.first) continue;
       const [bx, by] = [from + x0 * across, top + y0 * down];
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
@@ -2550,6 +2546,34 @@ function drawYear(music) {
     const p = (turned - i / 2) / 3;
     if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i], 1.1 * (1 - p) ** 1.5);
   }
+}
+
+/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white. */
+function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light) {
+  for (const off of [-thick, 0, thick]) {
+    stroke(x0 + off, y0 + off * 0.5, x1 + off, y1 + off * 0.5, x2 + off, y2 + off * 0.5, off ? tint : [1, 1, 1], light);
+  }
+}
+
+/** The new year in the sky after the song, while there is a name for the picture: in the place of
+ *  the title, which steps back for it. It jumps out digit by digit. */
+function drawCardYear() {
+  if (!card.name || film) return;
+  const box = document.querySelector('#intro h1').getBoundingClientRect();
+  const tall = Math.min(box.height * 0.86, yearTall({ tall: 1, wide: 0.86 }));
+  // In a small window the words may be scrolled away, but not in the picture.
+  const middle = box.top + box.height / 2 + (card.wanted ? $('intro').scrollTop : 0);
+  yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
+    const age = clock - card.since - i * 0.12;
+    if (age < 0) return;
+    const grown = REDUCED.matches ? 1 : smooth(age * 6) * (1 + 0.35 * Math.exp(-age * 4) * Math.cos(age * 9));
+    const [across, down] = [wide * grown, tall * grown];
+    const [from, top] = [left + (wide - across) / 2, middle - down / 2];
+    const tint = WARM[(i + 3) % WARM.length].map((value) => mix(1, value, 0.85)); // as in drawYear()
+    for (const [x0, y0, x1, y1, x2, y2] of DIGITS[digit]) {
+      drawBold([from + x0 * across, top + y0 * down, from + x1 * across, top + y1 * down, from + x2 * across, top + y2 * down], Math.max(2.5, tall * 0.022), tint, 1);
+    }
+  });
 }
 
 /** Sparks off the old year: some on every beat before the turn, all of it at the turn. */
@@ -2959,6 +2983,7 @@ function draw(dt, music) {
   drawNova(music);
   drawWarp(dt);
   drawForest(music);
+  drawCardYear();
   if (!gaze.depth) drawOthers(music); // after the song none are left
   drawWay(music);
   drawShots();
@@ -3041,6 +3066,7 @@ function frame(now) {
   const music = listen();
   move(dt, music);
   draw(dt, music);
+  if (card.wanted) saveCard();
   if (film) filmFrame(dt);
   else showOpening();
   if (screen.adapt(elapsed)) layout();
@@ -3056,6 +3082,7 @@ let opening = false; // whether something may be on that canvas
 
 /** The opening, over the start of the song, and the wish at the end of an edition. It follows the song, so a pause or a jump fits. */
 function showOpening() {
+  if (greets() === $('card').hidden) showCard();
   const now = document.body.classList.contains('playing') ? time : Infinity;
   const on = now < OPENING_ENDS || (wish() && wishAt(now) > 0);
   if (on || opening) {
@@ -3068,7 +3095,8 @@ function showOpening() {
     const look = { font: pageFont, still: REDUCED.matches };
     if (on) {
       drawOpening(openingContext, size, now, { title: titleArt, ...look });
-      drawWish(openingContext, size, now, { wish: wish(), ...look });
+      // With a place for a name the page has it, see showCard().
+      if (!greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
   }
   opening = on;
@@ -3082,6 +3110,109 @@ function layout() {
   plant();
   showPosition();
 }
+
+// ---------------------------------------------------------------- a picture with a name
+
+/** With the wish of the New Year's Edition, and after the song, the visitor can enter a name: then the new year stands
+ *  in the sky, and the picture of that can be downloaded. The name stays in the page. since: when the name came; wanted: what the next frame is
+ *  for, 'download' or 'share', or empty. */
+const card = { name: '', since: 0, wanted: '' };
+const cardWords = () => `Happy New Year, ${card.name}!`;
+
+/** Whether the wish with the place for a name is on the page. film comes last: it is not there yet
+ *  when the page loads. */
+const greets = () => edition === 'newyear'
+  && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
+
+/** Shows the wish with the place for a name where it belongs, and what comes with a name. */
+function showCard() {
+  const offered = greets();
+  const name = offered ? $('cardName').value.trim().replace(/\s+/g, ' ') : '';
+  if (name && !card.name) card.since = clock;
+  card.name = name;
+  $('card').hidden = !offered;
+  document.body.classList.toggle('greets', offered);
+  // As wide as what is in it. Not every letter is as wide as the others, such as Chinese ones.
+  const field = $('cardName');
+  ruler.font = `20px ${pageFont}`;
+  field.style.setProperty('--length', ruler.measureText(field.value || field.placeholder).width / ruler.measureText('0').width);
+  const link = $('cardLink');
+  link.toggleAttribute('href', Boolean(name));
+  link.setAttribute('aria-disabled', !name);
+  $('cardShare').disabled = !name;
+  letThrough();
+}
+
+/** Whether the browser can hand an image to other apps; not all can, and none without https. */
+function canShareImages() {
+  try {
+    return navigator.canShare({ files: [new File([''], 'card.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+}
+
+/** Opens the share menu of the device with the picture. */
+async function shareCard(blob, file, words) {
+  try {
+    await navigator.share({ files: [new File([blob], file, { type: 'image/png' })], text: words });
+  } catch (error) {
+    // Closing the menu again is no failure.
+    if (error.name !== 'AbortError') $('message').textContent = $('news').textContent = 'The image could not be shared. Download it instead.';
+  }
+}
+
+/** Downloads or shares the garden with the words over it. It has to come right after the garden was drawn: its
+ *  canvas is empty later on. */
+function saveCard() {
+  const { wanted } = card;
+  card.wanted = '';
+  if (!card.name) return;
+  const words = cardWords();
+  const picture = document.createElement('canvas');
+  // At least as sharp as twice the window, for the words.
+  const density = Math.max(2, stage.width / width);
+  picture.width = Math.round(width * density);
+  picture.height = Math.round(height * density);
+  const ctx = picture.getContext('2d', { alpha: false });
+  ctx.drawImage(stage, 0, 0, picture.width, picture.height);
+  ctx.scale(density, density);
+  const box = $('greeting').getBoundingClientRect();
+  drawWords(ctx, words, {
+    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('greeting')).fontSize), wide: width * 0.92, font: pageFont,
+  });
+  const file = `happy-new-year-${newYear.join('')}-${card.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card'}.png`;
+  picture.toBlob((blob) => {
+    if (!blob) {
+      $('news').textContent = 'The image could not be saved. Try again.';
+      return;
+    }
+    if (wanted === 'share') {
+      shareCard(blob, file, words);
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = file;
+    link.click();
+    // Not at once: some browsers only begin to read it after the click.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    $('news').textContent = `${file} is in your downloads.`;
+  }, 'image/png');
+}
+
+$('cardName').addEventListener('input', showCard);
+$('card').addEventListener('submit', (event) => {
+  event.preventDefault();
+  card.wanted = card.name && 'download';
+});
+$('cardLink').addEventListener('click', (event) => {
+  event.preventDefault();
+  card.wanted = card.name && 'download';
+});
+
+$('cardShare').addEventListener('click', () => { card.wanted = card.name && 'share'; });
+$('cardShare').hidden = !canShareImages();
 
 // ---------------------------------------------------------------- player
 
@@ -3182,6 +3313,7 @@ $('start').addEventListener('click', () => {
 /** Shows a message on the start screen, and has screen readers read it out. */
 function say(text) {
   $('message').textContent = $('news').textContent = text;
+  letThrough();
 }
 $('toggle').addEventListener('click', toggle);
 
@@ -3190,6 +3322,7 @@ const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
   $('message').textContent = EDITIONS[edition];
+  showCard();
   for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition);
   letThrough();
   showPosition(); // the bar marks the fireworks of the edition
@@ -3293,7 +3426,7 @@ const PLAY_HINTS = Object.fromEntries(Object.keys(LOOK_HINTS).map((kind) => [kin
 /** Says how to look around after the song, and how to play otherwise. */
 function showHints() {
   for (const [kind, text] of Object.entries(ended ? LOOK_HINTS : PLAY_HINTS)) document.querySelector(`#intro .hint.${kind}`).textContent = text;
-  letThrough();
+  showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
  *  have to scroll, as in a small window. There a drag to the side still turns it, see below. */
@@ -3310,6 +3443,8 @@ song.addEventListener('ended', () => {
   over = true;
   ended = clock;
   say(`The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`);
+  // There the wish has its own line, with the place for a name.
+  if (edition === 'newyear') $('message').textContent = $('message').textContent.replace(` ${wish()}`, '');
   $('start').textContent = 'play again';
   document.body.classList.remove('playing');
   showHints();
@@ -3354,6 +3489,7 @@ addEventListener('keydown', (event) => {
     pointer.moved = clock; // the controls stay for a moment after Return
     return; // it has keys of its own
   }
+  if (event.target === $('cardName')) return; // letters, not shortcuts
   const control = event.target.closest?.('button, a, input');
   if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
     event.preventDefault();
@@ -3436,7 +3572,7 @@ stage.addEventListener('pointerdown', pressGarden);
 // Words that scroll keep the pointer. After the song, a drag that starts on them turns the garden
 // as well, but not one on a button, an edition or the scroll bar.
 $('intro').addEventListener('pointerdown', (event) => {
-  if (ended && !event.target.closest('button, label, input') && event.clientX < $('intro').clientWidth) pressGarden(event);
+  if (ended && !event.target.closest('button, label, input, a') && event.clientX < $('intro').clientWidth) pressGarden(event);
 });
 // The button may come up anywhere, also over a control.
 for (const type of ['pointerup', 'pointercancel']) {
