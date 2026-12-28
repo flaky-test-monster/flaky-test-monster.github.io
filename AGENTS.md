@@ -121,6 +121,7 @@ figures/                reference images for figure presets (see figures/README.
 scripts/
   install.sh            macOS installer (Node, plus local pipeline unless --cloud-only)
   start.sh              starts trellis-server (if installed) and the Node server
+  make-seekable-mp3.js  repacks an MP3 at a constant bitrate without a loss, so that jumps in it are exact
   make-ascii-monster.js  the monster's STL → start.html's small mesh
   build-pages.sh        builds the static site into _site/ for GitHub Pages
 .github/workflows/      pages.yml (deploy main), pr-preview.yml (per-PR previews)

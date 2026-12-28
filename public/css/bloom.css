@@ -170,6 +170,22 @@ button, .key {
 .playing #score { visibility: visible; }
 #score b { font-weight: 700; }
 #times { display: inline-block; min-width: 2ch; }
+/* The song as a video element has no picture, but Safari may stop one that is not on the page. */
+video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#hear {
+  position: fixed;
+  bottom: 88px;
+  left: 50%;
+  z-index: 2;
+  translate: -50%;
+  margin: 0;
+  padding: 8px 16px;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--ground);
+  pointer-events: none; /* a tap anywhere does it */
+}
+#hear[hidden] { display: none; }
 #won { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 /* Points that rise. The black edge keeps them readable on a burst, and they fade only at the end. */
 .won { position: absolute; font-weight: 700; font-size: 18px; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: translate(-50%, -100%); animation: won 1.2s ease-out forwards; }
@@ -192,17 +208,20 @@ button, .key {
 #intro pre { display: inline-block; margin: 0; text-align: left; font: 700 1em/1.15 var(--mono); }
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro .hint { color: var(--quiet); font-size: 14px; }
-#start { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
+#intro #message:empty { display: none; }
+/* The big button of the start screen. After the song it is a small link, a .key, as the others. */
+#start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
 @media (hover: hover) {
-  #start:hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
+  #start:not(.key):hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
 }
-#start::before { content: '[ '; content: '[ ' / ''; }
-#start::after { content: ' ]'; content: ' ]' / ''; }
+#start:not(.key)::before { content: '[ '; content: '[ ' / ''; }
+#start:not(.key)::after { content: ' ]'; content: ' ]' / ''; }
 .touch { display: none; }
 
 /* ---- Saving a video: a dialog, then the video itself in front, with a line below it. ---- */
 [hidden] { display: none !important; }
-#intro .key { margin-left: 12px; pointer-events: auto; font-size: 16px; background: var(--ground); }
+#ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
+#intro .key { pointer-events: auto; font-size: 14px; background: var(--ground); }
 /* The wish of the New Year's Edition, with a place for a name: only a dotted line, as on paper. The title
    steps back for it; in its place the garden draws the new year once there is a name. */
 #greeting { font-size: clamp(18px, 2.6vw, 34px); line-height: 1.6; }
@@ -229,8 +248,7 @@ button, .key {
 #cardName:placeholder-shown + .end { color: var(--quiet); }
 /* The line turns solid instead of a frame, which would be louder than the words. */
 #cardName:focus-visible { outline: 0; border-bottom: 2px solid var(--ink); }
-#card .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin-top: 8px; }
-#intro #card .key { margin-left: 0; }
+#card:not([hidden]) ~ #ways { margin-top: 8px; }
 #intro :is(#cardLink[aria-disabled='true'], #cardShare:disabled) { background: var(--ground); color: var(--quiet); cursor: not-allowed; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); }
 .greets #intro h1 pre { visibility: hidden; }
@@ -320,13 +338,15 @@ button, .key {
 /* After the song only up and down is for the words; to the side, a finger turns the garden. */
 #intro.scrolls.turns { touch-action: pan-y; }
 /* While it fades, the taps are for the garden already. */
-.playing #intro, .playing #intro * { pointer-events: none; }
-.playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
+/* resting: the moment after the song, before the links come. */
+:is(.playing, .resting) #intro, :is(.playing, .resting) #intro * { pointer-events: none; }
+:is(.playing, .resting) #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
 .again:not(.greets) #intro { transition: none; }
 /* With the wish in the last seconds of the song, its line is there already, in the same place. */
-.playing.greets #intro { visibility: visible; opacity: 1; transform: none; }
-.playing.greets #intro > :not(#card), .playing #card .actions { visibility: hidden; }
-.playing.greets #cardName { pointer-events: auto; }
+:is(.playing, .resting).greets #intro { visibility: visible; opacity: 1; transform: none; }
+.greets #ways { transition: opacity 1.4s; }
+:is(.playing, .resting).greets #intro > :not(#card) { visibility: hidden; opacity: 0; }
+:is(.playing, .resting).greets #cardName { pointer-events: auto; }
 /* While somebody looks around after the song, the words step back and let the pointer through,
    unless the keyboard is on one of their buttons. */
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }
@@ -357,7 +377,7 @@ button, .key {
   .cursor { animation: none; }
   .won { animation-name: won-still; }
   @keyframes won-still { to { transform: translate(-50%, -100%); opacity: 0; } }
-  #intro, .chrome { transition: none; }
+  #intro, .greets #ways, .chrome { transition: none; }
 }
 /* No room for the whole prompt: only its last character stays. */
 @media (max-width: 660px) {

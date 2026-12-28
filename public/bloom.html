@@ -41,6 +41,8 @@
 
   <p id="score">score <b id="points">00000</b> <b id="times"></b> <span class="user">best <span id="best">00000</span></span></p>
   <div id="won" aria-hidden="true"></div>
+  <!-- When a link has started the song and the browser keeps it silent until then, see followLink(). -->
+  <p id="hear" role="status" hidden>Tap or press a key for sound</p>
 
   <p id="news" class="unseen" role="status"></p>
   <main id="intro">
@@ -53,14 +55,9 @@
 |_____||_||_| \__,_||___/    \_/    |_____|(_)|_____||____/ |_.__/
 </pre>
     </h1>
-    <!-- The wish of the New Year's Edition, with a place for the visitor's name, and a picture of it. The
-         link has no address, and so does nothing, until there is a name. -->
+    <!-- The wish of the New Year's Edition, with a place for the visitor's name. -->
     <form id="card" autocomplete="off" hidden>
       <div id="greeting">Happy New Year, <span><input id="cardName" type="text" maxlength="30" placeholder="Your Name" aria-label="Your name" enterkeyhint="done" autocapitalize="words" autocorrect="off" spellcheck="false"><span class="end">!</span></span></div>
-      <div class="actions">
-        <a id="cardLink" class="key" role="link" aria-disabled="true">download image</a>
-        <button id="cardShare" class="key" type="button" disabled hidden>share</button>
-      </div>
     </form>
     <p id="message">Shoot the big flowers in the bloom, shoot down the old year, and stay for the fireworks at the end.</p>
     <!-- Each has a name of its own, so that Tab stops at every one; bloom.js keeps it a choice of one. -->
@@ -71,8 +68,14 @@
       <label><input type="radio" name="edition-christmas" value="christmas" aria-posinset="3" aria-setsize="4" autocomplete="off"> Christmas Edition</label>
       <label><input type="radio" name="edition-newyear" value="newyear" aria-posinset="4" aria-setsize="4" autocomplete="off" checked> New Year's Edition</label>
     </fieldset>
-    <button id="start" type="button">play</button>
-    <button id="return" class="key" type="button" hidden>return to start</button>
+    <!-- The start screen has only the first button, the end screen a line of small links. The picture of the
+         wish has no address, and so does nothing, until there is a name. -->
+    <div id="ways">
+      <button id="start" type="button">play</button>
+      <button id="return" class="key" type="button" hidden>return to start</button>
+      <a id="cardLink" class="key" role="link" aria-disabled="true" hidden>download image</a>
+      <button id="cardShare" class="key" type="button" disabled hidden>share</button>
+    </div>
     <p class="hint keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
     <p class="hint touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
   </main>
