@@ -1373,8 +1373,8 @@ function drawShots() {
 /** The shots that bring the old year down, see YEAR_BARRAGE. */
 function fireBarrage() {
   if (song.paused) return; // somebody may move through the song meanwhile, and that must not hit anything
-  const beat = beatAt(time);
-  const rate = isYearFought() ? YEAR_BARRAGE.findLast(([from]) => beat >= from)?.[1] ?? 0 : 0;
+  const beat = beatAhead();
+  const rate = isYearFought(beat) ? YEAR_BARRAGE.findLast(([from]) => beat >= from)?.[1] ?? 0 : 0;
   const slot = rate ? Math.floor(beat * rate) / rate : null; // the beat of the shot
   if (rate && slot !== hero.barrage) {
     hero.reload = 0; // faster than it could otherwise
@@ -1440,9 +1440,10 @@ function steer(dt) {
   if (!hero.steered) {
     if (foe && Math.abs(foe.headUp - muzzle()) < foe.reach * 0.6 && Math.abs(foe.z - hero.z) < camera.lane * 0.4) shoot();
     if (view >= 0.3) hero.lane = dodge(foe ? MIDDLE_LANE - foe.lane : hero.lane);
-    // One shot on every beat for the starship, or for the old year.
+    // One shot on every beat for the starship, or for the old year, whose fight begins on one: what
+    // counts is whether it is there on that beat, not yet now.
     const beat = Math.floor(beatAhead());
-    if (((isShipThere() && fightNow() >= 0) || (isYearInReach() && beat < YEAR_FIGHT.to)) && beat !== keys.aimed) shoot();
+    if (((isShipThere() && fightNow() >= 0) || (isYearInReach(beat) && beat < YEAR_FIGHT.to)) && beat !== keys.aimed) shoot();
     keys.aimed = beat;
     hero.jump = 1;
     hero.air = own.air;
@@ -2368,9 +2369,9 @@ const foeYear = {
   lost: null, // the pieces that have come off, or null if nobody has seen them come off
   taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was shot down
 };
-const isYearFought = () => edition === 'newyear' && !ended && view > 0.01 && beatAt(time) >= YEAR_FIGHT.from && beatAt(time) < YEAR_TURN;
+const isYearFought = (beat = beatAt(time)) => edition === 'newyear' && !ended && view > 0.01 && beat >= YEAR_FIGHT.from && beat < YEAR_TURN;
 /** Not while the camera goes round and looks away from it. */
-const isYearInReach = () => isYearFought() && Math.abs(novaX - width / 2) < width / 2;
+const isYearInReach = (beat) => isYearFought(beat) && Math.abs(novaX - width / 2) < width / 2;
 /** How much of its bar is left, 0 to 1. Whatever that is, it is used up at the turn. */
 const yearLeft = () => (foeYear.hits / YEAR_FIGHT.hits) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
 /** Its digits in pieces, in a box from 0 to 1 like DIGITS. at: how soon a piece comes off, 0 to 1:
