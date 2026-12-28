@@ -582,7 +582,7 @@ loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the ne
 song it goes on without an end (`elias2-loop.mp3`), until you play again, return to the start, mute it or type `pause`.
 A video ends with the song.
 “About the migration” on the start and the end screen (or `info` on the command line) tells that story.
-The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and can still be dragged.
+The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it

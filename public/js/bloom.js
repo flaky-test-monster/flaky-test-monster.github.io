@@ -3314,12 +3314,15 @@ const clockText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(
 const songLength = () => (Number.isFinite(song.duration) ? song.duration : 243.24);
 const ruler = document.createElement('canvas').getContext('2d');
 
+/** Where a finger or the mouse holds the seek bar right now (seconds), or null. */
+let slidTo = null;
 /** Draws the seek bar in characters, as the progress of a migration: [####*.....], with a flower where the fireworks peak. */
 function showPosition() {
+  const place = slidTo ?? placeInSong();
   const bar = $('bar');
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
-  const at = Math.round((placeInSong() / songLength()) * (cells - 1));
+  const at = Math.round((place / songLength()) * (cells - 1));
   const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
     if (i === 0) return '[';
@@ -3327,13 +3330,13 @@ function showPosition() {
     if (peaks.includes(i)) return '*';
     return i <= at ? '#' : '.';
   }).join('');
-  const percent = Math.floor((placeInSong() / songLength()) * 100);
+  const percent = Math.floor((place / songLength()) * 100);
   $('percent').firstElementChild.textContent = percent < 100 ? 'migrating ' : 'migrated  ';
   $('percent').lastElementChild.textContent = `${percent}%`;
-  $('elapsed').textContent = clockText(placeInSong());
+  $('elapsed').textContent = clockText(place);
   $('total').textContent = clockText(songLength());
-  $('seek').value = placeInSong();
-  $('seek').setAttribute('aria-valuetext', `${percent}% migrated, ${clockText(placeInSong())} of ${clockText(songLength())}`);
+  $('seek').value = place;
+  $('seek').setAttribute('aria-valuetext', `${percent}% migrated, ${clockText(place)} of ${clockText(songLength())}`);
 }
 
 async function play() {
@@ -3542,7 +3545,32 @@ function setGlow(on) {
 }
 showGlow();
 
+// The slider itself is for the keyboard and screen readers. On an iPhone a tap beside its thumb does nothing,
+// and here nobody sees where that is; so the bar takes the pointer, and the song jumps when it is let go.
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
+const seekBar = $('seek').parentElement;
+function slide(event) {
+  const box = seekBar.getBoundingClientRect();
+  slidTo = clamp((event.clientX - box.left) / box.width) * songLength();
+  pointer.moved = clock; // so that the controls stay
+  showPosition();
+}
+seekBar.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault(); // the keys stay with the garden
+  seekBar.setPointerCapture(event.pointerId);
+  slide(event);
+});
+seekBar.addEventListener('pointermove', (event) => { if (slidTo !== null && event.isPrimary) slide(event); });
+for (const type of ['pointerup', 'pointercancel']) {
+  seekBar.addEventListener(type, (event) => {
+    if (slidTo === null || !event.isPrimary) return;
+    const to = slidTo;
+    slidTo = null;
+    if (type === 'pointerup') seekTo(to);
+    else showPosition();
+  });
+}
 function setMuted(on) {
   muted = on;
   // Once the song goes through Web Audio, muting it there keeps it in the video.
@@ -3698,7 +3726,6 @@ addEventListener('blur', () => { fingers.clear(); lookKeys.clear(); looksWithMou
 for (const control of document.querySelectorAll('.chrome button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
 }
-$('seek').addEventListener('pointerup', () => $('seek').blur());
 
 /** Where the pointer is in the garden, which is smaller or larger while a video is recorded. */
 function placeOf({ clientX, clientY }) {
