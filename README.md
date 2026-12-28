@@ -710,6 +710,8 @@ are there and at 3:01, marked `*` on the seek bar.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
+- **Link preview:** `public/media/bloom-share.png` (1200 × 630), the title over the daisy, flowers and
+  fireworks in the garden's own characters.
 
 ## Notes
 
