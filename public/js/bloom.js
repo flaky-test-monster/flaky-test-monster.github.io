@@ -2385,7 +2385,7 @@ function yearPlacer({ x, foot, tall }) {
   if (!near) return (px, py) => ({ x: px, y: py, s: 1 });
   const large = (yearTall(YEAR_ROAD) * 1.1 * YEAR_NEARER) / tall;
   // It can be read from both sides: after the song it is seen from the other one.
-  const side = gaze.depth ? 1 : -1;
+  const side = gaze.depth && ahead < 0 ? 1 : -1;
   const along = width / 2 + ahead / camera.stretch;
   return (px, py) => {
     const at = project(along, (foot - py) * large, side * (px - x) * large);
@@ -2537,6 +2537,8 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
 function drawYear(music) {
   const { turned, x, foot, tall } = yearOnRoad();
   const onTheWay = beatAt(sceneTime()) >= YEAR_PASS.beat - YEAR_PASS.takes;
+  // The view may still turn back when a new game has begun, and there is no year behind that one yet.
+  if (gaze.depth && !onTheWay) return;
   // Once it has gone by, it is only there for those who look back.
   if (view < 0.01 || (!onTheWay && Math.abs(x - width / 2) > width / 2 + tall * 2)) return;
   const place = yearPlacer({ x, foot, tall });
@@ -3307,8 +3309,17 @@ let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
 
+/** Where to go as soon as the song is known: not every browser remembers a jump from before that, and
+ *  on a phone it may load only after the first tap. */
+let goesTo = null;
+song.addEventListener('loadedmetadata', () => {
+  if (goesTo !== null && Math.abs(song.currentTime - goesTo) > 0.5) seekTo(goesTo);
+  goesTo = null;
+});
+
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
+  if (song.readyState < HTMLMediaElement.HAVE_METADATA) goesTo = seconds;
   ended = 0;
   showChoices();
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
