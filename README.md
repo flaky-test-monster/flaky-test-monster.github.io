@@ -576,8 +576,9 @@ and needs no backend.
 ## ASCII garden (upgrade elias2 1 (1).mp3)
 
 `bloom.html` (`/bloom` with `npm start`) upgrades a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
-The song (`elias2.mp3`) starts with the original recording, brought from 99 to the 121 beats per minute of the new
-version at its old pitch. The new version fades in from 0:04 on, beat on beat, and has taken over at 0:20, when its bass sets in.
+The song (`elias2.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
+121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
+loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
 “About the upgrade” on the start and the end screen (or `info` on the command line) tells that story.
 The seek bar is the progress bar of the upgrade: it fills up, with the percentage next to it, and can still be dragged.
 
