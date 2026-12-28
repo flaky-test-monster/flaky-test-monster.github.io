@@ -573,9 +573,9 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (EliasV2.23b)
+## ASCII garden (The Upgrade: EliasV2.23b)
 
-`bloom.html` (`/bloom` with `npm start`) plays the song EliasV2.23b (`elias2.mp3`) in a black and white terminal.
+`bloom.html` (`/bloom` with `npm start`) plays the song “The Upgrade: EliasV2.23b” (`elias2.mp3`) in a black and white terminal.
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
 collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they

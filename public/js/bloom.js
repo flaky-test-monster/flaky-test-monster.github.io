@@ -3857,7 +3857,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `EliasV2.23b-${edition}-${format}.${ext}`;
+  link.download = `The-Upgrade-EliasV2.23b-${edition}-${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;

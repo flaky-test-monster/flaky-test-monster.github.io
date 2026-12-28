@@ -380,7 +380,7 @@ button, .key {
 /* A phone on its side. */
 @media (max-height: 480px) {
   #intro { top: 52px; max-height: calc(100dvh - 120px); }
-  #intro h1 { font-size: 13px; }
+  #intro h1 { font-size: 8px; }
   /* The words lie over the garden here. */
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
   #intro .hint { font-size: 13px; }
