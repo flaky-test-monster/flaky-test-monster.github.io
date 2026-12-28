@@ -1,17 +1,17 @@
 /**
  * The command line at the top of the ASCII garden (bloom.html). The line always says how the
- * garden plays right now, such as `upgrade elias2 1 (1).mp3 --christmas --glow`. Flags are typed, or
+ * garden plays right now, such as `migrate elias2 1 (1).mp3 --christmas --glow`. Flags are typed, or
  * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
  */
 
 const SONG = 'elias2 1 (1).mp3';
 /** Other names of the only song there is. */
 const SONG_NAMES = [SONG, 'elias2 1 (1)', 'elias2.mp3', 'elias2', 'EliasV2.23b.mp3', 'EliasV2.23b'].map((name) => name.toLowerCase());
-/** The song is played by upgrading it; play does the same. */
-const PLAYS = ['upgrade', 'play'];
+/** The song is played by migrating it; the others do the same. */
+const PLAYS = ['migrate', 'upgrade', 'play'];
 const PLAY = `${PLAYS[0]} ${SONG}`;
 /**
- * The flags of upgrade. value: what the list puts after a flag that needs one; edition: the last
+ * The flags of migrate. value: what the list puts after a flag that needs one; edition: the last
  * one of those counts.
  */
 const FLAGS = {
@@ -29,7 +29,7 @@ const FLAGS = {
 const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
 const COMMANDS = [...PLAYS, 'pause', 'info', 'help', 'cd'];
-const HELP = 'upgrade [flags] plays the song, pause stops it, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
+const HELP = 'migrate [flags] plays the song, pause stops it, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
 /** Phones like to turn two hyphens into a dash. */
 const wordsOf = (line) => line.replace(/[–—]/g, '--').trim().split(/\s+/).filter(Boolean);
@@ -38,7 +38,7 @@ const isPlay = (word) => PLAYS.includes(word?.toLowerCase());
 const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
 
 /**
- * Reads the words after `upgrade`. The name of the song has spaces, so it is all the words that belong to no flag.
+ * Reads the words after `migrate`. The name of the song has spaces, so it is all the words that belong to no flag.
  * @param {string[]} words
  * @returns {{ flags: Record<string, string | true> } | { error: string }}
  */
@@ -53,22 +53,22 @@ export function readFlags(words) {
       continue;
     }
     if (name === 'help') return { error: HELP };
-    if (!Object.hasOwn(FLAGS, name)) return { error: `upgrade: ${word}: no such flag. These are the ones there are:` };
+    if (!Object.hasOwn(FLAGS, name)) return { error: `migrate: ${word}: no such flag. These are the ones there are:` };
     const { value, edition } = FLAGS[name];
     // The line always has an edition, so one that is typed behind it takes its place.
     if (edition) for (const other of EDITIONS) delete flags[other];
     const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
     if (!value) {
-      if (given !== null) return { error: `upgrade: --${name} takes no value.` };
+      if (given !== null) return { error: `migrate: --${name} takes no value.` };
       flags[name] = true;
     } else {
       flags[name] = given ?? (words[i + 1] && flagOf(words[i + 1]) === null ? words[++i] : '');
-      if (!flags[name]) return { error: `upgrade: --${name} needs a value, for example --${name} ${value}` };
+      if (!flags[name]) return { error: `migrate: --${name} needs a value, for example --${name} ${value}` };
     }
   }
   // In quotes, as another shell would want it, or with backslashes it is fine too.
   const song = names.join(' ').replace(/[\\'"]/g, '');
-  if (song && !SONG_NAMES.includes(song.toLowerCase())) return { error: `upgrade: ${song}: no such song. There is only ${SONG}.` };
+  if (song && !SONG_NAMES.includes(song.toLowerCase())) return { error: `migrate: ${song}: no such song. There is only ${SONG}.` };
   return { flags };
 }
 

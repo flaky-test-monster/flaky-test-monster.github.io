@@ -150,7 +150,7 @@ button, .key {
 
 .time { font-variant-numeric: tabular-nums; color: var(--quiet); }
 
-/* The song is an upgrade: how much of it is done, as wide as it gets, so that the bar stays in place. */
+/* The song is a migration: how much of it is done, as wide as it gets, so that the bar stays in place. */
 #percent { white-space: pre; font-variant-numeric: tabular-nums; }
 #percent b { display: inline-block; min-width: 4ch; text-align: right; font-weight: 400; }
 /* The bar is drawn with characters; the real slider lies over it, invisible. */
