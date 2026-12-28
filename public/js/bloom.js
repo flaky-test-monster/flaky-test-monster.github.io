@@ -20,7 +20,7 @@
  * lookAround()).
  */
 
-import { BEATS, CHORDS, HIGH, LEVEL_RATE, LOW, MID, SPECTRUM } from './bloom-score.js';
+import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
 import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, WISH_STARTS, wishAt } from './bloom-opening.js';
@@ -1061,8 +1061,8 @@ let lastSound = -1;
 /**
  * The next place for a sound in the song.
  * @param {number} parts of a beat it may fall on
- * @returns {{ wait: number, step: number, chord: string }} seconds until then, its number in
- *   the song, and the chord of that bar
+ * @returns {{ wait: number, step: number, notes: object }} seconds until then, its number in
+ *   the song, and what is sung there, as from notesAt()
  */
 function onGrid(parts) {
   // A little late still counts as on time.
@@ -1070,7 +1070,7 @@ function onGrid(parts) {
   const beat = Math.min(step / parts, BEATS.length - 1.001);
   const whole = Math.floor(beat);
   const at = mix(BEATS[whole], BEATS[whole + 1], beat - whole);
-  return { wait: Math.max(0, at - time), step, chord: CHORDS[Math.min(Math.floor(beat / 4), CHORDS.length - 1)] };
+  return { wait: Math.max(0, at - time), step, notes: notesAt(beat) };
 }
 
 function shoot() {
@@ -1078,8 +1078,8 @@ function shoot() {
   hero.reload = SHOT_EVERY;
   hero.recoil = 1;
   // The shot is seen at once and heard on the next sixteenth, at most an eighth of a second later.
-  const { wait, step: at, chord } = onGrid(SHOT_GRID);
-  if (at !== lastSound) sound.shot(wait, chord, at);
+  const { wait, step: at, notes } = onGrid(SHOT_GRID);
+  if (at !== lastSound) sound.shot(wait, notes, at);
   lastSound = at;
   shots.push({ x: hero.x + hero.radius * 0.6, up: muzzle(), z: hero.z });
 }
@@ -1100,8 +1100,8 @@ function moveShots(dt) {
         target: { x: flower.tipX, y: flower.tipY }, kind: flower.kind, petals: flower.petals,
         power: clamp(flower.scale * 1.1, 0.4, 0.8) * (1 - warp * 0.35), hue: pickHue(), angle: flower.angle,
       });
-      const { wait, chord } = onGrid(SHOT_GRID);
-      sound.hit(wait, chord, BEAT_SECONDS / 8);
+      const { wait, notes } = onGrid(SHOT_GRID);
+      sound.hit(wait, notes, BEAT_SECONDS / 8);
       reward(SHOT, { x: flower.tipX, y: flower.tipY });
       sendAgain(flower);
       break;
@@ -1158,8 +1158,8 @@ function missFight() {
 /** A shot arrives. */
 function hitShip({ x, y }) {
   const fight = fightNow();
-  const { wait, step: at, chord } = onGrid(SHOT_GRID);
-  sound.clang(wait, chord, at, fight >= 0);
+  const { wait, step: at, notes } = onGrid(SHOT_GRID);
+  sound.clang(wait, notes, at, fight >= 0);
   const many = fight >= 0 ? 14 : 5;
   for (let i = 0; i < many; i++) {
     const a = random(TAU);
@@ -1186,7 +1186,7 @@ function hitShip({ x, y }) {
 
 /** Sets what is to be heard of it on a coming beat: a cross that it throws, or the explosion. */
 function soundShip() {
-  if (ship.falls) sound.strike(ship.falls - time, CHORDS[Math.floor(Math.round(beatAt(ship.falls)) / 4)]);
+  if (ship.falls) sound.strike(ship.falls - time, notesAt(Math.round(beatAt(ship.falls))));
   const next = ship.crosses.find((cross) => !isThrown(cross));
   if (next) sound.hurl(BEATS[next.due - CROSS.beats] - time);
 }
@@ -2403,8 +2403,8 @@ function yearPoint({ digit, part }) {
 /** A shot arrives. */
 function hitYear(bolt) {
   const [x, y] = yearPoint(bolt);
-  const { wait, step: at, chord } = onGrid(SHOT_GRID);
-  sound.clang(wait, chord, at, true);
+  const { wait, step: at, notes } = onGrid(SHOT_GRID);
+  sound.clang(wait, notes, at, true);
   for (let i = 0; i < 14; i++) {
     const a = random(TAU);
     const fast = random(260, 60) * size;
@@ -2626,9 +2626,9 @@ function soundYear(index) {
   if (edition !== 'newyear' || REDUCED.matches) return;
   const next = index + 1 - YEAR_TURN;
   const wait = Math.max(0, BEATS[index + 1] - time);
-  const chord = CHORDS[Math.floor((index + 1) / 4)];
-  if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, chord, tensionAt(next), BEAT_SECONDS);
-  else if (next === 0) sound.strike(wait, chord);
+  const notes = notesAt(index + 1);
+  if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, notes, tensionAt(next), BEAT_SECONDS);
+  else if (next === 0) sound.strike(wait, notes);
 }
 
 // ---------------------------------------------------------------- the forest at the end

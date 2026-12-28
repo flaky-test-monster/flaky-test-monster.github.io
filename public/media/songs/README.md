@@ -24,5 +24,5 @@ The Christmas slides (`rochuspark.html`) play these, with their own player:
 | `flaky-santa-christmas-at-rochuspark.mp3`              | Christmas at Rochuspark, with vocals      |
 | `flaky-santa-christmas-at-rochuspark-instrumental.mp3` | The same song without vocals, for karaoke |
 
-The ASCII garden (`bloom.html`) plays `elias2.mp3`. Its beats are measured in
+The ASCII garden (`bloom.html`) plays `elias2.mp3`. Its beats and sung notes are in
 `public/js/bloom-score.js`, so replace the two together.

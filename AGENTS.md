@@ -105,7 +105,7 @@ public/
     bloom-sound.js      its shots and hits as notes, with Web Audio
     bloom-opening.js    the opening as in a trailer, on the page and in the video
     bloom-export.js     records the garden, as it is played, as MP4/WebM
-    bloom-score.js      beats, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
+    bloom-score.js      beats, sung notes, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score

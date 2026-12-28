@@ -1,26 +1,56 @@
 /**
  * The sounds of the ASCII garden, made with Web Audio so that they can be part of the song: a
- * short pluck for a shot, a small chord for a hit, and the turn of the year. The page says when and in which chord;
- * this module only plays. The song itself stays an <audio> element, until a video is recorded:
+ * short pluck for a shot, a small chord for a hit, and the turn of the year. The page says when,
+ * and what is sung then; this module only plays. The song itself stays an <audio> element, until a video is recorded:
  * then it goes through here too, for good, because the recording needs both in one track.
  */
 
-/** The notes of the chords of the song, as MIDI numbers around the middle of the keyboard. */
-const NOTES = {
-  C: [60, 64, 67], Dm: [62, 65, 69], Em: [64, 67, 71], F: [60, 65, 69], G: [62, 67, 71], Am: [60, 64, 69],
-};
-/** Shots go up and down through the chord, so that a series of them becomes a melody. */
+/**
+ * @typedef {{ tone: number | null, held: number, chord: number[] }} Notes what the song sings then,
+ *   as MIDI numbers: see notesAt() in bloom-score.js
+ */
+
+/** Without a voice, shots go up and down through the chord, so that a series of them becomes a melody. */
 const MELODY = [0, 1, 2, 3, 4, 3, 2, 1];
+/** With one, they begin on its note, and go through the harmony above it while it is held. A number
+ *  for each half beat of it, which is how fast shots can be. */
+const HELD = [0, 1, 2, 1];
+const HELD_STEPS = 2;
+/** The deepest and highest note of the voice that shots play as it is. Others change the octave, so
+ *  that they are neither lost in the song nor shrill. */
+const TONES = [66, 84];
+/** From this note of the voice on, a hit rings in the voice's own octave. */
+const HIGH_TONE = 78;
 /** Loudness of the sounds next to the song, and of their echo. */
 const VOLUME = 0.2;
 const ECHO = 0.3;
 const ECHO_AGAIN = 0.32;
 
-/** Frequency of the n-th note of a chord, counted on into the higher octaves. */
-function pitch(chord, n) {
-  const notes = NOTES[chord] ?? NOTES.C;
-  const midi = notes[n % notes.length] + 12 * Math.floor(n / notes.length);
-  return 440 * 2 ** ((midi - 69) / 12);
+const frequencyOf = (midi) => 440 * 2 ** ((midi - 69) / 12);
+
+/** Frequency of the n-th note of the harmony, counted on into the higher octaves. */
+const pitch = ({ chord }, n) => frequencyOf(chord[n % chord.length] + 12 * Math.floor(n / chord.length));
+
+/** The note that is sung, in the range of the shots. */
+function toneOf({ tone }) {
+  if (tone < TONES[0]) return tone + 12;
+  return tone > TONES[1] ? tone - 12 : tone;
+}
+
+/** Frequency of the n-th note up from the one that is sung (0) through the harmony. */
+function above(notes, n) {
+  const tone = toneOf(notes);
+  // Without the neighbors of the sung note, which would rub against it.
+  const chord = notes.chord.filter((midi) => {
+    const apart = (((midi - tone) % 12) + 12) % 12;
+    return apart > 1 && apart < 11;
+  });
+  let midi = tone;
+  for (let left = n; left > 0; left--) {
+    // An octave up is always in tune.
+    do midi++; while ((midi - tone) % 12 && !chord.some((other) => (midi - other) % 12 === 0));
+  }
+  return frequencyOf(midi);
 }
 
 /**
@@ -172,22 +202,24 @@ export function createSound(echo, given = null) {
 
     /**
      * @param {number} wait seconds from now, to land on the beat
-     * @param {string} chord what the song plays then
-     * @param {number} step place in the bar, which picks the note
+     * @param {Notes} notes
+     * @param {number} step place in the song, which picks the note when nobody sings
      */
-    shot(wait, chord, step) {
+    shot(wait, notes, step) {
       if (!ready()) return;
       const at = context.currentTime + wait;
-      const frequency = pitch(chord, 3 + MELODY[step % MELODY.length]);
+      const frequency = notes.tone === null
+        ? pitch(notes, notes.chord.length + MELODY[step % MELODY.length])
+        : above(notes, HELD[Math.floor(notes.held / HELD_STEPS) % HELD.length]);
       note({ at, frequency, type: 'triangle', length: 0.26, loud: 0.8, bright: 6000, slide: 2 });
       note({ at, frequency, type: 'square', length: 0.12, loud: 0.16, bright: 3200, slide: 2 });
     },
 
     /** A shot that hits the starship: short and metallic, or only a tick when it is of no use. */
-    clang(wait, chord, step, hurts) {
+    clang(wait, notes, step, hurts) {
       if (!ready()) return;
       const at = context.currentTime + wait;
-      note({ at, frequency: pitch(chord, step % 3) / 2, type: 'square', length: hurts ? 0.2 : 0.06, loud: hurts ? 0.3 : 0.12, bright: hurts ? 3600 : 1500, slide: 1.5 });
+      note({ at, frequency: pitch(notes, step % notes.chord.length) / 2, type: 'square', length: hurts ? 0.2 : 0.06, loud: hurts ? 0.3 : 0.12, bright: hurts ? 3600 : 1500, slide: 1.5 });
     },
 
     /** The starship throws something. */
@@ -197,27 +229,30 @@ export function createSound(echo, given = null) {
       later(at, drum({ at, from: 240, to: 60, length: 0.45, loud: 0.7 }));
     },
 
-    /** The chord, upward, spread over a few moments. @param {number} spread seconds between notes */
-    hit(wait, chord, spread) {
+    /** The harmony, upward from the note that is sung, spread over a few moments. @param {number} spread seconds between notes */
+    hit(wait, notes, spread) {
       if (!ready()) return;
       const at = context.currentTime + wait;
+      // An octave above the voice, to ring over the song, unless the voice is up there already.
+      const ring = toneOf(notes) < HIGH_TONE ? 2 : 1;
       for (let i = 0; i < 4; i++) {
-        note({ at: at + i * spread, frequency: pitch(chord, 6 + i), type: 'sine', length: 0.7, loud: 0.5, bright: 9000 });
+        const frequency = notes.tone === null ? pitch(notes, 2 * notes.chord.length + i) : above(notes, i) * ring;
+        note({ at: at + i * spread, frequency, type: 'sine', length: 0.7, loud: 0.5, bright: 9000 });
       }
-      note({ at, frequency: pitch(chord, 0), type: 'triangle', length: 0.4, loud: 0.7, bright: 1500, slide: 2 });
+      note({ at, frequency: notes.tone === null ? pitch(notes, 0) : above(notes, 0) / 2, type: 'triangle', length: 0.4, loud: 0.7, bright: 1500, slide: 2 });
     },
 
     /**
      * A beat before the turn of the year: a drum, a note that climbs, and a rush of air toward the
      * next beat. @param {number} tension 0 to 1, how close it is @param {number} beat its length in seconds
      */
-    tick(wait, chord, tension, beat) {
+    tick(wait, notes, tension, beat) {
       if (!ready()) return;
       const at = context.currentTime + wait;
       // Twice as fast right before it.
       for (const half of tension > 0.7 ? [0, 0.5] : [0]) {
         later(at + half * beat, drum({ at: at + half * beat, from: 150 + 90 * tension, to: 55, length: 0.3, loud: (0.8 + 1.2 * tension) * (half ? 0.6 : 1) }));
-        later(at + half * beat, note({ at: at + half * beat, frequency: pitch(chord, 3 + Math.round(tension * 6) + (half ? 1 : 0)), type: 'square', length: 0.16, loud: 0.15 + 0.25 * tension, bright: 5000 }));
+        later(at + half * beat, note({ at: at + half * beat, frequency: pitch(notes, 3 + Math.round(tension * 6) + (half ? 1 : 0)), type: 'square', length: 0.16, loud: 0.15 + 0.25 * tension, bright: 5000 }));
       }
       later(at, noise({ at, length: beat, loud: 0.15 + 0.9 * tension ** 2, from: 400 + 1200 * tension, to: 1200 + 6000 * tension, rises: true }));
     },
@@ -230,13 +265,13 @@ export function createSound(echo, given = null) {
     },
 
     /** The turn of the year: a boom, a crash and a wide chord that rings. */
-    strike(wait, chord) {
+    strike(wait, notes) {
       if (!ready()) return;
       const at = context.currentTime + wait;
       later(at, drum({ at, from: 190, to: 36, length: 1.6, loud: 1.7 }));
       later(at, noise({ at, length: 2.4, loud: 0.7, from: 12000, to: 500 }));
       for (let i = 0; i < 9; i++) {
-        later(at + i * 0.018, note({ at: at + i * 0.018, frequency: pitch(chord, i), type: i % 2 ? 'triangle' : 'sawtooth', length: 2.4 - i * 0.1, loud: i % 2 ? 0.3 : 0.13, bright: 7000 }));
+        later(at + i * 0.018, note({ at: at + i * 0.018, frequency: pitch(notes, i), type: i % 2 ? 'triangle' : 'sawtooth', length: 2.4 - i * 0.1, loud: i % 2 ? 0.3 : 0.13, bright: 7000 }));
       }
     },
   };
