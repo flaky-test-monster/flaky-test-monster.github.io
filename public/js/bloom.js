@@ -345,8 +345,13 @@ const FOE_CLEAR = 8;
 const SHOT_SPEED = [1500, 4600];
 const SHOT_EVERY = 0.2;
 const EASY_HIT = 36;
-/** Their sounds fall on sixteenths. The song has 121.6 beats a minute. */
+/** Their sounds fall on sixteenths. One that is late by less than this part of a sixteenth still
+ *  counts as on time. */
 const SHOT_GRID = 4;
+const SHOT_LATE = 0.1;
+/** Shots on the beat are asked for this much ahead (seconds), more than a frame, to be in time. */
+const SHOT_AHEAD = 0.05;
+/** The tempo for what moves; it varies a little, so what is heard goes by BEATS. */
 const BEAT_SECONDS = 60 / 121.6;
 /** Steering: seconds without a key until the flower walks by itself again, how long its own
  *  jump takes, how long a jump asked for in the air is remembered, and its speed sideways. */
@@ -1055,8 +1060,11 @@ function nearestFoe() {
 /** Shots come out of its bloom. */
 const muzzle = () => hero.up + hero.tall;
 
-const sound = createSound(BEAT_SECONDS * 0.75);
+const sound = createSound();
 let lastSound = -1;
+
+/** The place in the song, in beats, for which shots on the beat are asked now. */
+const beatAhead = () => beatAt(time + sound.latency + SHOT_AHEAD);
 
 /**
  * The next place for a sound in the song.
@@ -1065,19 +1073,19 @@ let lastSound = -1;
  *   the song, and what is sung there, as from notesAt()
  */
 function onGrid(parts) {
-  // A little late still counts as on time.
-  const step = Math.max(0, Math.ceil(beatAt(time) * parts - 0.2));
+  // The first one that can still be heard in time.
+  const step = Math.max(0, Math.ceil(beatAt(time + sound.latency) * parts - SHOT_LATE));
   const beat = Math.min(step / parts, BEATS.length - 1.001);
   const whole = Math.floor(beat);
   const at = mix(BEATS[whole], BEATS[whole + 1], beat - whole);
-  return { wait: Math.max(0, at - time), step, notes: notesAt(beat) };
+  return { wait: at - time, step, notes: notesAt(beat) };
 }
 
 function shoot() {
   if (hero.reload > 0 || song.paused) return;
   hero.reload = SHOT_EVERY;
   hero.recoil = 1;
-  // The shot is seen at once and heard on the next sixteenth, at most an eighth of a second later.
+  // The shot is seen at once and heard on the next sixteenth, an eighth of a second later or so.
   const { wait, step: at, notes } = onGrid(SHOT_GRID);
   if (at !== lastSound) sound.shot(wait, notes, at);
   lastSound = at;
@@ -1101,7 +1109,7 @@ function moveShots(dt) {
         power: clamp(flower.scale * 1.1, 0.4, 0.8) * (1 - warp * 0.35), hue: pickHue(), angle: flower.angle,
       });
       const { wait, notes } = onGrid(SHOT_GRID);
-      sound.hit(wait, notes, BEAT_SECONDS / 8);
+      sound.hit(wait, notes);
       reward(SHOT, { x: flower.tipX, y: flower.tipY });
       sendAgain(flower);
       break;
@@ -1188,7 +1196,7 @@ function hitShip({ x, y }) {
 function soundShip() {
   if (ship.falls) sound.strike(ship.falls - time, notesAt(Math.round(beatAt(ship.falls))));
   const next = ship.crosses.find((cross) => !isThrown(cross));
-  if (next) sound.hurl(BEATS[next.due - CROSS.beats] - time);
+  if (next) sound.hurl(BEATS[next.due - CROSS.beats] - time, notesAt(next.due - CROSS.beats));
 }
 
 /** It explodes. @param {boolean} [seen] in fireworks, unless the moment for them is over */
@@ -1422,7 +1430,7 @@ function steer(dt) {
   }
   hero.reload -= dt;
   // Held down, it fires on every half beat.
-  const half = Math.floor(beatAt(time) * 2);
+  const half = Math.floor(beatAhead() * 2);
   if (firing && half !== keys.fired) {
     keys.fired = half;
     shoot();
@@ -1433,7 +1441,7 @@ function steer(dt) {
     if (foe && Math.abs(foe.headUp - muzzle()) < foe.reach * 0.6 && Math.abs(foe.z - hero.z) < camera.lane * 0.4) shoot();
     if (view >= 0.3) hero.lane = dodge(foe ? MIDDLE_LANE - foe.lane : hero.lane);
     // One shot on every beat for the starship, or for the old year.
-    const beat = Math.floor(beatAt(time));
+    const beat = Math.floor(beatAhead());
     if (((isShipThere() && fightNow() >= 0) || (isYearInReach() && beat < YEAR_FIGHT.to)) && beat !== keys.aimed) shoot();
     keys.aimed = beat;
     hero.jump = 1;
@@ -2627,7 +2635,7 @@ function soundYear(index) {
   const next = index + 1 - YEAR_TURN;
   const wait = Math.max(0, BEATS[index + 1] - time);
   const notes = notesAt(index + 1);
-  if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, notes, tensionAt(next), BEAT_SECONDS);
+  if (next >= -YEAR_TENSE && next < 0) sound.tick(wait, notes, tensionAt(next));
   else if (next === 0) sound.strike(wait, notes);
 }
 

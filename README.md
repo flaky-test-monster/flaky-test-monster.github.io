@@ -606,7 +606,8 @@ are there and at 3:01, marked `*` on the seek bar.
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots play the note that is sung at that moment, and go on through the harmony above it while
   it is held; a hit is a small chord on that note. Where nobody sings, they are notes of the song's
-  chords. They fall on its sixteenths; held down, space fires on every half beat. Mute silences them too.
+  chords. They fall on its sixteenths; held down, space fires on every half beat. Their lengths and their echo, half a beat later, follow
+  the tempo of the song, and the delay of the speakers is made up for. Mute silences them too.
 - **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
 - **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
   where it was hit. Pollen gives 5, a coin over an obstacle 10, and

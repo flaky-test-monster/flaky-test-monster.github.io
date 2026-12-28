@@ -136,8 +136,9 @@ const MIDDLE_C = 60;
 /**
  * The notes of the song at a place in it, as MIDI numbers, for sounds that fit it.
  * @param {number} beat may be between two beats
- * @returns {{ tone: number | null, held: number, chord: number[] }} the note that is sung, or null;
- *   for how many sixteenths it has been; and the harmony, low to high within an octave
+ * @returns {{ tone: number | null, held: number, chord: number[], beat: number }} the note that is
+ *   sung, or null; for how many sixteenths it has been; the harmony, low to high within an octave;
+ *   and how long the beat is there, in seconds
  */
 export function notesAt(beat) {
   const step = Math.min(Math.max(0, Math.round(beat * GRID)), TUNE.length - 1);
@@ -146,5 +147,9 @@ export function notesAt(beat) {
   const tone = TUNE[start] === '.' ? null : TUNE_BASE + DIGITS.indexOf(TUNE[start]);
   const bar = Math.min(Math.floor(step / (GRID * 4)), CHORDS.length - 1);
   const chord = VOICINGS[HARMONY[step]] ?? TRIADS[CHORDS[bar]];
-  return { tone, held: step - start, chord: chord.map((semitones) => MIDDLE_C + semitones) };
+  const whole = Math.min(Math.floor(step / GRID), BEATS.length - 2);
+  return {
+    tone, held: step - start, chord: chord.map((semitones) => MIDDLE_C + semitones),
+    beat: BEATS[whole + 1] - BEATS[whole],
+  };
 }
