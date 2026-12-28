@@ -1,10 +1,11 @@
 /**
  * The score of public/media/songs/elias2.mp3 for bloom.html: where its beats are and how loud
- * its bass, middle and treble are over time, also as a spectrum of eight bands. It was measured from the file once, so the page
+ * its bass, middle and treble are over time, also as a spectrum of eight bands, and which notes are
+ * sung. It was measured from the file once (the notes are from its vocal MIDI), so the page
  * can aim a firework at a beat that is still to come, and needs no Web Audio (which stays
  * silent when the page is opened straight from disk). A new mix needs a new score.
  *
- * Every character is one base64 digit, 0 to 63.
+ * In the curves, every character is one base64 digit, 0 to 63.
  */
 
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -45,7 +46,110 @@ export const SPECTRUM = [
   'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBAAAAAAAACBBAABAABCHFDDCDCDCEGDBDCEDDDGMJGHHGDDDIJIHHHGHEHLRNKHKLINLbWORSmqfdahnbukfebhddaWXUecPLNlwYPRigZYcomYSWlhcZaupbWVTVPVTgTNMLPLMMMqkQMNVQNMOvZVXY3ldec4trpkjejfathWWbhYVXi4qhegjgeeilaYUdnpks496nrjvx342yonlhkYcjvunvrwskhcdPVSUbTROPTPPTPdYRPPgXSQSpbXSTufdabskXZYujccdtcTTV1jjjd8gUUUuicehxmifq/xlpl4lilrzvrrs7ttz///ncVXYQVeolyy1+tqm524dTk2YePibMPNjxRWN492kkyya2s2cNZS21fka5+0mbxqPgMlUMWL2sPdW//wqc0oTfL9dYee5rdfe/9sWN9qRZLqOMSN5jPUa//wlg6jkskoQPSX8nZWn99lec0dTOQjMNMa+zwr1++kRd1YbPclZcbm2daV062cNk2ViMldLVKozUeL9+3kix0d1swZLUR11jhb/+zogyqOgLqRLXLyrUaR8+whSymTbQngadc0mYgf8/pYT1mfcapUQWT2fQRW+/qbT0gYiekZXbXweVXc59jeaxdaVSkXcbc2gdis//x/tXSSWfsxrv1/12w83ymkv7punoRQaew9ieZ88tbXsvb3nnOOQRwyaZQ72kTP0sTsZuONTT81hki83pqe6tYfauOPYa8ubah94hVR9lcpajMOQU+qbXg72jac4hrsidNPSd5ndYy/0aWb4hiliTMPPo/zwt++xjco2ifUoPPQWu2giZ36qXWyuRtYyOMVY+9ijZ+7naa3obyoxOOTW/zZbX98kRP2iWoUvNOTV/4rwx+7opf9sfeYkOPac8mbYn80cYf6fmkkgNRPg+lbPt90efq4f0mqUPPVw0bcb27tSQoqRfT4RS+376sfdw/tlX1/p/wylu0y/2rsnxykaS2jYuXiNPeP4fTZQ83kfj8js1qmOOYY7segs45jba3WcUTZMPOb90yry6zdSh3eiVpZSdiuyZpXx7zfQrrPzptOLrezsPiN77tgj1vX1lqONca84nmh88qhU3kThOsNMZO+7yxv35nfT6nZjQnOPbX5aXce25jdW2bepaTLZme6YfUn65hcp4V0oqUOPTk8gid671bPuyPmTkOMVP1813z79umT9yfiPuZXYY2oTjZ/+lUQ5raiUmRQcR1ibgm9+leb6iYaXsVRRTzhRUg+8gUc0eWZYfX28u8prm+/xsRpcVWZsjv4+//xsm31poky1o0kmRQda+1eef40njZ5qj2hqPOSQ9jSWd+8ieW6jjpanOQbX+utpw91mii6hmdneQQTi2VUQ27wgUl0d9mwROUQ21ekc89rpj1vbxfhPQXS3oZaX+4kcR+qdtalOPYY/4ttu/4lrg9omokhPQQg6YRSq7yiYi6i1loZPVQw0ffY29vlevwV0hpQPRQyrXYU+7lfX9vfybqONTQ94rtr91hoW4fbgapPPSZ8faVh70icf7bqhgQNUQn7ceYw6wndu3X0jpQQWRtxbXT30haSztWwgjRSvc54h7l+/r/n+3j1bgZny19o1rzskYdlynrolRRhp18rkk70mfmyzk8qnPPYU73bjX71brS3jSpQmQRih8yfbawsqys8sjjgcQdkm3ZXRjxodQl0XtgrPLogvsYbP6ytwt82t5tpOPaQ9wgtl95diXxnefUgPQUW/94z171t0x/umnmYQimw1fkU49tZRquUpYoONRO6vZZQ+7okj4pi+qjOQaR+kZbh73fdh3hgcUdQbns/oiby4qrru5grhsTRfevxacS++mgRzqUjVsOPbR6vfbd/9lie3qt0fdPQWY2iban/yXTawYfUYSRsohsekk//6xw/+0/y1utxy/1kli//nhY8repYwRRYS8nbki+zjkYzbyuiXOQQi4nfV19xwnuwSpUxbPaR67stl/+nfV8ud1fqNNRO6dPPU/7eXR4gjeSmRRVe/nkax/zvhmxX3noRNVPrxefP23htg1qRoRuSPaR/2vpl/8ifW/nltZiMOPS2USOh92hbh4YjWjXOYTr3gkZ48psXyrSwjtOMRO6wdbP97o0j3lUjPpTTaU9zsrr93fhd+mvohVMWTj0VXO35rYPwvPjOtQOYO3yXhP85osb8keygqOQeU8rgad/+uxk1TckZaaSQd9qvr4+zso16n2rpku2800uswuzvstrpnpoiggfgjgihhhjbYacZXYaWUWYVXTVRXwmUTSUQSVYYPNQUUQUVlucTSZYQVRaRMOKVNMKLvxWLJTJKKLbNMKKXQPLRyqaONYNQOebQPMZbQKKv1nUNZUOTNaXSSNZYSTSoyaWThXZbWjTRPMcNOMV53WQNZMUSabQTRUYOXQp7mXPbWNXNxdSYQlaVeS17gYRjSSXRrVUZPhUbce97eXZpXldnmZbXbhRaTp/weQadTcVsaVaThYRZV//nfSpcemifRSUQdUYWa/+jVSjXgXVXUcYcpgoq4/5oh3kiek//4201xpkinZXOOPZQaVORMaRZYTYPkcemhifgou6idbhcMLKnsbZbQWTXbVLLSM1nZXUqZdyZRPNWU865543xpjljYTeNfdfZbaReiYhdZaejaYaaefkr5zoieYVRQK0cQLMKLLLNMLKROQUPNNkVUVQaWWZb76655ztpsqnZTTNYURTMTSQWNijlmrbl9eZWNMN86634pklhorXPWPXSOQNSPNSPYcfkXiNnkeXbben77774ysoiniUQQPRSPOOTRUQOPOOOUXOPPPXUUQXoagbfjnkfsjkmdkZfoWablkceeeqinXhkajaeUXQcwffhhs0yfbut0ifbkfSQeYRaYiYTWnkmqaTcUUQRRSgeWggWZUcYfdbidUUnkejdipz//ZLIFCADifu05///+7/81vq75n0slPPdU/5mhU48uxkzqWfRmORbT7sZQa//nVP/sltgSLevl/z1u6/7ohn3nkijQRgkx3soj15xhOt2a6rqOMYN63lhV//wwj3tTaNgRcka/wgSc/8mUP7lkziQLlwk/zz05/4igq5omgjXTns37rol3/zeOx5d1qeMLZN+6liS7/svl3rTcPlPafa9ubSV69kUP/nq1mVLmwl+x0uw3zmlo6nlhdPQfnw7vuj59ygP05axmiMLZN2zmhTz7psk4qRVOhRQQR+vgTe8/riY8mhrgbPpyq/xz0x//qjt/zwvnbouy0xtrqpokihhffgfdccbaYXXVVVTSRQPPNMPPNKKJKKJJIIIIGGGJIIGMJIHIINGFJPNNOQSTSVUUKIKLIKMNJJKKGJGHKINLGIGGDFGFDDEEDEFDIHLHGEDDEEDFJFGFGIHFELeWSKLLIFGIVMIKNLKKJaLEEEHFHFFdIFIFRNKHGiKHHFPJHGIjTLKJVLKIMlSKIIbNMINkRNJMePLJVmUMIMXPKHbcMNNVYOMKgdTPLROJIIhPKJKhTQSQpVWWVmSQRRfZXSSgURSReXdZafVdbbefgaaldeefnmtcebhnfm63qgnjgfhoot3//9xrs96yvv/5p2noPRcg/5kecswfcZ/tlsdROPVa/mZVj/1eZh+WqeXQPSar+tpt45wrk33diUjOOWe73cdR14seg/2bsffNPaW+qVZa81rkm/qoqlQNPbh/hbRkvujfm7VnhaPOSWx+vzz2xpvt62elWaNPXe/xXaR0xlif/tdpaZOQdd+rZYfttggl+lwqePNQXl3ebVw2ujXy4bwkeOPba75jvr20run/yjmchOQgd/wdcbqrfbf/kgkVQNPYf/maRlwwkit4eskePObbx2adWt1sjWxoRoWSOOdV/6vxs//wro/pYVRms053/zzz83vops4lsngQQaiv7dYS3wnkgyxb2neNOcb/uZcb9zihY+jgwaZMPVS/wqru+5qpj8dYSVPOUZn2YaR25uhay1WvifMMge8wUaQ/4oji/scufcMObd/lTXh7zdcd/foofQNQWf7uur44vqnt2aiYfPPcg/7YiW//peT/uUwjsNOiX6lQUZ9zhfb8hoveVMTcl/lgZz9ymlv/fynjOMSPz5nuq//uoa5zahNeNNQO6uRaW//oTR+rUbQhLMPW5jWWo//gSa7cgeYSLNOq2acU3/zYQsvVfSeOOTa85wv0//8us/z0667nprpnfccZheaXXaXVVVbTQRPRPMQRiYUSQZRTPOZQMLLZNLMJpeVZWgSNLLnPMKLlTOONmTNMIeRMLLXQKIHcQJIKseSNKaQMHHfPJJJXLHHJrjZUPdQLMMQJGGGcOJNLpiVRPcOLHHeSMKHgPNLJoTMKKfRPKIQIHHGePKIHpXSOMYMILImRQMNXQKONpgVRNgRNLNXNLNNfMLKMeXNLLXMHGGWMKLKXTMHGMKHGFLJFGGFGEDBDECCCBFDFDDCBAABHCCBBEGBBBAIDCCCDBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH',
 ].map(curve);
 
-/** The chord of each bar of four beats, for sounds that fit the song. It is in C major. */
-export const CHORDS = ('C F Em F Em F C F F F C F C F C F C F C F C F C F C Em C F G F C F C Am Em Dm Em Dm Em Dm Em G C F G'
+/** The chord of each bar of four beats, where the voices do not tell it (see HARMONY). It is in C major. */
+const CHORDS = ('C F Em F Em F C F F F C F C F C F C F C F C F C F C Em C F G F C F C Am Em Dm Em Dm Em Dm Em G C F G'
   + ' C C F C Am Em Dm Em Dm Em Dm Em G Em F Em F Em F G G Em Dm Em F Em F Em F C C Em Dm Em G Em Dm Em G'
   + ' Em F C F Em F C C C F C F C F C F C F C F G F C Am Em F Em F Em Dm Em F C Em Em C C C').split(' ');
+
+/** Sixteenths in a beat, the grid of the two tables below. */
+const GRID = 4;
+
+/**
+ * What the voices sing, from the song's vocal MIDI: a character for each sixteenth, a word for
+ * each bar. A digit starts a note (MIDI number 40 + digit), "-" holds it, "." is a rest. The beats
+ * of the MIDI are those in BEATS, one for one.
+ */
+const TUNE_BASE = 40;
+const TUNE = `
+  ................ ................ ...............k ----------i--n-- k-----------f--- d-------f-d-f---
+  k-----------n--- n--------------- ---------------- n-----------.... ................ .............U--
+  ................ ......f-d---f--- ---------------- f-------UUUUUU-- UU-UUUUUUUUUUUUU UUUUU-UUUUUUUUU-
+  k-----------f--d --------f-d-f--- k-----------n--- k---------i--n-- k-----------f--d --------f-d-f---
+  k-----------n--- k---------i--n-- k---............ ..k-.g--sp-sp-rn p--n.r-u.uuu.... .....k--ssxxssxx
+  w--r--k......... ................ ................ ...........U---- k-----------f--d d-------f-d--f--
+  k---k-------n--- k---------i--n-- k-------k---f--- d---d---f-d--f-- k-------k---n--- k---.g.fgiklnpsu
+  k---k-------f--g ----.g.gr-p-.r-- k---.PPT-TP-f--g -PPR-g----i-.f-- k---k-fknr--f--g -PPR-U--r-p-.r--
+  k-k-r-n-r-uwu--s ----g---g------- f-----.......... ................ ................ ................
+  ................ ................ ........g---g--- ----f---b-bb--YT f--------------- g-------k--i-k-i
+  f--------------- g-------k--i-k-i f--------------- g-------k--i-k-i f--------------- d---c---b-------
+  ....ff------bb-- d---ddd-..d--b-- ....ff------b--- d---ZZZ-------Z- ....f-f-----.i-- g---d-d---Z-dg--
+  W-Y-b---b-b----- g--------------- ---------------- ................ i-.....i..i..i.. g-g....g.g..g-XY
+  i-.....i..i..i.. g-g....g.g..g-XY i-.....i..i..i.. g--....g.g..g... ................ ................
+  k-----------f--- d-------f-d--f-- k---------n---m- k---------i--n-. ................ ...............k
+  ---------------- g-----------g--- k---------i-f--d --------f-d--f-- k---n-------b--- g-------g-i--n--
+  k---f----------- g-------f-d--f-- k---n---n------- n-------n-i--n-- k---k-------n--- p---p---s---i---
+  f---f-------k--- ----k-------n--- f---f-------f--- ----f-----d-b-a- b---b-------b--- b-------b---Z---
+  Y---f----------- d--------------- f--------------- d--------------- f--............. ................
+  ................ ..d------i-l---. ................ ................ ................ ................
+  ................ ................
+`.replace(/\s/g, '');
+
+/**
+ * What the voices behind it sing, from the same MIDI, laid out like TUNE: a letter is an entry of
+ * VOICINGS (semitones above C). Where they rest (".") the chord of the bar counts.
+ */
+const VOICINGS = {
+  A: [4, 7, 11],
+  B: [0, 2, 5, 9],
+  C: [0, 5, 9],
+  D: [0, 4, 9],
+  E: [2, 4, 7, 11],
+  F: [2, 7, 11],
+  G: [0, 4, 7],
+  H: [0, 4, 7, 11],
+  I: [0, 7, 9],
+  J: [0, 7, 9, 11],
+  K: [2, 5, 7, 11],
+  L: [0, 2, 9],
+  M: [0, 2, 7, 9],
+  N: [7, 9, 11],
+};
+const HARMONY = `
+  ................ ................ ................ ................ AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC
+  HHHHHHHHHHHHHHHH CCCCCCCCCCCCCCCC CCCCCCCCCCCCCCCC CCCCCCCCCCCCCCCC ................ ................
+  ................ ................ ................ ................ GGGGGGGGGGGGFFFC CCCCCCCCCCCCCCCC
+  ................ ................ ................ ................ ................ ................
+  ................ ................ ................ ................ ................ ................
+  ................ ................ ................ ...........DDDDD AAAAAAAAAAAAAAAB BBBBBBBBBBBBBBBE
+  EEEEEAAAAAAAAAAB BBBBBBBBBBBBBBBE AAAAAAAAAAAAAAAB BBBBBBBBBBBBBBBA AAAAAAAAAAAAAAAB BBBBBBBBBBBBBBBB
+  AAAAAAAAAAAAAAAB BBBBBBBBBBBBBBBB AAAAAAAAAAAAAAAB BBBBBBBBBBBBBKKK AAAAAAAAAAAAAAAB BBBBBBBBBBBBBBBB
+  AAAAAAAAAAAAAAAB BBBBBBBBBBBBBBBB AAAAAAAAAAAAAAAA ................ ................ ................
+  ................ ................ ........GGGGGGGG BBBBAAAABBBBBBBB AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC
+  AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC
+  ....AAAAAAAAEEEE BBBBCCCCCCBBBBBB ....AAAAAAAAEEEE BBBBBBBBBBBBBBBB ....AAAAAAAAAEEE BBBBBBBBBBBBBBBB
+  ....AAAAAAAAAAAA CCCCCCCCCCCCCCCC CCCCCCCCCCCCCCCC ................ EEEEEEEEEEEEEEEE BBBBBBBBBBBBBBBB
+  EEEEEEEEEEEEEEEE BBBBBBBBBBBBBBBB EEEEEEEEEEEEEEEE BBBBBBBBBBBBBBBB ................ ................
+  ................ ................ ................ ................ ................ ................
+  ................ CCCCCCCCCCCCMLLL AAAAAAAAAAAAAAAN DDDDDDDDDDDDFFFF AAAAAAAAAAAAAAAJ DDDDDDDDDDDDFFFF
+  AAAAAAAAAAAAAAAJ DDDDDDDDDDDDFFFF AAAAAAAAAAAAAAAJ DDDDDDDDDDDDIIII AAAAAAAAAAAAAAAJ DDDDDDDDDDDDIIII
+  FFFFFFFFFFFFAAAJ DDDDDDDDDDDDIIII AAAAAAAAAAAAAAAJ DDDDDDDDDDDDDDDD AAAAAAAAAAAAFFFJ DDDDDDDDDDDDDDDD
+  AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC AAAAAAAAAAAAAAAA CCCCCCCCCCCCCCCC AAAAAAAAAAAAAAAA ................
+  ................ ................ ................ ................ ................ ................
+  ................ ................
+`.replace(/\s/g, '');
+
+/** The chords of CHORDS, as semitones above C. */
+const TRIADS = { C: [0, 4, 7], Dm: [2, 5, 9], Em: [4, 7, 11], F: [0, 5, 9], G: [2, 7, 11], Am: [0, 4, 9] };
+/** The C that the chords are built on. */
+const MIDDLE_C = 60;
+
+/**
+ * The notes of the song at a place in it, as MIDI numbers, for sounds that fit it.
+ * @param {number} beat may be between two beats
+ * @returns {{ tone: number | null, held: number, chord: number[], beat: number }} the note that is
+ *   sung, or null; for how many sixteenths it has been; the harmony, low to high within an octave;
+ *   and how long the beat is there, in seconds
+ */
+export function notesAt(beat) {
+  const step = Math.min(Math.max(0, Math.round(beat * GRID)), TUNE.length - 1);
+  let start = step;
+  while (TUNE[start] === '-') start--;
+  const tone = TUNE[start] === '.' ? null : TUNE_BASE + DIGITS.indexOf(TUNE[start]);
+  const bar = Math.min(Math.floor(step / (GRID * 4)), CHORDS.length - 1);
+  const chord = VOICINGS[HARMONY[step]] ?? TRIADS[CHORDS[bar]];
+  const whole = Math.min(Math.floor(step / GRID), BEATS.length - 2);
+  return {
+    tone, held: step - start, chord: chord.map((semitones) => MIDDLE_C + semitones),
+    beat: BEATS[whole + 1] - BEATS[whole],
+  };
+}

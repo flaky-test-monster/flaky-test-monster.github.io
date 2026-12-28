@@ -98,7 +98,6 @@ export function createShell({ form, without, play, pause, leave }) {
   const active = new Set();
   const history = [];
   let historyAt = 0;
-  let quiet = false; // while the page, not the visitor, moves the focus here
 
   const keys = Object.entries(FLAGS).filter(([name]) => !without.includes(name)).map(([name, { about, value }]) => {
     const key = document.createElement('button');
@@ -216,9 +215,8 @@ export function createShell({ form, without, play, pause, leave }) {
   }
 
   form.addEventListener('submit', (event) => { event.preventDefault(); run(); });
-  // The page gives the line the focus when it loads. The list would cover the start screen then, so
-  // it waits for a click or a key.
-  input.addEventListener('focus', () => { if (!quiet) open(); });
+  // The focus alone does not open the list, which would cover the start screen: the page gives it to the
+  // line when it loads, and the browser again whenever its window or tab comes to the front.
   input.addEventListener('click', open);
   input.addEventListener('input', () => { open(); status.textContent = ''; show(); });
   form.addEventListener('keydown', (event) => {
@@ -260,10 +258,8 @@ export function createShell({ form, without, play, pause, leave }) {
     run,
     /** Takes the keys, without the list. */
     focus() {
-      quiet = true;
       input.focus({ preventScroll: true });
       write(input.value);
-      quiet = false;
     },
     close,
     isOpen,
@@ -275,6 +271,7 @@ export function createShell({ form, without, play, pause, leave }) {
     /** Goes to the line to type one more flag. */
     typeFlag() {
       input.focus();
+      open();
       write(`${input.value.trim()} --`);
     },
     /** Tells the line that an option was switched elsewhere on the page. */

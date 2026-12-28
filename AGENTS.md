@@ -105,7 +105,7 @@ public/
     bloom-sound.js      its shots and hits as notes, with Web Audio
     bloom-opening.js    the opening as in a trailer, on the page and in the video
     bloom-export.js     records the garden, as it is played, as MP4/WebM
-    bloom-score.js      beats, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
+    bloom-score.js      beats, sung notes, chords and loudness of elias2.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score
@@ -121,6 +121,7 @@ figures/                reference images for figure presets (see figures/README.
 scripts/
   install.sh            macOS installer (Node, plus local pipeline unless --cloud-only)
   start.sh              starts trellis-server (if installed) and the Node server
+  make-seekable-mp3.js  repacks an MP3 at a constant bitrate without a loss, so that jumps in it are exact
   make-ascii-monster.js  the monster's STL → start.html's small mesh
   build-pages.sh        builds the static site into _site/ for GitHub Pages
 .github/workflows/      pages.yml (deploy main), pr-preview.yml (per-PR previews)
