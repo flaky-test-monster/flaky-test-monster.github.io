@@ -3437,6 +3437,7 @@ function showGlow() {
   shell.set('glow', glow);
 }
 function setGlow(on) {
+  if (on === glow) return; // so what a link switched on is not remembered, see followLink()
   glow = on;
   try { localStorage.setItem(GLOW_KEY, glow ? 'on' : 'off'); } catch { /* not kept */ }
   showGlow();
