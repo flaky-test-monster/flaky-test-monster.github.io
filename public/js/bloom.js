@@ -3106,8 +3106,9 @@ function frame(now) {
   const dt = clamp(elapsed, 0.001, 0.05);
   clock += dt;
   if (!song.paused) {
-    // currentTime moves in steps; run on our own clock and lean toward it.
-    time += Math.min(elapsed, 0.25);
+    // currentTime moves in steps; run on our own clock and lean toward it. After a jump, or on a slow
+    // connection, the song stands until it has loaded, and so does the garden.
+    if (!song.seeking && song.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) time += Math.min(elapsed, 0.25);
     const off = song.currentTime - time;
     time = Math.abs(off) > 0.15 ? song.currentTime : time + off * 0.06;
     const beat = Math.floor(beatAt(time));
