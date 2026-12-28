@@ -92,6 +92,8 @@ const YEAR_CLEAR = 10;
 /** From here on (seconds) there is no year any more, also not at the end of the road when the visitor
  *  looks around after the song. Only a picture with a name brings it back, see drawCardYear(). */
 const YEAR_GONE = 240;
+/** How long the garden has the end to itself before the links of the end screen come (seconds). */
+const MENU_WAIT = 3;
 const YEAR_BEFORE = 3;
 /** The year in sparks: its middle, height and most width as parts of the window, how many sparks
  *  for each digit, and how long they glow (seconds, from, to). */
@@ -2559,13 +2561,15 @@ function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light) {
 /** The new year in the sky after the song, while there is a name for the picture: in the place of
  *  the title, which steps back for it. It jumps out digit by digit. */
 function drawCardYear() {
-  if (!card.name || film) return;
+  // Not in the last seconds of the song, but a picture taken there has it.
+  if (!card.name || film || !(ended || card.wanted)) return;
   const box = document.querySelector('#intro h1').getBoundingClientRect();
   const tall = Math.min(box.height * 0.86, yearTall({ tall: 1, wide: 0.86 }));
   // In a small window the words may be scrolled away, but not in the picture.
   const middle = box.top + box.height / 2 + (card.wanted ? $('intro').scrollTop : 0);
   yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
-    const age = clock - card.since - i * 0.12;
+    // It comes with the links, but a picture always has all of it.
+    const age = card.wanted ? 10 : clock - Math.max(card.since, ended + MENU_WAIT) - i * 0.12;
     if (age < 0) return;
     const grown = REDUCED.matches ? 1 : smooth(age * 6) * (1 + 0.35 * Math.exp(-age * 4) * Math.cos(age * 9));
     const [across, down] = [wide * grown, tall * grown];
@@ -3125,6 +3129,15 @@ const cardWords = () => `Happy New Year, ${card.name}!`;
 const greets = () => edition === 'newyear'
   && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
 
+/** Whether the browser can hand an image to other apps; not all can, and none without https. */
+const SHARES_IMAGES = (() => {
+  try {
+    return navigator.canShare({ files: [new File([''], 'card.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+})();
+
 /** Shows the wish with the place for a name where it belongs, and what comes with a name. */
 function showCard() {
   const offered = greets();
@@ -3141,16 +3154,9 @@ function showCard() {
   link.toggleAttribute('href', Boolean(name));
   link.setAttribute('aria-disabled', !name);
   $('cardShare').disabled = !name;
+  link.hidden = !(offered && ended);
+  $('cardShare').hidden = link.hidden || !SHARES_IMAGES;
   letThrough();
-}
-
-/** Whether the browser can hand an image to other apps; not all can, and none without https. */
-function canShareImages() {
-  try {
-    return navigator.canShare({ files: [new File([''], 'card.png', { type: 'image/png' })] });
-  } catch {
-    return false;
-  }
 }
 
 /** Opens the share menu of the device with the picture. */
@@ -3213,7 +3219,6 @@ $('cardLink').addEventListener('click', (event) => {
 });
 
 $('cardShare').addEventListener('click', () => { card.wanted = card.name && 'share'; });
-$('cardShare').hidden = !canShareImages();
 
 // ---------------------------------------------------------------- player
 
@@ -3311,6 +3316,12 @@ $('start').addEventListener('click', () => {
   $('start').blur();
 });
 
+/** The words above the buttons: on the start screen what the edition is about, after the song only its
+ *  wish. In the New Year's Edition that has a line of its own, with the place for a name. */
+function showWords() {
+  if (ended) $('message').textContent = edition === 'newyear' ? '' : wish();
+  else $('message').textContent = EDITIONS[edition];
+}
 /** Shows a message on the start screen, and has screen readers read it out. */
 function say(text) {
   $('message').textContent = $('news').textContent = text;
@@ -3331,7 +3342,7 @@ $('return').addEventListener('click', (event) => {
 const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
-  $('message').textContent = EDITIONS[edition];
+  showWords();
   showCard();
   for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition);
   letThrough();
@@ -3429,9 +3440,15 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** After the song there are only two ways on: again, or back to the start screen with its editions. */
+/** After the song there is only a line of small links: again, back to the start screen with its editions,
+ *  and what showCard() adds for the picture. */
+let menuTimer = 0;
 function showChoices() {
+  clearTimeout(menuTimer);
+  document.body.classList.toggle('resting', ended > 0);
+  if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
+  $('start').classList.toggle('key', ended > 0);
   $('return').hidden = !ended;
   for (const part of document.querySelectorAll('#editions, #intro .hint')) part.hidden = ended > 0;
   showCard();
@@ -3450,9 +3467,9 @@ song.addEventListener('ended', () => {
   lastBeat = -1;
   over = true;
   ended = clock;
-  say(`The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`);
-  // There the wish has its own line, with the place for a name.
-  if (edition === 'newyear') $('message').textContent = $('message').textContent.replace(` ${wish()}`, '');
+  // Only for screen readers: the score is not on the page.
+  $('news').textContent = `The song is over. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`;
+  showWords();
   document.body.classList.remove('playing', 'again');
   showChoices();
   if (film) finishFilm();

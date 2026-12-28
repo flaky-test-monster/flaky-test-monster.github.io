@@ -645,8 +645,9 @@ are there and at 3:01, marked `*` on the seek bar.
   then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
-- **The end screen:** it has two buttons, “play again” and “return to start”, which goes back to the
-  start screen with the title and the editions.
+- **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has one line of small links: “play again” and
+  “return to start”, which goes back to the start screen with the title and the editions, and in the
+  New Year's Edition “download image” and “share”.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree
@@ -676,7 +677,7 @@ are there and at 3:01, marked `*` on the seek bar.
   big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
   The last words, in the song and on the end screen, are “Happy New Year!”.
   They come with a dotted line for a name (“Happy New Year, Your Name!”): once there is one, the new year appears
-  in the sky above, and after the song a link downloads that as an image (PNG, as large as the window).
+  in the sky above after the song, and a link downloads that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only in them.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
