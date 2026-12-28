@@ -408,7 +408,19 @@ const POINTER_REST = 5;
 const CONTROLS_REST = 3;
 
 const $ = (id) => document.getElementById(id);
-const song = $('song');
+/** The song. A link that starts it by itself gets a video element, without a picture: browsers let that one
+ *  start silent, but no audio element. Otherwise it is audio, which goes on when a phone is locked. */
+const song = (() => {
+  const audio = $('song');
+  if (!new URLSearchParams(location.search).has('autoplay')) return audio;
+  const video = document.createElement('video');
+  Object.assign(video, { id: audio.id, preload: 'auto', playsInline: true, disablePictureInPicture: true, tabIndex: -1, ariaHidden: 'true' });
+  audio.replaceWith(video);
+  video.src = audio.src;
+  audio.removeAttribute('src');
+  audio.load(); // or it would go on loading the song as well
+  return video;
+})();
 const stage = $('stage');
 const screen = createScreen(stage);
 
@@ -3100,6 +3112,11 @@ function draw(dt, music) {
 // ---------------------------------------------------------------- loop
 
 let lastFrame = 0;
+let movedTo = 0; // where the song was last seen to move, and when
+let movedAt = 0;
+/** After so long without moving the song stands (seconds). readyState does not tell: Safari can play on
+ *  while it says that there is no more to play. */
+const SONG_STANDS = 0.3;
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -3110,9 +3127,11 @@ function frame(now) {
   if (!song.paused) {
     // currentTime moves in steps; run on our own clock and lean toward it. After a jump, or on a slow
     // connection, the song stands until it has loaded, and so does the garden.
-    if (!song.seeking && song.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) time += Math.min(elapsed, 0.25);
-    const off = song.currentTime - time;
-    time = Math.abs(off) > 0.15 ? song.currentTime : time + off * 0.06;
+    const at = placeInSong();
+    if (at !== movedTo) [movedTo, movedAt] = [at, clock];
+    if (goesTo === null && !song.seeking && clock - movedAt < SONG_STANDS) time += Math.min(elapsed, 0.25);
+    const off = at - time;
+    time = Math.abs(off) > 0.15 ? at : time + off * 0.06;
     const beat = Math.floor(beatAt(time));
     // After a seek or a hidden tab, go on from here instead of catching up.
     if (beat !== lastBeat && beat >= 0) onBeat(beat);
@@ -3281,17 +3300,17 @@ function showPosition() {
   const bar = $('bar');
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
-  const at = Math.round((song.currentTime / songLength()) * (cells - 1));
+  const at = Math.round((placeInSong() / songLength()) * (cells - 1));
   const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
     if (i === at) return '@';
     if (peaks.includes(i)) return '*';
     return i < at ? '=' : '-';
   }).join('');
-  $('elapsed').textContent = clockText(song.currentTime);
+  $('elapsed').textContent = clockText(placeInSong());
   $('total').textContent = clockText(songLength());
-  $('seek').value = song.currentTime;
-  $('seek').setAttribute('aria-valuetext', `${clockText(song.currentTime)} of ${clockText(songLength())}`);
+  $('seek').value = placeInSong();
+  $('seek').setAttribute('aria-valuetext', `${clockText(placeInSong())} of ${clockText(songLength())}`);
 }
 
 async function play() {
@@ -3309,21 +3328,36 @@ let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
 
-/** Where to go as soon as the song is known: not every browser remembers a jump from before that, and
- *  on a phone it may load only after the first tap. */
+/** Where the song has to be, from a jump on until it is heard to play there; else null. Safari can lose a
+ *  jump made while the song is loading or paused: it reports the new place, and then plays from the old one. */
 let goesTo = null;
-song.addEventListener('loadedmetadata', () => {
-  if (goesTo !== null && Math.abs(song.currentTime - goesTo) > 0.5) seekTo(goesTo);
-  goesTo = null;
+let goesAgain = 0; // how often it was sent there again
+/** Some web servers cannot jump at all, so it is not tried forever. */
+const MOST_AGAIN = 4;
+const placeInSong = () => goesTo ?? song.currentTime;
+song.addEventListener('loadedmetadata', () => { if (goesTo !== null && song.paused) song.currentTime = goesTo; });
+song.addEventListener('timeupdate', () => {
+  // Only a time that moves is a true one.
+  if (goesTo === null || song.paused || song.seeking || song.currentTime === goesTo) return;
+  if (Math.abs(song.currentTime - goesTo) < 1.5 || goesAgain >= MOST_AGAIN) {
+    goesTo = null;
+  } else {
+    goesAgain++;
+    song.currentTime = goesTo;
+  }
 });
 
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
-  if (song.readyState < HTMLMediaElement.HAVE_METADATA) goesTo = seconds;
   ended = 0;
   showChoices();
-  song.currentTime = clamp(seconds, 0, songLength() - 0.1);
-  time = song.currentTime;
+  const to = clamp(seconds, 0, songLength() - 0.1);
+  const starting = song.paused || goesTo !== null; // see goesTo: only then can the jump get lost
+  goesTo = starting ? to : null;
+  goesAgain = 0;
+  // Before the song is known it is only noted.
+  if (song.readyState >= HTMLMediaElement.HAVE_METADATA) song.currentTime = to;
+  time = to;
   seeked = true;
   resetShip(); // at once, before the next beat makes it throw something
   resetYear();
@@ -3479,7 +3513,7 @@ if (document.fullscreenEnabled) {
 
 song.addEventListener('play', () => {
   invited = false;
-  if (over || song.currentTime < 0.5) newGame();
+  if (over || placeInSong() < 0.5) newGame();
   over = false;
   // From the end screen without a fade, or what is on the start screen would show up in it.
   document.body.classList.toggle('again', ended > 0);
@@ -3525,6 +3559,7 @@ song.addEventListener('ended', () => {
   if (ship.falls) explodeShip(false); // in a hidden tab nothing else has done it
   if (edition === 'newyear') settleYear();
   time = 0;
+  goesTo = null;
   lastBeat = -1;
   over = true;
   ended = clock;
@@ -3587,8 +3622,8 @@ addEventListener('keydown', (event) => {
   }
   pointer.moved = clock;
   if (event.key === 'p') toggle();
-  else if (event.key === 'l') seekTo(song.currentTime + 5);
-  else if (event.key === 'j') seekTo(song.currentTime - 5);
+  else if (event.key === 'l') seekTo(placeInSong() + 5);
+  else if (event.key === 'j') seekTo(placeInSong() - 5);
   else if (event.key === 'm') $('mute').click();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
   else if (event.key === '-' && !film) {
@@ -3741,7 +3776,7 @@ function liftFinger(event) {
   if (event.type !== 'pointerup' || !finger.tap || event.timeStamp - finger.since > TAP_TIME) return;
   if (song.paused) {
     // Before the start and after the end it may be a tap that missed one of the editions.
-    startsSong = song.currentTime > 0 && !over;
+    startsSong = placeInSong() > 0 && !over;
     return;
   }
   // One thumb for each: the left side jumps, the right side shoots.
@@ -3978,8 +4013,9 @@ shell.focus();
 
 /**
  * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by
- * itself, from is where, and mute and glow are the switches of the command line. Most browsers play a
- * song, even a muted one, only after a click or a key; then the garden waits at that place for the first one.
+ * itself, from is where, and mute and glow are the switches of the command line. Most browsers play
+ * sound only after a click or a key. Then the song starts silent, and the first of those turns the sound on;
+ * where not even that is allowed, the garden waits at that place for it.
  */
 async function followLink() {
   const asked = new URLSearchParams(location.search);
@@ -3992,18 +4028,57 @@ async function followLink() {
   if (from > 0 && from < songLength()) seekTo(from);
   if (!asked.has('autoplay')) return;
   // The sounds of the game need a click or a key too, even when the song does not.
-  for (const type of ['pointerup', 'keydown']) addEventListener(type, () => sound.unlock(), { once: true });
+  for (const type of HEARD_FROM) addEventListener(type, hear, { capture: true });
+  // It has to have jumped before it plays, or Safari may lose the jump or stand still. Some phones
+  // load nothing before it plays, so this does not wait forever.
+  const event = (type) => new Promise((resolve) => { song.addEventListener(type, resolve, { once: true }); });
+  const jumped = async () => {
+    if (song.readyState < HTMLMediaElement.HAVE_METADATA) await event('loadedmetadata');
+    if (song.seeking) await event('seeked');
+    if (song.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) await event('canplay');
+  };
+  await Promise.race([jumped(), new Promise((resolve) => { setTimeout(resolve, LOAD_WAIT * 1000); })]);
+  if (!song.paused) return; // someone was faster
   try {
     await song.play();
+    return;
   } catch (error) {
     if (error.name === 'AbortError' || !song.paused) return;
     if (error.name !== 'NotAllowedError') {
       say('The song could not be played. Check the connection and try again.');
       return;
     }
+  }
+  try {
+    hushed = song.muted = true;
+    await song.play();
+    if (hushed) $('hear').hidden = false;
+  } catch {
+    // Someone may have started it meanwhile.
+    if (!hushed) return;
+    hushed = false;
+    song.muted = muted;
+    if (!song.paused) return;
     invited = true;
     say('Tap anywhere or press Return to start.');
   }
+}
+/** How long a link waits for the song before it starts it all the same (seconds). */
+const LOAD_WAIT = 4;
+/** After these the browser allows sound. */
+const HEARD_FROM = ['click', 'touchend', 'keydown'];
+let hushed = false; // whether the song plays silent only because the browser wants it so
+function hear(event) {
+  // Escape and the like do not count for the browser, and with sound it would pause the song.
+  if (navigator.userActivation?.isActive === false || ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+  for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
+  sound.unlock();
+  if (!hushed) return;
+  hushed = false;
+  $('hear').hidden = true;
+  song.muted = muted;
+  // Whoever goes for the mute button of a silent page wants to hear it.
+  if ($('mute').contains(event.target)) event.stopPropagation();
 }
 // Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
 document.addEventListener('click', (event) => {

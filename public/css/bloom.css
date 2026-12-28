@@ -170,6 +170,22 @@ button, .key {
 .playing #score { visibility: visible; }
 #score b { font-weight: 700; }
 #times { display: inline-block; min-width: 2ch; }
+/* The song as a video element has no picture, but Safari may stop one that is not on the page. */
+video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#hear {
+  position: fixed;
+  bottom: 88px;
+  left: 50%;
+  z-index: 2;
+  translate: -50%;
+  margin: 0;
+  padding: 8px 16px;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--ground);
+  pointer-events: none; /* a tap anywhere does it */
+}
+#hear[hidden] { display: none; }
 #won { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 /* Points that rise. The black edge keeps them readable on a burst, and they fade only at the end. */
 .won { position: absolute; font-weight: 700; font-size: 18px; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: translate(-50%, -100%); animation: won 1.2s ease-out forwards; }
