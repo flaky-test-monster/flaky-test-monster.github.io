@@ -578,9 +578,7 @@ and needs no backend.
 `bloom.html` (`/bloom` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
-loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in. In the last bars, from 3:49 on, the loop fades in again, and after the
-song it goes on without an end (`elias2-loop.mp3`), until you play again, return to the start, mute it or type `pause`.
-A video ends with the song.
+loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
 “About the migration” on the start and the end screen (or `info` on the command line) tells that story.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 

@@ -20,7 +20,7 @@
  * lookAround()).
  */
 
-import { BEATS, HIGH, LEVEL_RATE, LOOP, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
+import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
 import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, WISH_STARTS, wishAt } from './bloom-opening.js';
@@ -3150,11 +3150,6 @@ function frame(now) {
       if (beat >= 0) onBeat(beat);
       lastBeat = beat;
     }
-    // A video ends with the song.
-    if (runs && !film) {
-      if (time > songLength() - LOOP_LOADS) sound.loadLoop(LOOP_URL);
-      if (time > songLength() - LOOP_SET) goOnLooping(time);
-    }
   }
   const music = listen();
   move(dt, music);
@@ -3350,17 +3345,6 @@ async function play() {
 }
 
 let muted = false;
-/** The loop of the original goes on after the song: its file, and how long before the end it is loaded and
- *  set to start (seconds). */
-const LOOP_URL = new URL('../media/songs/elias2-loop.mp3', import.meta.url);
-const LOOP_LOADS = 60;
-const LOOP_SET = 2;
-/** Has the loop take over from the song, in the same round. at is the time in the song, which may be over. */
-function goOnLooping(at) {
-  const from = Math.max(at, LOOP.ends - LOOP.fades);
-  sound.playLoop(from - at, LOOP.lead + ((from - LOOP.begins) % LOOP.period), LOOP);
-}
-
 let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
@@ -3402,7 +3386,6 @@ function arrived() {
 
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
-  sound.endLoop();
   ended = 0;
   showChoices();
   const to = clamp(seconds, 0, songLength() - 0.1);
@@ -3451,7 +3434,7 @@ const shell = createShell({
   form: $('shell'),
   without: document.fullscreenEnabled ? [] : ['full'],
   play: playWith,
-  pause: () => { song.pause(); sound.endLoop(); },
+  pause: () => song.pause(),
   info: () => $('infoDialog').showModal(),
   leave: () => { location.href = $('home').href; },
 });
@@ -3592,7 +3575,6 @@ if (document.fullscreenEnabled) {
 }
 
 song.addEventListener('play', () => {
-  sound.endLoop();
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
   over = false;
@@ -3613,7 +3595,6 @@ song.addEventListener('play', () => {
 });
 song.addEventListener('pause', () => {
   sound.cancel(); // playing on sets them again
-  if (!song.ended) sound.endLoop(); // the end is a pause too
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
@@ -3646,16 +3627,11 @@ song.addEventListener('ended', () => {
   over = true;
   ended = clock;
   // Only for screen readers: the score is not on the page.
-  $('news').textContent = `The song is over. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`} The loop of the original plays on; m mutes it.${wish() && ` ${wish()}`}`;
+  $('news').textContent = `The song is over. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`;
   showWords();
   document.body.classList.remove('playing', 'again');
   showChoices();
-  if (film) {
-    finishFilm();
-  } else {
-    // In a hidden tab, or right after a jump to the end, it is not playing yet.
-    sound.loadLoop(LOOP_URL).then(() => { if (ended) goOnLooping(songLength() + clock - ended); });
-  }
+  if (film) finishFilm();
 });
 for (const type of ['timeupdate', 'loadedmetadata']) song.addEventListener(type, showPosition);
 

@@ -27,9 +27,7 @@ The Christmas slides (`rochuspark.html`) play these, with their own player:
 The ASCII garden (`bloom.html`) plays `elias2.mp3`: the new version of a 25-year-old MP3, with the original
 in front. The original (99 bpm, pitch kept) is stretched so that its beats are those of `BEATS`, and its first 16 beats
 are looped. The new version fades in from beat 8 to 28, and the loop fades out from beat 16 to 102. From beat 32 to 40,
-where the new bass sets in, the loop loses its bass (below 220 Hz). After beat 102 it is the new version alone, until the
-loop fades in again from beat 464 on. `elias2-loop.mp3` is one round of that loop with half a second more at both ends:
-the page plays it on after the song, in the same place of the round (`LOOP` in `bloom-score.js`). Its beats and sung notes are in
-`public/js/bloom-score.js`, so replace these together. It has to have a constant bitrate: browsers
+where the new bass sets in, the loop loses its bass (below 220 Hz). After beat 102 it is the new version alone. Its beats and sung notes are in
+`public/js/bloom-score.js`, so replace the two together. It has to have a constant bitrate: browsers
 jump up to a second off in an MP3 with a variable one, and then nothing is on the beat.
 `node scripts/make-seekable-mp3.js in.mp3 out.mp3` repacks a song that way, without a loss.

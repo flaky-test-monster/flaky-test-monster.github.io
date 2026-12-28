@@ -1,7 +1,7 @@
 /**
  * The sounds of the ASCII garden, made with Web Audio so that they can be part of the song: a
  * short pluck for a shot, a small chord for a hit, and the turn of the year. The page says when,
- * and what is sung then; this module only plays. It also plays the loop that goes on after the song. The song itself stays an <audio> element, until a video is recorded:
+ * and what is sung then; this module only plays. The song itself stays an <audio> element, until a video is recorded:
  * then it goes through here too, for good, because the recording needs both in one track.
  */
 
@@ -32,10 +32,6 @@ const ECHO_BEATS = 0.5;
 const ECHO_TURNS = 0.1;
 /** Seconds at most that the way to the speakers is made up for. */
 const MOST_LATENCY = 0.4;
-/** Seconds in which the loop goes away when it is stopped. */
-const LOOP_GOES = 0.4;
-/** Seconds until it may be loaded again after that has failed. */
-const LOOP_RETRY = 10;
 
 const frequencyOf = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -179,11 +175,6 @@ export function createSound(given = null) {
     return source;
   }
 
-  let loop = null; // the sound data of the loop: a promise, once it was asked for
-  let loopData = null; // and what came of it
-  let failed = null; // the last one that did not load
-  let looping = null; // while it plays: { source, gain }
-
   /** Sounds that are set for a coming beat, to take back: { at, source }. */
   let pending = [];
   function later(at, source) {
@@ -209,60 +200,6 @@ export function createSound(given = null) {
     mute(on) {
       muted = on;
       if (speakers) speakers.gain.setTargetAtTime(on ? 0 : 1, context.currentTime, 0.02);
-    },
-
-    /** Loads the loop that goes on after the song. Without it, the song just ends.
-     *  @param {string | URL} url @returns {Promise<void>} */
-    async loadLoop(url) {
-      if (!context || loopData) return;
-      loop ??= fetch(url).then((response) => {
-        if (!response.ok) throw new Error(`The loop could not be loaded (${response.status}).`);
-        return response.arrayBuffer();
-      }).then((data) => context.decodeAudioData(data));
-      try {
-        loopData = await loop;
-      } catch (error) {
-        if (failed === loop) return; // every caller waits for the same one
-        failed = loop;
-        setTimeout(() => { loop = null; }, LOOP_RETRY * 1000); // the next time may work
-        console.warn(error);
-      }
-    },
-
-    /**
-     * Fades in the loop, which then plays on until endLoop(). Does nothing while it plays.
-     * @param {number} wait seconds from now
-     * @param {number} from the place in the file that is to be heard then, in seconds
-     * @param {{ lead: number, period: number, fades: number }} rounds see LOOP in bloom-score.js
-     */
-    playLoop(wait, from, { lead, period, fades }) {
-      if (looping || !loopData || !ready()) return;
-      const at = start(wait);
-      // When it is too late for that, it starts further on, so that it stays on the beat.
-      const late = at - (context.currentTime + wait - latency());
-      const source = context.createBufferSource();
-      source.buffer = loopData;
-      source.loop = true;
-      source.loopStart = lead;
-      source.loopEnd = lead + period;
-      const gain = context.createGain();
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(1, at + fades);
-      source.connect(gain).connect(mix);
-      source.start(at, lead + ((from - lead + late) % period));
-      looping = { source, gain };
-    },
-
-    endLoop() {
-      if (!looping) return;
-      const { source, gain } = looping;
-      looping = null;
-      const now = context.currentTime;
-      const loud = gain.gain.value;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(loud, now);
-      gain.gain.linearRampToValueAtTime(0, now + LOOP_GOES);
-      source.stop(now + LOOP_GOES);
     },
 
     /** Whether the song goes through here, so that mute() silences it as well. */
