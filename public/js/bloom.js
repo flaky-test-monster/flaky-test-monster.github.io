@@ -3127,15 +3127,20 @@ function frame(now) {
   if (!song.paused) {
     // currentTime moves in steps; run on our own clock and lean toward it. After a jump, or on a slow
     // connection, the song stands until it has loaded, and so does the garden.
+    if (goesTo !== null) arrived(); // sooner than the next timeupdate
     const at = placeInSong();
     if (at !== movedTo) [movedTo, movedAt] = [at, clock];
-    if (goesTo === null && !song.seeking && clock - movedAt < SONG_STANDS) time += Math.min(elapsed, 0.25);
+    const runs = goesTo === null && !song.seeking && clock - movedAt < SONG_STANDS;
+    if (runs) time += Math.min(elapsed, 0.25);
     const off = at - time;
     time = Math.abs(off) > 0.15 ? at : time + off * 0.06;
     const beat = Math.floor(beatAt(time));
-    // After a seek or a hidden tab, go on from here instead of catching up.
-    if (beat !== lastBeat && beat >= 0) onBeat(beat);
-    lastBeat = beat;
+    // After a seek or a hidden tab, go on from here instead of catching up. A beat sets the sounds of the
+    // next one, so it has to wait until the song runs, and does not come twice when the clock is put right.
+    if (runs && (beat > lastBeat || beat < lastBeat - 1)) {
+      if (beat >= 0) onBeat(beat);
+      lastBeat = beat;
+    }
   }
   const music = listen();
   move(dt, music);
@@ -3334,29 +3339,44 @@ let goesTo = null;
 let goesAgain = 0; // how often it was sent there again
 /** Some web servers cannot jump at all, so it is not tried forever. */
 const MOST_AGAIN = 4;
+/** This close behind the place, the song is there (seconds). */
+const IS_THERE = 1.5;
+/** Whether the song has moved since it was started, and where it stood then. A jump between play() and the
+ *  first move can make Safari stop at 0:00, so until then a jump is only noted. */
+let moves = false;
+let stoodAt = 0;
 const placeInSong = () => goesTo ?? song.currentTime;
+song.addEventListener('play', () => { [moves, stoodAt] = [false, song.currentTime]; });
 song.addEventListener('loadedmetadata', () => { if (goesTo !== null && song.paused) song.currentTime = goesTo; });
 song.addEventListener('timeupdate', () => {
   // Only a time that moves is a true one.
-  if (goesTo === null || song.paused || song.seeking || song.currentTime === goesTo) return;
-  if (Math.abs(song.currentTime - goesTo) < 1.5 || goesAgain >= MOST_AGAIN) {
+  if (song.paused || song.seeking || song.currentTime === stoodAt || song.currentTime === goesTo) return;
+  moves = true;
+  if (goesTo === null || arrived()) return;
+  if (goesAgain >= MOST_AGAIN) {
     goesTo = null;
   } else {
     goesAgain++;
     song.currentTime = goesTo;
   }
 });
+/** Whether the song plays where it was sent to; then it leads again. */
+function arrived() {
+  const past = song.currentTime - goesTo;
+  if (song.paused || song.seeking || past <= 0 || past > IS_THERE) return false;
+  goesTo = null;
+  return true;
+}
 
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
   ended = 0;
   showChoices();
   const to = clamp(seconds, 0, songLength() - 0.1);
-  const starting = song.paused || goesTo !== null; // see goesTo: only then can the jump get lost
-  goesTo = starting ? to : null;
+  goesTo = to;
   goesAgain = 0;
-  // Before the song is known it is only noted.
-  if (song.readyState >= HTMLMediaElement.HAVE_METADATA) song.currentTime = to;
+  // Before the song is known, and right after its start, this is only noted; see the events above.
+  if (song.readyState >= HTMLMediaElement.HAVE_METADATA && (song.paused || moves)) song.currentTime = to;
   time = to;
   seeked = true;
   resetShip(); // at once, before the next beat makes it throw something
@@ -4037,13 +4057,15 @@ async function followLink() {
     if (song.seeking) await event('seeked');
     if (song.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) await event('canplay');
   };
+  let started = false; // by someone, who may have paused it again since
+  song.addEventListener('play', () => { started = true; }, { once: true });
   await Promise.race([jumped(), new Promise((resolve) => { setTimeout(resolve, LOAD_WAIT * 1000); })]);
-  if (!song.paused) return; // someone was faster
+  if (started) return;
   try {
     await song.play();
     return;
   } catch (error) {
-    if (error.name === 'AbortError' || !song.paused) return;
+    if (error.name === 'AbortError' || started) return;
     if (error.name !== 'NotAllowedError') {
       say('The song could not be played. Check the connection and try again.');
       return;
@@ -4054,11 +4076,9 @@ async function followLink() {
     await song.play();
     if (hushed) $('hear').hidden = false;
   } catch {
-    // Someone may have started it meanwhile.
-    if (!hushed) return;
     hushed = false;
     song.muted = muted;
-    if (!song.paused) return;
+    if (started) return;
     invited = true;
     say('Tap anywhere or press Return to start.');
   }
@@ -4071,14 +4091,17 @@ let hushed = false; // whether the song plays silent only because the browser wa
 function hear(event) {
   // Escape and the like do not count for the browser, and with sound it would pause the song.
   if (navigator.userActivation?.isActive === false || ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
-  for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
   sound.unlock();
-  if (!hushed) return;
+  if (!hushed) return; // it may still be loading, and start silent later
+  // A tap or key on the mute button makes a click as well, which would mute the song right again.
+  const onMute = $('mute').contains(event.target);
+  if (onMute && event.type !== 'click') return;
+  for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
   hushed = false;
   $('hear').hidden = true;
   song.muted = muted;
   // Whoever goes for the mute button of a silent page wants to hear it.
-  if ($('mute').contains(event.target)) event.stopPropagation();
+  if (onMute) event.stopPropagation();
 }
 // Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
 document.addEventListener('click', (event) => {
