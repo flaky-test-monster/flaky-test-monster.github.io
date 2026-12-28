@@ -89,9 +89,16 @@ const YEAR_SHARDS = 260;
  *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
 const YEAR_BEATS = [448, 464];
 const YEAR_CLEAR = 10;
-/** From here on (seconds) there is no year any more, also not at the end of the road when the visitor
- *  looks around after the song. Only a picture with a name brings it back, see drawCardYear(). */
-const YEAR_GONE = 240;
+/** Right before the camera turns back to the side (see TURN_BACK) the little flower runs through the
+ *  new year, two digits pass it on the left and two on the right. beat: when it is between them;
+ *  takes: for how many beats before that the year comes closer. */
+const YEAR_PASS = { beat: 432, takes: 8 };
+/** From where it comes and how far behind the little flower it stays, for the visitor who looks around
+ *  after the song (px along the road), and how fast it goes by (px per beat), as the road does then. */
+const YEAR_WAY = { from: 2600, behind: 5800, speed: 1100 };
+/** How large the end of the road is in the picture compared to the place where the year starts to come
+ *  closer: with this it is as large there as it was before, through the wide lens of the warp. */
+const YEAR_NEARER = 8.3;
 /** How long the garden has the end to itself before the links of the end screen come (seconds). */
 const MENU_WAIT = 3;
 const YEAR_BEFORE = 3;
@@ -236,6 +243,8 @@ const BAUBLES = [[1, 0.2, 0.2], [1, 0.8, 0.2], [0.35, 0.6, 1], [1, 0.45, 0.85]];
 /** In the New Year's Eve edition it is the next year. Its height and most width as parts of the
  *  window, and how far its middle opens for the little flower, in widths of a digit. */
 const YEAR_ROAD = { tall: 0.27, wide: 0.86, open: 0.9 };
+/** The strokes of a bold digit are about this far apart when it is large (px). */
+const BOLD_APART = 9;
 /** The width of a digit as a part of its height, and the space after it as a part of its width. */
 const DIGIT_WIDE = 0.62;
 const DIGIT_SPACE = 0.32;
@@ -399,7 +408,19 @@ const POINTER_REST = 5;
 const CONTROLS_REST = 3;
 
 const $ = (id) => document.getElementById(id);
-const song = $('song');
+/** The song. A link that starts it by itself gets a video element, without a picture: browsers let that one
+ *  start silent, but no audio element. Otherwise it is audio, which goes on when a phone is locked. */
+const song = (() => {
+  const audio = $('song');
+  if (!new URLSearchParams(location.search).has('autoplay')) return audio;
+  const video = document.createElement('video');
+  Object.assign(video, { id: audio.id, preload: 'auto', playsInline: true, disablePictureInPicture: true, tabIndex: -1, ariaHidden: 'true' });
+  audio.replaceWith(video);
+  video.src = audio.src;
+  audio.removeAttribute('src');
+  audio.load(); // or it would go on loading the song as well
+  return video;
+})();
 const stage = $('stage');
 const screen = createScreen(stage);
 
@@ -774,6 +795,8 @@ function moveCamera(dt) {
   if (gaze.depth) {
     // Where the lines of the road meet, and out of sight while that is behind the camera.
     novaX = camera.sin > 0.1 ? width / 2 + camera.cos / camera.sin / camera.near : width * 9;
+    // The new year is not at the end of the road any more, but behind the little flower.
+    if (edition === 'newyear') novaX = camera.sin < -0.1 ? project(width / 2 - YEAR_WAY.behind, 0, 0).x : width * 9;
     sky += gazeShift(skyRound());
   }
 }
@@ -2355,6 +2378,33 @@ const yearColor = (i) => smooth((beatAt(sceneTime()) - YEAR_COLORS[i]) * 3);
 /** How colorful the New Year's Eve edition is: one step for each digit, and one for the turn. */
 const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(sceneTime()) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
 
+/** How far ahead of the little flower the year is on the road (px), negative behind it; and how much
+ *  it has left the end of the road for a place in the world, 0 to 1. */
+function yearAhead() {
+  const left = YEAR_PASS.beat - beatAt(sceneTime()); // in beats
+  const { from, behind, speed } = YEAR_WAY;
+  // As fast as the road when it passes, slower the further away it is.
+  const sofar = (beats, all) => 1 - Math.exp((-speed * beats) / all);
+  const ahead = left > 0 ? (from * sofar(left, from)) / sofar(YEAR_PASS.takes, from) : -behind * sofar(-left, behind);
+  return { ahead: Math.min(from, ahead), near: smooth((YEAR_PASS.takes - left) / 3) };
+}
+
+/** Puts points of the year where they are now: given as at the end of the road, they come closer with
+ *  the road. For each it gives its place and how many times larger the year is there, or null
+ *  when it is behind the camera. */
+function yearPlacer({ x, foot, tall }) {
+  const { ahead, near } = yearAhead();
+  if (!near) return (px, py) => ({ x: px, y: py, s: 1 });
+  const large = (yearTall(YEAR_ROAD) * 1.1 * YEAR_NEARER) / tall;
+  // It can be read from both sides: after the song it is seen from the other one.
+  const side = gaze.depth && ahead < 0 ? 1 : -1;
+  const along = width / 2 + ahead / camera.stretch;
+  return (px, py) => {
+    const at = project(along, (foot - py) * large, side * (px - x) * large);
+    return at.s ? { x: mix(px, at.x, near), y: mix(py, at.y, near), s: mix(1, large * at.s, near) } : null;
+  };
+}
+
 // The old year as something to shoot at, see YEAR_FIGHT.
 
 const foeYear = {
@@ -2491,14 +2541,19 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
  * the finale (YEAR_TURN), the next one from then on. Each digit grows from the horizon with its part of the
  * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
  * one lit with each beat. The old year is always white, and one digit after the other
- * jumps as color comes into all the rest (YEAR_COLORS). The new one has a color for each digit. The old year
+ * jumps as color comes into all the rest (YEAR_COLORS). The new one has a color for each digit, and in the end
+ * the little flower runs through it (YEAR_PASS). The old year
  * has a bar over it that is to be shot: with every hit there is less of it, and when the bar is low it smokes. Before the turn it is hit on every beat and shakes, and then collapses; on the beat it
  * explodes, and the new one jumps out.
  */
 function drawYear(music) {
-  if (sceneTime() >= YEAR_GONE) return;
   const { turned, x, foot, tall } = yearOnRoad();
-  if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + tall * 2) return;
+  const onTheWay = beatAt(sceneTime()) >= YEAR_PASS.beat - YEAR_PASS.takes;
+  // The view may still turn back when a new game has begun, and there is no year behind that one yet.
+  if (gaze.depth && !onTheWay) return;
+  // Once it has gone by, it is only there for those who look back.
+  if (view < 0.01 || (!onTheWay && Math.abs(x - width / 2) > width / 2 + tall * 2)) return;
+  const place = yearPlacer({ x, foot, tall });
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
   const tension = tensionAt(turned);
@@ -2534,16 +2589,19 @@ function drawYear(music) {
       const k = piece.first ? bulbs++ : bulbs;
       if (turned < 0 && isYearFought() && isMissing(piece)) continue;
       const [x0, y0, x1, y1, x2, y2] = piece.curve;
-      drawBold([from + x0 * across, top + y0 * down, from + x1 * across, top + y1 * down, from + x2 * across, top + y2 * down], thick, tint, light);
+      const [a, b, c] = [[x0, y0], [x1, y1], [x2, y2]].map(([px, py]) => place(from + px * across, top + py * down));
+      if (!a || !b || !c) continue;
+      if (Math.max(a.x, b.x, c.x) < -thick * a.s || Math.min(a.x, b.x, c.x) > width + thick * a.s) continue;
+      drawBold([a.x, a.y, b.x, b.y, c.x, c.y], thick * a.s, tint, light);
       if (!piece.first) continue;
-      const [bx, by] = [from + x0 * across, top + y0 * down];
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
-      for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, bulb, lit);
+      const round = thick * 2 * a.s;
+      for (const dy of [-0.6, 0, 0.6]) stroke(a.x - round, a.y + dy * round, a.x, a.y + dy * round, a.x + round, a.y + dy * round, bulb, lit);
     }
     if (smokes) drawSmoke(i, left + wide / 2, foot - high, tall, smokes);
   });
   if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), yearLeft());
-  drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
+  if (!onTheWay) drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
   // The turn itself sends out three strong rings, half a beat apart.
   for (let i = 0; i < 3 && turned >= 0; i++) {
     const p = (turned - i / 2) / 3;
@@ -2551,9 +2609,12 @@ function drawYear(music) {
   }
 }
 
-/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white. */
+/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white. Up
+ *  close there are more between them, so that they do not fall apart into lines. */
 function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light) {
-  for (const off of [-thick, 0, thick]) {
+  const beside = Math.max(1, Math.round(thick / BOLD_APART));
+  for (let i = -beside; i <= beside; i++) {
+    const off = (i / beside) * thick;
     stroke(x0 + off, y0 + off * 0.5, x1 + off, y1 + off * 0.5, x2 + off, y2 + off * 0.5, off ? tint : [1, 1, 1], light);
   }
 }
@@ -2669,7 +2730,7 @@ function drawTrees(now, foot, music, deer) {
     stroke(x0, y0, x1, y1, x2, y2, color, light * behind);
   };
   // Looking down the road, what stands at its end is not behind trees.
-  const clearing = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * (edition === 'newyear' ? 1.7 : 1.1);
+  const clearing = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * (edition === 'newyear' ? 2.2 : 1.1);
   const count = Math.round(clamp(width / 75, 7, 18));
   const edge = 90 * size;
   const round = width + edge * 2;
@@ -3051,6 +3112,11 @@ function draw(dt, music) {
 // ---------------------------------------------------------------- loop
 
 let lastFrame = 0;
+let movedTo = 0; // where the song was last seen to move, and when
+let movedAt = 0;
+/** After so long without moving the song stands (seconds). readyState does not tell: Safari can play on
+ *  while it says that there is no more to play. */
+const SONG_STANDS = 0.3;
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -3059,14 +3125,22 @@ function frame(now) {
   const dt = clamp(elapsed, 0.001, 0.05);
   clock += dt;
   if (!song.paused) {
-    // currentTime moves in steps; run on our own clock and lean toward it.
-    time += Math.min(elapsed, 0.25);
-    const off = song.currentTime - time;
-    time = Math.abs(off) > 0.15 ? song.currentTime : time + off * 0.06;
+    // currentTime moves in steps; run on our own clock and lean toward it. After a jump, or on a slow
+    // connection, the song stands until it has loaded, and so does the garden.
+    if (goesTo !== null) arrived(); // sooner than the next timeupdate
+    const at = placeInSong();
+    if (at !== movedTo) [movedTo, movedAt] = [at, clock];
+    const runs = goesTo === null && !song.seeking && clock - movedAt < SONG_STANDS;
+    if (runs) time += Math.min(elapsed, 0.25);
+    const off = at - time;
+    time = Math.abs(off) > 0.15 ? at : time + off * 0.06;
     const beat = Math.floor(beatAt(time));
-    // After a seek or a hidden tab, go on from here instead of catching up.
-    if (beat !== lastBeat && beat >= 0) onBeat(beat);
-    lastBeat = beat;
+    // After a seek or a hidden tab, go on from here instead of catching up. A beat sets the sounds of the
+    // next one, so it has to wait until the song runs, and does not come twice when the clock is put right.
+    if (runs && (beat > lastBeat || beat < lastBeat - 1)) {
+      if (beat >= 0) onBeat(beat);
+      lastBeat = beat;
+    }
   }
   const music = listen();
   move(dt, music);
@@ -3231,17 +3305,17 @@ function showPosition() {
   const bar = $('bar');
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
-  const at = Math.round((song.currentTime / songLength()) * (cells - 1));
+  const at = Math.round((placeInSong() / songLength()) * (cells - 1));
   const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
     if (i === at) return '@';
     if (peaks.includes(i)) return '*';
     return i < at ? '=' : '-';
   }).join('');
-  $('elapsed').textContent = clockText(song.currentTime);
+  $('elapsed').textContent = clockText(placeInSong());
   $('total').textContent = clockText(songLength());
-  $('seek').value = song.currentTime;
-  $('seek').setAttribute('aria-valuetext', `${clockText(song.currentTime)} of ${clockText(songLength())}`);
+  $('seek').value = placeInSong();
+  $('seek').setAttribute('aria-valuetext', `${clockText(placeInSong())} of ${clockText(songLength())}`);
 }
 
 async function play() {
@@ -3259,12 +3333,51 @@ let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
 
+/** Where the song has to be, from a jump on until it is heard to play there; else null. Safari can lose a
+ *  jump made while the song is loading or paused: it reports the new place, and then plays from the old one. */
+let goesTo = null;
+let goesAgain = 0; // how often it was sent there again
+/** Some web servers cannot jump at all, so it is not tried forever. */
+const MOST_AGAIN = 4;
+/** This close behind the place, the song is there (seconds). */
+const IS_THERE = 1.5;
+/** Whether the song has moved since it was started, and where it stood then. A jump between play() and the
+ *  first move can make Safari stop at 0:00, so until then a jump is only noted. */
+let moves = false;
+let stoodAt = 0;
+const placeInSong = () => goesTo ?? song.currentTime;
+song.addEventListener('play', () => { [moves, stoodAt] = [false, song.currentTime]; });
+song.addEventListener('loadedmetadata', () => { if (goesTo !== null && song.paused) song.currentTime = goesTo; });
+song.addEventListener('timeupdate', () => {
+  // Only a time that moves is a true one.
+  if (song.paused || song.seeking || song.currentTime === stoodAt || song.currentTime === goesTo) return;
+  moves = true;
+  if (goesTo === null || arrived()) return;
+  if (goesAgain >= MOST_AGAIN) {
+    goesTo = null;
+  } else {
+    goesAgain++;
+    song.currentTime = goesTo;
+  }
+});
+/** Whether the song plays where it was sent to; then it leads again. */
+function arrived() {
+  const past = song.currentTime - goesTo;
+  if (song.paused || song.seeking || past <= 0 || past > IS_THERE) return false;
+  goesTo = null;
+  return true;
+}
+
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
   ended = 0;
   showChoices();
-  song.currentTime = clamp(seconds, 0, songLength() - 0.1);
-  time = song.currentTime;
+  const to = clamp(seconds, 0, songLength() - 0.1);
+  goesTo = to;
+  goesAgain = 0;
+  // Before the song is known, and right after its start, this is only noted; see the events above.
+  if (song.readyState >= HTMLMediaElement.HAVE_METADATA && (song.paused || moves)) song.currentTime = to;
+  time = to;
   seeked = true;
   resetShip(); // at once, before the next beat makes it throw something
   resetYear();
@@ -3390,6 +3503,7 @@ function showGlow() {
   shell.set('glow', glow);
 }
 function setGlow(on) {
+  if (on === glow) return; // so what a link switched on is not remembered, see followLink()
   glow = on;
   try { localStorage.setItem(GLOW_KEY, glow ? 'on' : 'off'); } catch { /* not kept */ }
   showGlow();
@@ -3418,7 +3532,8 @@ if (document.fullscreenEnabled) {
 }
 
 song.addEventListener('play', () => {
-  if (over || song.currentTime < 0.5) newGame();
+  invited = false;
+  if (over || placeInSong() < 0.5) newGame();
   over = false;
   // From the end screen without a fade, or what is on the start screen would show up in it.
   document.body.classList.toggle('again', ended > 0);
@@ -3464,6 +3579,7 @@ song.addEventListener('ended', () => {
   if (ship.falls) explodeShip(false); // in a hidden tab nothing else has done it
   if (edition === 'newyear') settleYear();
   time = 0;
+  goesTo = null;
   lastBeat = -1;
   over = true;
   ended = clock;
@@ -3526,8 +3642,8 @@ addEventListener('keydown', (event) => {
   }
   pointer.moved = clock;
   if (event.key === 'p') toggle();
-  else if (event.key === 'l') seekTo(song.currentTime + 5);
-  else if (event.key === 'j') seekTo(song.currentTime - 5);
+  else if (event.key === 'l') seekTo(placeInSong() + 5);
+  else if (event.key === 'j') seekTo(placeInSong() - 5);
   else if (event.key === 'm') $('mute').click();
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
   else if (event.key === '-' && !film) {
@@ -3680,7 +3796,7 @@ function liftFinger(event) {
   if (event.type !== 'pointerup' || !finger.tap || event.timeStamp - finger.since > TAP_TIME) return;
   if (song.paused) {
     // Before the start and after the end it may be a tap that missed one of the editions.
-    startsSong = song.currentTime > 0 && !over;
+    startsSong = placeInSong() > 0 && !over;
     return;
   }
   // One thumb for each: the left side jumps, the right side shoots.
@@ -3688,6 +3804,7 @@ function liftFinger(event) {
   else shoot();
 }
 let startsSong = false;
+let invited = false; // whether the next tap anywhere starts the song, see followLink()
 for (const place of [stage, $('intro')]) {
   place.addEventListener('pointermove', moveFinger);
   place.addEventListener('pointerup', liftFinger);
@@ -3698,7 +3815,7 @@ for (const place of [stage, $('intro')]) {
 // that has just come back into view.
 stage.addEventListener('touchend', (event) => {
   if (event.cancelable) event.preventDefault();
-  if (startsSong) play();
+  if (startsSong || invited) play();
   startsSong = false;
 });
 
@@ -3913,3 +4030,81 @@ if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches
   $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
 }
 shell.focus();
+
+/**
+ * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by
+ * itself, from is where, and mute and glow are the switches of the command line. Most browsers play
+ * sound only after a click or a key. Then the song starts silent, and the first of those turns the sound on;
+ * where not even that is allowed, the garden waits at that place for it.
+ */
+async function followLink() {
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('glow')) {
+    glow = true; // only for this visit, so the browser does not remember it
+    showGlow();
+  }
+  if (asked.has('mute')) setMuted(true);
+  const from = seconds(asked.get('from') ?? '');
+  if (from > 0 && from < songLength()) seekTo(from);
+  if (!asked.has('autoplay')) return;
+  // The sounds of the game need a click or a key too, even when the song does not.
+  for (const type of HEARD_FROM) addEventListener(type, hear, { capture: true });
+  // It has to have jumped before it plays, or Safari may lose the jump or stand still. Some phones
+  // load nothing before it plays, so this does not wait forever.
+  const event = (type) => new Promise((resolve) => { song.addEventListener(type, resolve, { once: true }); });
+  const jumped = async () => {
+    if (song.readyState < HTMLMediaElement.HAVE_METADATA) await event('loadedmetadata');
+    if (song.seeking) await event('seeked');
+    if (song.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) await event('canplay');
+  };
+  let started = false; // by someone, who may have paused it again since
+  song.addEventListener('play', () => { started = true; }, { once: true });
+  await Promise.race([jumped(), new Promise((resolve) => { setTimeout(resolve, LOAD_WAIT * 1000); })]);
+  if (started) return;
+  try {
+    await song.play();
+    return;
+  } catch (error) {
+    if (error.name === 'AbortError' || started) return;
+    if (error.name !== 'NotAllowedError') {
+      say('The song could not be played. Check the connection and try again.');
+      return;
+    }
+  }
+  try {
+    hushed = song.muted = true;
+    await song.play();
+    if (hushed) $('hear').hidden = false;
+  } catch {
+    hushed = false;
+    song.muted = muted;
+    if (started) return;
+    invited = true;
+    say('Tap anywhere or press Return to start.');
+  }
+}
+/** How long a link waits for the song before it starts it all the same (seconds). */
+const LOAD_WAIT = 4;
+/** After these the browser allows sound. */
+const HEARD_FROM = ['click', 'touchend', 'keydown'];
+let hushed = false; // whether the song plays silent only because the browser wants it so
+function hear(event) {
+  // Escape and the like do not count for the browser, and with sound it would pause the song.
+  if (navigator.userActivation?.isActive === false || ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+  sound.unlock();
+  if (!hushed) return; // it may still be loading, and start silent later
+  // A tap or key on the mute button makes a click as well, which would mute the song right again.
+  const onMute = $('mute').contains(event.target);
+  if (onMute && event.type !== 'click') return;
+  for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
+  hushed = false;
+  $('hear').hidden = true;
+  song.muted = muted;
+  // Whoever goes for the mute button of a silent page wants to hear it.
+  if (onMute) event.stopPropagation();
+}
+// Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
+document.addEventListener('click', (event) => {
+  if (invited && !event.target.closest('a, button, input, label, dialog, #shell')) play();
+});
+followLink();

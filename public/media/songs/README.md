@@ -25,4 +25,6 @@ The Christmas slides (`rochuspark.html`) play these, with their own player:
 | `flaky-santa-christmas-at-rochuspark-instrumental.mp3` | The same song without vocals, for karaoke |
 
 The ASCII garden (`bloom.html`) plays `elias2.mp3`. Its beats are measured in
-`public/js/bloom-score.js`, so replace the two together.
+`public/js/bloom-score.js`, so replace the two together. It has to have a constant bitrate: browsers
+jump up to a second off in an MP3 with a variable one, and then nothing is on the beat.
+`node scripts/make-seekable-mp3.js in.mp3 out.mp3` repacks a song that way, without a loss.
