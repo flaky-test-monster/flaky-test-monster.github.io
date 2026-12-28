@@ -13,6 +13,8 @@ const OPENING = { studio: [0.6, 3.7], presents: [4.1, 6.6], title: [8.1, 13.6] }
 export const OPENING_ENDS = OPENING.title[1];
 /** The wish an edition ends with, such as for the new year, as [from, to] in the song; the picture of a video goes dark right after it. */
 const WISH = [235, 242.4];
+/** When it starts to show. */
+export const WISH_STARTS = WISH[0];
 /** Where the middle of the words is, as a part of the height, wide and upright. The wish is
  *  higher up: by then the daisy is tall. */
 const OPENING_UP = [0.38, 0.34];
@@ -58,6 +60,29 @@ export const wishAt = (time) => shownAt(time, WISH);
  *  the rest is as in drawOpening(). */
 export function drawWish(ctx, size, time, { wish, ...look }) {
   if (wish) drawCard(ctx, size, time, WISH, { words: wish, up: WISH_UP, ...look });
+}
+
+/**
+ * A line of words as it stands on the page, for a picture of it. The words can be in any script, so
+ * they are drawn as a whole.
+ * @param {CanvasRenderingContext2D} ctx @param {string} words
+ * @param {{ x: number, y: number, px: number, wide: number, font: string }} place the middle of the
+ *   line, the size of its letters, and how wide it may be at most: a longer one gets smaller
+ */
+export function drawWords(ctx, words, { x, y, px, wide, font }) {
+  ctx.save();
+  ctx.font = `400 ${px}px ${font}`;
+  ctx.font = `400 ${px * Math.min(1, wide / ctx.measureText(words).width)}px ${font}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // The black edge keeps it readable over the garden.
+  ctx.lineWidth = px * 0.3;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#000';
+  ctx.fillStyle = '#fff';
+  ctx.strokeText(words, x, y);
+  ctx.fillText(words, x, y);
+  ctx.restore();
 }
 
 /** Words or a title that fade in and out in the upper half of the picture. */

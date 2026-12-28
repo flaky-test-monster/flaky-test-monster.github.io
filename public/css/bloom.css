@@ -203,6 +203,37 @@ button, .key {
 /* ---- Saving a video: a dialog, then the video itself in front, with a line below it. ---- */
 [hidden] { display: none !important; }
 #intro .key { margin-left: 12px; pointer-events: auto; font-size: 16px; background: var(--ground); }
+/* The wish of the New Year's Edition, with a place for a name: only a dotted line, as on paper. The title
+   steps back for it; in its place the garden draws the new year once there is a name. */
+#greeting { font-size: clamp(18px, 2.6vw, 34px); line-height: 1.6; }
+#greeting > span { white-space: nowrap; }
+#cardName {
+  --length: 9;
+  width: calc(var(--length) * 1ch + 4px);
+  max-width: calc(100% - 2ch);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px dotted var(--quiet);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#cardName::placeholder { color: var(--quiet); opacity: 1; }
+#cardName:placeholder-shown + .end { color: var(--quiet); }
+/* The line turns solid instead of a frame, which would be louder than the words. */
+#cardName:focus-visible { outline: 0; border-bottom: 2px solid var(--ink); }
+#card .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin-top: 8px; }
+#intro #card .key { margin-left: 0; }
+#intro :is(#cardLink[aria-disabled='true'], #cardShare:disabled) { background: var(--ground); color: var(--quiet); cursor: not-allowed; }
+.greets #intro h1 { height: clamp(72px, 21vh, 190px); }
+.greets #intro h1 pre { visibility: hidden; }
 /* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
 #editions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; margin: 0 0 16px; padding: 0; border: 0; font-size: 16px; }
 #editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding: 0 8px; pointer-events: auto; cursor: pointer; color: var(--quiet); background: var(--ground); }
@@ -291,10 +322,15 @@ button, .key {
 /* While it fades, the taps are for the garden already. */
 .playing #intro, .playing #intro * { pointer-events: none; }
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
+.again:not(.greets) #intro { transition: none; }
+/* With the wish in the last seconds of the song, its line is there already, in the same place. */
+.playing.greets #intro { visibility: visible; opacity: 1; transform: none; }
+.playing.greets #intro > :not(#card), .playing #card .actions { visibility: hidden; }
+.playing.greets #cardName { pointer-events: auto; }
 /* While somebody looks around after the song, the words step back and let the pointer through,
    unless the keyboard is on one of their buttons. */
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }
-.looking #intro:not(:has(:focus-visible)) :is(button, label) { pointer-events: none; }
+.looking #intro:not(:has(:focus-visible)) :is(button, label, input, a) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
 /* A tap must not press what cannot be seen. */
 .idle .chrome:not(:focus-within) * { pointer-events: none; }
