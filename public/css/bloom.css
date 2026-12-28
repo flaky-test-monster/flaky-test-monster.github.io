@@ -322,6 +322,7 @@ button, .key {
 /* While it fades, the taps are for the garden already. */
 .playing #intro, .playing #intro * { pointer-events: none; }
 .playing #intro { opacity: 0; visibility: hidden; transform: translateY(-24px); }
+.again:not(.greets) #intro { transition: none; }
 /* With the wish in the last seconds of the song, its line is there already, in the same place. */
 .playing.greets #intro { visibility: visible; opacity: 1; transform: none; }
 .playing.greets #intro > :not(#card), .playing #card .actions { visibility: hidden; }

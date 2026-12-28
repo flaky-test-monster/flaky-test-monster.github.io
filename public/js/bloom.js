@@ -3257,7 +3257,7 @@ const toggle = () => (song.paused ? play() : song.pause());
 function seekTo(seconds) {
   if (film?.rolling) return; // a video has no jumps
   ended = 0;
-  showHints();
+  showChoices();
   song.currentTime = clamp(seconds, 0, songLength() - 0.1);
   time = song.currentTime;
   seeked = true;
@@ -3317,6 +3317,15 @@ function say(text) {
   letThrough();
 }
 $('toggle').addEventListener('click', toggle);
+
+$('return').addEventListener('click', (event) => {
+  seekTo(0);
+  showEdition();
+  $('news').textContent = EDITIONS[edition];
+  $('intro').scrollTop = 0;
+  // The button is gone now, so the keyboard goes on at the next one. detail is 0 for the keyboard.
+  if (!event.detail) $('start').focus();
+});
 
 /** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
 const choices = [...document.querySelectorAll('#editions input')];
@@ -3400,8 +3409,10 @@ if (document.fullscreenEnabled) {
 song.addEventListener('play', () => {
   if (over || song.currentTime < 0.5) newGame();
   over = false;
+  // From the end screen without a fade, or what is on the start screen would show up in it.
+  document.body.classList.toggle('again', ended > 0);
   ended = 0;
-  showHints();
+  showChoices();
   sound.unlock();
   document.body.classList.add('playing');
   if (!shell.isOpen()) shell.close(); // from here on the keys are for the daisy
@@ -3418,15 +3429,11 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** What the end screen says about looking around, for the keys and for touch. */
-const LOOK_HINTS = {
-  keys: 'Look around: left and right arrow keys or dragging turn the garden, up and down or the wheel zoom.',
-  touch: 'Look around: drag to turn the garden, pinch to zoom.',
-};
-const PLAY_HINTS = Object.fromEntries(Object.keys(LOOK_HINTS).map((kind) => [kind, document.querySelector(`#intro .hint.${kind}`).textContent]));
-/** Says how to look around after the song, and how to play otherwise. */
-function showHints() {
-  for (const [kind, text] of Object.entries(ended ? LOOK_HINTS : PLAY_HINTS)) document.querySelector(`#intro .hint.${kind}`).textContent = text;
+/** After the song there are only two ways on: again, or back to the start screen with its editions. */
+function showChoices() {
+  $('start').textContent = ended ? 'play again' : 'play';
+  $('return').hidden = !ended;
+  for (const part of document.querySelectorAll('#editions, #intro .hint')) part.hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
@@ -3446,9 +3453,8 @@ song.addEventListener('ended', () => {
   say(`The garden is quiet again. Your score: ${game.score}${game.score && game.score >= game.best ? ', the best so far!' : `, best: ${game.best}.`}${wish() && ` ${wish()}`}`);
   // There the wish has its own line, with the place for a name.
   if (edition === 'newyear') $('message').textContent = $('message').textContent.replace(` ${wish()}`, '');
-  $('start').textContent = 'play again';
-  document.body.classList.remove('playing');
-  showHints();
+  document.body.classList.remove('playing', 'again');
+  showChoices();
   if (film) finishFilm();
 });
 for (const type of ['timeupdate', 'loadedmetadata']) song.addEventListener(type, showPosition);

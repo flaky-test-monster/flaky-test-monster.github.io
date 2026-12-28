@@ -645,6 +645,8 @@ are there and at 3:01, marked `*` on the seek bar.
   then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
+- **The end screen:** it has two buttons, “play again” and “return to start”, which goes back to the
+  start screen with the title and the editions.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree
