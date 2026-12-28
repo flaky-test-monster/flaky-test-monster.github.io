@@ -604,8 +604,10 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
   has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
   crash. From behind they come in the five lanes and can be dodged.
-- **Sounds:** shots and hits are notes of the chord the song plays in that bar, and fall on its
-  sixteenths; held down, space fires on every half beat. Mute silences them too.
+- **Sounds:** shots play the note that is sung at that moment, and go on through the harmony above it while
+  it is held; a hit is a small chord on that note. Where nobody sings, they are notes of the song's
+  chords. They fall on its sixteenths; held down, space fires on every half beat. Their lengths and their echo, half a beat later, follow
+  the tempo of the song, and the delay of the speakers is made up for. Mute silences them too.
 - **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
 - **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
   where it was hit. Pollen gives 5, a coin over an obstacle 10, and
@@ -714,7 +716,8 @@ are there and at 3:01, marked `*` on the seek bar.
   readers get names for all of them, and read out the edition chosen and the score at the end.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
-- The beats are measured in advance (`public/js/bloom-score.js`), so another song needs its own.
+- The beats are measured in advance, and the notes that are sung are from the song's vocal MIDI (both in
+  `public/js/bloom-score.js`), so another song needs its own.
 
 ## Notes
 
