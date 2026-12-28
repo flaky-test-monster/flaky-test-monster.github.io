@@ -3309,7 +3309,7 @@ const clockText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(
 const songLength = () => (Number.isFinite(song.duration) ? song.duration : 243.24);
 const ruler = document.createElement('canvas').getContext('2d');
 
-/** Draws the seek bar in characters: =====*-----, with a flower where the fireworks peak. */
+/** Draws the seek bar in characters, as the progress of an upgrade: [####*.....], with a flower where the fireworks peak. */
 function showPosition() {
   const bar = $('bar');
   ruler.font = getComputedStyle(bar).font;
@@ -3317,14 +3317,18 @@ function showPosition() {
   const at = Math.round((placeInSong() / songLength()) * (cells - 1));
   const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
-    if (i === at) return '@';
+    if (i === 0) return '[';
+    if (i === cells - 1) return ']';
     if (peaks.includes(i)) return '*';
-    return i < at ? '=' : '-';
+    return i <= at ? '#' : '.';
   }).join('');
+  const percent = Math.floor((placeInSong() / songLength()) * 100);
+  $('percent').firstElementChild.textContent = percent < 100 ? 'upgrading ' : 'upgraded  ';
+  $('percent').lastElementChild.textContent = `${percent}%`;
   $('elapsed').textContent = clockText(placeInSong());
   $('total').textContent = clockText(songLength());
   $('seek').value = placeInSong();
-  $('seek').setAttribute('aria-valuetext', `${clockText(placeInSong())} of ${clockText(songLength())}`);
+  $('seek').setAttribute('aria-valuetext', `${percent}% upgraded, ${clockText(placeInSong())} of ${clockText(songLength())}`);
 }
 
 async function play() {
@@ -3403,14 +3407,14 @@ try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* stor
 showScore();
 
 /**
- * What `play` on the command line does. A switch whose flag is missing goes off, so that the line
+ * What `upgrade` on the command line does. A switch whose flag is missing goes off, so that the line
  * says it all; only the edition stays, for there is always one. Without --from a song that plays just goes on.
  * @returns {string | undefined} what is wrong with the flags, if nothing was done
  */
 function playWith(flags) {
   const from = flags.from === undefined ? null : seconds(flags.from);
-  if (from !== null && !(from < songLength())) return `play: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
-  if (flags.full && !document.fullscreenEnabled) return 'play: --full: this browser has no full screen for pages.';
+  if (from !== null && !(from < songLength())) return `upgrade: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
+  if (flags.full && !document.fullscreenEnabled) return 'upgrade: --full: this browser has no full screen for pages.';
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? edition);
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
@@ -3428,6 +3432,7 @@ const shell = createShell({
   without: document.fullscreenEnabled ? [] : ['full'],
   play: playWith,
   pause: () => song.pause(),
+  info: () => $('infoDialog').showModal(),
   leave: () => { location.href = $('home').href; },
 });
 
@@ -3450,6 +3455,7 @@ function say(text) {
   letThrough();
 }
 $('toggle').addEventListener('click', toggle);
+$('info').addEventListener('click', () => $('infoDialog').showModal());
 
 $('return').addEventListener('click', (event) => {
   seekTo(0);
@@ -3633,7 +3639,7 @@ function changeLane(by) {
 }
 
 addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
   if ($('shell').contains(event.target)) {
     pointer.moved = clock; // the controls stay for a moment after Return
     return; // it has keys of its own
@@ -3983,7 +3989,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `EliasV2.23b-${edition}-${format}.${ext}`;
+  link.download = `upgrade-elias2-${edition}-${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;

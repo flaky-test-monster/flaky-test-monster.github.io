@@ -1,15 +1,17 @@
 /**
  * The command line at the top of the ASCII garden (bloom.html). The line always says how the
- * garden plays right now, such as `play EliasV2.23b.mp3 --christmas --glow`. Flags are typed, or
+ * garden plays right now, such as `upgrade elias2 1 (1).mp3 --christmas --glow`. Flags are typed, or
  * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
  */
 
-const SONG = 'EliasV2.23b.mp3';
+const SONG = 'elias2 1 (1).mp3';
 /** Other names of the only song there is. */
-const SONG_NAMES = [SONG, 'EliasV2.23b', 'elias2.mp3', 'elias2'].map((name) => name.toLowerCase());
-const PLAY = `play ${SONG}`;
+const SONG_NAMES = [SONG, 'elias2 1 (1)', 'elias2.mp3', 'elias2', 'EliasV2.23b.mp3', 'EliasV2.23b'].map((name) => name.toLowerCase());
+/** The song is played by upgrading it; play does the same. */
+const PLAYS = ['upgrade', 'play'];
+const PLAY = `${PLAYS[0]} ${SONG}`;
 /**
- * The flags of play. value: what the list puts after a flag that needs one; edition: the last
+ * The flags of upgrade. value: what the list puts after a flag that needs one; edition: the last
  * one of those counts.
  */
 const FLAGS = {
@@ -26,49 +28,54 @@ const FLAGS = {
 /** Keys that do not edit the line, so they do not open the list. */
 const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
-const COMMANDS = ['play', 'pause', 'help', 'cd'];
-const HELP = 'play [flags] plays the song, pause stops it, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
+const COMMANDS = [...PLAYS, 'pause', 'info', 'help', 'cd'];
+const HELP = 'upgrade [flags] plays the song, pause stops it, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
 /** Phones like to turn two hyphens into a dash. */
 const wordsOf = (line) => line.replace(/[–—]/g, '--').trim().split(/\s+/).filter(Boolean);
+const isPlay = (word) => PLAYS.includes(word?.toLowerCase());
 /** The name of the flag a word stands for, or null. */
 const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
 
 /**
- * Reads the words after `play`.
+ * Reads the words after `upgrade`. The name of the song has spaces, so it is all the words that belong to no flag.
  * @param {string[]} words
  * @returns {{ flags: Record<string, string | true> } | { error: string }}
  */
 export function readFlags(words) {
   const flags = {};
+  const names = [];
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
     const name = flagOf(word);
     if (name === null) {
-      if (!SONG_NAMES.includes(word.toLowerCase())) return { error: `play: ${word}: no such song. There is only ${SONG}.` };
+      names.push(word);
       continue;
     }
     if (name === 'help') return { error: HELP };
-    if (!Object.hasOwn(FLAGS, name)) return { error: `play: ${word}: no such flag. These are the ones there are:` };
+    if (!Object.hasOwn(FLAGS, name)) return { error: `upgrade: ${word}: no such flag. These are the ones there are:` };
     const { value, edition } = FLAGS[name];
     // The line always has an edition, so one that is typed behind it takes its place.
     if (edition) for (const other of EDITIONS) delete flags[other];
     const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
     if (!value) {
-      if (given !== null) return { error: `play: --${name} takes no value.` };
+      if (given !== null) return { error: `upgrade: --${name} takes no value.` };
       flags[name] = true;
     } else {
       flags[name] = given ?? (words[i + 1] && flagOf(words[i + 1]) === null ? words[++i] : '');
-      if (!flags[name]) return { error: `play: --${name} needs a value, for example --${name} ${value}` };
+      if (!flags[name]) return { error: `upgrade: --${name} needs a value, for example --${name} ${value}` };
     }
   }
+  // In quotes, as another shell would want it, or with backslashes it is fine too.
+  const song = names.join(' ').replace(/[\\'"]/g, '');
+  if (song && !SONG_NAMES.includes(song.toLowerCase())) return { error: `upgrade: ${song}: no such song. There is only ${SONG}.` };
   return { flags };
 }
 
 /** The line with a flag switched on or off; everything else in it stays. */
 export function withFlag(line, name, on) {
   let words = wordsOf(line);
-  if (words[0]?.toLowerCase() !== 'play') words = wordsOf(PLAY);
+  if (!isPlay(words[0])) words = wordsOf(PLAY);
   const drop = on && FLAGS[name].edition ? EDITIONS : [name];
   const kept = words.filter((word, i) => {
     const flag = flagOf(word);
@@ -86,10 +93,10 @@ export function withFlag(line, name, on) {
  * Makes the command line work.
  * @param {{ form: HTMLFormElement, without: string[],
  *   play: (flags: Record<string, string | true>) => string | undefined,
- *   pause: () => void, leave: () => void }} options without: flags this browser cannot do;
+ *   pause: () => void, info: () => void, leave: () => void }} options without: flags this browser cannot do;
  *   play does what the flags say, or changes nothing and returns what is wrong with them
  */
-export function createShell({ form, without, play, pause, leave }) {
+export function createShell({ form, without, play, pause, info, leave }) {
   const input = form.querySelector('input');
   const panel = form.querySelector('.flags');
   const list = panel.querySelector('ul');
@@ -121,7 +128,7 @@ export function createShell({ form, without, play, pause, leave }) {
   function show() {
     input.style.setProperty('--length', input.value.length);
     const words = wordsOf(input.value);
-    const flags = words[0]?.toLowerCase() === 'play' ? words.map(flagOf) : [];
+    const flags = isPlay(words[0]) ? words.map(flagOf) : [];
     const edition = flags.findLast((name) => EDITIONS.includes(name));
     for (const { name, key } of keys) key.setAttribute('aria-pressed', FLAGS[name].edition ? name === edition : flags.includes(name));
   }
@@ -182,7 +189,7 @@ export function createShell({ form, without, play, pause, leave }) {
     historyAt = history.length;
     const [first = '', ...rest] = wordsOf(line);
     const command = first.toLowerCase();
-    if (command === 'play') {
+    if (PLAYS.includes(command)) {
       const { flags, error } = readFlags(rest);
       const wrong = error ?? play(flags);
       if (wrong) {
@@ -191,6 +198,8 @@ export function createShell({ form, without, play, pause, leave }) {
       }
     } else if (command === 'pause') {
       pause();
+    } else if (command === 'info') {
+      info();
     } else if (command === 'cd') {
       if (rest.length && !/^\.\.\/?$/.test(rest[0])) {
         fail(`cd: ${rest[0]}: no such place. cd .. goes back to the music page.`);
@@ -266,7 +275,7 @@ export function createShell({ form, without, play, pause, leave }) {
     /** Whether the line can be run as it is and plays the song. */
     plays() {
       const [command, ...rest] = wordsOf(input.value);
-      return command?.toLowerCase() === 'play' && !readFlags(rest).error;
+      return isPlay(command) && !readFlags(rest).error;
     },
     /** Goes to the line to type one more flag. */
     typeFlag() {

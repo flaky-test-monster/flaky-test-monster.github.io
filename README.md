@@ -573,9 +573,14 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (EliasV2.23b)
+## ASCII garden (upgrade elias2 1 (1).mp3)
 
-`bloom.html` (`/bloom` with `npm start`) plays the song EliasV2.23b (`elias2.mp3`) in a black and white terminal.
+`bloom.html` (`/bloom` with `npm start`) upgrades a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
+The song (`elias2.mp3`) starts with the original recording, brought from 99 to the 121 beats per minute of the new
+version at its old pitch. The new version fades in from 0:04 on, beat on beat, and has taken over at 0:20, when its bass sets in.
+“About the upgrade” on the start and the end screen (or `info` on the command line) tells that story.
+The seek bar is the progress bar of the upgrade: it fills up, with the percentage next to it, and can still be dragged.
+
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
 collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
@@ -690,12 +695,12 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
-  `play EliasV2.23b.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  `upgrade elias2 1 (1).mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without
   buttons. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, the edition stays until there is another, and the last one typed counts. Without `--from`, a song that plays
-  goes on. `pause` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
+  goes on. `play` does the same as `upgrade`; `pause`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
   completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
   plays.
 - **Save as video:** `--video` on the command line opens a dialog that records the garden with the song and the
