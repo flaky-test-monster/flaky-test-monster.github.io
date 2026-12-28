@@ -102,7 +102,7 @@ public/
     bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
     bloom-shell.js      its command line: flags typed or tapped, and Return
     bloom-monster.js    the Flaky Test Monster in it, as a starship and walking along (mesh: media/monster/)
-    bloom-sound.js      its shots and hits as notes, with Web Audio
+    bloom-sound.js      its shots and hits as notes, and the loop after the song, with Web Audio
     bloom-opening.js    the opening as in a trailer, on the page and in the video
     bloom-export.js     records the garden, as it is played, as MP4/WebM
     bloom-score.js      beats, sung notes, chords and loudness of elias2.mp3, measured once; a new mix needs a new one

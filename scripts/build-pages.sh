@@ -176,6 +176,7 @@ grep -q "bloom-shell.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js
 grep -q "video-recorder.js?v=$VERSION" _site/public/js/bloom-export.js
 test -s _site/public/media/songs/elias2.mp3
+test -s _site/public/media/songs/elias2-loop.mp3
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html
 grep -q "\"\.\./public/admin/admin.css?v=$VERSION\"" _site/admin/index.html
