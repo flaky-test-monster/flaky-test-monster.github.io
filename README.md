@@ -620,6 +620,10 @@ are there and at 3:01, marked `*` on the seek bar.
   louder it is. They stay in place until the view turns, and then move to the left with it.
 - **Editions:** the start screen has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
+- **Links that start by themselves:** `bloom.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
+  song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute` and `glow` are the switches of
+  the command line. Browsers mostly allow sound only after a tap or a key; then the garden waits at that place, and
+  a tap anywhere or Return starts it, also with `mute`.
 - **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
   Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
   flowers flies on to it: 10 points a hit, and the bar over it shows what it can still take. On the

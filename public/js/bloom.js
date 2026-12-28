@@ -3465,6 +3465,7 @@ if (document.fullscreenEnabled) {
 }
 
 song.addEventListener('play', () => {
+  invited = false;
   if (over || song.currentTime < 0.5) newGame();
   over = false;
   // From the end screen without a fade, or what is on the start screen would show up in it.
@@ -3735,6 +3736,7 @@ function liftFinger(event) {
   else shoot();
 }
 let startsSong = false;
+let invited = false; // whether the next tap anywhere starts the song, see followLink()
 for (const place of [stage, $('intro')]) {
   place.addEventListener('pointermove', moveFinger);
   place.addEventListener('pointerup', liftFinger);
@@ -3745,7 +3747,7 @@ for (const place of [stage, $('intro')]) {
 // that has just come back into view.
 stage.addEventListener('touchend', (event) => {
   if (event.cancelable) event.preventDefault();
-  if (startsSong) play();
+  if (startsSong || invited) play();
   startsSong = false;
 });
 
@@ -3960,3 +3962,38 @@ if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches
   $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
 }
 shell.focus();
+
+/**
+ * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by
+ * itself, from is where, and mute and glow are the switches of the command line. Most browsers play a
+ * song, even a muted one, only after a click or a key; then the garden waits at that place for the first one.
+ */
+async function followLink() {
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('glow')) {
+    glow = true; // only for this visit, so the browser does not remember it
+    showGlow();
+  }
+  if (asked.has('mute')) setMuted(true);
+  const from = seconds(asked.get('from') ?? '');
+  if (from > 0 && from < songLength()) seekTo(from);
+  if (!asked.has('autoplay')) return;
+  // The sounds of the game need a click or a key too, even when the song does not.
+  for (const type of ['pointerup', 'keydown']) addEventListener(type, () => sound.unlock(), { once: true });
+  try {
+    await song.play();
+  } catch (error) {
+    if (error.name === 'AbortError' || !song.paused) return;
+    if (error.name !== 'NotAllowedError') {
+      say('The song could not be played. Check the connection and try again.');
+      return;
+    }
+    invited = true;
+    say('Tap anywhere or press Return to start.');
+  }
+}
+// Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
+document.addEventListener('click', (event) => {
+  if (invited && !event.target.closest('a, button, input, label, dialog, #shell')) play();
+});
+followLink();
