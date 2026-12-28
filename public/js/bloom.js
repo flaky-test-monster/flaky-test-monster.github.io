@@ -89,9 +89,16 @@ const YEAR_SHARDS = 260;
  *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
 const YEAR_BEATS = [448, 464];
 const YEAR_CLEAR = 10;
-/** From here on (seconds) there is no year any more, also not at the end of the road when the visitor
- *  looks around after the song. Only a picture with a name brings it back, see drawCardYear(). */
-const YEAR_GONE = 240;
+/** Right before the camera turns back to the side (see TURN_BACK) the little flower runs through the
+ *  new year, two digits pass it on the left and two on the right. beat: when it is between them;
+ *  takes: for how many beats before that the year comes closer. */
+const YEAR_PASS = { beat: 432, takes: 8 };
+/** From where it comes and how far behind the little flower it stays, for the visitor who looks around
+ *  after the song (px along the road), and how fast it goes by (px per beat), as the road does then. */
+const YEAR_WAY = { from: 2600, behind: 5800, speed: 1100 };
+/** How large the end of the road is in the picture compared to the place where the year starts to come
+ *  closer: with this it is as large there as it was before, through the wide lens of the warp. */
+const YEAR_NEARER = 8.3;
 /** How long the garden has the end to itself before the links of the end screen come (seconds). */
 const MENU_WAIT = 3;
 const YEAR_BEFORE = 3;
@@ -236,6 +243,8 @@ const BAUBLES = [[1, 0.2, 0.2], [1, 0.8, 0.2], [0.35, 0.6, 1], [1, 0.45, 0.85]];
 /** In the New Year's Eve edition it is the next year. Its height and most width as parts of the
  *  window, and how far its middle opens for the little flower, in widths of a digit. */
 const YEAR_ROAD = { tall: 0.27, wide: 0.86, open: 0.9 };
+/** The strokes of a bold digit are about this far apart when it is large (px). */
+const BOLD_APART = 9;
 /** The width of a digit as a part of its height, and the space after it as a part of its width. */
 const DIGIT_WIDE = 0.62;
 const DIGIT_SPACE = 0.32;
@@ -774,6 +783,8 @@ function moveCamera(dt) {
   if (gaze.depth) {
     // Where the lines of the road meet, and out of sight while that is behind the camera.
     novaX = camera.sin > 0.1 ? width / 2 + camera.cos / camera.sin / camera.near : width * 9;
+    // The new year is not at the end of the road any more, but behind the little flower.
+    if (edition === 'newyear') novaX = camera.sin < -0.1 ? project(width / 2 - YEAR_WAY.behind, 0, 0).x : width * 9;
     sky += gazeShift(skyRound());
   }
 }
@@ -2355,6 +2366,33 @@ const yearColor = (i) => smooth((beatAt(sceneTime()) - YEAR_COLORS[i]) * 3);
 /** How colorful the New Year's Eve edition is: one step for each digit, and one for the turn. */
 const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(sceneTime()) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
 
+/** How far ahead of the little flower the year is on the road (px), negative behind it; and how much
+ *  it has left the end of the road for a place in the world, 0 to 1. */
+function yearAhead() {
+  const left = YEAR_PASS.beat - beatAt(sceneTime()); // in beats
+  const { from, behind, speed } = YEAR_WAY;
+  // As fast as the road when it passes, slower the further away it is.
+  const sofar = (beats, all) => 1 - Math.exp((-speed * beats) / all);
+  const ahead = left > 0 ? (from * sofar(left, from)) / sofar(YEAR_PASS.takes, from) : -behind * sofar(-left, behind);
+  return { ahead: Math.min(from, ahead), near: smooth((YEAR_PASS.takes - left) / 3) };
+}
+
+/** Puts points of the year where they are now: given as at the end of the road, they come closer with
+ *  the road. For each it gives its place and how many times larger the year is there, or null
+ *  when it is behind the camera. */
+function yearPlacer({ x, foot, tall }) {
+  const { ahead, near } = yearAhead();
+  if (!near) return (px, py) => ({ x: px, y: py, s: 1 });
+  const large = (yearTall(YEAR_ROAD) * 1.1 * YEAR_NEARER) / tall;
+  // It can be read from both sides: after the song it is seen from the other one.
+  const side = gaze.depth ? 1 : -1;
+  const along = width / 2 + ahead / camera.stretch;
+  return (px, py) => {
+    const at = project(along, (foot - py) * large, side * (px - x) * large);
+    return at.s ? { x: mix(px, at.x, near), y: mix(py, at.y, near), s: mix(1, large * at.s, near) } : null;
+  };
+}
+
 // The old year as something to shoot at, see YEAR_FIGHT.
 
 const foeYear = {
@@ -2491,14 +2529,17 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
  * the finale (YEAR_TURN), the next one from then on. Each digit grows from the horizon with its part of the
  * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
  * one lit with each beat. The old year is always white, and one digit after the other
- * jumps as color comes into all the rest (YEAR_COLORS). The new one has a color for each digit. The old year
+ * jumps as color comes into all the rest (YEAR_COLORS). The new one has a color for each digit, and in the end
+ * the little flower runs through it (YEAR_PASS). The old year
  * has a bar over it that is to be shot: with every hit there is less of it, and when the bar is low it smokes. Before the turn it is hit on every beat and shakes, and then collapses; on the beat it
  * explodes, and the new one jumps out.
  */
 function drawYear(music) {
-  if (sceneTime() >= YEAR_GONE) return;
   const { turned, x, foot, tall } = yearOnRoad();
-  if (view < 0.01 || Math.abs(x - width / 2) > width / 2 + tall * 2) return;
+  const onTheWay = beatAt(sceneTime()) >= YEAR_PASS.beat - YEAR_PASS.takes;
+  // Once it has gone by, it is only there for those who look back.
+  if (view < 0.01 || (!onTheWay && Math.abs(x - width / 2) > width / 2 + tall * 2)) return;
+  const place = yearPlacer({ x, foot, tall });
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
   const tension = tensionAt(turned);
@@ -2534,16 +2575,19 @@ function drawYear(music) {
       const k = piece.first ? bulbs++ : bulbs;
       if (turned < 0 && isYearFought() && isMissing(piece)) continue;
       const [x0, y0, x1, y1, x2, y2] = piece.curve;
-      drawBold([from + x0 * across, top + y0 * down, from + x1 * across, top + y1 * down, from + x2 * across, top + y2 * down], thick, tint, light);
+      const [a, b, c] = [[x0, y0], [x1, y1], [x2, y2]].map(([px, py]) => place(from + px * across, top + py * down));
+      if (!a || !b || !c) continue;
+      if (Math.max(a.x, b.x, c.x) < -thick * a.s || Math.min(a.x, b.x, c.x) > width + thick * a.s) continue;
+      drawBold([a.x, a.y, b.x, b.y, c.x, c.y], thick * a.s, tint, light);
       if (!piece.first) continue;
-      const [bx, by] = [from + x0 * across, top + y0 * down];
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
-      for (const dy of [-0.6, 0, 0.6]) stroke(bx - thick * 2, by + dy * thick * 2, bx, by + dy * thick * 2, bx + thick * 2, by + dy * thick * 2, bulb, lit);
+      const round = thick * 2 * a.s;
+      for (const dy of [-0.6, 0, 0.6]) stroke(a.x - round, a.y + dy * round, a.x, a.y + dy * round, a.x + round, a.y + dy * round, bulb, lit);
     }
     if (smokes) drawSmoke(i, left + wide / 2, foot - high, tall, smokes);
   });
   if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), yearLeft());
-  drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
+  if (!onTheWay) drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
   // The turn itself sends out three strong rings, half a beat apart.
   for (let i = 0; i < 3 && turned >= 0; i++) {
     const p = (turned - i / 2) / 3;
@@ -2551,9 +2595,12 @@ function drawYear(music) {
   }
 }
 
-/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white. */
+/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white. Up
+ *  close there are more between them, so that they do not fall apart into lines. */
 function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light) {
-  for (const off of [-thick, 0, thick]) {
+  const beside = Math.max(1, Math.round(thick / BOLD_APART));
+  for (let i = -beside; i <= beside; i++) {
+    const off = (i / beside) * thick;
     stroke(x0 + off, y0 + off * 0.5, x1 + off, y1 + off * 0.5, x2 + off, y2 + off * 0.5, off ? tint : [1, 1, 1], light);
   }
 }
@@ -2669,7 +2716,7 @@ function drawTrees(now, foot, music, deer) {
     stroke(x0, y0, x1, y1, x2, y2, color, light * behind);
   };
   // Looking down the road, what stands at its end is not behind trees.
-  const clearing = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * (edition === 'newyear' ? 1.7 : 1.1);
+  const clearing = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * (edition === 'newyear' ? 2.2 : 1.1);
   const count = Math.round(clamp(width / 75, 7, 18));
   const edge = 90 * size;
   const round = width + edge * 2;

@@ -651,7 +651,7 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree
-  stands at the end of the road; in the New Year's Edition the road is empty, as the year is gone from 4:00 on, until a name is entered for the image. The words step back meanwhile, and playing again
+  stands at the end of the road; in the New Year's Edition the new year stands behind the daisy, which has run through it, so it comes into view on looking back. The words step back meanwhile, and playing again
   turns the view back to the side.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
   Left to right picks the colors, higher makes the bursts wider.
@@ -674,12 +674,13 @@ are there and at 3:01, marked `*` on the seek bar.
   explodes with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
   but the 1000 points for it need 18 hits in this game, half of the bar; what is missing after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
-  big fireworks, from 3:33 on, and at 3:42 and 3:49 a rocket writes the year into the sky.
+  big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
+  year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.
   The last words, in the song and on the end screen, are “Happy New Year!”.
   They come with a dotted line for a name (“Happy New Year, Your Name!”): once there is one, the new year appears
   in the sky above after the song, and a link downloads that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
-  reduced motion the fireworks are fewer, and the year is only in them.
+  reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
