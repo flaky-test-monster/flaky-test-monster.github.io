@@ -16,7 +16,7 @@ const PLAY = `${PLAYS[0]} ${SONG}`;
  * one of those counts, and without any it is the usual one, which the line leaves out.
  */
 const FLAGS = {
-  standard: { about: 'a giant starship to fight', edition: true },
+  standard: { about: 'a giant starship to fill with color', edition: true },
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
   newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
