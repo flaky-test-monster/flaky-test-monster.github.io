@@ -734,7 +734,8 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - The beats are measured in advance, and the notes that are sung are from the song's vocal MIDI (both in
   `public/js/bloom-score.js`), so another song needs its own.
 - **Link preview:** `public/media/bloom-share.png` (1200 × 630), the title over a scene of the
-  game, the daisy against the monster starship, staged with the garden's own characters.
+  New Year's Edition, the daisy against the old year, staged with the garden's own characters. The year in it is
+  2026, so another year needs a new picture.
 
 ## Notes
 
