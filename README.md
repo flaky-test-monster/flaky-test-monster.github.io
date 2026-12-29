@@ -695,7 +695,7 @@ are there and at 3:01, marked `*` on the seek bar.
   appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
-- **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
+- **Command line:** the prompt at the top works. (On small screens it is there only while the song plays and with the wish at the end, as the title is the same command.) It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
   `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`

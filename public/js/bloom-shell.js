@@ -293,8 +293,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
     },
     /** Goes to the line to type one more flag. */
     typeFlag() {
+      open(); // first, as the line may be hidden until then, and could not take the focus
       input.focus();
-      open();
       write(`${input.value.trim()} --`);
     },
     /** Tells the line that an option was switched elsewhere on the page. @param {string} [value] of a flag that needs one */

@@ -396,6 +396,14 @@ body:not(.greets) #intro h1 { display: inline; }
   .prompt .user { display: flex; align-items: center; font-size: 0; }
   .prompt .user::after { content: '$'; font-size: 16px; }
 }
+/* On a small screen the title, which is the same command, stands right below the prompt: one of them is enough. */
+@media (max-width: 660px), (max-height: 480px) {
+  body:not(.playing, .greets) header:not(.open) :is(#command, .cursor) { visibility: hidden; }
+}
+/* The installed app keeps the way back to its menu, as it has no other. */
+@media ((max-width: 660px) or (max-height: 480px)) and (not ((display-mode: standalone) or (display-mode: minimal-ui))) {
+  body:not(.playing, .greets) header:not(.open) #home { visibility: hidden; }
+}
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {
   #elapsed { display: none; }
