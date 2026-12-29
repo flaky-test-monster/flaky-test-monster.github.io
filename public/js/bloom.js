@@ -3235,7 +3235,7 @@ function askMonster() {
 /** The Flaky Test Monster walks in from the left and goes along with them, in step with the deer. */
 function drawFlaky() {
   const now = sceneTime();
-  if (now > MONSTER.loads) askMonster();
+  if (now > MONSTER.loads && !loop) askMonster(); // it must not come in halfway through a GIF
   const come = clamp((now - FOREST.monster) / FOREST.walksIn);
   if (!come || !monster) return;
   const tall = Math.min(height * MONSTER.tall[0], width * MONSTER.tall[1]);
@@ -4246,6 +4246,7 @@ if (document.fullscreenEnabled) {
 
 song.addEventListener('play', () => {
   $('gifDialog').close(); // such as with a media key
+  leaveLoop?.(); // its close event comes only after this, and would put the old flowers into the new game
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
   over = false;
