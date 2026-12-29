@@ -18,7 +18,7 @@ const FLAGS = {
   standard: { about: 'a giant starship to fill with color', edition: true },
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
-  newyear: { about: 'the old year in smoke, and big fireworks', edition: true, usual: true },
+  newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
   volume: { about: 'how loud it is, 0 to 100', value: '50' },
