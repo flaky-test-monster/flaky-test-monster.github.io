@@ -7,6 +7,12 @@
   --quiet: #a8a8a8;
   --monster: #2fd12f; /* also STAR in bloom-opening.js */
   --gutter: clamp(12px, 2vw, 24px);
+  /* The middle of the heading: the title at the start, the words of the opening and the wish at the end are all there, in
+     the same letters. PLACE and LETTERS in bloom-opening.js say the same. */
+  --heading: 38dvh;
+  --letters: clamp(20px, 2.6vw, 34px);
+  --intro: 10dvh; /* where the words of the start and the end screen begin */
+  --gift: 28px; /* the line above the wish */
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
 }
 
@@ -204,21 +210,20 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 
 #intro {
   position: fixed;
-  inset: 10vh 0 auto;
+  inset: var(--intro) 0 auto;
   z-index: 1;
   text-align: center;
   padding: 0 var(--gutter) 4px;
   /* Zoomed in, it scrolls above the controls, also to what gets the focus. */
-  max-height: calc(100dvh - 10vh - 68px);
+  max-height: calc(100dvh - var(--intro) - 68px);
   overflow: hidden auto;
   scrollbar-width: thin;
   pointer-events: none;
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
 /* The title and the wish at the end look the same. */
-#title, #card { font-size: clamp(18px, 2.6vw, 34px); font-weight: 400; line-height: 44px; }
-/* Lower than the wish, which has the new year above it. */
-body:not(.greets) #title { margin-top: 10vh; }
+#title, #card { font-size: var(--letters); font-weight: 400; line-height: 44px; }
+body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - 22px); }
 #intro h1 { margin: 0; font: inherit; }
 body:not(.greets) #intro h1 { display: inline; }
 #intro p { margin: 20px 0; font-size: 16px; }
@@ -238,9 +243,9 @@ body:not(.greets) #intro h1 { display: inline; }
    garden draws the new year. */
 #card > span { white-space: nowrap; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
-.greets #intro h1 { height: clamp(72px, 21vh, 190px); color: transparent; }
+.greets #intro h1 { height: calc(var(--heading) - var(--intro) - 22px - var(--gift)); color: transparent; }
 .greets #intro .star { color: transparent; }
-.greets #intro #gift { margin-top: 20px; }
+.greets #intro #gift { margin: 0 auto; height: var(--gift); line-height: 24px; }
 /* The name of the player, a flag of the command in the title: the green line says that it can be typed. */
 #player { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
 #player label { flex: none; color: var(--quiet); }
@@ -417,6 +422,10 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
   .prompt .user { display: flex; align-items: center; font-size: 0; }
   .prompt .user::after { content: '$'; font-size: 16px; }
 }
+/* The line above the wish becomes two. */
+@media (max-width: 510px) {
+  :root { --gift: 52px; }
+}
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {
   #elapsed { display: none; }
@@ -427,8 +436,7 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
 }
 /* A phone on its side. */
 @media (max-height: 480px) {
-  #intro { top: 52px; max-height: calc(100dvh - 120px); }
-  body:not(.greets) #title { margin-top: 0; }
+  :root { --heading: 48dvh; --intro: 52px; --gift: 24px; }
   /* The words lie over the garden here. */
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
 }

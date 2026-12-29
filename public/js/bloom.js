@@ -3353,7 +3353,7 @@ function showOpening() {
     openingCanvas.height = Math.round(innerHeight * density);
     openingContext.scale(density, density);
     const size = { width: innerWidth, height: innerHeight };
-    const look = { font: pageFont, still: REDUCED.matches };
+    const look = { font: pageFont };
     if (on) {
       drawOpening(openingContext, size, now, { title: TITLE, ...look });
       // The wish to the player is on the page, see showCard().

@@ -15,10 +15,13 @@ export const OPENING_ENDS = OPENING.title[1];
 const WISH = [235, 242.4];
 /** When it starts to show. */
 export const WISH_STARTS = WISH[0];
-/** Where the middle of the words is, as a part of the height, wide and upright. The wish is
- *  higher up: by then the daisy is tall. */
-const OPENING_UP = [0.38, 0.34];
-const WISH_UP = [0.2, 0.2];
+/**
+ * Where the middle of the words is, as a part of the height, and in a window as low as a phone on its side; and how large
+ * they are: as a part of the width, at least and at most (px). The start and the end screen have
+ * their heading in the same place and size, see --heading in bloom.css.
+ */
+const PLACE = { up: 0.38, low: 480, upLow: 0.48 };
+const LETTERS = { wide: 0.026, least: 20, most: 34 };
 /** The title, in plain letters as on the start screen. */
 export const TITLE = 'migrate *.mp3';
 const FADES = 0.7;
@@ -26,10 +29,6 @@ const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
 /** The star in the studio's name and in the title has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
-/** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
-const TITLE_WIDE = [0.34, 0.62];
-const STUDIO_WIDE = [0.42, 0.78];
-const GROWS = 0.07;
 /** How dark it gets behind the words where there is a lot to see. */
 const SHADE = 0.6;
 
@@ -43,13 +42,13 @@ export const scoreAfter = (at) => clamp((at - OPENING_ENDS) / FADES);
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ width: number, height: number }} size of the picture, in the units of ctx
  * @param {number} at the time in the opening, in seconds
- * @param {{ title: string, font: string, shade?: boolean, still?: boolean }} options
- *   shade darkens what is behind; still leaves out the movement
+ * @param {{ title: string, font: string, shade?: boolean }} options
+ *   shade darkens what is behind
  */
 export function drawOpening(ctx, size, at, { title, ...look }) {
   drawCard(ctx, size, at, OPENING.studio, { words: STUDIO, ...look });
   drawCard(ctx, size, at, OPENING.presents, { words: PRESENTS, ...look });
-  drawCard(ctx, size, at, OPENING.title, { title, ...look });
+  drawCard(ctx, size, at, OPENING.title, { words: title, ...look });
 }
 
 /** How much of a card is seen: it fades in and out. */
@@ -61,7 +60,7 @@ export const wishAt = (time) => shownAt(time, WISH);
 /** Draws a moment of the wish. time is that in the song, wish are the words, empty for none, and
  *  the rest is as in drawOpening(). */
 export function drawWish(ctx, size, time, { wish, ...look }) {
-  if (wish) drawCard(ctx, size, time, WISH, { words: wish, up: WISH_UP, ...look });
+  if (wish) drawCard(ctx, size, time, WISH, { words: wish, ...look });
 }
 
 /**
@@ -87,53 +86,28 @@ export function drawWords(ctx, words, { x, y, px, wide, font }) {
   ctx.restore();
 }
 
-/** Words or a title that fade in and out in the upper half of the picture. */
-function drawCard(ctx, { width, height }, at, span, { words, title, font, up = OPENING_UP, shade = false, still = false }) {
-  const shown = shownAt(at, span);
+/** Words that fade in and out, in letters as on the start screen. The star is green. */
+function drawCard(ctx, { width, height }, at, span, { words, font, shade = false }) {
+  const shown = words ? shownAt(at, span) : 0;
   if (!shown) return;
-  const upright = height >= width ? 1 : 0;
+  ctx.save();
   if (shade) {
     ctx.globalAlpha = shown * SHADE;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, width, height);
   }
   ctx.globalAlpha = shown;
-  ctx.save();
-  // Everything comes slowly closer, as on a cinema screen.
-  const grown = still ? 1 : 1 + GROWS * ((at - span[0]) / (span[1] - span[0]));
-  ctx.translate(width / 2, height * up[upright]);
-  ctx.scale(grown, grown);
+  const px = Math.min(LETTERS.most, Math.max(LETTERS.least, width * LETTERS.wide));
+  ctx.font = `400 ${px}px ${font}`;
   ctx.textBaseline = 'alphabetic';
-  if (title) drawTitle(ctx, title, width * TITLE_WIDE[upright], font);
-  else drawLine(ctx, words, width * STUDIO_WIDE[upright], font);
-  ctx.restore();
-  ctx.globalAlpha = 1;
-}
-
-/** A line of text with wide spaces, in the middle. wide is that of the studio's name. */
-function drawLine(ctx, text, wide, font) {
-  // Every character has the same width, and half of it again lets them breathe.
-  const step = wide / STUDIO.length;
-  ctx.font = `400 10px ${font}`;
-  const px = (step / (ctx.measureText('x').width * 1.5)) * 10;
-  ctx.font = `400 ${px}px ${font}`;
-  ctx.textAlign = 'center';
-  [...text].forEach((character, i) => {
-    ctx.fillStyle = character === '*' ? STAR : '#fff';
-    ctx.fillText(character, (i - (text.length - 1) / 2) * step, px * 0.35);
-  });
-}
-
-/** The title, wide pixels wide, in the middle. */
-function drawTitle(ctx, title, wide, font) {
-  ctx.textAlign = 'center';
-  ctx.font = `400 10px ${font}`;
-  const px = (10 * wide) / ctx.measureText(title).width;
-  ctx.font = `400 ${px}px ${font}`;
+  // In the middle of the line, as the browser sets the lines of the page.
+  const { fontBoundingBoxAscent: over, fontBoundingBoxDescent: under } = ctx.measureText(words);
+  const y = height * (height <= PLACE.low ? PLACE.upLow : PLACE.up) + (over - under) / 2;
   // Letter by letter, for the green of the star; every one has the same width.
-  const step = wide / title.length;
-  [...title].forEach((character, i) => {
+  const step = ctx.measureText('x').width;
+  [...words].forEach((character, i) => {
     ctx.fillStyle = character === '*' ? STAR : '#fff';
-    ctx.fillText(character, (i - (title.length - 1) / 2) * step, px * 0.35);
+    ctx.fillText(character, width / 2 + (i - words.length / 2) * step, y);
   });
+  ctx.restore();
 }
