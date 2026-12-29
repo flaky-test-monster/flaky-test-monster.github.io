@@ -573,10 +573,10 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (migrate elias2_1.mp3)
+## ASCII garden (migrate elias2 1.mp3)
 
 `bloom.html` (`/bloom` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
-The song (`elias2_1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
+The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
 The start screen has only the title, play and “about”; the bar at the bottom comes with the song. “About” (also on the end
@@ -697,7 +697,7 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
-  `migrate elias2_1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is

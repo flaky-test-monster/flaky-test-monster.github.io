@@ -83,7 +83,7 @@ public/
                         Audio), spaceship-export.js (the video export's dialog); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
-  bloom.html            ASCII garden that plays elias2_1.mp3: flowers walk, jump and become fireworks on the beat
+  bloom.html            ASCII garden that plays elias2-1.mp3: flowers walk, jump and become fireworks on the beat
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css, bloom.css,
                         start.css (terminal start page)
@@ -105,7 +105,7 @@ public/
     bloom-sound.js      its shots and hits as notes, with Web Audio
     bloom-opening.js    the opening as in a trailer, on the page and in the video
     bloom-export.js     records the garden, as it is played, as MP4/WebM
-    bloom-score.js      beats, sung notes, chords and loudness of elias2_1.mp3, measured once; a new mix needs a new one
+    bloom-score.js      beats, sung notes, chords and loudness of elias2-1.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score

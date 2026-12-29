@@ -349,7 +349,7 @@ async function serveRochuspark(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
 }
 
-/** GET /bloom.html or /bloom: the ASCII garden that plays elias2_1 */
+/** GET /bloom.html or /bloom: the ASCII garden that plays elias2-1 */
 async function serveBloom(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'bloom.html'), STATIC_TYPES['.html']);
 }
