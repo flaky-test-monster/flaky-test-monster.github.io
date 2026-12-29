@@ -4163,7 +4163,12 @@ function hear(event) {
   // Escape and the like do not count for the browser, and with sound it would pause the song.
   if (navigator.userActivation?.isActive === false || ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
   sound.unlock();
-  if (!hushed) return; // it may still be loading, and start silent later
+  if (!hushed) {
+    // It may still be loading, and start silent later. Or it plays already, as with ?autoplay&mute: then
+    // a volume that had to wait for a click or key (see showVolume) is set now, before it is unmuted.
+    showVolume();
+    return;
+  }
   for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
   hushed = false;
   $('hear').hidden = true;
