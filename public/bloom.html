@@ -46,16 +46,15 @@
 
   <p id="news" class="unseen" role="status"></p>
   <main id="intro">
-    <h1>migrate elias2 1.mp3</h1>
+    <!-- The title is the command, with the name of the player as a flag to type into. That is only on the start screen. -->
+    <div id="title">
+      <h1>migrate elias2 1.mp3</h1>
+      <form id="player" autocomplete="off"><label for="playerName">--player</label> <input id="playerName" type="text" value="human" placeholder="human" maxlength="20" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></form>
+    </div>
     <p id="gift">A 25-year-old MP3 migrated to an HTML Jump'n'Run.</p>
     <!-- The wish of the New Year's Edition, to the player. -->
     <div id="card" hidden>Happy New Year, <span><span id="cardName">human</span>!</span></div>
     <p id="message"></p>
-    <!-- Who plays: the name is in the prompt at the top too. Only on the start screen. -->
-    <form id="player" autocomplete="off">
-      <label for="playerName">player</label>
-      <input id="playerName" type="text" value="human" maxlength="20" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    </form>
     <!-- The start screen has only the name, play and about, the end screen a line of small links. -->
     <div id="ways">
       <button id="start" type="button">play</button>

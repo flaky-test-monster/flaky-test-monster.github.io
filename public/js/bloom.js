@@ -3413,7 +3413,11 @@ function playWith(flags) {
   if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
   const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
   if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
+  const player = cleanName(flags.player ?? '');
+  const most = $('playerName').maxLength;
+  if (player.length > most) return `migrate: --player: a name can have ${most} characters.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
+  setPlayer(player);
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
   setVolume(loud);
@@ -3444,22 +3448,33 @@ $('start').addEventListener('click', () => {
   $('start').blur();
 });
 
-/** The name in the field on the start screen; an empty field is the default one. */
-const playerName = () => $('playerName').value.trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
-/** Puts the name of the player into the prompt. As in other terminals, it has no spaces there. */
+/** The name in the title of the start screen; without one it is the default. Hyphens before a word would make it a flag. */
+const cleanName = (text) => text.replace(/(^|\s)[-–—]+/g, '$1').trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
+const playerName = () => cleanName($('playerName').value);
+/** After every change of the name: puts it into the prompt, where it has no spaces, as in other terminals, and
+ *  into the command line, and keeps it. */
 function showPlayer() {
-  $('user').textContent = playerName().replaceAll(' ', '-');
+  const name = playerName();
+  const field = $('playerName');
+  // As wide as what is in it. Not every letter is as wide as the others, such as Chinese ones.
+  ruler.font = `20px ${pageFont}`;
+  field.style.setProperty('--length', ruler.measureText(field.value || field.placeholder).width / ruler.measureText('0').width);
+  $('user').textContent = name.replaceAll(' ', '-');
   $('home').setAttribute('aria-label', `${$('home').textContent}, back to the ${INSTALLED ? 'start' : 'music'} page`);
+  shell.set('player', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
+  try { localStorage.setItem(PLAYER_KEY, name); } catch { /* not kept */ }
 }
-try { $('playerName').value = localStorage.getItem(PLAYER_KEY) || DEFAULT_PLAYER; } catch { /* storage is switched off */ }
-showPlayer();
-$('playerName').addEventListener('input', () => {
+function setPlayer(name) {
+  $('playerName').value = name;
   showPlayer();
-  try { localStorage.setItem(PLAYER_KEY, playerName()); } catch { /* not kept */ }
-});
+}
+let keptPlayer = null;
+try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is switched off */ }
+setPlayer(keptPlayer || DEFAULT_PLAYER);
+$('playerName').addEventListener('input', showPlayer);
 // Selected as a whole, so that typing replaces the name.
 $('playerName').addEventListener('focus', () => $('playerName').select());
-$('playerName').addEventListener('blur', () => { $('playerName').value = playerName(); });
+$('playerName').addEventListener('blur', () => setPlayer(playerName()));
 $('player').addEventListener('submit', (event) => {
   event.preventDefault();
   $('start').click();

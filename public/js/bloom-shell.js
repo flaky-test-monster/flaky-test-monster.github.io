@@ -11,7 +11,8 @@ const SONG_NAMES = [SONG, 'elias2 1', 'elias2_1.mp3', 'elias2_1', 'elias2 1 (1).
 const PLAYS = ['migrate', 'upgrade', 'play'];
 const PLAY = `${PLAYS[0]} ${SONG}`;
 /**
- * The flags of migrate. value: what the list puts after a flag that needs one; edition: the last
+ * The flags of migrate. value: what the list puts after a flag that needs one; words: that may be more
+ * than one word, up to the next flag; edition: the last
  * one of those counts, and without any it is the usual one, which the line leaves out.
  */
 const FLAGS = {
@@ -19,6 +20,7 @@ const FLAGS = {
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
   newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
+  player: { about: 'your name, in the prompt and the wish', value: 'human', words: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
   volume: { about: 'how loud it is, 0 to 100', value: '50' },
@@ -55,7 +57,7 @@ export function readFlags(words) {
     }
     if (name === 'help') return { error: HELP };
     if (!Object.hasOwn(FLAGS, name)) return { error: `migrate: ${word}: no such flag. These are the ones there are:` };
-    const { value, edition } = FLAGS[name];
+    const { value, edition, words: many } = FLAGS[name];
     // The line may have an edition already, so one that is typed behind it takes its place.
     if (edition) for (const other of EDITIONS) delete flags[other];
     const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
@@ -63,7 +65,10 @@ export function readFlags(words) {
       if (given !== null) return { error: `migrate: --${name} takes no value.` };
       flags[name] = true;
     } else {
-      flags[name] = given ?? (words[i + 1] && flagOf(words[i + 1]) === null ? words[++i] : '');
+      const values = given === null ? [] : [given];
+      while ((many || !values.length) && words[i + 1] && flagOf(words[i + 1]) === null) values.push(words[++i]);
+      flags[name] = values.join(' ');
+      if (many) flags[name] = flags[name].replace(/^(["'])(.*)\1$/, '$2').trim(); // in quotes, as another shell would want it
       if (!flags[name]) return { error: `migrate: --${name} needs a value, for example --${name} ${value}` };
     }
   }
@@ -78,13 +83,18 @@ export function withFlag(line, name, on, value = FLAGS[name].value) {
   let words = wordsOf(line);
   if (!isPlay(words[0])) words = wordsOf(PLAY);
   const drop = on && FLAGS[name].edition ? EDITIONS : [name];
+  let left = 0; // how many more words belong to the flag that was dropped
   const kept = words.filter((word, i) => {
     const flag = flagOf(word);
     // Bare hyphens, or the first letters of this flag at the end, are its unfinished name.
-    if (flag === '' || drop.includes(flag) || (on && flag !== null && i === words.length - 1 && name.startsWith(flag))) return false;
+    if (flag === '' || drop.includes(flag) || (on && flag !== null && i === words.length - 1 && name.startsWith(flag))) {
+      const { value: needed, words: many } = FLAGS[flag] ?? {};
+      left = many ? Infinity : Number(Boolean(needed) && !word.includes('='));
+      return false;
+    }
+    if (flag !== null) left = 0;
     // The value of a flag goes with it.
-    const before = i ? flagOf(words[i - 1]) : null;
-    return !(drop.includes(before) && FLAGS[before].value && !words[i - 1].includes('=') && flagOf(word) === null);
+    return left-- <= 0;
   });
   if (on) kept.push(`--${name}`, ...(value ? [value] : []));
   return kept.join(' ');

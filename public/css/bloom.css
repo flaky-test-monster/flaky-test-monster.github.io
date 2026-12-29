@@ -209,16 +209,16 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
 /* The title and the wish at the end look the same. */
-#intro h1, #card { margin: 0; font-size: clamp(18px, 2.6vw, 34px); font-weight: 400; line-height: 44px; }
+#title, #card { font-size: clamp(18px, 2.6vw, 34px); font-weight: 400; line-height: 44px; }
 /* Lower than the wish, which has the new year above it. */
-body:not(.greets) #intro h1 { margin-top: 10vh; }
+body:not(.greets) #title { margin-top: 10vh; }
+#intro h1 { margin: 0; font: inherit; }
+body:not(.greets) #intro h1 { display: inline; }
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
 #intro #message:empty { display: none; }
-/* On the start screen the name, play and about stand below each other, as wide as each other. */
-#ways:has(#start:not(.key)) { flex-direction: column; }
 /* The big button of the start screen. After the song it is a small link, a .key, as the others. */
-#start:not(.key) { width: min(320px, 100%); padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
+#start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
 @media (hover: hover) {
   #start:not(.key):hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
 }
@@ -236,17 +236,19 @@ body:not(.greets) #intro h1 { margin-top: 10vh; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); color: transparent; }
 .greets #intro #gift { margin-top: 20px; }
-/* The name of the player, on the start screen. */
-#player { display: flex; align-items: center; gap: 1ch; width: min(320px, 100%); margin: 0 auto 12px; font-size: 16px; }
-#player label { color: var(--quiet); }
+/* The name of the player, a flag of the command in the title: the green line says that it can be typed. */
+#player { display: inline-flex; align-items: center; gap: 1ch; max-width: 100%; vertical-align: top; }
+#player label { flex: none; color: var(--quiet); }
 #playerName {
-  flex: 1; /* has room for the longest name there is */
+  --length: 5;
+  width: calc(var(--length) * 1ch + 4px);
   min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--quiet);
+  height: 36px;
+  padding: 2px 0 0; /* as much as the line below, so that the letters stand level with the title */
+  border: 0;
+  border-bottom: 2px dotted var(--monster);
   border-radius: 0;
-  background: var(--ground);
+  background: none;
   color: var(--ink);
   font: inherit;
   pointer-events: auto;
@@ -254,7 +256,9 @@ body:not(.greets) #intro h1 { margin-top: 10vh; }
   -webkit-user-select: text;
   user-select: text;
 }
-#playerName:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+#playerName::placeholder { color: var(--quiet); opacity: 1; }
+/* The line turns solid instead of a frame, which would be louder than the words. */
+#playerName:focus-visible { outline: 0; border-bottom-style: solid; }
 /* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
 #editions { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
 #editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
@@ -367,7 +371,7 @@ body:not(.greets) #intro h1 { margin-top: 10vh; }
 .idle #stage { cursor: none; }
 
 /* The score is in the middle: below the prompt where the two would meet. */
-@media (max-width: 1560px) {
+@media (max-width: 2000px) {
   #score { top: 52px; }
 }
 @media (max-width: 640px) {
@@ -404,7 +408,7 @@ body:not(.greets) #intro h1 { margin-top: 10vh; }
 /* A phone on its side. */
 @media (max-height: 480px) {
   #intro { top: 52px; max-height: calc(100dvh - 120px); }
-  body:not(.greets) #intro h1 { margin-top: 0; }
+  body:not(.greets) #title { margin-top: 0; }
   /* The words lie over the garden here. */
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
 }
