@@ -113,6 +113,7 @@ function drawCard(ctx, { width, height }, at, span, { words, below = '', font, s
 /** One line of a card. x and y are its middle. */
 function drawLine(ctx, words, { x, y, px, font }) {
   ctx.font = `400 ${px}px ${font}`;
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   // In the middle of the line, as the browser sets the lines of the page.
   const { fontBoundingBoxAscent: over, fontBoundingBoxDescent: under } = ctx.measureText(words);

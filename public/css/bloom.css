@@ -178,15 +178,16 @@ button, .key {
 #score {
   position: fixed;
   top: 19px;
-  inset-inline: 0;
+  right: var(--gutter);
   z-index: 1;
   margin: 0;
-  text-align: center;
   white-space: pre;
   pointer-events: none;
   visibility: hidden;
 }
 .playing #score { visibility: visible; }
+/* The command line ends before the score, until it is in use. */
+.playing header:not(.open) { padding-right: calc(var(--gutter) + 26ch); }
 #score b { font-weight: 700; }
 #times { display: inline-block; min-width: 2ch; }
 /* The song as a video element has no picture, but Safari may stop one that is not on the page. */
@@ -399,9 +400,10 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
 .idle .chrome:not(:focus-within) * { pointer-events: none; }
 .idle #stage { cursor: none; }
 
-/* The score is in the middle: below the prompt where the two would meet. */
-@media (max-width: 2000px) {
+/* No room for the command line and the score side by side: the score goes below. */
+@media (max-width: 640px) {
   #score { top: 52px; }
+  .playing header:not(.open) { padding-right: var(--gutter); }
 }
 @media (max-width: 640px) {
   .chrome { gap: 10px; }

@@ -34,6 +34,8 @@ const WORD_LIFE = 1.2;
 const WORD_RISE = 48;
 /** The black edge that keeps it readable on a burst (px), as in bloom.css. */
 const WORD_EDGE = 4;
+/** How far the score is from the right edge, as on the page. */
+const SCORE_EDGE = 24;
 /** Fades at the start and end of a part of the song (seconds). */
 const FADE_IN = 0.4;
 const FADE_OUT = 1.2;
@@ -104,8 +106,9 @@ export class Picture {
         ctx.fillText(text, x, up);
       }
       ctx.globalAlpha = counts;
+      ctx.textAlign = 'right';
       // Upright, the apps put their own buttons over the top edge.
-      ctx.fillText(`score ${score}${times ? ` ${times}` : ''}`, width / 2, height > width * 1.5 ? height * 0.09 : 34);
+      ctx.fillText(`score ${score}${times ? ` ${times}` : ''}`, width - SCORE_EDGE, height > width * 1.5 ? height * 0.09 : 34);
     }
     ctx.globalAlpha = 1;
     if (this.title) {
