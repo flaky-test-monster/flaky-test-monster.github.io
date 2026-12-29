@@ -1,6 +1,6 @@
 /**
  * The Flaky Test Monster in the ASCII garden, twice: the small one that walks along at the end,
- * with legs and arms that swing, and the giant starship to fight, the monster with a hull, wings
+ * with legs and arms that swing, and the giant starship to fill with color, the monster with a hull, wings
  * and engines. Both are made of the low-poly mesh of the start page (ascii-monster.js). They give
  * light and color for the samples of the garden's screen, which picks the characters itself.
  */
@@ -53,14 +53,21 @@ const SHIP_WIDE = 2.5;
 const SHIP_HIGH = 1.16;
 /** The width of the starship's picture as a part of its height. */
 export const SHIP_SHAPE = SHIP_WIDE / SHIP_HIGH;
-/** Its own parts: steel, and the mouths of the engines and guns, which shine by themselves. */
-const STEEL = [0.62, 0.7, 0.86];
+/** Its own parts, once they are filled with color: the hull, the engine under it, the wings, the fins
+ *  on them and the guns; and the mouths of the engines and guns, which shine by themselves. */
+const HULL = [0.25, 0.55, 1];
+const ENGINE = [0.62, 0.35, 1];
+const WING = [1, 0.32, 0.68];
+const FIN = [1, 0.8, 0.15];
+const GUN = [0.2, 0.9, 0.95];
 const FIRE = [1, 0.42, 0.12];
 const PART_TONE = 0.6;
 /** It is large enough for shades: deep shadows, and dark edges between its parts. */
 const SHADOW = 0.36;
 const DARKEST = 0.1;
 const STEEP = 1.3;
+/** The color rises through it like water: how high the edge is in which it comes, as a part of it all. */
+const SOFT = 0.12;
 
 /** A solid between two rings of points, closed at both ends. @returns {number[][][]} triangles */
 function solid(near, far) {
@@ -87,8 +94,8 @@ function shipParts() {
   const level = (radius, y) => ring(14, (a) => [Math.cos(a) * radius, y, Math.sin(a) * radius * 0.7]);
   const parts = [
     // The hull it sits in, like a bowl with a rim, and the engine under it.
-    [solid(level(0.44, -0.27), level(0.48, -0.32)), STEEL, false],
-    [solid(level(0.48, -0.32), level(0.2, -0.46)), STEEL, false],
+    [solid(level(0.44, -0.27), level(0.48, -0.32)), HULL, false],
+    [solid(level(0.48, -0.32), level(0.2, -0.46)), ENGINE, false],
     [solid(level(0.16, -0.46), level(0.12, -0.5)), FIRE, true],
   ];
   for (const side of [-1, 1]) {
@@ -99,12 +106,12 @@ function shipParts() {
     parts.push([solid(brow(0.27), brow(0.16)), PARTS[1][1], false]);
     // A wing from the back out and down, thinner toward its end, and a fin on it.
     const wing = (x, high, low, front, back) => [[side * x, high, front], [side * x, low, front], [side * x, low, back], [side * x, high, back]];
-    parts.push([solid(wing(0.2, 0.1, -0.14, 0, -0.2), wing(1.04, -0.12, -0.2, 0.02, -0.14)), STEEL, false]);
-    parts.push([solid(wing(0.98, 0.2, -0.36, -0.04, -0.14), wing(1.05, 0.26, -0.42, -0.06, -0.12)), STEEL, false]);
+    parts.push([solid(wing(0.2, 0.1, -0.14, 0, -0.2), wing(1.04, -0.12, -0.2, 0.02, -0.14)), WING, false]);
+    parts.push([solid(wing(0.98, 0.2, -0.36, -0.04, -0.14), wing(1.05, 0.26, -0.42, -0.06, -0.12)), FIN, false]);
     // A gun at the end of the wing and one halfway.
     for (const [x, y, radius] of [[1.02, -0.16, 0.1], [0.62, -0.1, 0.07]]) {
       const round = (r, z) => ring(8, (a) => [side * x + Math.cos(a) * r, y + Math.sin(a) * r, z]);
-      parts.push([solid(round(radius, 0.2), round(radius * 0.8, -0.2)), STEEL, false]);
+      parts.push([solid(round(radius, 0.2), round(radius * 0.8, -0.2)), GUN, false]);
       parts.push([solid(round(radius * 0.55, 0.22), round(radius * 0.55, 0.19)), FIRE, true]);
     }
   }
@@ -225,9 +232,9 @@ function createWalker(rest) {
 
 /**
  * The starship, which looks at the viewer.
- * @returns {(look: { turn: number, roll: number, colorful: number, flash: number }, across: number,
- *   down: number) => Float32Array} draws it: turn and roll in radians, colorful from 0 (gray) to 1,
- *   flash from 0 to 1 (all white); the picture is as in createWalker()
+ * @returns {(look: { turn: number, roll: number, filled: number, flash: number }, across: number,
+ *   down: number) => Float32Array} draws it: turn and roll in radians, filled from 0 (gray) to
+ *   1 (in color, from the bottom up), flash from 0 to 1 (all white); the picture is as in createWalker()
  */
 function createShip({ positions, indices, tones }) {
   // Without the legs, for which there is the hull.
@@ -251,7 +258,12 @@ function createShip({ positions, indices, tones }) {
   const rest = Float32Array.from(points);
   const mesh = { positions: new Float32Array(rest.length), indices: Uint16Array.from(corners), tones: Float32Array.from(allTones) };
   const paint = painter(mesh, [SHIP_WIDE, SHIP_HIGH], -1);
-  return ({ turn, roll, colorful, flash }, across, down) => {
+  // How high each triangle is, 0 to 1, and so how soon it gets its color.
+  const heights = colors.map((_, id) => (rest[corners[id * 3] * 3 + 1] + rest[corners[id * 3 + 1] * 3 + 1] + rest[corners[id * 3 + 2] * 3 + 1]) / 3);
+  const lowest = heights.reduce((least, y) => Math.min(least, y));
+  const tallest = heights.reduce((most, y) => Math.max(most, y));
+  const order = heights.map((y) => (y - lowest) / (tallest - lowest));
+  return ({ turn, roll, filled, flash }, across, down) => {
     const [c, s] = [Math.cos(roll), Math.sin(roll)];
     for (let i = 0; i < rest.length; i += 3) {
       mesh.positions[i] = rest[i] * c - rest[i + 1] * s;
@@ -265,6 +277,7 @@ function createShip({ positions, indices, tones }) {
       if (shines[id]) lit = Math.max(lit, 0.85);
       const [r, g, b] = colors[id];
       const gray = Math.max(r, g, b) * 0.8;
+      const colorful = clamp((filled * (1 + SOFT) - order[id]) / SOFT);
       for (let k = 0; k < 3; k++) {
         const own = (gray + (colors[id][k] - gray) * colorful) * lit;
         inside[at + k] = own + (1 - own) * flash;

@@ -573,32 +573,43 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (migrate elias2 1.mp3)
+## ASCII garden (migrate elias2\*.mp3)
 
 `bloom.html` (`/bloom` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-The start screen has only the title, play and “about”; the bar at the bottom comes with the song. “About” (also on the end
-screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
+The start screen has only the title, below it the command with the name of the player (`--for=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (also on the end
+screen, or `info` on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
+the glow, full screen, the sound and its volume, saving as a video, and the way back to the music page.
+The player is called `human` until another name is typed, right into that command, at the blinking cursor over the dotted green line, or with `--for=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
+When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts and as small as the daisy, each of its own shape and slant, and fade out as they jump over the daisy.
+With a keyboard the name has the keys when the page loads: type it, and Return plays.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
-collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
-burst into fireworks in the shape of the flower they were. More fireworks go up in the background,
-on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
-are there and at 3:01, marked `*` on the seek bar.
+collects. The garden is black and white, and the daisy shoots color. Nothing is destroyed: the flowers that come
+from the other direction are filled with color when they are hit in the bloom, and walk on. So is what waits at the end
+of the road, and with all of it the whole garden turns from black and white into color. Fireworks go up in the
+background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek bar.
+
+- **From black and white to color:** only the daisy's yellow heart and the color it shoots
+  are there from the start. The flowers it fills bring a fifth of the color into the world (10 of them are enough), the song a part between 1:46 and 2:28 (in the
+  New Year's Edition in four steps from 2:14 on), and the starship half of it, the more it is filled; in the New Year's Edition nearly all of that half comes with the new year. In the
+  other two editions, and with reduced motion, the song brings that half too. The forest at the end is always in full color.
+  After a skip in the song it is as if the daisy had played alone until there.
 
 - **Look:** the characters of the garden are hard-edged: every pixel is either lit or black. The
-  flag `--glow` on the command line makes them soft and antialiased, with a glow. The browser
+  option “soft characters that glow” (`--glow` on the command line) makes them soft and antialiased, with a glow. The browser
   remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
-  title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
+  title, “The Migration V1” with the command `$ migrate elias2*.mp3` below it, on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
+  title on the start screen and the wish at the end all have the same letters and stand at the same height.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
-  something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
+  something: pollen (0:08), stars (0:17), the daisy's first jump, for a
   pollen up high, right on the beat when the bass sets in (0:20), the run with obstacles and hills (0:34), the first
-  flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
+  flower to fill (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
   (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
   other, birds cross the sky and deer walk along with it. Last of all, at 3:49, the Flaky Test Monster comes in
@@ -608,37 +619,37 @@ are there and at 3:01, marked `*` on the seek bar.
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
   Obstacles you hit break, and it stumbles; you cannot lose. After 10 seconds without a key it
   walks by itself again.
-- **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
-  has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
+- **Flowers to fill with color:** a hit fills the bloom from its heart, in the color of the shot; stem, leaves and legs stay white. The flower jumps for joy, makes way and walks on. Their blooms are always above that of the daisy, however large it is, so it
+  has to jump to hit them; shots through the stem do nothing. One that gets through without color counts as a
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots play the note that is sung at that moment, and go on through the harmony above it while
   it is held; a hit is a small chord on that note. Where nobody sings, they are notes of the song's
   chords. They fall on its sixteenths; held down, space fires on every half beat. Their lengths and their echo, half a beat later, follow
   the tempo of the song, and the delay of the speakers is made up for. Mute silences them too.
-- **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
-- **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
+- **Pollen:** pollen and coins are white until the daisy gets them or a shot hits them. Then they turn green and stay where they are. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
+- **Score:** a flower filled gives 50 points, times the multiplier, and the points (`+50`) rise
   where it was hit. Pollen gives 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
-  less of it. Skipping in the song keeps the score, and a starship that is beaten stays beaten; starting it from the beginning resets it, and
+  less of it. Skipping in the song keeps the score, and a starship that is filled stays filled; starting it from the beginning resets it, and
   the best score is kept in the browser.
 - **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
   how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
   louder it is. They stay in place until the view turns, and then move to the left with it.
-- **Editions:** “about” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
+- **Editions:** “options” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
 - **Links that start by themselves:** `bloom.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
   song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute`, `volume=50` and `glow` are the flags of
   the command line. Browsers mostly allow sound only after a tap or a key; then the garden starts silent, and the first
   tap or key turns the sound on. Where a browser does not allow even that, such as in some power saving modes, it waits at that place for a tap or Return.
 - **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
-  Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
-  flowers flies on to it: 10 points a hit, and the bar over it shows what it can still take. On the
-  beat it throws red crosses, failed tests, along the daisy's lane: change the lane or jump over them, or it
-  counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. Beaten, it goes down for a bar and
-  explodes on a beat, for 1000 points. The daisy alone beats it at about 3:26, a player who keeps
+  Flaky Test Monster with a hull, wings and engines. From 2:03 on every shot that gets past the
+  flowers flies on to it: 10 points a hit. It is gray at first, and the color rises through it from the bottom to the top; the bar over it shows how much it has. Before the finale (3:01) every hit brings a little less color than the one before, up to 85% at most; only in the finale can it be filled. From 2:31 on, on the
+  beat it throws crosses, failed tests, that get redder with the world, along the daisy's lane: change the lane or jump over them, or it
+  counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. All in color, it dances among fireworks for a bar and
+  turns into the supernova on a beat, for 1000 points. The daisy alone gets there at about 3:26, a player who keeps
   shooting sooner; if it is still there at 3:31, it gets away. With reduced motion there is no starship.
 - **Supernova:** in the Supernova Edition it is at the end of the road from the start, without a fight; in the
   Standard Edition it is what is left of the starship. It is a large round equalizer
@@ -667,45 +678,42 @@ are there and at 3:01, marked `*` on the seek bar.
   stands at the end of the road; in the New Year's Edition the new year stands behind the daisy, which has run through it, so it comes into view on looking back. The words step back meanwhile, and playing again
   turns the view back to the side.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
-  Left to right picks the colors, higher makes the bursts wider.
+  Left to right picks the colors of the shots and the fireworks, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
 - **Christmas Edition:** it puts a Christmas tree where the starship
-  is, without a fight: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+  is, without a fight; the color rises through it from 2:30 on: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The last words are “Merry Xmas!”.
 - **New Year's Edition:** it puts the year there, in lights: the old one until
-  3:02, then the next one (in January the one that has just begun). Until the year is there, all is
-  black and white but for the daisy's yellow heart and the green pollen and coins. From 2:14 on color comes
-  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white; the turn at 3:02 brings the last of the color, and the new year in purple, red, orange and yellow. From the warp on (2:31) the old year
-  is there to be shot at: every shot that gets past the flowers flies on to it, for 10 points a hit, and the bar over it shows
-  what it can still take. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
-  in view. The lower the bar, the more pieces of the year are missing: they break off and fall down, and from half
-  of the bar on it smokes. In the last eight beats before 3:02 it is hit on every beat and
-  shakes, with drums and a rush of air, and the rest of the bar runs out. The daisy, whoever steers it, fires at it by itself
-  meanwhile, faster and faster, until it explodes. When the beat is back it
-  explodes with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
-  but the 1000 points for it need 18 hits in this game, half of the bar; what is missing after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
+  3:02, then the next one (in January the one that has just begun). From 2:14 on a little color comes
+  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until 2:03. From then on it
+  is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and it takes only a little color, a quarter of it at most. It smokes from the start, in light gray behind the white digits, and with every hit less. The bar over it shows
+  how much of the smoke is gone. Every hit clears a little less than the one before, up to 85% at most; the rest goes right before the turn at 3:02. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
+  in view. In the last eight beats before 3:02 it is hit on every beat and
+  shakes, with drums and a rush of air, and the last smoke goes. The daisy, whoever steers it, fires at it by itself
+  meanwhile, faster and faster. When the beat is back it
+  bursts into light and color with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
+  but the 1000 points for it need 40 hits in this game; what is cleared after a skip in the song does not count. The new year is all lights: bands of color run through its digits, sparks fly off it on every beat, rings of light go out and fireworks burst beside it for two bars. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
-  year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.
+  year: it comes closer, and its first two digits pass on the left and the last two on the right. The largest firework is in the middle of the sky at 3:42.
   The last words, in the song and on the end screen, are “Happy New Year!”.
-  They come with a dotted line for a name (“Happy New Year, Your Name!”): once there is one, the new year appears
-  in the sky above after the song, and a link downloads that as an image (PNG, as large as the window).
+  They are for the player, with the name from the start screen (“Happy New Year, human!”). After the song the new year
+  appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
-  reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
-- **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
-  plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
-  after the song, where that zooms), type flags or tap them in the list, and press Return:
-  `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
-  and `--newyear` are the editions, `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
-  `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
+  reduced motion the fireworks are fewer, and the year is only on the road behind the daisy when you look around after the song.
+- **Command line:** the prompt at the top works. It is not on the start screen, where the line below the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
+  after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
+  `migrate elias2*.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  and `--newyear` are the editions, `--for=` the name of the player (with spaces, if it has some, and in quotes if a word of it starts with a hyphen), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
+  `--full` full screen and `--video` opens the video dialog. All but `--from` and the name are in the options too;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays
-  goes on. `play` does the same as `migrate`; `pause`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
+  goes on. `play` does the same as `migrate`; `pause`, `options`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
   completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
   plays.
-- **Save as video:** `--video` on the command line opens a dialog that records the garden with the song and the
+- **Save as video:** “save video” in the options, or `--video` on the command line, opens a dialog that records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
   wish at the end of an edition) and the score. A
@@ -716,7 +724,7 @@ are there and at 3:01, marked `*` on the seek bar.
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
-- **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
+- **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu. On the start screen that link is in the options.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Nothing starts by itself: press play or Return.
 - **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen
