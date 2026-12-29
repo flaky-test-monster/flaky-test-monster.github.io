@@ -369,6 +369,20 @@ export function createScreen(canvas) {
       }
     },
 
+    /** A line like curve() in gray, that does not add up where it crosses others: it is never brighter than light. */
+    mist(x0, y0, x1, y1, x2, y2, light) {
+      const steps = Math.ceil(Math.hypot((x2 - x0) * scaleX, (y2 - y0) * scaleY)) + 1;
+      for (let i = 0; i <= steps; i++) {
+        const p = i / steps;
+        const q = 1 - p;
+        const px = Math.round((q * q * x0 + 2 * q * p * x1 + p * p * x2) * scaleX);
+        const py = Math.round((q * q * y0 + 2 * q * p * y1 + p * p * y2) * scaleY);
+        if (px < 0 || py < 0 || px >= across || py >= down) continue;
+        const at = (py * across + px) * 3;
+        for (let k = 0; k < 3; k++) scene[at + k] = Math.max(scene[at + k], light);
+      }
+    },
+
     /** A leaf from (x, y) to (x + dx, y + dy): two edges and a fainter rib. */
     leaf(x, y, dx, dy, r, g, b, light) {
       const bulge = 0.34;

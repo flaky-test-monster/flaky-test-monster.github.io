@@ -84,8 +84,9 @@ const YEAR_COLOR = 0.25;
 const YEAR_PIECE = 0.17;
 /** The puffs of smoke over each digit: how many, how high they rise as a part of the digit, how
  *  large they are at first and at the end, and how many times per second each of them rises;
- *  bits: the specks between them per second, from all digits. */
-const YEAR_SMOKE = { many: 8, rises: 1.15, size: [0.07, 0.22], often: 0.35, bits: 200 };
+ *  bits: the specks between them per second, from all digits; gray: how bright it is at most, less than
+ *  the white digits, so that they stand out. */
+const YEAR_SMOKE = { many: 8, rises: 1.15, size: [0.07, 0.22], often: 0.35, bits: 70, gray: 0.5 };
 /** The new year is all lights: how long a band of color is, in digits, how fast the bands run through it (per
  *  second), the sparks that fly off it on every beat, and for how many beats after the turn fireworks go up beside it. */
 const YEAR_SHOW = { bands: 0.22, runs: 0.22, sparks: 36, fireworks: 8 };
@@ -2648,14 +2649,15 @@ function drawSmoke(i, x, top, tall, smokes) {
     const round = tall * mix(...YEAR_SMOKE.size, p);
     const px = x + (chance(k, i + 70) - 0.5) * tall * 0.5 + Math.sin(p * 5 + k * 2) * tall * 0.1 * p + p * tall * 0.15;
     const py = top + tall * 0.1 - p * tall * YEAR_SMOKE.rises;
-    const light = 1.5 * smooth(smokes * 1.6) * smooth(p * 5) * (1 - p) ** 0.7;
+    const light = YEAR_SMOKE.gray * smooth(smokes * 1.6) * smooth(p * 5) * (1 - p) ** 0.5;
+    const puff = (x0, y0, x1, y1, x2, y2, part) => screen.mist(x0, y0, x1, y1, x2, y2, light * part * mix(0.15, 1, room(x1, y1)));
     // Lobes around the middle, as a cloud is drawn, that slowly turn.
     for (let lobe = 0; lobe < 6; lobe++) {
       const [a, b, c] = [0, 0.5, 1].map((part) => ((lobe + part) / 6) * TAU + time * 0.4 + k);
-      stroke(px + Math.cos(a) * round, py + Math.sin(a) * round * 0.8, px + Math.cos(b) * round * 1.7, py + Math.sin(b) * round * 1.36,
-        px + Math.cos(c) * round, py + Math.sin(c) * round * 0.8, [0.55, 0.55, 0.55], light);
+      puff(px + Math.cos(a) * round, py + Math.sin(a) * round * 0.8, px + Math.cos(b) * round * 1.7, py + Math.sin(b) * round * 1.36,
+        px + Math.cos(c) * round, py + Math.sin(c) * round * 0.8, 1);
       // And a second line further in, so that it is not only an outline.
-      stroke(px, py, px + Math.cos(a) * round * 0.4, py + Math.sin(a) * round * 0.3, px + Math.cos(b) * round * 0.8, py + Math.sin(b) * round * 0.65, [0.4, 0.4, 0.4], light);
+      puff(px, py, px + Math.cos(a) * round * 0.4, py + Math.sin(a) * round * 0.3, px + Math.cos(b) * round * 0.8, py + Math.sin(b) * round * 0.65, 0.75);
     }
   }
 }
@@ -2687,6 +2689,8 @@ function drawYear(music) {
   const tension = tensionAt(turned);
   const smokes = yearSmokes();
   const flash = turned < 0 ? foeYear.flash * 0.5 : Math.exp(-turned * 0.9);
+  // Behind the digits.
+  if (smokes) yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ wide, left }, i) => drawSmoke(i, left + wide / 2, foot - tall * 0.9, tall, smokes));
   yearPlaces(x, tall, YEAR_ROAD.open, turned < 0 ? oldYear : newYear).forEach(({ digit, wide, left }, i) => {
     const heard = skyLevels.slice(Math.floor(i * perDigit), Math.floor((i + 1) * perDigit));
     const loud = heard.reduce((sum, value) => sum + value, 0) / heard.length;
@@ -2724,7 +2728,6 @@ function drawYear(music) {
       const round = thick * 2 * a.s;
       for (const dy of [-0.6, 0, 0.6]) stroke(a.x - round, a.y + dy * round, a.x, a.y + dy * round, a.x + round, a.y + dy * round, colored ? YELLOW : [1, 1, 1], lit);
     }
-    if (smokes) drawSmoke(i, left + wide / 2, foot - high, tall, smokes);
   });
   if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), 1 - yearLeft());
   if (!onTheWay) drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2);

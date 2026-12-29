@@ -683,7 +683,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **New Year's Edition:** it puts the year there, in lights: the old one until
   3:02, then the next one (in January the one that has just begun). From 2:14 on a little color comes
   in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until 2:03. From then on it
-  is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and it takes only a little color, a quarter of it at most. It smokes from the start, and with every hit less. The bar over it shows
+  is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and it takes only a little color, a quarter of it at most. It smokes from the start, in light gray behind the white digits, and with every hit less. The bar over it shows
   how much of the smoke is gone. Every hit clears a little less than the one before, up to 85% at most; the rest goes right before the turn at 3:02. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
   in view. In the last eight beats before 3:02 it is hit on every beat and
   shakes, with drums and a rush of air, and the last smoke goes. The daisy, whoever steers it, fires at it by itself
