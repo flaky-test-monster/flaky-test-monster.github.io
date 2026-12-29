@@ -338,10 +338,10 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 }
 .panel::backdrop { background: rgb(0 0 0 / .7); }
 .panel h2 { margin: 0 0 8px; font-size: 18px; }
-#videoDialog fieldset { margin: 0 0 12px; padding: 0; border: 0; }
-#videoDialog legend { padding: 0; color: var(--quiet); }
-#videoDialog fieldset > label { display: flex; align-items: center; gap: 1ch; min-height: 32px; cursor: pointer; }
-#videoDialog small { font-size: 13px; color: var(--quiet); }
+:is(#videoDialog, #shareDialog) fieldset { margin: 0 0 12px; padding: 0; border: 0; }
+:is(#videoDialog, #shareDialog) legend { padding: 0; color: var(--quiet); }
+:is(#videoDialog, #shareDialog) fieldset > label { display: flex; align-items: center; gap: 1ch; min-height: 32px; cursor: pointer; }
+:is(#videoDialog, #shareDialog) small { font-size: 13px; color: var(--quiet); }
 .panel p { margin: 0 0 8px; }
 #videoDialog :is(select, input[type='text']) {
   min-height: 36px;
@@ -355,9 +355,9 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 }
 #videoDialog select { min-width: 0; max-width: 100%; }
 #videoDialog [aria-invalid='true'] { border-color: #ff5a5a; }
-#videoDialog input { accent-color: var(--ink); }
-#videoDialog :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-:is(#infoDialog, #optionsDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
+:is(#videoDialog, #shareDialog) input { accent-color: var(--ink); }
+:is(#videoDialog, #shareDialog) :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(#infoDialog, #optionsDialog, #shareDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
 :is(#infoDialog, #optionsDialog) :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
 #editionAbout { color: var(--quiet); }
 #infoDialog table { margin: 0 0 12px; border-collapse: collapse; }
@@ -366,8 +366,16 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 #videoHint { color: var(--quiet); }
 #videoStatus:empty { display: none; }
 .panel .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; }
-#gifProgress { overflow: hidden; white-space: pre; }
-#gifPicture { display: block; max-width: 100%; max-height: calc(100dvh - 190px); margin: 0 auto 8px; }
+#shareDialog legend { color: var(--ink); font-weight: 700; }
+/* As high for all that can be shared, so that nothing moves when another is chosen. */
+#sharePreview { display: grid; place-items: center; height: clamp(110px, 100dvh - 400px, 300px); margin-bottom: 8px; border: 1px solid var(--quiet); }
+#sharePreview p { max-width: 100%; margin: 0; padding: 0 8px; }
+#shareProgress { overflow: hidden; white-space: pre; }
+#sharePicture { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+#shareAddress { overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+#shareStatus { min-height: 1.5em; color: var(--quiet); }
+#shareHow { display: flex; flex-wrap: wrap; gap: 0 12px; }
+#shareHow .key:disabled { color: var(--quiet); cursor: default; }
 #videoLink, #back { margin-right: auto; }
 #optionsDialog .actions { margin-top: 12px; gap: 0 4px; } /* one line, also on a phone */
 #videoStart:disabled { color: var(--quiet); cursor: default; }
@@ -448,6 +456,11 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
   /* The buttons have to stay above the daisy, and on the end screen in view. */
   :root { --heading: 44dvh; --line: 32px; --intro: 52px; }
   #ways { margin-top: 0; }
+  #shareWhat { display: flex; flex-wrap: wrap; gap: 0 3ch; }
+  #shareWhat small { display: none; }
+  #shareDialog { padding-block: 8px; }
+  #shareDialog fieldset { margin-bottom: 4px; }
+  #sharePreview { height: 90px; }
   /* The words lie over the garden here. */
   /* But not over the new year, which the garden draws where the title was. */
   .ended:not(.greets) #title :is(h1, #subtitle > span) { width: fit-content; margin-inline: auto; background: var(--ground); }

@@ -58,7 +58,7 @@
     <!-- The start screen has only the name, play, options and about, the end screen play again, share and return to start. -->
     <div id="ways">
       <button id="start" class="key first" type="button">play</button>
-      <button id="gif" class="key" type="button" aria-haspopup="dialog" hidden>share</button>
+      <button id="share" class="key" type="button" aria-haspopup="dialog" hidden>share</button>
       <button id="return" class="key" type="button" hidden>return to start</button>
       <button id="options" class="key" type="button" aria-haspopup="dialog">options</button>
       <button id="info" class="key" type="button" aria-haspopup="dialog">about</button>
@@ -133,18 +133,28 @@
     </form>
   </dialog>
 
-  <!-- The GIF of the end screen, in which they walk on forever. -->
-  <dialog id="gifDialog" class="panel" aria-labelledby="gifTitle">
-    <h2 id="gifTitle" tabindex="-1" autofocus>Animated GIF</h2>
-    <p id="gifProgress" aria-hidden="true"></p>
-    <img id="gifPicture" alt="" hidden>
-    <p id="gifStatus" role="status"></p>
-    <p class="actions">
-      <button id="gifClose" class="key" type="button">close</button>
-      <button id="cardSave" class="key" type="button" hidden>download image</button>
-      <button id="gifShare" class="key" type="button" hidden>share GIF</button>
-      <a id="gifLink" class="key" hidden>download GIF</a>
-    </p>
+  <!-- Sharing the end screen: first what, with a preview of it, then how. The browser does not offer every way for all of them. -->
+  <dialog id="shareDialog" class="panel" aria-labelledby="shareTitle">
+    <h2 id="shareTitle" tabindex="-1" autofocus>Share</h2>
+    <fieldset id="shareWhat">
+      <legend>What</legend>
+      <label><input type="radio" name="what" value="gif" autocomplete="off" checked> <span>Animated GIF <small>they walk on forever</small></span></label>
+      <label><input type="radio" name="what" value="image" autocomplete="off"> <span>Image <small>as large as your window</small></span></label>
+      <label><input type="radio" name="what" value="link" autocomplete="off"> <span>Link <small>to play it</small></span></label>
+    </fieldset>
+    <div id="sharePreview">
+      <p id="shareProgress" aria-hidden="true"></p>
+      <img id="sharePicture" alt="" hidden>
+      <p id="shareAddress" hidden></p>
+    </div>
+    <p id="shareStatus" role="status"></p>
+    <fieldset id="shareHow">
+      <legend>How</legend>
+      <button id="shareSend" class="key" type="button">send to an app</button>
+      <button id="shareCopy" class="key" type="button">copy</button>
+      <button id="shareLoad" class="key" type="button">download</button>
+    </fieldset>
+    <form method="dialog" class="actions"><button class="key">close</button></form>
   </dialog>
 
   <dialog id="videoDialog" class="panel" aria-labelledby="videoTitle">

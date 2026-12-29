@@ -3509,7 +3509,7 @@ function frame(now) {
   const music = listen();
   move(dt, music);
   draw(dt, music);
-  if (card.wanted) saveCard();
+  if (card.wanted) takePicture();
   if (film) filmFrame(dt);
   else showOpening();
   if (screen.adapt(elapsed)) layout();
@@ -3558,9 +3558,9 @@ function layout() {
 // ---------------------------------------------------------------- a picture with the name of the player
 
 /** The wish of the New Year's Edition goes to the player: after the song the new year stands in the sky, and
- *  the picture of that can be downloaded. The name stays in the page. name: empty while the wish is not there;
- *  wanted: whether the next frame is for it. */
-const card = { name: '', wanted: false };
+ *  the picture of that can be shared. The name stays in the page. name: empty while the wish is not there;
+ *  wanted: gets the picture of the next frame, see takePicture(). */
+const card = { name: '', wanted: null };
 /** A name as a part of the name of a file. */
 const fileWord = (name) => name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card';
 const cardWords = () => `Happy New Year, ${card.name}!`;
@@ -3569,15 +3569,6 @@ const cardWords = () => `Happy New Year, ${card.name}!`;
  *  when the page loads. */
 const greets = () => edition === 'newyear'
   && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
-
-/** Whether the browser can hand an image to other apps; not all can, and none without https. */
-const canShareGif = () => {
-  try {
-    return navigator.canShare({ files: [new File([''], 'image.gif', { type: 'image/gif' })] });
-  } catch {
-    return false;
-  }
-};
 
 /** Shows the wish to the player where it belongs, and hides the field for the name there. */
 function showCard() {
@@ -3591,12 +3582,16 @@ function showCard() {
   letThrough();
 }
 
-/** Downloads the garden with the words over it. It has to come right after the garden was drawn: its
+/** The words in what is shared. */
+const sharedWords = () => (card.name ? cardWords() : wish() || document.title);
+/** The name of a file that is shared. */
+const sharedFile = (type) => `${edition === 'newyear' ? `happy-new-year-${newYear.join('')}` : `migrate-elias2-1-${edition}`}${card.name && `-${fileWord(card.name)}`}.${type}`;
+
+/** Makes an image of the garden with the words over it. It has to come right after the garden was drawn: its
  *  canvas is empty later on. */
-function saveCard() {
-  card.wanted = false;
-  if (!card.name) return;
-  const words = cardWords();
+function takePicture() {
+  const { wanted: done } = card;
+  card.wanted = null;
   const picture = document.createElement('canvas');
   // At least as sharp as twice the window, for the words.
   const density = Math.max(2, stage.width / width);
@@ -3605,37 +3600,20 @@ function saveCard() {
   const ctx = picture.getContext('2d', { alpha: false });
   ctx.drawImage(stage, 0, 0, picture.width, picture.height);
   ctx.scale(density, density);
-  const box = $('card').getBoundingClientRect();
-  drawWords(ctx, words, {
-    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('card')).fontSize), wide: width * 0.92, font: pageFont,
+  const words = card.name ? $('card') : document.querySelector('#intro h1');
+  const box = words.getBoundingClientRect();
+  drawWords(ctx, sharedWords(), {
+    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle(words).fontSize), wide: width * 0.92, font: pageFont,
   });
-  const file = `happy-new-year-${newYear.join('')}-${fileWord(card.name)}.png`;
-  picture.toBlob((blob) => {
-    if (!blob) {
-      $('gifStatus').textContent = 'The image could not be saved. Try again.';
-      return;
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = file;
-    link.click();
-    // Not at once: some browsers only begin to read it after the click.
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    $('gifStatus').textContent = `${file} is in your downloads.`;
-  }, 'image/png');
+  picture.toBlob((blob) => done(blob && new File([blob], sharedFile('png'), { type: 'image/png' })), 'image/png');
 }
-
-$('cardSave').addEventListener('click', () => { card.wanted = true; });
 
 // ---------------------------------------------------------------- a GIF of the end screen
 
 let gifMaker = null; // gif.js, once it is needed
 let gifStage = null; // { canvas, screen, picture }: the GIF is not drawn on the page, which stands still meanwhile
-let gifFile = null;
-let gifUrl = null;
 let leaveLoop = null; // gives the garden back to the page
-let gifRun = 0; // counts how often the dialog was opened: only the last one goes on
-const GIF_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Try again.';
+const GIF_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Close this and try again.';
 
 /** Keeps all that the frames of a GIF change in the garden. @returns {() => void} puts it back, so that the page goes on where it stood */
 function keepGarden() {
@@ -3728,78 +3706,163 @@ function drawLoop(part, words) {
 }
 const loopFrames = () => Math.round((LOOP.beats / STROLL) * (100 / LOOP.delay));
 
-/** Shows how far it is, as the seek bar does. */
-function showGifProgress(done) {
-  const cells = 28;
-  $('gifProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
+/** Makes a GIF of the end screen, in which they walk on forever.
+ *  @param {() => boolean} goesOn whether it is still wanted
+ *  @param {(done: number) => void} show gets how far it is, 0 to 1
+ *  @returns {Promise<File | null>} null if it is no longer wanted */
+async function makeGif(goesOn, show) {
+  const words = sharedWords();
+  const file = sharedFile('gif');
+  gifMaker ??= await import('./gif.js');
+  // It must not come in while they walk already.
+  if (!monster) await askMonster();
+  if (!goesOn()) return null;
+  leaveLoop?.(); // the one before, if it has not noticed yet
+  enterLoop();
+  const own = loop; // closed and opened again, there is another one
+  const breath = () => new Promise((resolve) => { setTimeout(resolve); }); // for the page to show how far it is
+  const frames = loopFrames();
+  const colors = gifMaker.createColorCount();
+  let gif = null;
+  for (let i = -LOOP.settle; i < frames; i++) {
+    const pixels = drawLoop(((i + frames) % frames) / frames, words);
+    if (i >= 0) {
+      gif ??= gifMaker.createGif({ width, height, palette: colors.palette(), delay: LOOP.delay });
+      gif.add(pixels);
+    } else if (i % LOOP.count === 0) {
+      colors.count(pixels);
+    }
+    show((i + LOOP.settle + 1) / (frames + LOOP.settle));
+    await breath();
+    if (loop !== own) return null;
+  }
+  leaveLoop();
+  return new File([gif.finish()], file, { type: 'image/gif' });
 }
 
-/** Makes a GIF of the end screen, in which they walk on forever, and offers it. Closing the dialog stops it. */
-async function makeGif() {
-  const dialog = $('gifDialog');
-  const run = ++gifRun;
-  $('gifPicture').hidden = $('gifLink').hidden = $('gifShare').hidden = $('cardSave').hidden = true;
-  $('gifProgress').hidden = false;
-  showGifProgress(0);
-  $('gifStatus').textContent = 'Making the GIF…';
-  dialog.showModal();
-  const words = card.name ? cardWords() : wish() ? wish() : document.title;
-  const file = `${edition === 'newyear' ? `happy-new-year-${newYear.join('')}` : `migrate-elias2-1-${edition}`}${card.name && `-${fileWord(card.name)}`}.gif`;
+// ---------------------------------------------------------------- sharing the end screen
+
+/** What can be shared, by the values of the choice in the dialog. file: for the GIF and the image, once it is made;
+ *  address: of that file for the preview, or the link itself; done: how much of it is made, 0 to 1; says: the line below the preview. */
+let goods = {};
+let shareRun = 0; // counts how often the dialog was opened: only the last one goes on
+
+const chosen = () => document.querySelector('#shareWhat input:checked').value;
+
+/** What the browser hands to other apps; not all can take files, and none without https. */
+const packed = (what) => (what === 'link' ? { title: document.title, url: goods.link.address } : { files: [goods[what].file] });
+function canSend(what) {
   try {
-    gifMaker ??= await import('./gif.js');
-    // It must not come in while they walk already.
-    if (!monster) await askMonster();
-    if (!dialog.open || run !== gifRun) return;
-    leaveLoop?.(); // the one before, if it has not noticed yet
-    enterLoop();
-    const own = loop; // closed and opened again, there is another one
-    const breath = () => new Promise((resolve) => { setTimeout(resolve); }); // for the page to show how far it is
-    const frames = loopFrames();
-    const colors = gifMaker.createColorCount();
-    let gif = null;
-    for (let i = -LOOP.settle; i < frames; i++) {
-      const pixels = drawLoop(((i + frames) % frames) / frames, words);
-      if (i >= 0) {
-        gif ??= gifMaker.createGif({ width, height, palette: colors.palette(), delay: LOOP.delay });
-        gif.add(pixels);
-      } else if (i % LOOP.count === 0) {
-        colors.count(pixels);
-      }
-      showGifProgress((i + LOOP.settle + 1) / (frames + LOOP.settle));
-      await breath();
-      if (loop !== own) return;
-    }
-    leaveLoop();
-    gifFile = new File([gif.finish()], file, { type: 'image/gif' });
+    // What is not made yet is asked about with an empty one.
+    const file = goods[what].file ?? new File([''], `image.${what === 'gif' ? 'gif' : 'png'}`, { type: what === 'gif' ? 'image/gif' : 'image/png' });
+    return navigator.canShare(what === 'link' ? packed(what) : { files: [file] });
+  } catch {
+    return false;
+  }
+}
+/** Browsers copy images as PNG, but no GIF. */
+const canCopy = (what) => Boolean(what === 'link' ? navigator.clipboard?.writeText : what === 'image' && navigator.clipboard?.write && window.ClipboardItem);
+
+/** Shows what is chosen, and how it can be shared. */
+function showGoods() {
+  const what = chosen();
+  const { file, address, done = 0, says, words } = goods[what];
+  const cells = 28;
+  $('shareProgress').hidden = what === 'link' || Boolean(address) || done === null;
+  $('shareProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
+  $('sharePicture').hidden = !file;
+  if (file && $('sharePicture').src !== address) $('sharePicture').src = address;
+  $('sharePicture').alt = words ?? '';
+  $('shareAddress').hidden = what !== 'link';
+  $('shareAddress').textContent = goods.link.address;
+  // Only a new line is read out.
+  if ($('shareStatus').textContent !== says) $('shareStatus').textContent = says;
+  $('shareSend').hidden = !canSend(what);
+  $('shareCopy').hidden = !canCopy(what);
+  $('shareLoad').hidden = what === 'link';
+  for (const how of ['shareSend', 'shareCopy', 'shareLoad']) $(how).disabled = !address;
+}
+
+/** Opens the dialog and makes what can be shared: the image at once, then the GIF, also while something else is chosen.
+ *  Closing the dialog stops it. */
+async function openShare() {
+  const run = ++shareRun;
+  const goesOn = () => $('shareDialog').open && run === shareRun;
+  for (const { file, address } of Object.values(goods)) if (file) URL.revokeObjectURL(address);
+  const link = new URL(location.href);
+  link.search = edition;
+  link.hash = '';
+  const own = {
+    gif: { says: 'Making the GIF…' },
+    image: { says: 'Making the image…' },
+    link: { address: link.href, says: 'It opens this edition, without your name.' },
+  };
+  goods = own;
+  document.querySelector('#shareWhat [value="gif"]').checked = true;
+  showGoods();
+  $('shareDialog').showModal();
+  const words = sharedWords();
+  /** Offers what is made; done is null without it. */
+  const offer = (what, file, says, alt) => {
+    Object.assign(own[what], file ? { file, address: URL.createObjectURL(file), says, words: alt } : { done: null, says });
+    if (run === shareRun) showGoods();
+  };
+  const megabytes = (file) => `${(file.size / 1e6).toFixed(1)} MB`;
+  // The page stands still for the GIF, so the image comes first.
+  const image = await new Promise((resolve) => { card.wanted = resolve; });
+  if (!goesOn()) return;
+  offer('image', image, image ? `${megabytes(image)}.` : 'The image could not be made. Close this and try again.', words);
+  try {
+    const gif = await makeGif(goesOn, (done) => {
+      own.gif.done = done;
+      if (goesOn() && chosen() === 'gif') showGoods();
+    });
+    if (gif && goesOn()) offer('gif', gif, `${megabytes(gif)}.`, `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`);
   } catch (error) {
     console.warn(error);
-    if (run !== gifRun) return;
+    if (run !== shareRun) return;
     leaveLoop?.();
-    $('gifProgress').hidden = true;
-    $('gifStatus').textContent = error.message === GIF_LOST ? GIF_LOST : 'The GIF could not be made. Check the connection and try again.';
-    return;
+    offer('gif', null, error.message === GIF_LOST ? GIF_LOST : 'The GIF could not be made. Check the connection, close this and try again.');
   }
-  if (gifUrl) URL.revokeObjectURL(gifUrl);
-  gifUrl = URL.createObjectURL(gifFile);
-  $('gifPicture').src = $('gifLink').href = gifUrl;
-  $('gifPicture').alt = `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`;
-  $('gifLink').download = file;
-  $('gifProgress').hidden = true;
-  $('gifPicture').hidden = $('gifLink').hidden = false;
-  $('gifShare').hidden = !canShareGif();
-  $('cardSave').hidden = !card.name;
-  $('gifStatus').textContent = `It goes on forever: ${(gifFile.size / 1e6).toFixed(1)} MB.`;
 }
 
-$('gif').addEventListener('click', makeGif);
-$('gifClose').addEventListener('click', () => $('gifDialog').close());
-$('gifDialog').addEventListener('close', () => leaveLoop?.());
-$('gifShare').addEventListener('click', async () => {
+/** Says below the preview how it went. */
+function sayShared(what, says) {
+  goods[what].says = says;
+  showGoods();
+}
+
+$('share').addEventListener('click', openShare);
+$('shareWhat').addEventListener('change', showGoods);
+$('shareDialog').addEventListener('close', () => leaveLoop?.());
+$('shareSend').addEventListener('click', async () => {
+  const what = chosen();
   try {
-    await navigator.share({ files: [gifFile] });
+    await navigator.share(packed(what));
   } catch (error) {
-    if (error.name !== 'AbortError') $('gifStatus').textContent = 'The GIF could not be shared. Download it instead.';
+    // Closing the menu again is no failure.
+    if (error.name !== 'AbortError') sayShared(what, `That did not work. ${what === 'link' ? 'Copy' : 'Download'} it instead.`);
   }
+});
+$('shareCopy').addEventListener('click', async () => {
+  const what = chosen();
+  const { file, address } = goods[what];
+  try {
+    if (file) await navigator.clipboard.write([new ClipboardItem({ [file.type]: file })]);
+    else await navigator.clipboard.writeText(address);
+    sayShared(what, 'Copied.');
+  } catch {
+    sayShared(what, `That did not work. ${file ? 'Download it instead.' : 'Select the link above and copy it.'}`);
+  }
+});
+$('shareLoad').addEventListener('click', () => {
+  const what = chosen();
+  const { file, address } = goods[what];
+  const link = document.createElement('a');
+  link.href = address;
+  link.download = file.name;
+  link.click();
+  sayShared(what, `${file.name} is in your downloads.`);
 });
 
 // ---------------------------------------------------------------- player
@@ -4224,7 +4287,7 @@ if (document.fullscreenEnabled) {
 }
 
 song.addEventListener('play', () => {
-  $('gifDialog').close(); // such as with a media key
+  $('shareDialog').close(); // such as with a media key
   leaveLoop?.(); // its close event comes only after this, and would put the old flowers into the new game
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
@@ -4251,7 +4314,7 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** After the song there is only a line of small links: again, share (see makeGif()), and back to the start screen,
+/** After the song there is only a line of small links: again, share (see openShare()), and back to the start screen,
  *  which has the options and what it is about. */
 let menuTimer = 0;
 function showChoices() {
@@ -4261,7 +4324,7 @@ function showChoices() {
   if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('first', !ended);
-  $('return').hidden = $('gif').hidden = !ended;
+  $('return').hidden = $('share').hidden = !ended;
   $('options').hidden = $('info').hidden = ended > 0;
   showCard();
 }

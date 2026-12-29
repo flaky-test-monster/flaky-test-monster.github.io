@@ -671,9 +671,12 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
 - **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has only three small links: “play again”,
   “share”, and “return to start”, where the options and “about” are.
-- **Animated GIF:** “share” on the end screen makes a GIF in which the daisy, the deer and the Flaky Test Monster walk on
-  forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds, then a
-  dialog shows it, to download or, where the browser can share images, to hand to another app. It is 960 × 540, or
+- **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, an image or a link to this edition, then how, with
+  a preview in between. “Send to an app” opens the share menu of the device, where the browser has one; an image and the link can be copied, and
+  the GIF and the image downloaded. The image is as large as the window (PNG).
+- **Animated GIF:** in it the daisy, the deer and the Flaky Test Monster walk on
+  forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds; an image or
+  the link can be shared meanwhile. It is 960 × 540, or
   540 × 960 in an upright window, about 2 to 3 MB, always with hard characters, and keeps the view as you have turned it. The words
   are those of the edition; in the New Year's Edition the year is in the sky, and the wish has the name of the player. It is made in the browser and
   sent nowhere unless you share it.
@@ -705,7 +708,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   year: it comes closer, and its first two digits pass on the left and the last two on the right. The largest firework is in the middle of the sky at 3:42.
   The last words, in the song and on the end screen, are “Happy New Year!”.
   They are for the player, with the name from the start screen (“Happy New Year, human!”). After the song the new year
-  appears in the sky above, and “download image” in the dialog behind “share” saves that as an image (PNG, as large as the window).
+  appears in the sky above, and it is in what you share.
   The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only on the road behind the daisy when you look around after the song.
 - **Command line:** the prompt at the top works. It is not on the start screen, where the line below the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
