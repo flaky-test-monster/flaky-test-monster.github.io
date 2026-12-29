@@ -2654,6 +2654,66 @@ function drawCardYear() {
   });
 }
 
+/** The name in the sky while it is typed, large and white as the new year at the end: how long it stays after the last
+ *  letter, comes and fades (seconds), and how wide it may be and how high, as parts of the window. */
+const NAME_STAYS = 1.2;
+const NAME_COMES = 0.15;
+const NAME_FADES = 1.6;
+const NAME_WIDE = 0.86;
+const NAME_HIGH = 0.3;
+/** Smaller letters than this are bold (px). */
+const NAME_SMALL = 70;
+/** Height of its box and of the line its letters stand on, as parts of their size: room for Ä and g. */
+const NAME_BOX = 1.35;
+const NAME_LINE = 1.02;
+/** since: when it came; typed: the last letter; box: where it is; shape: how much of each sample it covers. */
+const skyName = { text: '', since: 0, typed: -Infinity, box: null, shape: null };
+
+/** Shows a name in the sky, or the one there with one more letter. It gets the larger free place, above the
+ *  title or below the buttons; below, the keyboard of a phone may lie. */
+function showInSky(text) {
+  if (clock - skyName.typed > NAME_STAYS + NAME_FADES || !skyName.text) skyName.since = clock;
+  Object.assign(skyName, { text, typed: clock, shape: null });
+  if (!text) return;
+  const title = $('title').getBoundingClientRect();
+  const lowest = Math.min(hero.headY - hero.head * 1.4, visualViewport?.height ?? height);
+  const above = [getComputedStyle($('home')).visibility === 'hidden' ? 12 : 48, title.top - 4];
+  const below = [$('ways').getBoundingClientRect().bottom + 12, lowest];
+  const [top, bottom] = below[1] - below[0] > above[1] - above[0] ? below : above;
+  ruler.font = `700 100px ${pageFont}`;
+  const wide = ruler.measureText(text).width / 100;
+  const px = Math.max(12, Math.min((bottom - top) / NAME_BOX, (width * NAME_WIDE) / wide, height * NAME_HIGH));
+  skyName.box = { left: (width - wide * px) / 2, top: (top + bottom - px * NAME_BOX) / 2, wide: wide * px, high: px * NAME_BOX, px };
+}
+
+/** The letters of the name in samples of the screen: how much of each they cover, 0 to 1. */
+function nameShape(across, down) {
+  const { text, box } = skyName;
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [across, down];
+  const ctx = canvas.getContext('2d');
+  ctx.scale(across / box.wide, down / box.high);
+  // As thin as the lines of the new year, but small letters need more to be read.
+  ctx.font = `${box.px < NAME_SMALL ? 700 : 400} ${box.px}px ${pageFont}`;
+  ctx.fillText(text, 0, box.px * NAME_LINE);
+  const { data } = ctx.getImageData(0, 0, across, down);
+  return { across, down, covers: Float32Array.from({ length: across * down }, (_, i) => data[i * 4 + 3] / 255) };
+}
+
+function drawName() {
+  if (!skyName.text || film) return;
+  const age = clock - skyName.typed;
+  const light = clamp((clock - skyName.since) / NAME_COMES) * (1 - smooth((age - NAME_STAYS) / NAME_FADES));
+  if (light <= 0) return;
+  const { left, top, wide, high } = skyName.box;
+  screen.picture(left, top, wide, high, (across, down) => {
+    // Kept until the next letter, or until the characters change their size.
+    if (skyName.shape?.across !== across || skyName.shape.down !== down) skyName.shape = nameShape(across, down);
+    const { covers } = skyName.shape;
+    return Float32Array.from({ length: covers.length * 4 }, (_, i) => covers[i >> 2] * light);
+  });
+}
+
 /** Sparks off the old year: some on every beat before the turn, all of it at the turn. */
 function shatterYear(share) {
   const { x, foot, tall } = yearOnRoad();
@@ -3062,6 +3122,7 @@ function draw(dt, music) {
   drawWarp(dt);
   drawForest(music);
   drawCardYear();
+  drawName();
   if (!gaze.depth) drawOthers(music); // after the song none are left
   drawWay(music);
   drawShots();
@@ -3483,9 +3544,17 @@ function setPlayer(name) {
 let keptPlayer = null;
 try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is switched off */ }
 setPlayer((keptPlayer || DEFAULT_PLAYER).slice(0, $('playerName').maxLength));
-$('playerName').addEventListener('input', showPlayer);
+$('playerName').addEventListener('input', () => {
+  showPlayer();
+  showInSky($('playerName').value.trim());
+});
 // Selected as a whole, so that typing replaces the name.
 $('playerName').addEventListener('focus', () => { $('playerName').select(); showCursor(); });
+// A click puts the cursor into the name, but nobody wants to add to the default: it stays selected.
+$('playerName').addEventListener('mousedown', (event) => {
+  if (document.activeElement === event.target && event.target.value === DEFAULT_PLAYER) event.preventDefault();
+});
+$('playerName').addEventListener('click', () => { if ($('playerName').value === DEFAULT_PLAYER) $('playerName').select(); });
 // Not every browser tells the first of these for a field.
 for (const type of ['selectionchange', 'keyup', 'pointerup']) document.addEventListener(type, showCursor);
 $('playerName').addEventListener('blur', () => setPlayer(playerName()));
