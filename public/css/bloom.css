@@ -280,7 +280,9 @@ body:not(.greets) #intro h1 { display: inline; }
 .choices label:has(:focus-visible) { outline: 2px solid var(--ink); }
 .choices label:not(.slider) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .choices .slider { gap: 1ch; color: var(--ink); }
-.slider input { width: 16ch; accent-color: var(--ink); cursor: pointer; }
+/* As the seek bar: drawn with characters, with the real slider over it, unseen, for the keyboard and screen readers. */
+#volume { position: relative; display: flex; align-items: center; height: 44px; white-space: pre; cursor: pointer; touch-action: none; }
+#volume input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .slider output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) {

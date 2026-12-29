@@ -3529,6 +3529,8 @@ async function play() {
 
 let muted = false;
 let volume = 1;
+/** How many characters the bar of the volume has in the options. */
+const VOLUME_CELLS = 10;
 let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
@@ -3713,6 +3715,18 @@ $('options').addEventListener('click', () => $('optionsDialog').showModal());
 $('optionGlow').addEventListener('change', (event) => setGlow(event.target.checked));
 $('optionMute').addEventListener('change', (event) => setMuted(event.target.checked));
 $('optionVolume').addEventListener('input', (event) => setVolume(event.target.valueAsNumber / 100));
+// The bar takes the pointer itself, as the seek bar does: an iPhone moves a slider only by its thumb, which nobody sees here.
+function slideVolume(event) {
+  const box = $('volumeBar').getBoundingClientRect();
+  const bracket = box.width / (VOLUME_CELLS + 2);
+  setVolume(Math.round(clamp((event.clientX - box.left - bracket) / (box.width - 2 * bracket)) * VOLUME_CELLS) / VOLUME_CELLS);
+}
+$('volume').addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  $('volume').setPointerCapture(event.pointerId);
+  slideVolume(event);
+});
+$('volume').addEventListener('pointermove', (event) => { if ($('volume').hasPointerCapture(event.pointerId)) slideVolume(event); });
 $('optionFull').addEventListener('change', () => $('full').click());
 $('optionVideo').addEventListener('click', () => {
   $('optionsDialog').close();
@@ -3828,6 +3842,8 @@ function setVolume(loud) {
   volume = loud;
   showVolume();
   $('optionVolume').value = volume * 100;
+  const filled = Math.round(volume * VOLUME_CELLS);
+  $('volumeBar').textContent = `[${'#'.repeat(filled)}${'.'.repeat(VOLUME_CELLS - filled)}]`;
   $('volumeNow').textContent = `${Math.round(volume * 100)}%`;
   shell.set('volume', volume !== 1, volume === 1 ? undefined : String(Math.round(volume * 100)));
 }

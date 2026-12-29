@@ -125,7 +125,7 @@
     <fieldset class="choices">
       <legend>Sound</legend>
       <label><input id="optionMute" type="checkbox" autocomplete="off"> No sound</label>
-      <label class="slider">Volume <input id="optionVolume" type="range" min="0" max="100" step="5" value="100" autocomplete="off"> <output id="volumeNow" for="optionVolume">100%</output></label>
+      <label class="slider">Volume <span id="volume"><span id="volumeBar" aria-hidden="true">[##########]</span><input id="optionVolume" type="range" min="0" max="100" step="10" value="100" autocomplete="off"></span> <output id="volumeNow" for="optionVolume">100%</output></label>
     </fieldset>
     <form method="dialog" class="actions">
       <a id="back" class="key" href="music.html" aria-label="music page">music</a>
