@@ -3804,8 +3804,14 @@ $('playerName').addEventListener('input', (event) => {
   showPlayer();
   sendName($('playerName').value.trim());
 });
-// Selected as a whole, so that typing replaces the name.
-$('playerName').addEventListener('focus', () => { $('playerName').select(); showCursor(); });
+/** Whether the name has lost the keys only because the window did: then it is still the active element. */
+let nameWaits = false;
+// Selected as a whole, so that typing replaces the name, but not when somebody comes back to the window in the middle of it.
+$('playerName').addEventListener('focus', () => {
+  if (!nameWaits) $('playerName').select();
+  nameWaits = false;
+  showCursor();
+});
 // A click puts the cursor into the name, but nobody wants to add to the default: it stays selected.
 $('playerName').addEventListener('mousedown', (event) => {
   if (document.activeElement === event.target && event.target.value === DEFAULT_PLAYER) event.preventDefault();
@@ -3813,7 +3819,10 @@ $('playerName').addEventListener('mousedown', (event) => {
 $('playerName').addEventListener('click', () => { if ($('playerName').value === DEFAULT_PLAYER) $('playerName').select(); });
 // Not every browser tells the first of these for a field.
 for (const type of ['selectionchange', 'keyup', 'pointerup']) document.addEventListener(type, showCursor);
-$('playerName').addEventListener('blur', () => setPlayer(playerName()));
+$('playerName').addEventListener('blur', () => {
+  nameWaits = document.activeElement === $('playerName');
+  if (!nameWaits) setPlayer(playerName());
+});
 $('player').addEventListener('submit', (event) => {
   event.preventDefault();
   $('start').click();

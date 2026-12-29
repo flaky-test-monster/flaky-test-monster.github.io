@@ -456,6 +456,7 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
   body:not(.greets) #gift { display: none; }
   #gift[hidden] ~ #ways { margin-top: 0; }
   /* The words lie over the garden here. */
-  .ended #title :is(h1, #subtitle > span) { width: fit-content; margin-inline: auto; background: var(--ground); }
+  /* But not over the new year, which the garden draws where the title was. */
+  .ended:not(.greets) #title :is(h1, #subtitle > span) { width: fit-content; margin-inline: auto; background: var(--ground); }
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
 }

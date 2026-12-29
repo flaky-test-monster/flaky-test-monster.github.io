@@ -49,6 +49,10 @@ const isPlay = (word) => PLAYS.includes(word?.toLowerCase());
 /** The name of the flag a word stands for, or null. */
 const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
 
+/** The name of a song from its words. In quotes, as another shell would want it, or with backslashes it is fine too. */
+const plain = (words) => words.join(' ').replace(/[\\'"]/g, '');
+const isSong = (words) => SONG_NAMES.includes(plain(words).toLowerCase());
+
 /**
  * Reads the words after `migrate`. The name of the song has a space, so it is all the words that belong to no flag.
  * @param {string[]} words
@@ -76,13 +80,16 @@ export function readFlags(words) {
     } else {
       const values = given === null ? [] : [given];
       while ((many || !values.length) && words[i + 1] && flagOf(words[i + 1]) === null) values.push(words[++i]);
+      // The song may come last. Without one in the line yet, its name behind the words is that, and not a part of them.
+      if (many && !names.length) {
+        const from = values.findIndex((_, at) => at > 0 && isSong(values.slice(at)));
+        if (from > 0) names.push(...values.splice(from));
+      }
       flags[name] = (values.length === 1 ? unquoted(values[0]) : values.join(' ')).trim();
       if (!flags[name]) return { error: `migrate: --${name} needs a value, for example ${written(name, value)}` };
     }
   }
-  // In quotes, as another shell would want it, or with backslashes a name is fine too.
-  const song = names.join(' ').replace(/[\\'"]/g, '');
-  if (song && !SONG_NAMES.includes(song.toLowerCase())) return { error: `migrate: ${song}: no such song. There is only ${SONG}.` };
+  if (names.length && !isSong(names)) return { error: `migrate: ${plain(names)}: no such song. There is only ${SONG}.` };
   return { flags };
 }
 
@@ -134,7 +141,11 @@ export function createShell({ form, without, play, pause, options, info, leave }
     text.textContent = about;
     key.append(flag, ' ', text);
     key.addEventListener('click', () => {
-      write(`${withFlag(input.value, name, key.getAttribute('aria-pressed') !== 'true')} `);
+      const on = key.getAttribute('aria-pressed') !== 'true';
+      write(`${withFlag(input.value, name, on)} `);
+      // The value is only an example, so typing takes its place. Out of focus, this would take the focus in Safari.
+      const end = input.value.length - 1;
+      if (on && value && document.activeElement === input) input.setSelectionRange(end - value.length, end);
       status.textContent = '';
     });
     const item = document.createElement('li');
