@@ -237,11 +237,10 @@ body:not(.greets) #intro h1 { display: inline; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); color: transparent; }
 .greets #intro #gift { margin-top: 20px; }
 /* The name of the player, a flag of the command in the title: the green line says that it can be typed. */
-#player { display: inline-flex; align-items: center; gap: 1ch; max-width: 100%; vertical-align: top; }
+#player { display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
 #player label { flex: none; color: var(--quiet); }
 #playerName {
-  --length: 5;
-  width: calc(var(--length) * 1ch + 4px);
+  width: calc(15ch + 4px); /* the line is as long as the longest name there is */
   min-width: 0;
   height: 36px;
   padding: 2px 0 0; /* as much as the line below, so that the letters stand level with the title */

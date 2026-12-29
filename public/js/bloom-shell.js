@@ -12,7 +12,7 @@ const PLAYS = ['migrate', 'upgrade', 'play'];
 const PLAY = `${PLAYS[0]} ${SONG}`;
 /**
  * The flags of migrate. value: what the list puts after a flag that needs one; words: that may be more
- * than one word, up to the next flag; edition: the last
+ * than one word, up to the next flag, and is written with an equals sign; edition: the last
  * one of those counts, and without any it is the usual one, which the line leaves out.
  */
 const FLAGS = {
@@ -20,7 +20,7 @@ const FLAGS = {
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
   newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
-  player: { about: 'your name, in the prompt and the wish', value: 'human', words: true },
+  name: { about: 'your name, in the prompt and the wish', value: 'human', words: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
   volume: { about: 'how loud it is, 0 to 100', value: '50' },
@@ -33,6 +33,9 @@ const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'
 const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
 const COMMANDS = [...PLAYS, 'pause', 'info', 'help', 'cd'];
 const HELP = 'migrate [flags] plays the song, pause stops it, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
+
+/** A flag as the line has it. */
+const written = (name, value) => `--${name}${value ? `${FLAGS[name].words ? '=' : ' '}${value}` : ''}`;
 
 /** Phones like to turn two hyphens into a dash. */
 const wordsOf = (line) => line.replace(/[–—]/g, '--').trim().split(/\s+/).filter(Boolean);
@@ -69,7 +72,7 @@ export function readFlags(words) {
       while ((many || !values.length) && words[i + 1] && flagOf(words[i + 1]) === null) values.push(words[++i]);
       flags[name] = values.join(' ');
       if (many) flags[name] = flags[name].replace(/^(["'])(.*)\1$/, '$2').trim(); // in quotes, as another shell would want it
-      if (!flags[name]) return { error: `migrate: --${name} needs a value, for example --${name} ${value}` };
+      if (!flags[name]) return { error: `migrate: --${name} needs a value, for example ${written(name, value)}` };
     }
   }
   // In quotes, as another shell would want it, or with backslashes a name is fine too.
@@ -96,7 +99,7 @@ export function withFlag(line, name, on, value = FLAGS[name].value) {
     // The value of a flag goes with it.
     return left-- <= 0;
   });
-  if (on) kept.push(`--${name}`, ...(value ? [value] : []));
+  if (on) kept.push(written(name, value));
   return kept.join(' ');
 }
 
@@ -121,7 +124,7 @@ export function createShell({ form, without, play, pause, info, leave }) {
     const key = document.createElement('button');
     key.type = 'button';
     const flag = document.createElement('b');
-    flag.textContent = `--${name}${value ? ` ${value}` : ''}`;
+    flag.textContent = written(name, value);
     const text = document.createElement('span');
     text.textContent = about;
     key.append(flag, ' ', text);

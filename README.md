@@ -579,9 +579,9 @@ and needs no backend.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-The start screen has only the title, which is the command with the name of the player (`--player human`), play and “about”; the bar at the bottom comes with the song. “About” (also on the end
+The start screen has only the title, which is the command with the name of the player (`--name=human`), play and “about”; the bar at the bottom comes with the song. “About” (also on the end
 screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
-The player is called `human` until another name is typed, right into the title, over the dotted green line, or with `--player` on the command line. The name shows in the prompt at the top, and only the browser remembers it.
+The player is called `human` until another name is typed, right into the title, over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
@@ -699,7 +699,7 @@ are there and at 3:01, marked `*` on the seek bar.
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
   `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
-  and `--newyear` are the editions, `--player` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
+  and `--newyear` are the editions, `--name=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays

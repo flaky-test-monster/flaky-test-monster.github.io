@@ -3413,9 +3413,9 @@ function playWith(flags) {
   if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
   const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
   if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
-  const player = cleanName(flags.player ?? '');
+  const player = cleanName(flags.name ?? '');
   const most = $('playerName').maxLength;
-  if (player.length > most) return `migrate: --player: a name can have ${most} characters.`;
+  if (player.length > most) return `migrate: --name: a name can have ${most} characters.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setPlayer(player);
   setGlow(Boolean(flags.glow));
@@ -3455,13 +3455,9 @@ const playerName = () => cleanName($('playerName').value);
  *  into the command line, and keeps it. */
 function showPlayer() {
   const name = playerName();
-  const field = $('playerName');
-  // As wide as what is in it. Not every letter is as wide as the others, such as Chinese ones.
-  ruler.font = `20px ${pageFont}`;
-  field.style.setProperty('--length', ruler.measureText(field.value || field.placeholder).width / ruler.measureText('0').width);
   $('user').textContent = name.replaceAll(' ', '-');
   $('home').setAttribute('aria-label', `${$('home').textContent}, back to the ${INSTALLED ? 'start' : 'music'} page`);
-  shell.set('player', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
+  shell.set('name', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
   try { localStorage.setItem(PLAYER_KEY, name); } catch { /* not kept */ }
 }
 function setPlayer(name) {
@@ -3470,7 +3466,7 @@ function setPlayer(name) {
 }
 let keptPlayer = null;
 try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is switched off */ }
-setPlayer(keptPlayer || DEFAULT_PLAYER);
+setPlayer((keptPlayer || DEFAULT_PLAYER).slice(0, $('playerName').maxLength));
 $('playerName').addEventListener('input', showPlayer);
 // Selected as a whole, so that typing replaces the name.
 $('playerName').addEventListener('focus', () => $('playerName').select());
