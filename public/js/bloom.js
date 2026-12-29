@@ -273,8 +273,6 @@ const ALONE_COLORS = [[51, 0], [106, 0.6], [213, 1]];
 const LAST_COLORS = [[213, 0], [222, 1]];
 /** How much of its color the world lets fall on the ground, the grass and the hills. */
 const SOAK = 0.65;
-/** Stems and leaves of a flower that is filled. */
-const LEAF = [0.3, 0.92, 0.36];
 /** A filled flower: how fast the color spreads from its heart (radii per second) and how far it has
  *  to go, how high it jumps for joy and then hops on every beat, as parts of a jump. */
 const FILL = { speed: 2.6, all: 1.5, joy: 0.55, hop: 0.2 };
@@ -2276,8 +2274,8 @@ function drawOthers(music) {
       // Behind the little flower they are over, and too close to the camera from behind.
       * mix(flower.passed && !flower.paint ? 0.4 : 1, Math.max(orbiting, clamp(1 + (flower.x - hero.x) / (200 * size))), view) * mix(1, clamp((scale - 0.12) * 9), view);
     if (light < 0.02) return;
-    // Whatever color the world has, it has none until it is hit.
-    const [r, g, b] = flower.paint ? LEAF.map((value) => mix(1, value, clamp(flower.filled))) : [1, 1, 1];
+    // Whatever color the world has, it is white. A hit fills only the bloom; stem, leaves and legs stay so.
+    const [r, g, b] = [1, 1, 1];
     const bendY = mix(y, tipY, 0.62);
     drawLegs(flower, r, g, b, light);
     screen.curve(x, y, x, bendY, tipX, tipY, r, g, b, light * 0.62);
@@ -2293,7 +2291,7 @@ function drawOthers(music) {
     }
     const head = flower.radius * scale * mix(0.16, 1, Math.min(1.25, flower.open)) * mix(...BLOOM, flower.level);
     if (flower.open <= 0.03) return;
-    screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, 1, 1, 1, light);
+    screen.flower(flower, tipX, tipY, head, flower.angle, flower.squash, r, g, b, light);
   });
 }
 

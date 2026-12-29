@@ -614,7 +614,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
   Obstacles you hit break, and it stumbles; you cannot lose. After 10 seconds without a key it
   walks by itself again.
-- **Flowers to fill with color:** a hit fills the bloom from its heart, in the color of the shot, and stem and leaves turn green. The flower jumps for joy, makes way and walks on. Their blooms are always above that of the daisy, however large it is, so it
+- **Flowers to fill with color:** a hit fills the bloom from its heart, in the color of the shot; stem, leaves and legs stay white. The flower jumps for joy, makes way and walks on. Their blooms are always above that of the daisy, however large it is, so it
   has to jump to hit them; shots through the stem do nothing. One that gets through without color counts as a
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots play the note that is sung at that moment, and go on through the harmony above it while
