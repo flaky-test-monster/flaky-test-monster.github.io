@@ -7,6 +7,14 @@
   --quiet: #a8a8a8;
   --monster: #2fd12f; /* also STAR in bloom-opening.js */
   --gutter: clamp(12px, 2vw, 24px);
+  /* The middle of the heading: the title at the start, the words of the opening and the wish at the end are all there, in
+     the same letters. PLACE and LETTERS in bloom-opening.js say the same. */
+  --heading: 38dvh;
+  --letters: clamp(24px, 2.6vw, 34px);
+  --command: 16px; /* the line below the title; an iPhone zooms in on a field with smaller letters */
+  --line: 44px; /* the height of the title, and of the command below it */
+  --intro: 10dvh; /* where the words of the start and the end screen begin */
+  --gift: 28px; /* the line above the wish */
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
 }
 
@@ -72,6 +80,15 @@ footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground
   touch-action: manipulation;
   -webkit-user-select: text;
   user-select: text;
+}
+/* The star of the song's name is green here too. A text field has only one color, so the letters are cut out of a background. */
+@media (forced-colors: none) {
+  #command.starred {
+    background: linear-gradient(90deg, var(--ink) calc(var(--star) * 1ch), var(--monster) 0 calc(var(--star) * 1ch + 1ch), var(--ink) 0) local;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 }
 .prompt .cursor { flex: none; margin-left: 2px; }
 .prompt .key { display: none; }
@@ -163,15 +180,16 @@ button, .key {
 #score {
   position: fixed;
   top: 19px;
-  inset-inline: 0;
+  right: var(--gutter);
   z-index: 1;
   margin: 0;
-  text-align: center;
   white-space: pre;
   pointer-events: none;
   visibility: hidden;
 }
 .playing #score { visibility: visible; }
+/* The command line ends before the score, until it is in use. */
+.playing header:not(.open) { padding-right: calc(var(--gutter) + 26ch); }
 #score b { font-weight: 700; }
 #times { display: inline-block; min-width: 2ch; }
 /* The song as a video element has no picture, but Safari may stop one that is not on the page. */
@@ -197,77 +215,92 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 
 #intro {
   position: fixed;
-  inset: 10vh 0 auto;
+  inset: var(--intro) 0 auto;
   z-index: 1;
   text-align: center;
   padding: 0 var(--gutter) 4px;
   /* Zoomed in, it scrolls above the controls, also to what gets the focus. */
-  max-height: calc(100dvh - 10vh - 68px);
+  max-height: calc(100dvh - var(--intro) - 68px);
   overflow: hidden auto;
   scrollbar-width: thin;
   pointer-events: none;
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
-#intro h1 { margin: 0; font-size: clamp(6px, min(2.2vw, 2vh), 18px); }
-#intro pre { display: inline-block; margin: 0; text-align: left; font: 700 1em/1.15 var(--mono); }
+/* The title and the wish at the end look the same. */
+#title, #card { font-size: var(--letters); font-weight: 400; line-height: var(--line); }
+body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(--line) / 2); }
+#intro h1 { margin: 0; font: inherit; }
+#subtitle { font-size: var(--command); }
+#subtitle .shell { color: var(--quiet); }
+.greets #subtitle { display: none; }
 #intro p { margin: 20px 0; font-size: 16px; }
-#intro #gift { text-wrap: balance; }
+#intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
+/* As far below the green line as the command is below the letters of the title: larger ones reach lower in their line. */
+#gift[hidden] ~ #ways { margin-top: calc(13px - .35 * var(--letters)); }
 #intro #message:empty { display: none; }
-/* The big button of the start screen. After the song it is a small link, a .key, as the others. */
-#start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
-@media (hover: hover) {
-  #start:not(.key):hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
-}
-#start:not(.key)::before { content: '[ '; content: '[ ' / ''; }
-#start:not(.key)::after { content: ' ]'; content: ' ]' / ''; }
+/* On the start screen play is a .key as the others, only a little brighter: with the green of the name's line. */
+#start.first { font-weight: 700; }
+#start.first::before, #start.first::after { color: var(--monster); }
 .touch { display: none; }
 
 /* ---- Saving a video: a dialog, then the video itself in front, with a line below it. ---- */
 [hidden] { display: none !important; }
 #ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 12px; }
 #intro .key { pointer-events: auto; font-size: 14px; background: var(--ground); }
-/* The wish of the New Year's Edition, with a place for a name: only a dotted line, as on paper. The title
-   steps back for it; in its place the garden draws the new year once there is a name. */
-#greeting { font-size: clamp(18px, 2.6vw, 34px); line-height: 1.6; }
-#greeting > span { white-space: nowrap; }
-#cardName {
-  --length: 9;
-  width: calc(var(--length) * 1ch + 4px);
-  max-width: calc(100% - 2ch);
-  min-height: 44px;
-  padding: 0;
+/* The wish of the New Year's Edition, to the player. The title steps back for it; in its place the
+   garden draws the new year. */
+/* The name goes to the next line as a whole, and is only parted where even that is too narrow. */
+#card > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+#card:not([hidden]) ~ #ways { margin-top: 8px; }
+.greets #intro h1 { height: calc(var(--heading) - var(--intro) - var(--line) / 2 - var(--gift)); color: transparent; }
+.greets #intro #gift { margin: 0 auto; height: var(--gift); line-height: 24px; }
+/* The name of the player, a flag of the command below the title: the green line says that it can be typed. */
+#player { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
+#player label { flex: none; color: var(--quiet); }
+#playerName {
+  width: calc(15ch + 4px); /* the line is as long as the longest name there is */
+  min-width: 0;
+  height: 28px;
+  padding: 2px 0 0; /* as much as the line below, so that the letters stand level with the command */
   border: 0;
-  border-bottom: 2px dotted var(--quiet);
+  border-bottom: 2px dotted var(--monster);
   border-radius: 0;
   background: none;
   color: var(--ink);
   font: inherit;
-  text-align: center;
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-user-select: text;
   user-select: text;
 }
-#cardName::placeholder { color: var(--quiet); opacity: 1; }
-#cardName:placeholder-shown + .end { color: var(--quiet); }
-/* The line turns solid instead of a frame, which would be louder than the words. */
-#cardName:focus-visible { outline: 0; border-bottom: 2px solid var(--ink); }
-#card:not([hidden]) ~ #ways { margin-top: 8px; }
-#intro :is(#cardLink[aria-disabled='true'], #cardShare:disabled) { background: var(--ground); color: var(--quiet); cursor: not-allowed; }
-.greets #intro h1 { height: clamp(72px, 21vh, 190px); }
-.greets #intro h1 pre { visibility: hidden; }
-/* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
-#editions { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
-#editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
-#editions label::before { content: '[ ]'; content: '[ ]' / ''; white-space: pre; margin-right: 1ch; }
-#editions label:has(:checked) { color: var(--ink); }
-#editions label:has(:checked)::before { content: '[x]'; content: '[x]' / ''; }
-#editions label:has(:focus-visible) { outline: 2px solid var(--ink); }
-#editions input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#playerName::placeholder { color: var(--quiet); opacity: 1; }
+#playerName::selection { background: rgb(47 209 47 / .35); color: var(--ink); }
+/* The cursor blinks behind the name, until the browser's own one takes over: then the line is solid. It is
+   there instead of a frame, which would be louder than the words. */
+#playerName:focus-visible { outline: 0; }
+#player:has(.cursor[hidden]) #playerName { border-bottom-style: solid; }
+#player .cursor { --at: 3em; position: absolute; left: calc(6ch + var(--at) + 2px); margin: 0; pointer-events: none; }
+/* As at the command line: hollow while the keys go elsewhere. On a touch screen it blinks to be tapped. */
+@media (hover: hover) and (pointer: fine) {
+  #playerName:not(:focus) + .cursor { background: none; box-shadow: inset 0 0 0 1px var(--quiet); animation: none; }
+}
+/* The options, such as the editions, a choice of one: drawn as boxes to check. The real controls are there, unseen. */
+.choices { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
+.choices label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
+.choices label:not(.slider)::before { content: '[ ]'; content: '[ ]' / ''; white-space: pre; margin-right: 1ch; }
+.choices label:has(:checked) { color: var(--ink); }
+.choices label:has(:checked)::before { content: '[x]'; content: '[x]' / ''; }
+.choices label:has(:focus-visible) { outline: 2px solid var(--ink); }
+.choices label:not(.slider) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choices .slider { gap: 1ch; color: var(--ink); }
+/* As the seek bar: drawn with characters, with the real slider over it, unseen, for the keyboard and screen readers. */
+#volume { position: relative; display: flex; align-items: center; height: 44px; white-space: pre; cursor: pointer; touch-action: none; }
+#volume input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.slider output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) {
   #intro .key:hover { background: var(--ink); }
-  #editions label:hover { color: var(--ink); }
+  .choices label:hover { color: var(--ink); }
 }
 /* The opening of the song, over the garden. */
 #opening { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -328,8 +361,8 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #videoDialog [aria-invalid='true'] { border-color: #ff5a5a; }
 #videoDialog input { accent-color: var(--ink); }
 #videoDialog :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-#infoDialog h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
-#infoDialog :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
+:is(#infoDialog, #optionsDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
+:is(#infoDialog, #optionsDialog) :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
 #editionAbout { color: var(--quiet); }
 #infoDialog table { margin: 0 0 12px; border-collapse: collapse; }
 #infoDialog :is(th, td) { padding: 2px clamp(1ch, 2vw, 3ch) 2px 0; text-align: left; font-weight: 400; }
@@ -337,9 +370,10 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #videoHint { color: var(--quiet); }
 #videoStatus:empty { display: none; }
 .panel .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; }
-#videoLink { margin-right: auto; }
 #gifProgress { overflow: hidden; white-space: pre; }
 #gifPicture { display: block; max-width: 100%; max-height: calc(100dvh - 190px); margin: 0 auto 8px; }
+#videoLink, #back { margin-right: auto; }
+#optionsDialog .actions { margin-top: 12px; gap: 0 4px; } /* one line, also on a phone */
 #videoStart:disabled { color: var(--quiet); cursor: default; }
 @media (hover: none) and (pointer: coarse) {
   .touch { display: block; }
@@ -358,21 +392,23 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 :is(.playing, .resting).greets #intro { visibility: visible; opacity: 1; transform: none; }
 .greets #ways { transition: opacity 1.4s; }
 :is(.playing, .resting).greets #intro > :not(#card) { visibility: hidden; opacity: 0; }
-:is(.playing, .resting).greets #cardName { pointer-events: auto; }
 /* While somebody looks around after the song, the words step back and let the pointer through,
    unless the keyboard is on one of their buttons. */
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }
 .looking #intro:not(:has(:focus-visible)) :is(button, label, input, a) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
-/* The start screen is only the title and what starts it: the bar comes with the song. */
+/* The start screen is only the title and what starts it: the command line and the bar come with the song. Only the
+   `-` key opens the line there. */
+body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
 .fresh:not(.playing) footer.chrome { visibility: hidden; opacity: 0; }
 /* A tap must not press what cannot be seen. */
 .idle .chrome:not(:focus-within) * { pointer-events: none; }
 .idle #stage { cursor: none; }
 
-/* The score is in the middle: below the prompt where the two would meet. */
-@media (max-width: 1560px) {
+/* No room for the command line and the score side by side: the score goes below. */
+@media (max-width: 640px) {
   #score { top: 52px; }
+  .playing header:not(.open) { padding-right: var(--gutter); }
 }
 @media (max-width: 640px) {
   .chrome { gap: 10px; }
@@ -397,6 +433,16 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
   .prompt .user { display: flex; align-items: center; font-size: 0; }
   .prompt .user::after { content: '$'; font-size: 16px; }
 }
+/* The command does not fit on one line, so it goes on in the next one, as in a shell. */
+@media (max-width: 460px) {
+  #title:has(#player:not([hidden])) #subtitle { width: fit-content; margin: 8px auto; line-height: 28px; text-align: left; }
+  #subtitle:has(#player:not([hidden])) > span::after { content: ' \\'; content: ' \\' / ''; color: var(--quiet); }
+  #player:not([hidden]) { display: flex; margin-left: 4ch; }
+}
+/* The line above the wish becomes two. */
+@media (max-width: 510px) {
+  :root { --gift: 52px; }
+}
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {
   #elapsed { display: none; }
@@ -407,8 +453,12 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 }
 /* A phone on its side. */
 @media (max-height: 480px) {
-  #intro { top: 52px; max-height: calc(100dvh - 120px); }
-  #intro h1 { font-size: 7px; }
+  /* The buttons have to stay above the daisy, and on the end screen in view. */
+  :root { --heading: 44dvh; --line: 32px; --intro: 52px; --gift: 24px; }
+  body:not(.greets) #gift { display: none; }
+  #gift[hidden] ~ #ways { margin-top: 0; }
   /* The words lie over the garden here. */
+  /* But not over the new year, which the garden draws where the title was. */
+  .ended:not(.greets) #title :is(h1, #subtitle > span) { width: fit-content; margin-inline: auto; background: var(--ground); }
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
 }
