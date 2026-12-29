@@ -699,8 +699,8 @@ are there and at 3:01, marked `*` on the seek bar.
   after the song, where that zooms), type flags or tap them in the list, and press Return:
   `migrate elias2_1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
-  `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without
-  buttons. The line always shows what is on, also when it was chosen elsewhere; a switch that is
+  `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
+  the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays
   goes on. `play` does the same as `migrate`; `pause`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
   completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone

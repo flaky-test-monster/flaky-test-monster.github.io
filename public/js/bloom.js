@@ -3560,10 +3560,8 @@ function setMuted(on) {
   // Once the song goes through Web Audio, muting it there keeps it in the video.
   song.muted = muted && !sound.hasSong;
   sound.mute(muted);
-  $('mute').setAttribute('aria-pressed', muted);
   shell.set('mute', muted);
 }
-$('mute').addEventListener('click', () => setMuted(!muted));
 if (document.fullscreenEnabled) {
   $('full').addEventListener('click', () => {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -3688,7 +3686,7 @@ addEventListener('keydown', (event) => {
   if (event.key === 'p') toggle();
   else if (event.key === 'l') seekTo(placeInSong() + 5);
   else if (event.key === 'j') seekTo(placeInSong() - 5);
-  else if (event.key === 'm') $('mute').click();
+  else if (event.key === 'm') setMuted(!muted);
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
   else if (event.key === '-' && !film) {
     event.preventDefault(); // the line has the hyphens already
@@ -4136,15 +4134,10 @@ function hear(event) {
   if (navigator.userActivation?.isActive === false || ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
   sound.unlock();
   if (!hushed) return; // it may still be loading, and start silent later
-  // A tap or key on the mute button makes a click as well, which would mute the song right again.
-  const onMute = $('mute').contains(event.target);
-  if (onMute && event.type !== 'click') return;
   for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
   hushed = false;
   $('hear').hidden = true;
   song.muted = muted;
-  // Whoever goes for the mute button of a silent page wants to hear it.
-  if (onMute) event.stopPropagation();
 }
 // Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
 document.addEventListener('click', (event) => {
