@@ -404,6 +404,9 @@ const WON_TOP = 70;
 const BEST_KEY = 'bloom-best';
 /** Whether the characters glow, in the browser's storage. */
 const GLOW_KEY = 'bloom-glow';
+/** Where the browser keeps the name of the player, and who plays without one. */
+const PLAYER_KEY = 'bloom-player';
+const DEFAULT_PLAYER = 'human';
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
 
@@ -3442,6 +3445,8 @@ function playWith(flags) {
   if (flags.full && !document.fullscreenElement) $('full').click();
   return undefined;
 }
+/** Whether this is the installed app, which has no other way back to its menu than the prompt. */
+const INSTALLED = matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true;
 const shell = createShell({
   form: $('shell'),
   without: document.fullscreenEnabled ? [] : ['full'],
@@ -3456,6 +3461,27 @@ $('start').addEventListener('click', () => {
   if (shell.plays()) shell.run();
   else play();
   $('start').blur();
+});
+
+/** The name in the field on the start screen; an empty field is the default one. */
+const playerName = () => $('playerName').value.trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
+/** Puts the name of the player into the prompt. As in other terminals, it has no spaces there. */
+function showPlayer() {
+  $('user').textContent = playerName().replaceAll(' ', '-');
+  $('home').setAttribute('aria-label', `${$('home').textContent}, back to the ${INSTALLED ? 'start' : 'music'} page`);
+}
+try { $('playerName').value = localStorage.getItem(PLAYER_KEY) || DEFAULT_PLAYER; } catch { /* storage is switched off */ }
+showPlayer();
+$('playerName').addEventListener('input', () => {
+  showPlayer();
+  try { localStorage.setItem(PLAYER_KEY, playerName()); } catch { /* not kept */ }
+});
+// Selected as a whole, so that typing replaces the name.
+$('playerName').addEventListener('focus', () => $('playerName').select());
+$('playerName').addEventListener('blur', () => { $('playerName').value = playerName(); });
+$('player').addEventListener('submit', (event) => {
+  event.preventDefault();
+  $('start').click();
 });
 
 /** The words above the buttons: none on the start screen, after the song its wish. What the edition is about
@@ -3635,6 +3661,7 @@ function showChoices() {
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('key', ended > 0);
   $('return').hidden = !ended;
+  $('player').hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
@@ -3698,7 +3725,7 @@ addEventListener('keydown', (event) => {
     pointer.moved = clock; // the controls stay for a moment after Return
     return; // it has keys of its own
   }
-  if (event.target === $('cardName')) return; // letters, not shortcuts
+  if (event.target === $('cardName') || event.target === $('playerName')) return; // letters, not shortcuts
   const control = event.target.closest?.('button, a, input');
   if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
     event.preventDefault();
@@ -4093,11 +4120,8 @@ pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
 layout();
 requestAnimationFrame((now) => { lastFrame = now; frame(now); });
-// The installed app has no other way back to its menu; elsewhere the prompt leads to the music page.
-if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true) {
-  $('home').href = 'start.html';
-  $('home').setAttribute('aria-label', 'human@the-flaky-*-monster:~$, back to the start page');
-}
+// Elsewhere the prompt leads to the music page.
+if (INSTALLED) $('home').href = 'start.html';
 shell.focus();
 
 /**

@@ -256,6 +256,25 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #intro :is(#cardLink[aria-disabled='true'], #cardShare:disabled) { background: var(--ground); color: var(--quiet); cursor: not-allowed; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); }
 .greets #intro h1 pre { visibility: hidden; }
+/* The name of the player, on the start screen. */
+#player { display: flex; justify-content: center; align-items: center; gap: 1ch; margin: 0 0 16px; font-size: 16px; }
+#player label { color: var(--quiet); }
+#playerName {
+  width: calc(20ch + 26px); /* the longest name there is */
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--quiet);
+  border-radius: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#playerName:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
 /* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
 #editions { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
 #editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }

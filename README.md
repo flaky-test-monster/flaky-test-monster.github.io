@@ -579,8 +579,9 @@ and needs no backend.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-The start screen has only the title, play and “about”; the bar at the bottom comes with the song. “About” (also on the end
+The start screen has only the title, a field for the name of the player, play and “about”; the bar at the bottom comes with the song. “About” (also on the end
 screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
+The player is called `human` until another name is typed. The name shows in the prompt at the top, and only the browser remembers it.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
