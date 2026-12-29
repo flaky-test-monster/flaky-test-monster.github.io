@@ -73,6 +73,7 @@
       <button id="return" class="key" type="button" hidden>return to start</button>
       <a id="cardLink" class="key" role="link" aria-disabled="true" hidden>download image</a>
       <button id="cardShare" class="key" type="button" disabled hidden>share</button>
+      <button id="gif" class="key" type="button" aria-haspopup="dialog" hidden>animated GIF</button>
       <button id="info" class="key" type="button" aria-haspopup="dialog">about</button>
     </div>
   </main>
@@ -122,6 +123,19 @@
     </fieldset>
     <p id="editionAbout" role="status"></p>
     <form method="dialog" class="actions"><button class="key">close</button></form>
+  </dialog>
+
+  <!-- The GIF of the end screen, in which they walk on forever. -->
+  <dialog id="gifDialog" class="panel" aria-labelledby="gifTitle">
+    <h2 id="gifTitle" tabindex="-1" autofocus>Animated GIF</h2>
+    <p id="gifProgress" aria-hidden="true"></p>
+    <img id="gifPicture" alt="" hidden>
+    <p id="gifStatus" role="status"></p>
+    <p class="actions">
+      <button id="gifClose" class="key" type="button">close</button>
+      <button id="gifShare" class="key" type="button" hidden>share</button>
+      <a id="gifLink" class="key" hidden>download</a>
+    </p>
   </dialog>
 
   <dialog id="videoDialog" class="panel" aria-labelledby="videoTitle">

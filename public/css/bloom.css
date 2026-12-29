@@ -338,6 +338,8 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #videoStatus:empty { display: none; }
 .panel .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; }
 #videoLink { margin-right: auto; }
+#gifProgress { overflow: hidden; white-space: pre; }
+#gifPicture { display: block; max-width: 100%; max-height: calc(100dvh - 190px); margin: 0 auto 8px; }
 #videoStart:disabled { color: var(--quiet); cursor: default; }
 @media (hover: none) and (pointer: coarse) {
   .touch { display: block; }

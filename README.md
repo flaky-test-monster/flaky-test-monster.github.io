@@ -661,6 +661,12 @@ are there and at 3:01, marked `*` on the seek bar.
 - **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has one line of small links: “play again” and
   “return to start”, which goes back to the start screen, and in the
   New Year's Edition “download image” and “share”.
+- **Animated GIF:** “animated GIF” on the end screen makes a GIF in which the daisy, the deer and the Flaky Test Monster walk on
+  forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds, then a
+  dialog shows it, to download or, where the browser can share images, to hand to another app. It is 960 × 540, or
+  540 × 960 in an upright window, about 2 to 3 MB, always with hard characters, and keeps the view as you have turned it. The words
+  are those of the edition; in the New Year's Edition the year is in the sky, and the name is in it if one is entered. It is made in the browser and
+  sent nowhere unless you share it.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree
