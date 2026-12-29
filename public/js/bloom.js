@@ -593,8 +593,8 @@ const spark = {
 };
 let nextSpark = 0;
 
-/** The part of plant() with the flowers and the measures of the window. Flowers keep their state when only the size changes. */
-function plantFlowers() {
+/** Lays out the garden for the window. Flowers keep their state when only the size changes. */
+function plant() {
   const old = new Map(flowers.map((flower) => [flower.id, flower]));
   const count = Math.round(clamp(width / 500, 2, 3));
   size = clamp(Math.min(width / 900, height / 760), 0.62, 1.35);
@@ -632,11 +632,6 @@ function plantFlowers() {
       tipX: 0, tipY: 0, angle: 0,
     };
   }).sort((a, b) => a.depth - b.depth);
-}
-
-/** Lays out the garden for the window. */
-function plant() {
-  plantFlowers();
   blades = Array.from({ length: Math.round(width / 5) }, (_, i) => ({
     x: i * 5 + random(4), across: random(2.6, -2.6), tall: random(24, 6) * size * (0.7 + 0.3 * Math.sin(i * 0.09)), phase: random(TAU), shade: random(0.34, 0.14),
   }));
@@ -3664,25 +3659,44 @@ let leaveLoop = null; // gives the garden back to the page
 let gifRun = 0; // counts how often the dialog was opened: only the last one goes on
 const GIF_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Try again.';
 
+/** Keeps all that the frames of a GIF change in the garden. @returns {() => void} puts it back, so that the page goes on where it stood */
+function keepGarden() {
+  const kept = {
+    screen, width, height, blades, meadow, dust, stars, warpStars, flowers, friends, rockets, blossoms, lights, way, resized, size, ground, cellWidth, camera,
+    walk, walked, step, going, pace, distance, cadence, running, run, dance, warp, rush, swung, view, orbit, orbiting, spin, sky, novaX, colorful,
+  };
+  // These are changed in place, so they are copied.
+  const copies = [hero, gaze, pointer, strides].map((all) => [all, { ...all }]);
+  const levels = [...skyLevels];
+  const sparks = Object.entries(spark).map(([key, values]) => [key, values.slice()]);
+  return () => {
+    ({
+      screen, width, height, blades, meadow, dust, stars, warpStars, flowers, friends, rockets, blossoms, lights, way, resized, size, ground, cellWidth, camera,
+      walk, walked, step, going, pace, distance, cadence, running, run, dance, warp, rush, swung, view, orbit, orbiting, spin, sky, novaX, colorful,
+    } = kept);
+    for (const [all, copy] of copies) Object.assign(all, copy);
+    Object.assign(skyLevels, levels);
+    for (const [key, values] of sparks) spark[key].set(values);
+  };
+}
+
 /** Lays the garden out for the GIF, on a canvas of its own, with everything gone that does not repeat. */
 function enterLoop() {
   if (!gifStage) {
     const canvas = document.createElement('canvas');
     gifStage = { canvas, screen: createScreen(canvas), picture: document.createElement('canvas') };
   }
-  const page = { screen, width, height, blades, meadow, dust, stars, warpStars, friends, x: pointer.tx, y: pointer.ty, moved: pointer.moved };
+  const restore = keepGarden();
   const window = `${innerWidth} ${innerHeight}`;
   // Before anything is changed, so that the garden also comes back when a step below fails.
   leaveLoop = () => {
     leaveLoop = loop = null;
-    blossoms = [];
-    ({ screen, width, height, blades, meadow, dust, stars, warpStars, friends } = page);
-    pointer.x = pointer.tx = page.x;
-    pointer.y = pointer.ty = page.y;
-    pointer.moved = page.moved;
-    if (window === `${innerWidth} ${innerHeight}`) plantFlowers();
-    else layout();
+    restore();
+    if (window === `${innerWidth} ${innerHeight}`) return;
+    // The page did not follow the new size meanwhile.
+    layout();
     resized = true;
+    letThrough();
   };
   screen = gifStage.screen;
   ({ width, height } = GIF_SIZES[innerWidth > innerHeight ? 0 : 1]);
