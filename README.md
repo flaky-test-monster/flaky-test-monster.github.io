@@ -579,7 +579,8 @@ and needs no backend.
 The song (`elias2.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-“About the migration” on the start and the end screen (or `info` on the command line) tells that story.
+The start screen has only the title, play and “about”; the bar at the bottom comes with the song. “About” (also on the end
+screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
@@ -626,7 +627,7 @@ are there and at 3:01, marked `*` on the seek bar.
   how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
   louder it is. They stay in place until the view turns, and then move to the left with it.
-- **Editions:** the start screen has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
+- **Editions:** “about” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
 - **Links that start by themselves:** `bloom.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
   song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute` and `glow` are the switches of
@@ -658,7 +659,7 @@ are there and at 3:01, marked `*` on the seek bar.
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
 - **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has one line of small links: “play again” and
-  “return to start”, which goes back to the start screen with the title and the editions, and in the
+  “return to start”, which goes back to the start screen, and in the
   New Year's Edition “download image” and “share”.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
@@ -700,7 +701,7 @@ are there and at 3:01, marked `*` on the seek bar.
   and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow and video are only here, without
   buttons. The line always shows what is on, also when it was chosen elsewhere; a switch that is
-  taken out goes off, the edition stays until there is another, and the last one typed counts. Without `--from`, a song that plays
+  taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays
   goes on. `play` does the same as `migrate`; `pause`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
   completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
   plays.
@@ -717,7 +718,7 @@ are there and at 3:01, marked `*` on the seek bar.
   screen stays on while the song plays, where the browser allows it.
 - **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
-- Nothing starts by itself: choose the edition, then press play or Return.
+- Nothing starts by itself: press play or Return.
 - **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen
   readers get names for all of them, and read out the edition chosen and the score at the end.
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a

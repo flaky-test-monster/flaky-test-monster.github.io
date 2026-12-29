@@ -211,8 +211,7 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #intro h1 { margin: 0; font-size: clamp(6px, min(2.2vw, 2vh), 18px); }
 #intro pre { display: inline-block; margin: 0; text-align: left; font: 700 1em/1.15 var(--mono); }
 #intro p { margin: 20px 0; font-size: 16px; }
-#intro #gift { margin-bottom: 0; font-weight: 700; }
-#intro .hint { color: var(--quiet); font-size: 14px; }
+#intro #gift { text-wrap: balance; }
 #intro #message:empty { display: none; }
 /* The big button of the start screen. After the song it is a small link, a .key, as the others. */
 #start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
@@ -258,8 +257,8 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); }
 .greets #intro h1 pre { visibility: hidden; }
 /* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
-#editions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; margin: 0 0 16px; padding: 0; border: 0; font-size: 16px; }
-#editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding: 0 8px; pointer-events: auto; cursor: pointer; color: var(--quiet); background: var(--ground); }
+#editions { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
+#editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
 #editions label::before { content: '[ ]'; content: '[ ]' / ''; white-space: pre; margin-right: 1ch; }
 #editions label:has(:checked) { color: var(--ink); }
 #editions label:has(:checked)::before { content: '[x]'; content: '[x]' / ''; }
@@ -329,6 +328,9 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #videoDialog [aria-invalid='true'] { border-color: #ff5a5a; }
 #videoDialog input { accent-color: var(--ink); }
 #videoDialog :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#infoDialog h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
+#infoDialog :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
+#editionAbout { color: var(--quiet); }
 #infoDialog table { margin: 0 0 12px; border-collapse: collapse; }
 #infoDialog :is(th, td) { padding: 2px clamp(1ch, 2vw, 3ch) 2px 0; text-align: left; font-weight: 400; }
 #infoDialog :is(thead th, tbody th) { color: var(--quiet); }
@@ -360,6 +362,8 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }
 .looking #intro:not(:has(:focus-visible)) :is(button, label, input, a) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
+/* The start screen is only the title and what starts it: the bar comes with the song. */
+.fresh:not(.playing) footer.chrome { visibility: hidden; opacity: 0; }
 /* A tap must not press what cannot be seen. */
 .idle .chrome:not(:focus-within) * { pointer-events: none; }
 .idle #stage { cursor: none; }
@@ -369,8 +373,6 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
   #score { top: 52px; }
 }
 @media (max-width: 640px) {
-  /* One below the other, the boxes in line. */
-  #editions { flex-direction: column; width: fit-content; margin-inline: auto; }
   .chrome { gap: 10px; }
   /* The bar still shows how far the song is, and needs the room more. */
   #full, #total, #percent .word { display: none; }
@@ -407,6 +409,4 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
   #intro h1 { font-size: 7px; }
   /* The words lie over the garden here. */
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
-  #intro .hint { font-size: 13px; }
-  #editions { margin-bottom: 0; }
 }

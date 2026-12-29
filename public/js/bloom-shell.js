@@ -12,13 +12,13 @@ const PLAYS = ['migrate', 'upgrade', 'play'];
 const PLAY = `${PLAYS[0]} ${SONG}`;
 /**
  * The flags of migrate. value: what the list puts after a flag that needs one; edition: the last
- * one of those counts.
+ * one of those counts, and without any it is the usual one, which the line leaves out.
  */
 const FLAGS = {
   standard: { about: 'a giant starship to fight', edition: true },
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
-  newyear: { about: 'the next year, and big fireworks', edition: true },
+  newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
   from: { about: '2:31 is the warp, 3:01 the finale', value: '2:31' },
@@ -55,7 +55,7 @@ export function readFlags(words) {
     if (name === 'help') return { error: HELP };
     if (!Object.hasOwn(FLAGS, name)) return { error: `migrate: ${word}: no such flag. These are the ones there are:` };
     const { value, edition } = FLAGS[name];
-    // The line always has an edition, so one that is typed behind it takes its place.
+    // The line may have an edition already, so one that is typed behind it takes its place.
     if (edition) for (const other of EDITIONS) delete flags[other];
     const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
     if (!value) {
@@ -129,7 +129,7 @@ export function createShell({ form, without, play, pause, info, leave }) {
     input.style.setProperty('--length', input.value.length);
     const words = wordsOf(input.value);
     const flags = isPlay(words[0]) ? words.map(flagOf) : [];
-    const edition = flags.findLast((name) => EDITIONS.includes(name));
+    const edition = flags.findLast((name) => EDITIONS.includes(name)) ?? EDITIONS.find((name) => FLAGS[name].usual);
     for (const { name, key } of keys) key.setAttribute('aria-pressed', FLAGS[name].edition ? name === edition : flags.includes(name));
   }
 

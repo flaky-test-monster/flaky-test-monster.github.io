@@ -504,7 +504,7 @@ let dance = { on: 0, hop: 0, crouch: 0 }; // to the hits while they wait, see da
 let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
-/** The editions, by their name in the address, and what the start screen says about them. */
+/** The editions, by their name in the address, and what is said about them below the choice. */
 const EDITIONS = {
   standard: 'Shoot the big flowers in the bloom, and fight the giant Flaky Test Monster starship at the end of the road.',
   supernova: 'Shoot the big flowers in the bloom, and fly to the supernova at the end of the road.',
@@ -3314,6 +3314,8 @@ let slidTo = null;
 /** Draws the seek bar in characters, as the progress of a migration: [####*.....], with a flower where the fireworks peak. */
 function showPosition() {
   const place = slidTo ?? placeInSong();
+  // Before the song there is nothing to show yet.
+  document.body.classList.toggle('fresh', place === 0);
   const bar = $('bar');
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
@@ -3411,14 +3413,14 @@ showScore();
 
 /**
  * What `migrate` on the command line does. A switch whose flag is missing goes off, so that the line
- * says it all; only the edition stays, for there is always one. Without --from a song that plays just goes on.
+ * says it all; without the flag of an edition it is the default one. Without --from a song that plays just goes on.
  * @returns {string | undefined} what is wrong with the flags, if nothing was done
  */
 function playWith(flags) {
   const from = flags.from === undefined ? null : seconds(flags.from);
   if (from !== null && !(from < songLength())) return `migrate: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
   if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
-  setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? edition);
+  setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
   if (from !== null) seekTo(from);
@@ -3446,11 +3448,12 @@ $('start').addEventListener('click', () => {
   $('start').blur();
 });
 
-/** The words above the buttons: on the start screen what the edition is about, after the song only its
- *  wish. In the New Year's Edition that has a line of its own, with the place for a name. */
+/** The words above the buttons: none on the start screen, after the song its wish. What the edition is about
+ *  stands below the choice of it. In the New Year's Edition that has a line of its own, with the place for a name. */
 function showWords() {
   if (ended) $('message').textContent = edition === 'newyear' ? '' : wish();
-  else $('message').textContent = EDITIONS[edition];
+  else $('message').textContent = '';
+  $('editionAbout').textContent = EDITIONS[edition];
 }
 /** Shows a message on the start screen, and has screen readers read it out. */
 function say(text) {
@@ -3463,19 +3466,18 @@ $('info').addEventListener('click', () => $('infoDialog').showModal());
 $('return').addEventListener('click', (event) => {
   seekTo(0);
   showEdition();
-  $('news').textContent = EDITIONS[edition];
   $('intro').scrollTop = 0;
   // The button is gone now, so the keyboard goes on at the next one. detail is 0 for the keyboard.
   if (!event.detail) $('start').focus();
 });
 
-/** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
+/** The choice of the edition, in the dialog about it all. It is kept in the address, so it can be shared. */
 const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
   showWords();
   showCard();
-  for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition);
+  for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition && name !== DEFAULT_EDITION);
   letThrough();
   showPosition(); // the bar marks the fireworks of the edition
 }
@@ -3492,10 +3494,7 @@ function setEdition(name) {
 for (const choice of choices) {
   choice.addEventListener('change', () => {
     setEdition(choice.value);
-    $('news').textContent = EDITIONS[edition];
   });
-  // After a click the keys go back to the garden, so that space plays. detail is 0 for the keyboard.
-  choice.addEventListener('click', (event) => { if (event.detail) choice.blur(); });
   // Tab stops at every edition, space chooses it, Enter starts it, and the arrow keys go through them.
   choice.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || !song.paused) return;
@@ -3506,7 +3505,9 @@ for (const choice of choices) {
       next.click();
       event.preventDefault();
     } else if (event.key === 'Enter') {
+      event.preventDefault(); // or it would press the button that gets the focus back
       choice.click();
+      $('infoDialog').close();
       $('start').click();
     }
   });
@@ -3608,7 +3609,6 @@ function showChoices() {
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('key', ended > 0);
   $('return').hidden = !ended;
-  for (const part of document.querySelectorAll('#editions, #intro .hint')) part.hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
