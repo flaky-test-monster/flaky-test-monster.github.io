@@ -579,8 +579,8 @@ and needs no backend.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-The start screen has only the title, below it the command with the name of the player (`--for=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (also on the end
-screen, or `info` on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
+The start screen has only the title, below it the command with the name of the player (`--for=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (or `info`
+on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
 the glow, full screen, the sound and its volume, saving as a video, and the way back to the music page.
 The player is called `human` until another name is typed, right into that command, at the blinking cursor over the dotted green line, or with `--for=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
 When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts and as small as the daisy, each of its own shape and slant, and fade out as they jump over the daisy.
@@ -669,10 +669,9 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
-- **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has one line of small links: “play again” and
-  “return to start”, which goes back to the start screen, and in the
-  New Year's Edition “download image” and “share”.
-- **Animated GIF:** “animated GIF” on the end screen makes a GIF in which the daisy, the deer and the Flaky Test Monster walk on
+- **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has only three small links: “play again”,
+  “share”, and “return to start”, where the options and “about” are.
+- **Animated GIF:** “share” on the end screen makes a GIF in which the daisy, the deer and the Flaky Test Monster walk on
   forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds, then a
   dialog shows it, to download or, where the browser can share images, to hand to another app. It is 960 × 540, or
   540 × 960 in an upright window, about 2 to 3 MB, always with hard characters, and keeps the view as you have turned it. The words
@@ -706,8 +705,8 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   year: it comes closer, and its first two digits pass on the left and the last two on the right. The largest firework is in the middle of the sky at 3:42.
   The last words, in the song and on the end screen, are “Happy New Year!”.
   They are for the player, with the name from the start screen (“Happy New Year, human!”). After the song the new year
-  appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
-  Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
+  appears in the sky above, and “download image” in the dialog behind “share” saves that as an image (PNG, as large as the window).
+  The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only on the road behind the daisy when you look around after the song.
 - **Command line:** the prompt at the top works. It is not on the start screen, where the line below the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
   after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:

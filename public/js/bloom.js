@@ -3559,8 +3559,8 @@ function layout() {
 
 /** The wish of the New Year's Edition goes to the player: after the song the new year stands in the sky, and
  *  the picture of that can be downloaded. The name stays in the page. name: empty while the wish is not there;
- *  wanted: what the next frame is for, 'download' or 'share', or empty. */
-const card = { name: '', wanted: '' };
+ *  wanted: whether the next frame is for it. */
+const card = { name: '', wanted: false };
 /** A name as a part of the name of a file. */
 const fileWord = (name) => name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card';
 const cardWords = () => `Happy New Year, ${card.name}!`;
@@ -3571,47 +3571,30 @@ const greets = () => edition === 'newyear'
   && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
 
 /** Whether the browser can hand an image to other apps; not all can, and none without https. */
-const canShareImage = (type) => {
+const canShareGif = () => {
   try {
-    return navigator.canShare({ files: [new File([''], `image.${type}`, { type: `image/${type}` })] });
+    return navigator.canShare({ files: [new File([''], 'image.gif', { type: 'image/gif' })] });
   } catch {
     return false;
   }
 };
-const SHARES_IMAGES = canShareImage('png');
 
-/** Shows the wish to the player where it belongs, and after the song what can be done with the picture. */
+/** Shows the wish to the player where it belongs, and hides the field for the name there. */
 function showCard() {
   const offered = greets();
   card.name = offered ? playerName() : '';
   if (offered) $('cardName').textContent = card.name;
   $('card').hidden = !offered;
-  // The name is for the start screen, the line about the song for the end screen. They change with the wish
-  // already, so that it stays in its place when the song is over.
-  const ends = offered || ended > 0;
-  $('player').hidden = ends;
-  $('gift').hidden = !ends;
+  // The name is for the start screen. It goes with the wish already, so that that stays in its place when the song is over.
+  $('player').hidden = offered || ended > 0;
   document.body.classList.toggle('greets', offered);
-  $('cardSave').hidden = !(offered && ended);
-  $('cardShare').hidden = $('cardSave').hidden || !SHARES_IMAGES;
   letThrough();
 }
 
-/** Opens the share menu of the device with the picture. */
-async function shareCard(blob, file, words) {
-  try {
-    await navigator.share({ files: [new File([blob], file, { type: 'image/png' })], text: words });
-  } catch (error) {
-    // Closing the menu again is no failure.
-    if (error.name !== 'AbortError') $('message').textContent = $('news').textContent = 'The image could not be shared. Download it instead.';
-  }
-}
-
-/** Downloads or shares the garden with the words over it. It has to come right after the garden was drawn: its
+/** Downloads the garden with the words over it. It has to come right after the garden was drawn: its
  *  canvas is empty later on. */
 function saveCard() {
-  const { wanted } = card;
-  card.wanted = '';
+  card.wanted = false;
   if (!card.name) return;
   const words = cardWords();
   const picture = document.createElement('canvas');
@@ -3629,11 +3612,7 @@ function saveCard() {
   const file = `happy-new-year-${newYear.join('')}-${fileWord(card.name)}.png`;
   picture.toBlob((blob) => {
     if (!blob) {
-      $('news').textContent = 'The image could not be saved. Try again.';
-      return;
-    }
-    if (wanted === 'share') {
-      shareCard(blob, file, words);
+      $('gifStatus').textContent = 'The image could not be saved. Try again.';
       return;
     }
     const link = document.createElement('a');
@@ -3642,12 +3621,11 @@ function saveCard() {
     link.click();
     // Not at once: some browsers only begin to read it after the click.
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    $('news').textContent = `${file} is in your downloads.`;
+    $('gifStatus').textContent = `${file} is in your downloads.`;
   }, 'image/png');
 }
 
-$('cardSave').addEventListener('click', () => { card.wanted = 'download'; });
-$('cardShare').addEventListener('click', () => { card.wanted = 'share'; });
+$('cardSave').addEventListener('click', () => { card.wanted = true; });
 
 // ---------------------------------------------------------------- a GIF of the end screen
 
@@ -3760,7 +3738,7 @@ function showGifProgress(done) {
 async function makeGif() {
   const dialog = $('gifDialog');
   const run = ++gifRun;
-  $('gifPicture').hidden = $('gifLink').hidden = $('gifShare').hidden = true;
+  $('gifPicture').hidden = $('gifLink').hidden = $('gifShare').hidden = $('cardSave').hidden = true;
   $('gifProgress').hidden = false;
   showGifProgress(0);
   $('gifStatus').textContent = 'Making the GIF…';
@@ -3808,7 +3786,8 @@ async function makeGif() {
   $('gifLink').download = file;
   $('gifProgress').hidden = true;
   $('gifPicture').hidden = $('gifLink').hidden = false;
-  $('gifShare').hidden = !canShareImage('gif');
+  $('gifShare').hidden = !canShareGif();
+  $('cardSave').hidden = !card.name;
   $('gifStatus').textContent = `It goes on forever: ${(gifFile.size / 1e6).toFixed(1)} MB.`;
 }
 
@@ -4272,8 +4251,8 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** After the song there is only a line of small links: again, back to the start screen with its options,
- *  and what showCard() adds for the picture. */
+/** After the song there is only a line of small links: again, share (see makeGif()), and back to the start screen,
+ *  which has the options and what it is about. */
 let menuTimer = 0;
 function showChoices() {
   clearTimeout(menuTimer);
@@ -4283,7 +4262,7 @@ function showChoices() {
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('first', !ended);
   $('return').hidden = $('gif').hidden = !ended;
-  $('options').hidden = ended > 0;
+  $('options').hidden = $('info').hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
