@@ -64,11 +64,11 @@ const YEAR_TURN = 368;
 const YEAR_TENSE = 8;
 /** Until then the old year is what there is to shoot at, like the starship in the standard edition.
  *  from: when it has come into view (2:03); from there to the beat to the little flower alone hits it once a
- *  beat, and whoever steers can go on until the turn. EARLY says how much color that brings. enough: the
- *  hits that win the points for it. In the last beats before the turn the rest of the color comes by itself. */
+ *  beat, and whoever steers can go on until the turn. EARLY says how much of the smoke that clears. enough: the
+ *  hits that win the points for it. In the last beats before the turn the rest of the smoke goes by itself. */
 const YEAR_FIGHT = { from: 250, to: 336, enough: 40 };
-/** Before the finale every hit brings color to what stands at the end of the road, but less and less of
- *  it: the most of all its color they can come close to, and after how many hits about two thirds of
+/** Before the finale every hit does something to what stands at the end of the road, but less and less:
+ *  the starship gets color and the old year loses smoke. The most of it they can come close to, and after how many hits about two thirds of
  *  that are there. So it is worth shooting at all the time, and never full before the finale. */
 const EARLY = { most: 0.85, hits: 45 };
 const earlyColor = (hits) => EARLY.most * (1 - Math.exp(-hits / EARLY.hits));
@@ -77,9 +77,18 @@ const earlyColor = (hits) => EARLY.most * (1 - Math.exp(-hits / EARLY.hits));
 const YEAR_BARRAGE = [[360, 1], [364, 2], [366, 4], [367, 8], [367.6, 0]];
 /** The bar stays this far from the top, where the score is (px). */
 const YEAR_BAR_TOP = 84;
-/** The more it was hit, the more of it is in color. A digit is made of pieces about this long, as a
+/** The old year smokes from the start, less and less the more it is hit, and takes only a little color:
+ *  so much of it at most, because the rest is for the new one. A digit is made of pieces about this long, as a
  *  part of its height, that are filled one after the other. */
+const YEAR_COLOR = 0.25;
 const YEAR_PIECE = 0.17;
+/** The puffs of smoke over each digit: how many, how high they rise as a part of the digit, how
+ *  large they are at first and at the end, and how many times per second each of them rises;
+ *  bits: the specks between them per second, from all digits. */
+const YEAR_SMOKE = { many: 8, rises: 1.15, size: [0.07, 0.22], often: 0.35, bits: 200 };
+/** The new year is all lights: how long a band of color is, in digits, how fast the bands run through it (per
+ *  second), the sparks that fly off it on every beat, and for how many beats after the turn fireworks go up beside it. */
+const YEAR_SHOW = { bands: 0.22, runs: 0.22, sparks: 36, fireworks: 8 };
 /** While they dance, a little color comes in on these beats (from 2:14 on, two bars apart), each
  *  time by one step (see WORLD), and one digit jumps. The old year itself stays white until it is shot at. */
 const YEAR_COLORS = [272, 280, 288, 296];
@@ -266,7 +275,7 @@ const DIGITS = [
 ];
 /** What brings color into the world, as parts of all of it: the flowers that were filled (full: so many
  *  are enough), the song, and what stands at the end of the road, see worldColor(). */
-const WORLD = { flowers: 0.2, song: 0.3, boss: 0.5, full: 20 };
+const WORLD = { flowers: 0.2, song: 0.3, boss: 0.5, full: 10 };
 /** The color of the song, as [seconds, amount]; in the New Year's Eve edition it is YEAR_COLORS. */
 const SONG_COLORS = [[106, 0], [148, 1]];
 /** The same for the end of the road where there is nothing to shoot at. */
@@ -357,7 +366,7 @@ const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [166.7, 1
 const FOE_SCALE = 0.72;
 const FOE_LIGHT = [0.95, 1];
 const FOE_WALK = 45;
-const FOE_GAP = [4.5, 8];
+const FOE_GAP = [10, 16];
 const FOE_SIGHT = 2600;
 /** How high their blooms are above that of the little flower, as parts of its jump: always too
  *  high to hit from the ground. */
@@ -533,7 +542,7 @@ const EDITIONS = {
   standard: 'Shoot color into the big flowers, and fill the giant Flaky Test Monster starship at the end of the road with it.',
   supernova: 'Shoot color into the big flowers, and fly to the supernova at the end of the road.',
   christmas: 'Shoot color into the big flowers, and run to the tree at the end of the road.',
-  newyear: 'Shoot color into the big flowers and the old year, until it turns into the new one, and stay for the fireworks at the end.',
+  newyear: 'Shoot color into the big flowers, clear the smoke off the old year until it turns into the new one, and stay for the fireworks at the end.',
 };
 const DEFAULT_EDITION = 'newyear';
 /** The last words of an edition. */
@@ -568,7 +577,7 @@ let nextSpark = 0;
 /** Lays out the garden for the window. Flowers keep their state when only the size changes. */
 function plant() {
   const old = new Map(flowers.map((flower) => [flower.id, flower]));
-  const count = Math.round(clamp(width / 400, 2, 4));
+  const count = Math.round(clamp(width / 500, 2, 3));
   size = clamp(Math.min(width / 900, height / 760), 0.62, 1.35);
   ground = height - GROUND_HEIGHT;
   cellWidth = CELL * size * pace;
@@ -1477,7 +1486,7 @@ function drawShots() {
   }
 }
 
-/** The shots that bring the old year the last of its color, see YEAR_BARRAGE. */
+/** The shots that clear the last smoke off the old year, see YEAR_BARRAGE. */
 function fireBarrage() {
   if (song.paused) return; // somebody may move through the song meanwhile, and that must not hit anything
   const beat = beatAhead();
@@ -2082,7 +2091,7 @@ function move(dt, music) {
 function worldColor() {
   const now = sceneTime();
   const byRoad = () => {
-    if (edition === 'newyear') return beatAt(now) >= YEAR_TURN ? 1 : 1 - yearLeft();
+    if (edition === 'newyear') return beatAt(now) >= YEAR_TURN ? 1 : yearFilled();
     return edition === 'standard' && monster && !REDUCED.matches ? shipFilled() : along(ROAD_COLORS, now);
   };
   const bySong = edition === 'newyear' ? YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) / YEAR_COLORS.length : along(SONG_COLORS, now);
@@ -2532,11 +2541,11 @@ const foeYear = {
 const isYearFought = (beat = beatAt(time)) => edition === 'newyear' && !ended && view > 0.01 && beat >= YEAR_FIGHT.from && beat < YEAR_TURN;
 /** Not while the camera goes round and looks away from it. */
 const isYearInReach = (beat) => isYearFought(beat) && Math.abs(novaX - width / 2) < width / 2;
-/** How much of it is still without color, 0 to 1. Whatever that is, it is gone at the turn. */
+/** How much of its smoke is left, 0 to 1. Whatever that is, it is gone at the turn. */
 const yearLeft = () => (1 - earlyColor(foeYear.hits)) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
 /** Its digits in pieces, in a box from 0 to 1 like DIGITS. at: how soon a piece gets its color, 0 to 1:
  *  in a mixed order, but every digit gets it as fast as the others. */
-const yearPieces = oldYear.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1, y1, x2, y2], c) => {
+const piecesOf = (year) => year.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1, y1, x2, y2], c) => {
   const long = Math.hypot((x1 - x0) * DIGIT_WIDE, y1 - y0) + Math.hypot((x2 - x1) * DIGIT_WIDE, y2 - y1);
   const count = Math.max(1, Math.round(long / YEAR_PIECE));
   /** The point of the curve for two places on it: the bend between them, or the place itself. */
@@ -2546,7 +2555,12 @@ const yearPieces = oldYear.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1,
     return { key: `${i} ${c} ${k}`, first: k === 0, at: chance(c * 10 + k, i + 80), curve: [...point(s, s), ...point(s, e), ...point(e, e)] };
   });
 }).map((piece, _, all) => ({ ...piece, at: (all.filter(({ at }) => at < piece.at).length + 0.5) / all.length })));
-const isFilled = (piece) => piece.at < 1 - yearLeft();
+const yearPieces = piecesOf(oldYear);
+const newPieces = piecesOf(newYear);
+const yearFilled = () => (1 - yearLeft()) * YEAR_COLOR;
+const isFilled = (piece) => piece.at < yearFilled();
+/** How much it smokes, 0 to 1. */
+const yearSmokes = () => (edition === 'newyear' && beatAt(sceneTime()) < YEAR_TURN ? yearLeft() : 0);
 
 /** After a jump in the song, it is as if the little flower had fought alone until there, as in resetShip(). */
 function resetYear() {
@@ -2598,6 +2612,13 @@ function moveYear(dt) {
   }
   foeYear.bolts = foeYear.bolts.filter((bolt) => bolt.age < BOLT.seconds);
   fillPieces();
+  // Specks of smoke between the puffs.
+  const { tall } = yearOnRoad();
+  const many = yearSmokes() * YEAR_SMOKE.bits * dt;
+  for (let i = Math.floor(many + Math.random()); i > 0 && many; i--) {
+    const [x, y] = yearPoint({ digit: Math.floor(random(oldYear.length)), part: random() });
+    addSpark(x + random(12, -12) * size, y - tall * random(0.45, 0.2), random(50, -20) * size, random(-30, -80) * size, random(2.6, 1.2), WHITE, 0.6, -25, random(0.5, 0.25), 1);
+  }
 }
 
 /** Lets the pieces that get their color sparkle. */
@@ -2619,6 +2640,26 @@ function fillPieces() {
   });
 }
 
+/** Gray puffs that rise from a digit, grow, drift and thin out. x is its middle, top its upper edge. */
+function drawSmoke(i, x, top, tall, smokes) {
+  for (let k = 0; k < YEAR_SMOKE.many; k++) {
+    if (chance(k, i + 40) > smokes) continue;
+    const p = (time * YEAR_SMOKE.often * mix(0.8, 1.2, chance(k, i + 50)) + chance(k, i + 60)) % 1;
+    const round = tall * mix(...YEAR_SMOKE.size, p);
+    const px = x + (chance(k, i + 70) - 0.5) * tall * 0.5 + Math.sin(p * 5 + k * 2) * tall * 0.1 * p + p * tall * 0.15;
+    const py = top + tall * 0.1 - p * tall * YEAR_SMOKE.rises;
+    const light = 1.5 * smooth(smokes * 1.6) * smooth(p * 5) * (1 - p) ** 0.7;
+    // Lobes around the middle, as a cloud is drawn, that slowly turn.
+    for (let lobe = 0; lobe < 6; lobe++) {
+      const [a, b, c] = [0, 0.5, 1].map((part) => ((lobe + part) / 6) * TAU + time * 0.4 + k);
+      stroke(px + Math.cos(a) * round, py + Math.sin(a) * round * 0.8, px + Math.cos(b) * round * 1.7, py + Math.sin(b) * round * 1.36,
+        px + Math.cos(c) * round, py + Math.sin(c) * round * 0.8, [0.55, 0.55, 0.55], light);
+      // And a second line further in, so that it is not only an outline.
+      stroke(px, py, px + Math.cos(a) * round * 0.4, py + Math.sin(a) * round * 0.3, px + Math.cos(b) * round * 0.8, py + Math.sin(b) * round * 0.65, [0.4, 0.4, 0.4], light);
+    }
+  }
+}
+
 /** How close the turn of the year is, 0 to 1. */
 const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
 
@@ -2627,10 +2668,10 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
  * the finale (YEAR_TURN), the next one from then on. Each digit grows from the horizon with its part of the
  * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
  * one lit with each beat. The old year is white at first, and one digit after the other
- * jumps as the song brings a little color (YEAR_COLORS). The new one has a color for each digit, and in the end
+ * jumps as the song brings a little color (YEAR_COLORS). Bands of color run through the new one (YEAR_SHOW), and in the end
  * the little flower runs through it (YEAR_PASS). The old year
- * is there to be filled with color: with every hit more of its pieces have it, and the bar over it shows
- * how much. Before the turn it is hit on every beat and shakes, and the rest of the color comes; on the beat it
+ * is there to be filled with color: it smokes, less with every hit, and a few of its pieces get color. The bar over it shows
+ * how much of the smoke is gone. Before the turn it is hit on every beat and shakes, and the last smoke goes; on the beat it
  * bursts into light, and the new one jumps out.
  */
 function drawYear(music) {
@@ -2644,6 +2685,7 @@ function drawYear(music) {
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
   const tension = tensionAt(turned);
+  const smokes = yearSmokes();
   const flash = turned < 0 ? foeYear.flash * 0.5 : Math.exp(-turned * 0.9);
   yearPlaces(x, tall, YEAR_ROAD.open, turned < 0 ? oldYear : newYear).forEach(({ digit, wide, left }, i) => {
     const heard = skyLevels.slice(Math.floor(i * perDigit), Math.floor((i + 1) * perDigit));
@@ -2655,7 +2697,7 @@ function drawYear(music) {
       grown = (1 + 0.3 * tension * Math.exp(-(turned - Math.floor(turned)) * 5)) * (1 - 0.95 * smooth(turned * 2 + 1));
       shake = Math.sin(time * 75) * tall * 0.035 * tension ** 2;
     } else {
-      grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
+      grown = 1 + 1.4 * Math.exp(-turned * 4) * Math.cos(turned * 5);
     }
     const pop = yearColor(i) * Math.exp(-(beatAt(sceneTime()) - YEAR_COLORS[i]) * 1.5);
     grown *= 1 + 0.35 * pop;
@@ -2667,28 +2709,29 @@ function drawYear(music) {
     const tint = own.map((value) => mix(1, value, 0.85 * (1 - flash * 0.8)));
     const light = mix(0.5, 1, loud) * (1 + tension) * (1 + flash + pop);
     const thick = Math.max(2.5, tall * 0.022);
-    const whole = DIGITS[digit].map((curve) => ({ curve, first: true }));
     let bulbs = 0;
-    for (const piece of turned < 0 ? yearPieces[i] : whole) {
+    for (const piece of (turned < 0 ? yearPieces : newPieces)[i]) {
       const k = piece.first ? bulbs++ : bulbs;
       const colored = turned >= 0 || isFilled(piece);
+      const rgb = turned < 0 ? tint : fullColor((i + piece.curve[2]) * YEAR_SHOW.bands + piece.curve[3] * 0.12 - clock * YEAR_SHOW.runs);
       const [x0, y0, x1, y1, x2, y2] = piece.curve;
       const [a, b, c] = [[x0, y0], [x1, y1], [x2, y2]].map(([px, py]) => place(from + px * across, top + py * down));
       if (!a || !b || !c) continue;
       if (Math.max(a.x, b.x, c.x) < -thick * a.s || Math.min(a.x, b.x, c.x) > width + thick * a.s) continue;
-      drawBold([a.x, a.y, b.x, b.y, c.x, c.y], thick * a.s, colored ? tint : [1, 1, 1], light, colored ? tint.map((value) => mix(1, value, 0.7)) : [1, 1, 1]);
+      drawBold([a.x, a.y, b.x, b.y, c.x, c.y], thick * a.s, colored ? rgb : [1, 1, 1], light, colored ? rgb.map((value) => mix(1, value, 0.7)) : [1, 1, 1]);
       if (!piece.first) continue;
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
       const round = thick * 2 * a.s;
       for (const dy of [-0.6, 0, 0.6]) stroke(a.x - round, a.y + dy * round, a.x, a.y + dy * round, a.x + round, a.y + dy * round, colored ? YELLOW : [1, 1, 1], lit);
     }
+    if (smokes) drawSmoke(i, left + wide / 2, foot - high, tall, smokes);
   });
   if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), 1 - yearLeft());
   if (!onTheWay) drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2);
-  // The turn itself sends out three strong rings, half a beat apart.
-  for (let i = 0; i < 3 && turned >= 0; i++) {
+  // The turn itself sends out strong rings, half a beat apart.
+  for (let i = 0; i < 8 && turned >= 0; i++) {
     const p = (turned - i / 2) / 3;
-    if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i], 1.1 * (1 - p) ** 1.5);
+    if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i % WARM.length], 1.1 * (1 - p) ** 1.5);
   }
 }
 
@@ -2748,6 +2791,22 @@ function turnYear(index) {
   if (turned >= -YEAR_TENSE && turned < 0) shatterYear(0.04 + 0.12 * tensionAt(turned));
   // After a jump into the middle of the beat it is too late.
   else if (turned === 0 && time - BEATS[index] < 0.3) explodeYear();
+  else if (turned > 0 && index < YEAR_PASS.beat - YEAR_PASS.takes) shineYear(turned);
+}
+
+/** The new year on a beat: sparks fly off it in all colors, and at first fireworks go up beside it. */
+function shineYear(turned) {
+  const { x, foot, tall } = yearOnRoad();
+  yearPlaces(x, tall, YEAR_ROAD.open).forEach(({ digit, wide, left }, i) => {
+    for (const [atX, atY] of digitPoints(digit, left, foot - tall, wide, tall, YEAR_SHOW.sparks)) {
+      addSpark(atX, atY, random(170, -170) * size, random(40, -240) * size, random(1.2, 0.5), PAINT + i * YEAR_SHOW.bands + random(0.2), 1.6, 160, random(1.6, 0.8), 1);
+    }
+  });
+  if (turned > YEAR_SHOW.fireworks) return;
+  const side = turned % 2 ? 1 : -1;
+  const away = random(2.4, 1.6);
+  burst({ target: { x: clamp(x + side * away * tall, width * 0.06, width * 0.94), y: Math.max(height * 0.1, foot - random(1.7, 0.8) * tall) },
+    kind: turned % 5, petals: 8, power: 0.6, hue: PAINT + turned * 0.17, angle: turned });
 }
 
 /** The points for the old year, once in a game and only for hits that were made in it: after a jump
@@ -2763,8 +2822,8 @@ function explodeYear() {
   shatterYear(1);
   const { x, foot, tall } = yearOnRoad();
   // Around the digits, so that the new ones can be read at once.
-  for (const [i, [across, up]] of [[-2.1, 0.9], [-1, 1.5], [1, 1.5], [2.1, 0.9]].entries()) {
-    burst({ target: { x: x + across * tall, y: foot - up * tall }, kind: i, petals: 8, power: 0.5, hue: PAINT + i * 0.13, angle: i });
+  for (const [i, [across, up]] of [[-2.1, 0.9], [-1, 1.5], [1, 1.5], [2.1, 0.9], [-2.6, 1.7], [2.6, 1.7], [0, 1.9]].entries()) {
+    burst({ target: { x: x + across * tall, y: foot - up * tall }, kind: i, petals: 8, power: 0.65, hue: PAINT + i * 0.13, angle: i });
   }
 }
 

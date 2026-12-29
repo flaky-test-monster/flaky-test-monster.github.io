@@ -591,8 +591,8 @@ of the road, and with all of it the whole garden turns from black and white into
 background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek bar.
 
 - **From black and white to color:** only the daisy's yellow heart and the color it shoots
-  are there from the start. The flowers it fills bring a fifth of the color into the world (20 of them are enough), the song a part between 1:46 and 2:28 (in the
-  New Year's Edition in four steps from 2:14 on), and the starship or the old year half of it, the more it is filled. In the
+  are there from the start. The flowers it fills bring a fifth of the color into the world (10 of them are enough), the song a part between 1:46 and 2:28 (in the
+  New Year's Edition in four steps from 2:14 on), and the starship half of it, the more it is filled; in the New Year's Edition nearly all of that half comes with the new year. In the
   other two editions, and with reduced motion, the song brings that half too. The forest at the end is always in full color.
   After a skip in the song it is as if the daisy had played alone until there.
 
@@ -683,13 +683,13 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **New Year's Edition:** it puts the year there, in lights: the old one until
   3:02, then the next one (in January the one that has just begun). From 2:14 on a little color comes
   in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until 2:03. From then on it
-  is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and piece by piece it gets its color. The bar over it shows
-  how much it has. Every hit brings a little less color than the one before, up to 85% at most: only the turn at 3:02 makes it full. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
+  is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and it takes only a little color, a quarter of it at most. It smokes from the start, and with every hit less. The bar over it shows
+  how much of the smoke is gone. Every hit clears a little less than the one before, up to 85% at most; the rest goes right before the turn at 3:02. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
   in view. In the last eight beats before 3:02 it is hit on every beat and
-  shakes, with drums and a rush of air, and the rest of the color comes. The daisy, whoever steers it, fires at it by itself
+  shakes, with drums and a rush of air, and the last smoke goes. The daisy, whoever steers it, fires at it by itself
   meanwhile, faster and faster. When the beat is back it
   bursts into light and color with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
-  but the 1000 points for it need 40 hits in this game; what is filled after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
+  but the 1000 points for it need 40 hits in this game; what is cleared after a skip in the song does not count. The new year is all lights: bands of color run through its digits, sparks fly off it on every beat, rings of light go out and fireworks burst beside it for two bars. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
   year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.
