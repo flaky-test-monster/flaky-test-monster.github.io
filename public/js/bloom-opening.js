@@ -19,18 +19,8 @@ export const WISH_STARTS = WISH[0];
  *  higher up: by then the daisy is tall. */
 const OPENING_UP = [0.38, 0.34];
 const WISH_UP = [0.2, 0.2];
-/** The title, in letters made of characters. */
-export const TITLE_ART = `
-                _                 _
-          _ __ (_) __ _ _ _  __ _| |_  ___
-         | '  \\| |/ _\` | '_|/ _\` |  _|/ -_)
-         |_|_|_|_|\\__, |_|  \\__,_|\\__|\\___|
-                  |___/
-      _  _            ___     _                 ____
- ___ | |(_) __ _  ___|_  )   / |    _ __  _ __ |__ /
-/ -_)| || |/ _\` |(_-< / /    | | _ | '  \\| '_ \\ |_ \\
-\\___||_||_|\\__,_|/__//___|   |_|(_)|_|_|_| .__/|___/
-                                         |_|`.slice(1);
+/** The title, in plain letters as on the start screen. */
+export const TITLE = 'migrate elias2 1.mp3';
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
@@ -53,8 +43,8 @@ export const scoreAfter = (at) => clamp((at - OPENING_ENDS) / FADES);
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ width: number, height: number }} size of the picture, in the units of ctx
  * @param {number} at the time in the opening, in seconds
- * @param {{ title: string, font: string, shade?: boolean, still?: boolean }} options title is
- *   ASCII art; shade darkens what is behind; still leaves out the movement
+ * @param {{ title: string, font: string, shade?: boolean, still?: boolean }} options
+ *   shade darkens what is behind; still leaves out the movement
  */
 export function drawOpening(ctx, size, at, { title, ...look }) {
   drawCard(ctx, size, at, OPENING.studio, { words: STUDIO, ...look });
@@ -114,7 +104,7 @@ function drawCard(ctx, { width, height }, at, span, { words, title, font, up = O
   ctx.translate(width / 2, height * up[upright]);
   ctx.scale(grown, grown);
   ctx.textBaseline = 'alphabetic';
-  if (title) drawTitle(ctx, title.split('\n'), width * TITLE_WIDE[upright], font);
+  if (title) drawTitle(ctx, title, width * TITLE_WIDE[upright], font);
   else drawLine(ctx, words, width * STUDIO_WIDE[upright], font);
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -134,12 +124,12 @@ function drawLine(ctx, text, wide, font) {
   });
 }
 
-/** The ASCII art, wide pixels wide, in the middle. */
-function drawTitle(ctx, lines, wide, font) {
-  ctx.textAlign = 'left';
+/** The title, wide pixels wide, in the middle. */
+function drawTitle(ctx, title, wide, font) {
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#fff';
-  ctx.font = `700 10px ${font}`;
-  const px = (10 * wide) / Math.max(...lines.map((line) => ctx.measureText(line).width));
-  ctx.font = `700 ${px}px ${font}`;
-  lines.forEach((line, i) => ctx.fillText(line, -wide / 2, (i + 1 - lines.length / 2) * px * 1.15));
+  ctx.font = `400 10px ${font}`;
+  const px = (10 * wide) / ctx.measureText(title).width;
+  ctx.font = `400 ${px}px ${font}`;
+  ctx.fillText(title, 0, px * 0.35);
 }

@@ -51,7 +51,7 @@ export class Picture {
    * @param {HTMLCanvasElement} canvas what is recorded
    * @param {HTMLCanvasElement} stage the garden's own canvas
    * @param {{ format: keyof FORMATS, title: string, wish: string, score: boolean, font: string, start: number,
-   *   length: number }} options title is ASCII art, or empty for no opening and no wish; wish is what the
+   *   length: number }} options title is empty for no opening and no wish; wish is what the
    *   edition ends with, empty for nothing; start and length are those of the part of the song, in seconds
    */
   constructor(canvas, stage, { format, title, wish, score, font, start, length }) {

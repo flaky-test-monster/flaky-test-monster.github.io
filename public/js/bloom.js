@@ -23,7 +23,7 @@
 import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
-import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE_ART, WISH_STARTS, wishAt } from './bloom-opening.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './bloom-opening.js';
 import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
 
@@ -3184,7 +3184,7 @@ function showOpening() {
     const size = { width: innerWidth, height: innerHeight };
     const look = { font: pageFont, still: REDUCED.matches };
     if (on) {
-      drawOpening(openingContext, size, now, { title: TITLE_ART, ...look });
+      drawOpening(openingContext, size, now, { title: TITLE, ...look });
       // The wish to the player is on the page, see showCard().
       if (!greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
@@ -3992,7 +3992,7 @@ async function startFilm() {
   showVolume();
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
-    title: title.checked ? TITLE_ART : '', wish: wish(),
+    title: title.checked ? TITLE : '', wish: wish(),
     start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));
