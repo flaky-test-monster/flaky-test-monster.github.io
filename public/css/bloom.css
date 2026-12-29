@@ -226,34 +226,11 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 [hidden] { display: none !important; }
 #ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 12px; }
 #intro .key { pointer-events: auto; font-size: 14px; background: var(--ground); }
-/* The wish of the New Year's Edition, with a place for a name: only a dotted line, as on paper. The title
-   steps back for it; in its place the garden draws the new year once there is a name. */
-#greeting { font-size: clamp(18px, 2.6vw, 34px); line-height: 1.6; }
-#greeting > span { white-space: nowrap; }
-#cardName {
-  --length: 9;
-  width: calc(var(--length) * 1ch + 4px);
-  max-width: calc(100% - 2ch);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px dotted var(--quiet);
-  border-radius: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: center;
-  pointer-events: auto;
-  touch-action: manipulation;
-  -webkit-user-select: text;
-  user-select: text;
-}
-#cardName::placeholder { color: var(--quiet); opacity: 1; }
-#cardName:placeholder-shown + .end { color: var(--quiet); }
-/* The line turns solid instead of a frame, which would be louder than the words. */
-#cardName:focus-visible { outline: 0; border-bottom: 2px solid var(--ink); }
+/* The wish of the New Year's Edition, to the player. The title steps back for it; in its place the
+   garden draws the new year. */
+#card { font-size: clamp(18px, 2.6vw, 34px); line-height: 44px; }
+#card > span { white-space: nowrap; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
-#intro :is(#cardLink[aria-disabled='true'], #cardShare:disabled) { background: var(--ground); color: var(--quiet); cursor: not-allowed; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); }
 .greets #intro h1 pre { visibility: hidden; }
 /* The name of the player, on the start screen. */
@@ -375,7 +352,6 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 :is(.playing, .resting).greets #intro { visibility: visible; opacity: 1; transform: none; }
 .greets #ways { transition: opacity 1.4s; }
 :is(.playing, .resting).greets #intro > :not(#card) { visibility: hidden; opacity: 0; }
-:is(.playing, .resting).greets #cardName { pointer-events: auto; }
 /* While somebody looks around after the song, the words step back and let the pointer through,
    unless the keyboard is on one of their buttons. */
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }

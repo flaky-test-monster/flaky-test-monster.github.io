@@ -691,8 +691,8 @@ are there and at 3:01, marked `*` on the seek bar.
   big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
   year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.
   The last words, in the song and on the end screen, are “Happy New Year!”.
-  They come with a dotted line for a name (“Happy New Year, Your Name!”): once there is one, the new year appears
-  in the sky above after the song, and a link downloads that as an image (PNG, as large as the window).
+  They are for the player, with the name from the start screen (“Happy New Year, human!”). After the song the new year
+  appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song

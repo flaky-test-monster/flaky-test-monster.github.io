@@ -2631,18 +2631,18 @@ function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light) {
   }
 }
 
-/** The new year in the sky after the song, while there is a name for the picture: in the place of
+/** The new year in the sky after the song: in the place of
  *  the title, which steps back for it. It jumps out digit by digit. */
 function drawCardYear() {
-  // Not in the last seconds of the song, but a picture taken there has it.
-  if (!card.name || film || !(ended || card.wanted)) return;
+  // Not yet in the last seconds of the song.
+  if (!card.name || film || !ended) return;
   const box = document.querySelector('#intro h1').getBoundingClientRect();
   const tall = Math.min(box.height * 0.86, yearTall({ tall: 1, wide: 0.86 }));
   // In a small window the words may be scrolled away, but not in the picture.
   const middle = box.top + box.height / 2 + (card.wanted ? $('intro').scrollTop : 0);
   yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
     // It comes with the links, but a picture always has all of it.
-    const age = card.wanted ? 10 : clock - Math.max(card.since, ended + MENU_WAIT) - i * 0.12;
+    const age = card.wanted ? 10 : clock - (ended + MENU_WAIT) - i * 0.12;
     if (age < 0) return;
     const grown = REDUCED.matches ? 1 : smooth(age * 6) * (1 + 0.35 * Math.exp(-age * 4) * Math.cos(age * 9));
     const [across, down] = [wide * grown, tall * grown];
@@ -3186,7 +3186,7 @@ function showOpening() {
     const look = { font: pageFont, still: REDUCED.matches };
     if (on) {
       drawOpening(openingContext, size, now, { title: titleArt, ...look });
-      // With a place for a name the page has it, see showCard().
+      // The wish to the player is on the page, see showCard().
       if (!greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
   }
@@ -3202,15 +3202,15 @@ function layout() {
   showPosition();
 }
 
-// ---------------------------------------------------------------- a picture with a name
+// ---------------------------------------------------------------- a picture with the name of the player
 
-/** With the wish of the New Year's Edition, and after the song, the visitor can enter a name: then the new year stands
- *  in the sky, and the picture of that can be downloaded. The name stays in the page. since: when the name came; wanted: what the next frame is
- *  for, 'download' or 'share', or empty. */
-const card = { name: '', since: 0, wanted: '' };
+/** The wish of the New Year's Edition goes to the player: after the song the new year stands in the sky, and
+ *  the picture of that can be downloaded. The name stays in the page. name: empty while the wish is not there;
+ *  wanted: what the next frame is for, 'download' or 'share', or empty. */
+const card = { name: '', wanted: '' };
 const cardWords = () => `Happy New Year, ${card.name}!`;
 
-/** Whether the wish with the place for a name is on the page. film comes last: it is not there yet
+/** Whether the wish to the player is on the page. film comes last: it is not there yet
  *  when the page loads. */
 const greets = () => edition === 'newyear'
   && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
@@ -3224,24 +3224,15 @@ const SHARES_IMAGES = (() => {
   }
 })();
 
-/** Shows the wish with the place for a name where it belongs, and what comes with a name. */
+/** Shows the wish to the player where it belongs, and after the song what can be done with the picture. */
 function showCard() {
   const offered = greets();
-  const name = offered ? $('cardName').value.trim().replace(/\s+/g, ' ') : '';
-  if (name && !card.name) card.since = clock;
-  card.name = name;
+  card.name = offered ? playerName() : '';
+  if (offered) $('cardName').textContent = card.name;
   $('card').hidden = !offered;
   document.body.classList.toggle('greets', offered);
-  // As wide as what is in it. Not every letter is as wide as the others, such as Chinese ones.
-  const field = $('cardName');
-  ruler.font = `20px ${pageFont}`;
-  field.style.setProperty('--length', ruler.measureText(field.value || field.placeholder).width / ruler.measureText('0').width);
-  const link = $('cardLink');
-  link.toggleAttribute('href', Boolean(name));
-  link.setAttribute('aria-disabled', !name);
-  $('cardShare').disabled = !name;
-  link.hidden = !(offered && ended);
-  $('cardShare').hidden = link.hidden || !SHARES_IMAGES;
+  $('cardSave').hidden = !(offered && ended);
+  $('cardShare').hidden = $('cardSave').hidden || !SHARES_IMAGES;
   letThrough();
 }
 
@@ -3270,9 +3261,9 @@ function saveCard() {
   const ctx = picture.getContext('2d', { alpha: false });
   ctx.drawImage(stage, 0, 0, picture.width, picture.height);
   ctx.scale(density, density);
-  const box = $('greeting').getBoundingClientRect();
+  const box = $('card').getBoundingClientRect();
   drawWords(ctx, words, {
-    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('greeting')).fontSize), wide: width * 0.92, font: pageFont,
+    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('card')).fontSize), wide: width * 0.92, font: pageFont,
   });
   const file = `happy-new-year-${newYear.join('')}-${card.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card'}.png`;
   picture.toBlob((blob) => {
@@ -3294,17 +3285,8 @@ function saveCard() {
   }, 'image/png');
 }
 
-$('cardName').addEventListener('input', showCard);
-$('card').addEventListener('submit', (event) => {
-  event.preventDefault();
-  card.wanted = card.name && 'download';
-});
-$('cardLink').addEventListener('click', (event) => {
-  event.preventDefault();
-  card.wanted = card.name && 'download';
-});
-
-$('cardShare').addEventListener('click', () => { card.wanted = card.name && 'share'; });
+$('cardSave').addEventListener('click', () => { card.wanted = 'download'; });
+$('cardShare').addEventListener('click', () => { card.wanted = 'share'; });
 
 // ---------------------------------------------------------------- player
 
@@ -3485,7 +3467,7 @@ $('player').addEventListener('submit', (event) => {
 });
 
 /** The words above the buttons: none on the start screen, after the song its wish. What the edition is about
- *  stands below the choice of it. In the New Year's Edition that has a line of its own, with the place for a name. */
+ *  stands below the choice of it. In the New Year's Edition that has a line of its own, with the name of the player. */
 function showWords() {
   if (ended) $('message').textContent = edition === 'newyear' ? '' : wish();
   else $('message').textContent = '';
@@ -3725,7 +3707,7 @@ addEventListener('keydown', (event) => {
     pointer.moved = clock; // the controls stay for a moment after Return
     return; // it has keys of its own
   }
-  if (event.target === $('cardName') || event.target === $('playerName')) return; // letters, not shortcuts
+  if (event.target === $('playerName')) return; // letters, not shortcuts
   const control = event.target.closest?.('button, a, input');
   if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
     event.preventDefault();

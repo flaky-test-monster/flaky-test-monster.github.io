@@ -61,23 +61,20 @@
 </pre>
     </h1>
     <p id="gift">A 25-year-old MP3 migrated to an HTML Jump'n'Run.</p>
-    <!-- The wish of the New Year's Edition, with a place for the visitor's name. -->
-    <form id="card" autocomplete="off" hidden>
-      <div id="greeting">Happy New Year, <span><input id="cardName" type="text" maxlength="30" placeholder="Your Name" aria-label="Your name" enterkeyhint="done" autocapitalize="words" autocorrect="off" spellcheck="false"><span class="end">!</span></span></div>
-    </form>
+    <!-- The wish of the New Year's Edition, to the player. -->
+    <div id="card" hidden>Happy New Year, <span><span id="cardName">human</span>!</span></div>
     <p id="message"></p>
     <!-- Who plays: the name is in the prompt at the top too. Only on the start screen. -->
     <form id="player" autocomplete="off">
       <label for="playerName">player</label>
       <input id="playerName" type="text" value="human" maxlength="20" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     </form>
-    <!-- The start screen has only the name, play and about, the end screen a line of small links. The picture of the
-         wish has no address, and so does nothing, until there is a name. -->
+    <!-- The start screen has only the name, play and about, the end screen a line of small links. -->
     <div id="ways">
       <button id="start" type="button">play</button>
       <button id="return" class="key" type="button" hidden>return to start</button>
-      <a id="cardLink" class="key" role="link" aria-disabled="true" hidden>download image</a>
-      <button id="cardShare" class="key" type="button" disabled hidden>share</button>
+      <button id="cardSave" class="key" type="button" hidden>download image</button>
+      <button id="cardShare" class="key" type="button" hidden>share</button>
       <button id="info" class="key" type="button" aria-haspopup="dialog">about</button>
     </div>
   </main>
