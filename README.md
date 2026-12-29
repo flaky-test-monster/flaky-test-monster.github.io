@@ -579,10 +579,10 @@ and needs no backend.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-The start screen has only the title, which is the command with the name of the player (`--name=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (also on the end
+The start screen has only the title, below it the command with the name of the player (`--for=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (also on the end
 screen, or `info` on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
 the glow, full screen, the sound and its volume, saving as a video, and the way back to the music page.
-The player is called `human` until another name is typed, right into the title, at the blinking cursor over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
+The player is called `human` until another name is typed, right into that command, at the blinking cursor over the dotted green line, or with `--for=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
 When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts and as small as the daisy, each of its own shape and slant, and fade out as they jump over the daisy.
 With a keyboard the name has the keys when the page loads: type it, and Return plays.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
@@ -706,7 +706,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **Command line:** the prompt at the top works. It is not on the start screen, where the line below the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
   after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
   `migrate *.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
-  and `--newyear` are the editions, `--name=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
+  and `--newyear` are the editions, `--for=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. All but `--from` and the name are in the options too;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays

@@ -3718,9 +3718,9 @@ function playWith(flags) {
   if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
   const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
   if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
-  const player = cleanName(flags.name ?? '');
+  const player = cleanName(flags.for ?? '');
   const most = $('playerName').maxLength;
-  if (player.length > most) return `migrate: --name: a name can have ${most} characters.`;
+  if (player.length > most) return `migrate: --for: a name can have ${most} characters.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setPlayer(player);
   setGlow(Boolean(flags.glow));
@@ -3774,7 +3774,7 @@ function showPlayer() {
   showCursor();
   $('user').textContent = name.replaceAll(' ', '-');
   $('home').setAttribute('aria-label', `${$('home').textContent}, back to the ${INSTALLED ? 'start' : 'music'} page`);
-  shell.set('name', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
+  shell.set('for', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
   try { localStorage.setItem(PLAYER_KEY, name); } catch { /* not kept */ }
 }
 function setPlayer(name) {

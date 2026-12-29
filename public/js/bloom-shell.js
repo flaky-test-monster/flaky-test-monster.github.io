@@ -20,7 +20,7 @@ const FLAGS = {
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
   newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
-  name: { about: 'your name, in the prompt and the wish', value: 'human', words: true },
+  for: { about: 'your name, in the prompt and the wish', value: 'human', words: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
   volume: { about: 'how loud it is, 0 to 100', value: '50' },

@@ -274,7 +274,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
    there instead of a frame, which would be louder than the words. */
 #playerName:focus-visible { outline: 0; }
 #player:has(.cursor[hidden]) #playerName { border-bottom-style: solid; }
-#player .cursor { --at: 3em; position: absolute; left: calc(7ch + var(--at) + 2px); margin: 0; pointer-events: none; }
+#player .cursor { --at: 3em; position: absolute; left: calc(6ch + var(--at) + 2px); margin: 0; pointer-events: none; }
 /* As at the command line: hollow while the keys go elsewhere. On a touch screen it blinks to be tapped. */
 @media (hover: hover) and (pointer: fine) {
   #playerName:not(:focus) + .cursor { background: none; box-shadow: inset 0 0 0 1px var(--quiet); animation: none; }
