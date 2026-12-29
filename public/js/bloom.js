@@ -2166,7 +2166,7 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
 function drawLegs(flower, r, g, b, light) {
   // The little flower takes longer steps in time, and its legs are drawn to its size.
   const { reach = Math.min(cellWidth / 4, flower.leg * mix(0.6, 0.95, run)), small = 1 } = flower;
-  const stride = flower.stride ?? (flower === hero ? strides.hero : strides.others);
+  const stride = flower === hero ? strides.hero : strides.others;
   const unit = size * small;
   const { dir = 1 } = flower; // 1 to the right, -1 to the left
   for (const side of [0, 0.5]) {
@@ -2654,7 +2654,7 @@ function drawCardYear() {
   });
 }
 
-/** On the start screen the letters of the name are white flowers that come from the other direction, one behind the other, and
+/** On the start screen the letters of the name are the ghosts of white flowers, transparent and without feet, that come from the other direction, one behind the other, and
  *  fade out while they jump over the little flower: when the page opens and while the name is typed. No two are alike,
  *  see nameFlower(). Their size, at most as a part of the height of the window and at least in px. */
 const NAME_HIGH = 0.16;
@@ -2665,10 +2665,11 @@ const NAME_FITS = 5;
 const NAME_READS = 64;
 /** Smaller letters than this are bold (px). */
 const NAME_SMALL = 70;
-/** As parts of the size of a letter: the legs, how high they bob at a step, and the way from one letter to the next,
- *  without and with petals. */
-const NAME_LEG = 0.32;
-const NAME_BOB = 0.05;
+/** As parts of the size of a letter: how high it floats and how far up and down, how far waves run through it, and the way
+ *  from one letter to the next, without and with petals. */
+const NAME_FLOATS = 0.16;
+const NAME_BOB = 0.08;
+const NAME_WAVES = 0.035;
 const NAME_APART = 0.82;
 const NAME_APART_PETALS = 1.3;
 /** From the middle of a letter, as parts of its size: down to its line, down to the stem without and with petals,
@@ -2680,8 +2681,16 @@ const NAME_PETALS = [0.54, 0.78];
 const NAME_REACH = 0.7;
 /** In a lower window than this (px) the letters are too small to be read with petals around them. */
 const NAME_PETALS_FROM = 500;
-/** How bright stem, legs and petals are, so that the letters are easier to read. */
-const NAME_BODY = 0.5;
+/** How much of a letter there is to see: what is behind it shines through. It comes and goes a little, and is thinner at
+ *  the foot than at the head. */
+const NAME_SEEN = 0.62;
+const NAME_FLICKER = 0.14;
+const NAME_THIN = 0.45;
+/** How bright its veil, leaves and petals are, as a part of that. */
+const NAME_BODY = 0.55;
+/** The veil below the letter: its threads, and how wide it is at the hem, as a part of the size of the letter. */
+const NAME_THREADS = 5;
+const NAME_HEM = 0.62;
 /** How fast they come: seconds through the window, and the limits in px a second. */
 const NAME_CROSSES = 5.5;
 const NAME_SPEED = [110, 240];
@@ -2713,9 +2722,9 @@ function nameFlower(place) {
     italic: Math.random() < 0.3,
     petals,
     round: Math.random() < 0.5, // petals as leaves, or as rays
-    stem: random(0.55, 0.2),
+    veil: random(0.95, 0.55), // how long it is
     leaves: Math.floor(random(4)),
-    lean: side * random(0.35, 0.05), // of the stem, and of the letter on it (radians)
+    lean: side * random(0.35, 0.05), // of the veil, and of the letter on it (radians)
     tilt: side * random(0.5, 0.12),
     sways: random(0.22, 0.06),
     drifts: random(0.14), // how far it runs ahead and falls back, as a part of its size
@@ -2744,7 +2753,7 @@ function sendName(text) {
     const apart = Math.max(look.petals ? NAME_APART_PETALS : NAME_APART, wide * 1.2) * look.size * random(1.15, 0.95);
     const x = Math.max(width + apart * px, end + (apart * px) / 2);
     end = x + (apart * px) / 2;
-    if (letter.trim()) nameWalk.letters.push({ letter, look, wide, apart, place: same + i, x, stride: random(1), light: 1, leaves: false, shape: null });
+    if (letter.trim()) nameWalk.letters.push({ letter, look, wide, apart, place: same + i, x, light: 1, leaves: false, shape: null });
   });
 }
 
@@ -2768,24 +2777,24 @@ function drawName(dt) {
   if (!nameWalk.letters.length || film) return;
   nameWalk.px = ease(nameWalk.px, nameSize(), 6, dt);
   const speed = clamp(width / NAME_CROSSES, ...NAME_SPEED);
-  const [middle, beside] = [project(width / 2, 0, 0), project(width / 2 + 1, 0, 0)];
+  const ground = project(width / 2, 0, 0).y;
   const high = hero.footY - hero.headY + hero.head;
   // They stay below the buttons, also in the jump.
-  const room = middle.y - $('ways').getBoundingClientRect().bottom - 10;
+  const room = ground - $('ways').getBoundingClientRect().bottom - 10;
   for (const each of nameWalk.letters) {
     const { look } = each;
     each.x -= speed * dt;
     if (each.x > width + nameWalk.px * 2) continue;
     if (each.leaves) each.light -= dt * 2.5;
     const toNeck = look.petals ? NAME_NECK_PETALS : NAME_NECK;
-    const tall = NAME_LEG + look.stem + toNeck + (look.petals ? NAME_PETALS[1] : NAME_REACH);
+    const tall = NAME_FLOATS + NAME_BOB + look.veil + toNeck + (look.petals ? NAME_PETALS[1] : NAME_REACH);
     const px = Math.max(NAME_LEAST, Math.min(nameWalk.px * look.size, (room - look.jumps * high) / tall));
     // The jump is as long as it has to be to get over the head of the little flower with all of the letter. It has faded
     // out before it lands.
     const off = (each.x - hero.headX) / ((hero.head + (each.apart * nameWalk.px) / 2) * 1.6);
     const jumped = clamp((1 - off) / 2);
-    const light = each.light * (1 - smooth((jumped - 0.1) / 0.75));
-    if (light <= 0) {
+    const left = each.light * (1 - smooth((jumped - 0.1) / 0.75));
+    if (left <= 0) {
       each.light = 0;
       continue;
     }
@@ -2793,29 +2802,33 @@ function drawName(dt) {
     const air = calm ? 0 : Math.max(0, 1 - off * off);
     const swing = calm ? 0 : Math.sin(clock * look.pace + look.phase);
     const x = each.x + swing * look.drifts * px;
-    const leg = px * NAME_LEG;
-    const reach = leg * 0.75;
-    // Its feet stay where they stand on the ground, so its steps are as fast as it is.
-    if (!air) each.stride += (speed * dt) / (4 * reach);
-    const up = leg + (air ? air * high * look.jumps : Math.abs(Math.sin(each.stride * TAU)) * NAME_BOB * px);
+    const light = left * (NAME_SEEN + (calm ? 0 : NAME_FLICKER * Math.sin(clock * look.pace * 1.7 + look.phase * 3)));
+    const waves = calm ? 0 : clock * 3 + look.phase;
+    const up = (NAME_FLOATS + (calm ? 0 : NAME_BOB * Math.sin(clock * look.pace * 0.8 + look.phase))) * px + air * high * look.jumps;
     const lean = look.lean + swing * look.sways * 0.5 + air * look.spins * 0.4;
     const angle = lean + look.tilt + swing * look.sways + (calm ? 0 : smooth(jumped) * look.spins * TAU);
-    const hip = middle.y - up;
-    const [neckX, neckY] = [x + Math.sin(lean) * px * look.stem, hip - Math.cos(lean) * px * look.stem];
+    const hem = ground - up;
+    const [neckX, neckY] = [x + Math.sin(lean) * px * look.veil, hem - Math.cos(lean) * px * look.veil];
     const [midX, midY] = [neckX + Math.sin(lean) * px * toNeck, neckY - Math.cos(lean) * px * toNeck];
     const body = light * NAME_BODY;
-    drawLegs({
-      x: width / 2 + (x - middle.x) / (beside.x - middle.x), z: 0, up: up / middle.s, leg: leg / middle.s, order: 0, dir: -1,
-      stride: each.stride, air, crouch: 0, reach, small: clamp(px / (130 * size), 0.3, 1),
-    }, 1, 1, 1, body);
-    // The stem leaves the ground upright and bends to where the letter leans.
-    screen.curve(x, hip, x, (hip + neckY) / 2, neckX, neckY, 1, 1, 1, body);
+    // The veil hangs from the letter and is blown back, to where it comes from. Its threads are of different length, and each
+    // is fainter at its end.
+    for (let i = 0; i < NAME_THREADS; i++) {
+      const at = (i / (NAME_THREADS - 1)) * 2 - 1;
+      const blows = Math.sin(waves + i * 1.9) * 0.09;
+      const [endX, endY] = [x + (at * NAME_HEM * 0.5 + 0.12 + air * 0.3 + blows) * px, hem - (i % 2 ? 0.14 : 0) * px + blows * px * 0.5];
+      const [fromX, bendX] = [neckX + at * px * 0.1, neckX + (at * NAME_HEM * 0.55 - blows) * px];
+      const [bendY, midwayY] = [mix(neckY, endY, 0.3), mix(neckY, endY, 0.6)];
+      const midwayX = mix(bendX, endX, 0.5);
+      screen.curve(fromX, neckY, bendX, bendY, midwayX, midwayY, 1, 1, 1, body);
+      screen.curve(midwayX, midwayY, mix(midwayX, endX, 0.5) - blows * px, mix(midwayY, endY, 0.5), endX, endY, 1, 1, 1, body * 0.5);
+    }
     for (let i = 0; i < look.leaves; i++) {
-      // The leaves swing like arms, and go up in the jump.
+      // The leaves wave like arms, and go up in the jump.
       const side = (i + each.place) % 2 ? 1 : -1;
-      const arm = Math.sin(each.stride * TAU) * side * 0.3 * (1 - air) + air * 0.6;
-      const at = (i + 1) / (look.leaves + 1);
-      screen.leaf(mix(x, neckX, at * at), mix(hip, neckY, at), side * px * 0.26, -px * 0.26 * (0.3 + arm), 1, 1, 1, body);
+      const arm = Math.sin(waves * 0.7) * side * 0.4 * (1 - air) + air * 0.6;
+      const at = 0.5 + (i + 1) / (look.leaves + 1) / 2;
+      screen.leaf(mix(x, neckX, at), mix(hem, neckY, at), side * px * 0.26, -px * 0.26 * (0.3 + arm), 1, 1, 1, body);
     }
     for (let i = 0; i < look.petals; i++) {
       const turn = angle + (i / look.petals) * TAU;
@@ -2832,7 +2845,16 @@ function drawName(dt) {
         each.shape = letterShape(each, px, box, angle, across, down);
       }
       const { covers } = each.shape;
-      return Float32Array.from({ length: covers.length * 4 }, (_, k) => covers[k >> 2] * light);
+      const seen = new Float32Array(covers.length * 4);
+      for (let row = 0; row < down; row++) {
+        // Waves run down through it, as through smoke.
+        const shift = calm ? 0 : Math.round(Math.sin((row / down) * 9 - waves * 1.3) * ((NAME_WAVES * px) / box) * across);
+        const strength = light * mix(1.2, 1 - NAME_THIN, row / down);
+        for (let column = Math.max(0, shift); column < Math.min(across, across + shift); column++) {
+          seen.fill(covers[row * across + column - shift] * strength, (row * across + column) * 4, (row * across + column) * 4 + 4);
+        }
+      }
+      return seen;
     });
   }
   nameWalk.letters = nameWalk.letters.filter(({ light }) => light > 0);

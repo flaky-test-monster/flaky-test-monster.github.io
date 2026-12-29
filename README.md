@@ -582,7 +582,7 @@ loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the ne
 The start screen has only the title, which is the command with the name of the player (`--name=human`), play and “about”; the bar at the bottom comes with the song. “About” (also on the end
 screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
 The player is called `human` until another name is typed, right into the title, at the blinking cursor over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
-When the page opens and while the name is typed, its letters come from the other direction as white flowers, each of its own size, shape and slant, and fade out as they jump over the daisy.
+When the page opens and while the name is typed, its letters come floating from the other direction as transparent ghosts of flowers, each of its own size, shape and slant, and fade out as they jump over the daisy.
 With a keyboard the name has the keys when the page loads: type it, and Return plays.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
