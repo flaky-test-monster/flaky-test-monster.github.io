@@ -20,14 +20,17 @@ export const WISH_STARTS = WISH[0];
  * they are: as a part of the width, at least and at most (px). The start and the end screen have
  * their heading in the same place and size, see --heading in bloom.css.
  */
-const PLACE = { up: 0.38, low: 480, upLow: 0.48 };
+const PLACE = { up: 0.38, low: 480, upLow: 0.44 };
 const LETTERS = { wide: 0.026, least: 20, most: 34 };
-/** The title, in plain letters as on the start screen. */
-export const TITLE = 'migrate *.mp3';
+/** The title and the command below it, as on the start screen. */
+export const TITLE = 'The Migräne V1';
+const SUBTITLE = 'migrate *.mp3';
+/** The letters of the command, as LETTERS, and how far it is below the title (px): --command and --line in bloom.css. */
+const SMALLER = { wide: 0.016, least: 16, most: 20, below: 44, belowLow: 32 };
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
-/** The star in the studio's name and in the title has the green of the monster (MONSTER_GREEN in monster-face.js). */
+/** The star in the studio's name and in the command has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
 /** How dark it gets behind the words where there is a lot to see. */
 const SHADE = 0.6;
@@ -48,7 +51,7 @@ export const scoreAfter = (at) => clamp((at - OPENING_ENDS) / FADES);
 export function drawOpening(ctx, size, at, { title, ...look }) {
   drawCard(ctx, size, at, OPENING.studio, { words: STUDIO, ...look });
   drawCard(ctx, size, at, OPENING.presents, { words: PRESENTS, ...look });
-  drawCard(ctx, size, at, OPENING.title, { words: title, ...look });
+  drawCard(ctx, size, at, OPENING.title, { words: title, below: SUBTITLE, ...look });
 }
 
 /** How much of a card is seen: it fades in and out. */
@@ -86,8 +89,8 @@ export function drawWords(ctx, words, { x, y, px, wide, font }) {
   ctx.restore();
 }
 
-/** Words that fade in and out, in letters as on the start screen. The star is green. */
-function drawCard(ctx, { width, height }, at, span, { words, font, shade = false }) {
+/** Words that fade in and out, with a smaller line below them if there is one, in letters as on the start screen. The star is green. */
+function drawCard(ctx, { width, height }, at, span, { words, below = '', font, shade = false }) {
   const shown = words ? shownAt(at, span) : 0;
   if (!shown) return;
   ctx.save();
@@ -97,17 +100,25 @@ function drawCard(ctx, { width, height }, at, span, { words, font, shade = false
     ctx.fillRect(0, 0, width, height);
   }
   ctx.globalAlpha = shown;
-  const px = Math.min(LETTERS.most, Math.max(LETTERS.least, width * LETTERS.wide));
+  const low = height <= PLACE.low;
+  const middle = height * (low ? PLACE.upLow : PLACE.up);
+  drawLine(ctx, words, { x: width / 2, y: middle, px: lettersFor(width, LETTERS), font });
+  if (below) drawLine(ctx, below, { x: width / 2, y: middle + (low ? SMALLER.belowLow : SMALLER.below), px: lettersFor(width, SMALLER), font });
+  ctx.restore();
+}
+
+const lettersFor = (width, { wide, least, most }) => Math.min(most, Math.max(least, width * wide));
+
+/** One line of a card. x and y are its middle. */
+function drawLine(ctx, words, { x, y, px, font }) {
   ctx.font = `400 ${px}px ${font}`;
   ctx.textBaseline = 'alphabetic';
   // In the middle of the line, as the browser sets the lines of the page.
   const { fontBoundingBoxAscent: over, fontBoundingBoxDescent: under } = ctx.measureText(words);
-  const y = height * (height <= PLACE.low ? PLACE.upLow : PLACE.up) + (over - under) / 2;
   // Letter by letter, for the green of the star; every one has the same width.
   const step = ctx.measureText('x').width;
   [...words].forEach((character, i) => {
     ctx.fillStyle = character === '*' ? STAR : '#fff';
-    ctx.fillText(character, width / 2 + (i - words.length / 2) * step, y);
+    ctx.fillText(character, x + (i - words.length / 2) * step, y + (over - under) / 2);
   });
-  ctx.restore();
 }

@@ -11,6 +11,8 @@
      the same letters. PLACE and LETTERS in bloom-opening.js say the same. */
   --heading: 38dvh;
   --letters: clamp(20px, 2.6vw, 34px);
+  --command: clamp(16px, 1.6vw, 20px); /* the line below the title; an iPhone zooms in on a field with smaller letters */
+  --line: 44px; /* the height of the title, and of the command below it */
   --intro: 10dvh; /* where the words of the start and the end screen begin */
   --gift: 28px; /* the line above the wish */
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
@@ -222,10 +224,11 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
 /* The title and the wish at the end look the same. */
-#title, #card { font-size: var(--letters); font-weight: 400; line-height: 44px; }
-body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - 22px); }
+#title, #card { font-size: var(--letters); font-weight: 400; line-height: var(--line); }
+body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(--line) / 2); }
 #intro h1 { margin: 0; font: inherit; }
-body:not(.greets) #intro h1 { display: inline; }
+#subtitle { font-size: var(--command); }
+.greets #subtitle { display: none; }
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
 #gift[hidden] ~ #ways { margin-top: 20px; }
@@ -243,17 +246,16 @@ body:not(.greets) #intro h1 { display: inline; }
    garden draws the new year. */
 #card > span { white-space: nowrap; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
-.greets #intro h1 { height: calc(var(--heading) - var(--intro) - 22px - var(--gift)); color: transparent; }
-.greets #intro .star { color: transparent; }
+.greets #intro h1 { height: calc(var(--heading) - var(--intro) - var(--line) / 2 - var(--gift)); color: transparent; }
 .greets #intro #gift { margin: 0 auto; height: var(--gift); line-height: 24px; }
-/* The name of the player, a flag of the command in the title: the green line says that it can be typed. */
+/* The name of the player, a flag of the command below the title: the green line says that it can be typed. */
 #player { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
 #player label { flex: none; color: var(--quiet); }
 #playerName {
   width: calc(15ch + 4px); /* the line is as long as the longest name there is */
   min-width: 0;
-  height: 36px;
-  padding: 2px 0 0; /* as much as the line below, so that the letters stand level with the title */
+  height: min(36px, var(--line));
+  padding: 2px 0 0; /* as much as the line below, so that the letters stand level with the command */
   border: 0;
   border-bottom: 2px dotted var(--monster);
   border-radius: 0;
@@ -436,7 +438,11 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
 }
 /* A phone on its side. */
 @media (max-height: 480px) {
-  :root { --heading: 48dvh; --intro: 52px; --gift: 24px; }
+  /* The buttons have to stay above the daisy, and on the end screen in view. */
+  :root { --heading: 44dvh; --line: 32px; --intro: 52px; --gift: 24px; }
+  body:not(.greets) #gift { display: none; }
+  #gift[hidden] ~ #ways { margin-top: 0; }
   /* The words lie over the garden here. */
+  .ended #title :is(h1, #subtitle > span) { width: fit-content; margin-inline: auto; background: var(--ground); }
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
 }

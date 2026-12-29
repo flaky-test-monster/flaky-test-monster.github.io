@@ -598,7 +598,7 @@ are there and at 3:01, marked `*` on the seek bar.
   option “soft characters that glow” (`--glow` on the command line) makes them soft and antialiased, with a glow. The browser
   remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
-  title on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
+  title, “The Migräne V1” with the command `migrate *.mp3` below it, on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
   title on the start screen and the wish at the end all have the same letters and stand at the same height.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
   something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
@@ -699,7 +699,7 @@ are there and at 3:01, marked `*` on the seek bar.
   appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
-- **Command line:** the prompt at the top works. It is not on the start screen, where the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
+- **Command line:** the prompt at the top works. It is not on the start screen, where the line below the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
   after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
   `migrate *.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--name=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
