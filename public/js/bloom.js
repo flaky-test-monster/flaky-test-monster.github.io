@@ -2925,19 +2925,22 @@ function drawDeer(deer, music) {
   }
 }
 
-let monsterAsked = false;
+let monsterAsked = null; // the promise of it, while it loads and after
+
+/** Loads the monster, once. @returns {Promise<void>} over when it is there, or has failed to load */
+function askMonster() {
+  // Without it, there is a supernova in place of the starship, and the others walk on alone.
+  monsterAsked ??= loadMonster().then((loaded) => { monster = loaded; }, (error) => {
+    console.warn(error);
+    setTimeout(() => { monsterAsked = null; }, MONSTER.retry * 1000);
+  });
+  return monsterAsked;
+}
 
 /** The Flaky Test Monster walks in from the left and goes along with them, in step with the deer. */
 function drawFlaky() {
   const now = sceneTime();
-  if (now > MONSTER.loads && !monsterAsked) {
-    monsterAsked = true;
-    // Without it, there is a supernova in place of the starship, and the others walk on alone.
-    loadMonster().then((loaded) => { monster = loaded; }, (error) => {
-      console.warn(error);
-      setTimeout(() => { monsterAsked = false; }, MONSTER.retry * 1000);
-    });
-  }
+  if (now > MONSTER.loads) askMonster();
   const come = clamp((now - FOREST.monster) / FOREST.walksIn);
   if (!come || !monster) return;
   const tall = Math.min(height * MONSTER.tall[0], width * MONSTER.tall[1]);
@@ -3369,6 +3372,8 @@ let gifStage = null; // { canvas, screen, picture }: the GIF is not drawn on the
 let gifFile = null;
 let gifUrl = null;
 let leaveLoop = null; // gives the garden back to the page
+let gifRun = 0; // counts how often the dialog was opened: only the last one goes on
+const GIF_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Try again.';
 
 /** Lays the garden out for the GIF, on a canvas of its own, with everything gone that does not repeat. */
 function enterLoop() {
@@ -3378,6 +3383,18 @@ function enterLoop() {
   }
   const page = { screen, width, height, blades, meadow, dust, stars, warpStars, x: pointer.tx, y: pointer.ty, moved: pointer.moved };
   const window = `${innerWidth} ${innerHeight}`;
+  // Before anything is changed, so that the garden also comes back when a step below fails.
+  leaveLoop = () => {
+    leaveLoop = loop = null;
+    blossoms = [];
+    ({ screen, width, height, blades, meadow, dust, stars, warpStars } = page);
+    pointer.x = pointer.tx = page.x;
+    pointer.y = pointer.ty = page.y;
+    pointer.moved = page.moved;
+    if (window === `${innerWidth} ${innerHeight}`) plantFlowers();
+    else layout();
+    resized = true;
+  };
   screen = gifStage.screen;
   ({ width, height } = GIF_SIZES[innerWidth > innerHeight ? 0 : 1]);
   Object.assign(gifStage.picture, { width, height });
@@ -3401,17 +3418,6 @@ function enterLoop() {
   // It walks by itself, in the middle, and the view stays as the visitor has turned it.
   Object.assign(hero, { steered: false, offset: 0, grown: game.food / FULL, stumble: 0, leap: null });
   Object.assign(gaze, { depth: gaze.on ? 1 : 0, toYaw: gaze.yaw, toZoom: gaze.zoom });
-  leaveLoop = () => {
-    leaveLoop = loop = null;
-    blossoms = [];
-    ({ screen, width, height, blades, meadow, dust, stars, warpStars } = page);
-    pointer.x = pointer.tx = page.x;
-    pointer.y = pointer.ty = page.y;
-    pointer.moved = page.moved;
-    if (window === `${innerWidth} ${innerHeight}`) plantFlowers();
-    else layout();
-    resized = true;
-  };
 }
 
 /** Draws a frame of the loop. @returns {Uint8ClampedArray} its pixels */
@@ -3426,6 +3432,11 @@ function drawLoop(part, words) {
   const dt = LOOP.beats / STROLL / loopFrames();
   move(dt, music);
   draw(dt, music);
+  // Then the frames would be empty. Next time it gets a new canvas. Without WebGL there is no such context.
+  if (gifStage.canvas.getContext('webgl2')?.isContextLost()) {
+    gifStage = null;
+    throw new Error(GIF_LOST);
+  }
   const ctx = gifStage.picture.getContext('2d', { alpha: false, willReadFrequently: true });
   ctx.drawImage(gifStage.canvas, 0, 0);
   drawWords(ctx, words, {
@@ -3444,6 +3455,7 @@ function showGifProgress(done) {
 /** Makes a GIF of the end screen, in which they walk on forever, and offers it. Closing the dialog stops it. */
 async function makeGif() {
   const dialog = $('gifDialog');
+  const run = ++gifRun;
   $('gifPicture').hidden = $('gifLink').hidden = $('gifShare').hidden = true;
   $('gifProgress').hidden = false;
   showGifProgress(0);
@@ -3453,7 +3465,10 @@ async function makeGif() {
   const file = `${edition === 'newyear' ? `happy-new-year-${newYear.join('')}` : `migrate-elias2-1-${edition}`}${card.name && `-${fileWord(card.name)}`}.gif`;
   try {
     gifMaker ??= await import('./gif.js');
-    if (!dialog.open || leaveLoop) return;
+    // It must not come in while they walk already.
+    if (!monster) await askMonster();
+    if (!dialog.open || run !== gifRun) return;
+    leaveLoop?.(); // the one before, if it has not noticed yet
     enterLoop();
     const own = loop; // closed and opened again, there is another one
     const breath = () => new Promise((resolve) => { setTimeout(resolve); }); // for the page to show how far it is
@@ -3476,9 +3491,10 @@ async function makeGif() {
     gifFile = new File([gif.finish()], file, { type: 'image/gif' });
   } catch (error) {
     console.warn(error);
+    if (run !== gifRun) return;
     leaveLoop?.();
     $('gifProgress').hidden = true;
-    $('gifStatus').textContent = 'The GIF could not be made. Check the connection and try again.';
+    $('gifStatus').textContent = error.message === GIF_LOST ? GIF_LOST : 'The GIF could not be made. Check the connection and try again.';
     return;
   }
   if (gifUrl) URL.revokeObjectURL(gifUrl);
