@@ -300,7 +300,7 @@ const MIDDLE_LANE = 2;
 /** The little flower in the center: its yellow heart, and how tall it is at the end, as a
  *  part of the window's height. */
 const YELLOW = [1, 0.8, 0.1];
-/** What there is to collect has the green of the monster (MONSTER_GREEN in monster-face.js). */
+/** What there is to collect gets the green of the monster (MONSTER_GREEN in monster-face.js); it is white before. */
 const GREEN = [0.18, 0.82, 0.18];
 const HERO_TALL = 0.36;
 
@@ -365,6 +365,8 @@ const FOE_CLEAR = 8;
 const SHOT_SPEED = [1500, 4600];
 const SHOT_EVERY = 0.2;
 const EASY_HIT = 36;
+/** How far above or below a coin or pollen a shot still hits it (px). */
+const EASY_FIND = 26;
 /** Their sounds fall on sixteenths. One that is late by less than this part of a sixteenth still
  *  counts as on time. */
 const SHOT_GRID = 4;
@@ -387,7 +389,7 @@ const SWIPE = 36;
 const SWIPE_LANE = 48;
 /** A hue that stands for white, for dust. */
 const WHITE = 90;
-/** And one for the green of what is collected, which stays when all else is black and white. */
+/** And one for the green of what is collected, also when all else is black and white. */
 const COLLECTED = 100;
 /** From this one up it is a hue again, but in full color, however little the world has: the color the
  *  little flower shoots. */
@@ -543,7 +545,7 @@ let sky = 0; // how far the stars have moved to the left, on the screen
 let novaX = 0; // where the end of the road is, and what stands there
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
-const taken = new Set(); // coins and pollen that are gone, by cell and lane
+const taken = new Map(); // coins and pollen that have their color, by cell and lane, and since when
 const squashed = new Map(); // obstacles it landed on, and when
 const game = { score: 0, food: 0, streak: 0, best: 0, filled: 0 }; // filled: how many flowers
 let hueDrift = Math.random();
@@ -989,11 +991,12 @@ const hasPollen = (cell, lane) => (cell === firstJump && lane === MIDDLE_LANE)
 const isHigh = (cell) => cell === firstJump || chance(cell, 82) < 0.35;
 const pollenUp = (cell) => (isHigh(cell) ? coinUp() : 30 * size);
 
-/** Takes the coin or pollen of a cell, in sparks. */
-function collect(cell, lane, thing) {
+/** Gives the coin or pollen of a cell its color, in sparks. It stays where it is.
+ *  @param {boolean} [shot] whether a shot did it, so that the points rise from there */
+function collect(cell, lane, thing, shot = false) {
   const key = cell * LANES + lane;
   if (taken.has(key)) return;
-  taken.add(key);
+  taken.set(key, clock);
   const at = project(cellX(cell + 0.5), thing === COIN ? coinUp() : pollenUp(cell), laneZ(lane));
   const count = thing === COIN ? 26 : 12;
   for (let i = 0; i < count * haze(at.s); i++) {
@@ -1001,7 +1004,25 @@ function collect(cell, lane, thing) {
     const speed = random(190, 120) * size * at.s * (thing === COIN ? 1 : 0.6);
     addSpark(at.x, at.y, Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), COLLECTED, 2.4, 160, 1);
   }
-  reward(thing);
+  reward(thing, shot ? at : undefined);
+}
+
+/** The color of a coin or pollen, white until the little flower or a shot gets it, and how much larger
+ *  it is right after that. */
+function lookOfFind(cell, lane) {
+  const since = taken.get(cell * LANES + lane);
+  return since === undefined ? { rgb: [1, 1, 1], pop: 1 } : { rgb: GREEN, pop: 1 + 0.9 * Math.exp((since - clock) * 5) };
+}
+
+/** Colors what a shot passes on its way from one place to another. It flies on. */
+function shootFinds({ up, z }, from, to) {
+  const lane = view > 0.3 ? MIDDLE_LANE + Math.round(z / camera.lane) : MIDDLE_LANE;
+  const cellAt = (x) => (x - width / 2) / cellWidth + walk / 2 - 0.5;
+  for (let cell = Math.ceil(cellAt(from)); cell <= cellAt(to); cell++) {
+    const isCoin = isObstacle(cell);
+    if (isCoin ? view >= 0.3 && !hasLane(cell, lane) : !hasPollen(cell, lane)) continue;
+    if (Math.abs((isCoin ? coinUp() : pollenUp(cell)) - up) < EASY_FIND * size) collect(cell, lane, isCoin ? COIN : POLLEN, true);
+  }
 }
 
 /**
@@ -1168,6 +1189,7 @@ function moveShots(dt) {
   for (const shot of shots) {
     const before = shot.x;
     shot.x += mix(...SHOT_SPEED, view) * (1 + rush * 1.6) * size * dt;
+    shootFinds(shot, before, shot.x);
     for (const flower of flowers) {
       // The flower came closer as well, so look at both sides of its last step.
       if (flower.passed || flower.x > shot.x || Math.max(flower.x, flower.x + flower.stepped) < before - 4) continue;
@@ -2148,13 +2170,14 @@ function drawWay(music) {
     }
     if (!isObstacle(cell)) {
       for (let lane = 0; lane < LANES; lane++) {
-        if ((view < 0.3 && lane !== MIDDLE_LANE) || !hasPollen(cell, lane) || taken.has(cell * LANES + lane)) continue;
+        if ((view < 0.3 && lane !== MIDDLE_LANE) || !hasPollen(cell, lane)) continue;
         const at = project(cellX(cell + 0.5), pollenUp(cell) + Math.sin(clock * 3 + cell) * 4 * size, laneZ(lane));
         const light = at.s ? haze(at.s) * clear : 0;
         if (light < 0.02) continue;
-        const wide = (8 + music.pulse * 3) * size * at.s;
-        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...GREEN, light);
-        screen.dot(at.x, at.y, ...GREEN, light);
+        const { rgb, pop } = lookOfFind(cell, lane);
+        const wide = (8 + music.pulse * 3) * size * at.s * pop;
+        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...rgb, light);
+        screen.dot(at.x, at.y, ...rgb, light);
       }
       continue;
     }
@@ -2162,12 +2185,14 @@ function drawWay(music) {
       // With depth, a row has gaps, and steps back so that the flowers stand out.
       const there = hasLane(cell, lane) ? 1 : 0;
       const light = mix(lane === MIDDLE_LANE ? 1 : 0, there * 0.55, depth) * clear;
-      if (light > 0.02 && !broken.has(cell * LANES + lane)) drawObstacle(cell, lane, light, music, line, [r, g, b]);
+      if (light < 0.02) continue;
+      if (!broken.has(cell * LANES + lane)) drawObstacle(cell, lane, light, music, line, [r, g, b]);
+      drawCoin(cell, lane, light, music);
     }
   }
 }
 
-/** A pipe, a crate or a mushroom, and the coin over it. A row of them crosses all lanes. */
+/** A pipe, a crate or a mushroom. A row of them crosses all lanes. */
 function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
   const x = cellX(cell + 0.5);
   const z = laneZ(lane);
@@ -2217,12 +2242,18 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
     for (const side of [-1, 1]) straight(side * wide * 0.4, high * 0.5, side * wide * 0.4, 0, 0.7);
     for (const spot of [-0.45, 0, 0.45]) screen.dot(at.x + cap * spot * s, at.y - high * 0.76 * s, r, g, b, 0.9 * seen);
   }
-  if (!taken.has(cell * LANES + lane) && press === 1) { // the coin turns, once every two beats
-    const turn = Math.cos(music.beat * Math.PI) * 22 * size * s;
-    const y = at.y - (coinUp() + music.pulse * 5) * s;
-    const tall = 15 * size * s;
-    for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, ...GREEN, 0.9 * seen);
-  }
+}
+
+/** The coin over an obstacle, also when that is broken. It turns, once every two beats. */
+function drawCoin(cell, lane, light, music) {
+  const at = project(cellX(cell + 0.5), 0, laneZ(lane));
+  const seen = at.s ? light * haze(at.s) : 0;
+  if (seen < 0.02) return;
+  const { rgb, pop } = lookOfFind(cell, lane);
+  const turn = Math.cos(music.beat * Math.PI) * 22 * size * at.s * pop;
+  const y = at.y - (coinUp() + music.pulse * 5) * at.s;
+  const tall = 15 * size * at.s * pop;
+  for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, ...rgb, 0.9 * seen);
 }
 
 /** Two legs with feet. A foot on the ground stays where it is while the body passes over it. */

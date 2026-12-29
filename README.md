@@ -590,7 +590,7 @@ from the other direction are filled with color when they are hit in the bloom, a
 of the road, and with all of it the whole garden turns from black and white into color. Fireworks go up in the
 background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek bar.
 
-- **From black and white to color:** only the daisy's yellow heart, the green of what it collects and the color it shoots
+- **From black and white to color:** only the daisy's yellow heart and the color it shoots
   are there from the start. The flowers it fills bring a fifth of the color into the world (20 of them are enough), the song a part between 1:46 and 2:28 (in the
   New Year's Edition in four steps from 2:14 on), and the starship or the old year half of it, the more it is filled. In the
   other two editions, and with reduced motion, the song brings that half too. The forest at the end is always in full color.
@@ -602,7 +602,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
-  something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
+  something: pollen (0:08), stars (0:17), the daisy's first jump, for a
   pollen up high, right on the beat when the bass sets in (0:20), the run with obstacles and hills (0:34), the first
   flower to fill (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
@@ -621,7 +621,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   it is held; a hit is a small chord on that note. Where nobody sings, they are notes of the song's
   chords. They fall on its sixteenths; held down, space fires on every half beat. Their lengths and their echo, half a beat later, follow
   the tempo of the song, and the delay of the speakers is made up for. Mute silences them too.
-- **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
+- **Pollen:** pollen and coins are white until the daisy gets them or a shot hits them. Then they turn green and stay where they are. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
 - **Score:** a flower filled gives 50 points, times the multiplier, and the points (`+50`) rise
   where it was hit. Pollen gives 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
