@@ -10,8 +10,8 @@
   /* The middle of the heading: the title at the start, the words of the opening and the wish at the end are all there, in
      the same letters. PLACE and LETTERS in bloom-opening.js say the same. */
   --heading: 38dvh;
-  --letters: clamp(20px, 2.6vw, 34px);
-  --command: clamp(16px, 1.6vw, 20px); /* the line below the title; an iPhone zooms in on a field with smaller letters */
+  --letters: clamp(24px, 2.6vw, 34px);
+  --command: 16px; /* the line below the title; an iPhone zooms in on a field with smaller letters */
   --line: 44px; /* the height of the title, and of the command below it */
   --intro: 10dvh; /* where the words of the start and the end screen begin */
   --gift: 28px; /* the line above the wish */
@@ -231,7 +231,8 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 .greets #subtitle { display: none; }
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
-#gift[hidden] ~ #ways { margin-top: 20px; }
+/* As far below the green line as the command is below the letters of the title: larger ones reach lower in their line. */
+#gift[hidden] ~ #ways { margin-top: calc(13px - .35 * var(--letters)); }
 #intro #message:empty { display: none; }
 /* On the start screen play is a .key as the others, only a little brighter: with the green of the name's line. */
 #start.first { font-weight: 700; }
@@ -254,7 +255,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 #playerName {
   width: calc(15ch + 4px); /* the line is as long as the longest name there is */
   min-width: 0;
-  height: min(36px, var(--line));
+  height: 28px;
   padding: 2px 0 0; /* as much as the line below, so that the letters stand level with the command */
   border: 0;
   border-bottom: 2px dotted var(--monster);

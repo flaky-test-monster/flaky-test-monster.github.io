@@ -21,12 +21,12 @@ export const WISH_STARTS = WISH[0];
  * their heading in the same place and size, see --heading in bloom.css.
  */
 const PLACE = { up: 0.38, low: 480, upLow: 0.44 };
-const LETTERS = { wide: 0.026, least: 20, most: 34 };
+const LETTERS = { wide: 0.026, least: 24, most: 34 };
 /** The title and the command below it, as on the start screen. */
-export const TITLE = 'The Migration';
+export const TITLE = 'The Migration V1';
 const SUBTITLE = 'migrate *.mp3';
-/** The letters of the command, as LETTERS, and how far it is below the title (px): --command and --line in bloom.css. */
-const SMALLER = { wide: 0.016, least: 16, most: 20, below: 44, belowLow: 32 };
+/** The size of the letters of the command, and how far it is below the title (px): --command and --line in bloom.css. */
+const SMALLER = { px: 16, below: 44, belowLow: 32 };
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
@@ -102,12 +102,11 @@ function drawCard(ctx, { width, height }, at, span, { words, below = '', font, s
   ctx.globalAlpha = shown;
   const low = height <= PLACE.low;
   const middle = height * (low ? PLACE.upLow : PLACE.up);
-  drawLine(ctx, words, { x: width / 2, y: middle, px: lettersFor(width, LETTERS), font });
-  if (below) drawLine(ctx, below, { x: width / 2, y: middle + (low ? SMALLER.belowLow : SMALLER.below), px: lettersFor(width, SMALLER), font });
+  const px = Math.min(LETTERS.most, Math.max(LETTERS.least, width * LETTERS.wide));
+  drawLine(ctx, words, { x: width / 2, y: middle, px, font });
+  if (below) drawLine(ctx, below, { x: width / 2, y: middle + (low ? SMALLER.belowLow : SMALLER.below), px: SMALLER.px, font });
   ctx.restore();
 }
-
-const lettersFor = (width, { wide, least, most }) => Math.min(most, Math.max(least, width * wide));
 
 /** One line of a card. x and y are its middle. */
 function drawLine(ctx, words, { x, y, px, font }) {
