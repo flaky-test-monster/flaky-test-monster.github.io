@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EliasV2.23b · a garden in ASCII</title>
-  <meta name="description" content="A terminal garden that plays the song EliasV2.23b: ASCII flowers walk and jump to the beat, lift off and burst into colorful fireworks, while the view turns from flat to 3D. Move the mouse to stir them.">
+  <title>migrate elias2 1.mp3</title>
+  <meta name="description" content="A 25-year-old MP3 migrated to an HTML Jump'n'Run. A gift to old friends. It plays in a terminal garden: ASCII flowers walk and jump to the beat, lift off and burst into colorful fireworks, while the view turns from flat to 3D. Move the mouse to stir them.">
   <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/jpeg" href="public/monster.jpg">
   <link rel="stylesheet" href="public/css/bloom.css">
@@ -18,7 +18,7 @@
   <script type="module" src="public/js/qr-track.js"></script>
   <script type="module" src="public/js/bloom.js"></script>
 </head>
-<body>
+<body class="fresh">
   <canvas id="stage" aria-hidden="true"></canvas>
   <canvas id="opening" aria-hidden="true"></canvas>
   <canvas id="film" aria-hidden="true" hidden></canvas>
@@ -26,8 +26,8 @@
   <header class="chrome">
     <form id="shell">
       <div class="prompt">
-        <a id="home" class="user" href="music.html" aria-label="guest@the-flaky-*-monster:~$, back to the music page">guest@the-flaky-<span class="star">*</span>-monster:~$</a>
-        <input id="command" type="text" value="play EliasV2.23b.mp3" aria-label="Command line" enterkeyhint="go"
+        <a id="home" class="user" href="music.html" aria-label="human@the-flaky-*-monster:~$, back to the music page">human@the-flaky-<span class="star">*</span>-monster:~$</a>
+        <input id="command" type="text" value="migrate elias2 1.mp3" aria-label="Command line" enterkeyhint="go"
                autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <span class="cursor" aria-hidden="true"></span>
         <button class="key" type="submit">return</button>
@@ -46,55 +46,85 @@
 
   <p id="news" class="unseen" role="status"></p>
   <main id="intro">
-    <h1 aria-label="EliasV2.23b">
+    <h1 aria-label="migrate elias2 1.mp3">
 <pre aria-hidden="true">
- _____  _  _              __     __  ____      ____   _____  _
-| ____|| |(_)  __ _  ___  \ \   / / |___ \    |___ \ |___ / | |__
-|  _|  | || | / _` |/ __|  \ \ / /    __) |     __) |  |_ \ | '_ \
-| |___ | || || (_| |\__ \   \ V /    / __/  _  / __/  ___) || |_) |
-|_____||_||_| \__,_||___/    \_/    |_____|(_)|_____||____/ |_.__/
+                _                 _
+          _ __ (_) __ _ _ _  __ _| |_  ___
+         | '  \| |/ _` | '_|/ _` |  _|/ -_)
+         |_|_|_|_|\__, |_|  \__,_|\__|\___|
+                  |___/
+      _  _            ___     _                 ____
+ ___ | |(_) __ _  ___|_  )   / |    _ __  _ __ |__ /
+/ -_)| || |/ _` |(_-&lt; / /    | | _ | '  \| '_ \ |_ \
+\___||_||_|\__,_|/__//___|   |_|(_)|_|_|_| .__/|___/
+                                         |_|
 </pre>
     </h1>
+    <p id="gift">A 25-year-old MP3 migrated to an HTML Jump'n'Run.</p>
     <!-- The wish of the New Year's Edition, with a place for the visitor's name. -->
     <form id="card" autocomplete="off" hidden>
       <div id="greeting">Happy New Year, <span><input id="cardName" type="text" maxlength="30" placeholder="Your Name" aria-label="Your name" enterkeyhint="done" autocapitalize="words" autocorrect="off" spellcheck="false"><span class="end">!</span></span></div>
     </form>
-    <p id="message">Shoot the big flowers in the bloom, shoot down the old year, and stay for the fireworks at the end.</p>
-    <!-- Each has a name of its own, so that Tab stops at every one; bloom.js keeps it a choice of one. -->
-    <fieldset id="editions" role="radiogroup">
-      <legend class="unseen">Edition</legend>
-      <label><input type="radio" name="edition-standard" value="standard" aria-posinset="1" aria-setsize="4" autocomplete="off"> Standard Edition</label>
-      <label><input type="radio" name="edition-supernova" value="supernova" aria-posinset="2" aria-setsize="4" autocomplete="off"> Supernova Edition</label>
-      <label><input type="radio" name="edition-christmas" value="christmas" aria-posinset="3" aria-setsize="4" autocomplete="off"> Christmas Edition</label>
-      <label><input type="radio" name="edition-newyear" value="newyear" aria-posinset="4" aria-setsize="4" autocomplete="off" checked> New Year's Edition</label>
-    </fieldset>
-    <!-- The start screen has only the first button, the end screen a line of small links. The picture of the
+    <p id="message"></p>
+    <!-- The start screen has only play and about, the end screen a line of small links. The picture of the
          wish has no address, and so does nothing, until there is a name. -->
     <div id="ways">
       <button id="start" type="button">play</button>
       <button id="return" class="key" type="button" hidden>return to start</button>
       <a id="cardLink" class="key" role="link" aria-disabled="true" hidden>download image</a>
       <button id="cardShare" class="key" type="button" disabled hidden>share</button>
+      <button id="info" class="key" type="button" aria-haspopup="dialog">about</button>
     </div>
-    <p class="hint keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
-    <p class="hint touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
   </main>
 
   <footer class="chrome">
     <button id="toggle" class="key" type="button">play</button>
     <span id="elapsed" class="time">0:00</span>
+    <span id="percent" aria-hidden="true"><span class="word">migrating </span><b>0%</b></span>
     <div class="seek">
       <span id="bar" aria-hidden="true"></span>
-      <input id="seek" type="range" min="0" max="243" step="1" value="0" aria-label="Position in the song">
+      <input id="seek" type="range" min="0" max="243" step="1" value="0" aria-label="Migration progress, the position in the song">
     </div>
     <span id="total" class="time">4:03</span>
-    <button id="mute" class="key" type="button" aria-pressed="false">mute</button>
     <button id="full" class="key" type="button" aria-pressed="false">full screen</button>
   </footer>
 
   <p id="rec" hidden><span id="recTime">rec 0:00</span> <button id="recStop" class="key" type="button">stop and save</button></p>
 
-  <dialog id="videoDialog" aria-labelledby="videoTitle">
+  <!-- What this is about: the story, how to play and the choice of the edition. Opened from the start and the end screen, or with `info` on the command line. -->
+  <dialog id="infoDialog" class="panel" aria-labelledby="infoTitle">
+    <h2 id="infoTitle" tabindex="-1" autofocus>About the migration</h2>
+    <p>Converting an ancient MP3 on your hard disk to HTML, CSS, JavaScript. A gift to old friends, migrated to a
+      very different bloom in 2026.</p>
+    <p>The song begins with a loop of the first four bars of the original recording, brought to the new tempo at
+      its old pitch. From 0:04 on the new version fades in, beat on beat with the old one, which goes on below it
+      and slowly fades out until 0:51.</p>
+    <table>
+      <thead><tr><th scope="col"><span class="unseen">What</span></th><th scope="col">Original</th><th scope="col">Migrated</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Tempo</th><td>99 bpm</td><td>121 bpm</td></tr>
+        <tr><th scope="row">Length</th><td>4:36</td><td>4:03</td></tr>
+        <tr><th scope="row">MP3</th><td>128 kbit/s</td><td>320 kbit/s</td></tr>
+        <tr><th scope="row">Key</th><td>C major</td><td>still C major</td></tr>
+      </tbody>
+    </table>
+    <p>The new version was made with Suno. If you remember the original, this one is for you.</p>
+    <h3>How to play</h3>
+    <p class="keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
+    <p class="touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
+    <!-- Each has a name of its own, so that Tab stops at every one; bloom.js keeps it a choice of one. -->
+    <fieldset id="editions" role="radiogroup">
+      <legend>Edition</legend>
+      <label><input type="radio" name="edition-standard" value="standard" aria-posinset="1" aria-setsize="4" autocomplete="off"> Standard Edition</label>
+      <label><input type="radio" name="edition-supernova" value="supernova" aria-posinset="2" aria-setsize="4" autocomplete="off"> Supernova Edition</label>
+      <label><input type="radio" name="edition-christmas" value="christmas" aria-posinset="3" aria-setsize="4" autocomplete="off"> Christmas Edition</label>
+      <label><input type="radio" name="edition-newyear" value="newyear" aria-posinset="4" aria-setsize="4" autocomplete="off" checked> New Year's Edition</label>
+    </fieldset>
+    <p id="editionAbout" role="status"></p>
+    <form method="dialog" class="actions"><button class="key">close</button></form>
+  </dialog>
+
+  <dialog id="videoDialog" class="panel" aria-labelledby="videoTitle">
     <form id="videoForm">
       <h2 id="videoTitle">Save as video</h2>
       <fieldset>
@@ -127,7 +157,7 @@
     </form>
   </dialog>
 
-  <audio id="song" src="public/media/songs/elias2.mp3" preload="auto"></audio>
-  <noscript><p class="hint">The garden needs JavaScript. The song is <a href="public/media/songs/elias2.mp3">here</a>.</p></noscript>
+  <audio id="song" src="public/media/songs/elias2-1.mp3" preload="auto"></audio>
+  <noscript><p class="hint">The garden needs JavaScript. The song is <a href="public/media/songs/elias2-1.mp3">here</a>.</p></noscript>
 </body>
 </html>

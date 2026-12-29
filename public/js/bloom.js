@@ -504,7 +504,7 @@ let dance = { on: 0, hop: 0, crouch: 0 }; // to the hits while they wait, see da
 let warp = 0;
 let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
-/** The editions, by their name in the address, and what the start screen says about them. */
+/** The editions, by their name in the address, and what is said about them below the choice. */
 const EDITIONS = {
   standard: 'Shoot the big flowers in the bloom, and fight the giant Flaky Test Monster starship at the end of the road.',
   supernova: 'Shoot the big flowers in the bloom, and fly to the supernova at the end of the road.',
@@ -3309,22 +3309,31 @@ const clockText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(
 const songLength = () => (Number.isFinite(song.duration) ? song.duration : 243.24);
 const ruler = document.createElement('canvas').getContext('2d');
 
-/** Draws the seek bar in characters: =====*-----, with a flower where the fireworks peak. */
+/** Where a finger or the mouse holds the seek bar right now (seconds), or null. */
+let slidTo = null;
+/** Draws the seek bar in characters, as the progress of a migration: [####*.....], with a flower where the fireworks peak. */
 function showPosition() {
+  const place = slidTo ?? placeInSong();
+  // Before the song there is nothing to show yet.
+  document.body.classList.toggle('fresh', place === 0);
   const bar = $('bar');
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
-  const at = Math.round((placeInSong() / songLength()) * (cells - 1));
+  const at = Math.round((place / songLength()) * (cells - 1));
   const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
-    if (i === at) return '@';
+    if (i === 0) return '[';
+    if (i === cells - 1) return ']';
     if (peaks.includes(i)) return '*';
-    return i < at ? '=' : '-';
+    return i <= at ? '#' : '.';
   }).join('');
-  $('elapsed').textContent = clockText(placeInSong());
+  const percent = Math.floor((place / songLength()) * 100);
+  $('percent').firstElementChild.textContent = percent < 100 ? 'migrating ' : 'migrated  ';
+  $('percent').lastElementChild.textContent = `${percent}%`;
+  $('elapsed').textContent = clockText(place);
   $('total').textContent = clockText(songLength());
-  $('seek').value = placeInSong();
-  $('seek').setAttribute('aria-valuetext', `${clockText(placeInSong())} of ${clockText(songLength())}`);
+  $('seek').value = place;
+  $('seek').setAttribute('aria-valuetext', `${percent}% migrated, ${clockText(place)} of ${clockText(songLength())}`);
 }
 
 async function play() {
@@ -3338,6 +3347,7 @@ async function play() {
 }
 
 let muted = false;
+let volume = 1;
 let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
@@ -3402,18 +3412,27 @@ function seekTo(seconds) {
 try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
 showScore();
 
+/** Reads a volume such as 50 or 50%, as a part of 1; null if it is none. */
+function percentOf(text) {
+  const [, number] = /^\s*(\d{1,3})\s*%?\s*$/.exec(text) ?? [];
+  return number === undefined || Number(number) > 100 ? null : Number(number) / 100;
+}
+
 /**
- * What `play` on the command line does. A switch whose flag is missing goes off, so that the line
- * says it all; only the edition stays, for there is always one. Without --from a song that plays just goes on.
+ * What `migrate` on the command line does. A switch whose flag is missing goes off, so that the line
+ * says it all; without the flag of an edition it is the default one. Without --from a song that plays just goes on.
  * @returns {string | undefined} what is wrong with the flags, if nothing was done
  */
 function playWith(flags) {
   const from = flags.from === undefined ? null : seconds(flags.from);
-  if (from !== null && !(from < songLength())) return `play: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
-  if (flags.full && !document.fullscreenEnabled) return 'play: --full: this browser has no full screen for pages.';
-  setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? edition);
+  if (from !== null && !(from < songLength())) return `migrate: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
+  if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
+  const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
+  if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
+  setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
+  setVolume(loud);
   if (from !== null) seekTo(from);
   if (flags.video) {
     openVideo(from);
@@ -3428,6 +3447,7 @@ const shell = createShell({
   without: document.fullscreenEnabled ? [] : ['full'],
   play: playWith,
   pause: () => song.pause(),
+  info: () => $('infoDialog').showModal(),
   leave: () => { location.href = $('home').href; },
 });
 
@@ -3438,11 +3458,12 @@ $('start').addEventListener('click', () => {
   $('start').blur();
 });
 
-/** The words above the buttons: on the start screen what the edition is about, after the song only its
- *  wish. In the New Year's Edition that has a line of its own, with the place for a name. */
+/** The words above the buttons: none on the start screen, after the song its wish. What the edition is about
+ *  stands below the choice of it. In the New Year's Edition that has a line of its own, with the place for a name. */
 function showWords() {
   if (ended) $('message').textContent = edition === 'newyear' ? '' : wish();
-  else $('message').textContent = EDITIONS[edition];
+  else $('message').textContent = '';
+  $('editionAbout').textContent = EDITIONS[edition];
 }
 /** Shows a message on the start screen, and has screen readers read it out. */
 function say(text) {
@@ -3450,23 +3471,23 @@ function say(text) {
   letThrough();
 }
 $('toggle').addEventListener('click', toggle);
+$('info').addEventListener('click', () => $('infoDialog').showModal());
 
 $('return').addEventListener('click', (event) => {
   seekTo(0);
   showEdition();
-  $('news').textContent = EDITIONS[edition];
   $('intro').scrollTop = 0;
   // The button is gone now, so the keyboard goes on at the next one. detail is 0 for the keyboard.
   if (!event.detail) $('start').focus();
 });
 
-/** The choice of the edition on the start screen. It is kept in the address, so it can be shared. */
+/** The choice of the edition, in the dialog about it all. It is kept in the address, so it can be shared. */
 const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
   showWords();
   showCard();
-  for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition);
+  for (const name of Object.keys(EDITIONS)) shell.set(name, name === edition && name !== DEFAULT_EDITION);
   letThrough();
   showPosition(); // the bar marks the fireworks of the edition
 }
@@ -3483,10 +3504,7 @@ function setEdition(name) {
 for (const choice of choices) {
   choice.addEventListener('change', () => {
     setEdition(choice.value);
-    $('news').textContent = EDITIONS[edition];
   });
-  // After a click the keys go back to the garden, so that space plays. detail is 0 for the keyboard.
-  choice.addEventListener('click', (event) => { if (event.detail) choice.blur(); });
   // Tab stops at every edition, space chooses it, Enter starts it, and the arrow keys go through them.
   choice.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || !song.paused) return;
@@ -3497,7 +3515,9 @@ for (const choice of choices) {
       next.click();
       event.preventDefault();
     } else if (event.key === 'Enter') {
+      event.preventDefault(); // or it would press the button that gets the focus back
       choice.click();
+      $('infoDialog').close();
       $('start').click();
     }
   });
@@ -3519,16 +3539,56 @@ function setGlow(on) {
 }
 showGlow();
 
+// The slider itself is for the keyboard and screen readers. On an iPhone a tap beside its thumb does nothing,
+// and here nobody sees where that is; so the bar takes the pointer, and the song jumps when it is let go.
 $('seek').addEventListener('input', (event) => seekTo(Number(event.target.value)));
+const seekBar = $('seek').parentElement;
+function slide(event) {
+  const box = seekBar.getBoundingClientRect();
+  slidTo = clamp((event.clientX - box.left) / box.width) * songLength();
+  pointer.moved = clock; // so that the controls stay
+  showPosition();
+}
+seekBar.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault(); // the keys stay with the garden
+  seekBar.setPointerCapture(event.pointerId);
+  slide(event);
+});
+seekBar.addEventListener('pointermove', (event) => { if (slidTo !== null && event.isPrimary) slide(event); });
+for (const type of ['pointerup', 'pointercancel']) {
+  seekBar.addEventListener(type, (event) => {
+    if (slidTo === null || !event.isPrimary) return;
+    const to = slidTo;
+    slidTo = null;
+    if (type === 'pointerup') seekTo(to);
+    else showPosition();
+  });
+}
+/** Makes the song and the sounds as loud as they are to be. */
+function showVolume() {
+  sound.setVolume(volume);
+  song.volume = sound.hasSong ? 1 : volume;
+  // An iPhone keeps its elements at full volume. There the song has to go through Web Audio, which is
+  // silent before the first click or key; so this is done again when the song starts.
+  if (song.volume !== 1 || volume === 1 || sound.hasSong || !navigator.userActivation?.hasBeenActive) return;
+  sound.unlock();
+  sound.carry(song);
+  song.muted = muted && !sound.hasSong;
+}
+/** @param {number} loud 0 to 1 */
+function setVolume(loud) {
+  volume = loud;
+  showVolume();
+  shell.set('volume', volume !== 1, volume === 1 ? undefined : String(Math.round(volume * 100)));
+}
 function setMuted(on) {
   muted = on;
   // Once the song goes through Web Audio, muting it there keeps it in the video.
   song.muted = muted && !sound.hasSong;
   sound.mute(muted);
-  $('mute').setAttribute('aria-pressed', muted);
   shell.set('mute', muted);
 }
-$('mute').addEventListener('click', () => setMuted(!muted));
 if (document.fullscreenEnabled) {
   $('full').addEventListener('click', () => {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -3549,6 +3609,7 @@ song.addEventListener('play', () => {
   ended = 0;
   showChoices();
   sound.unlock();
+  showVolume();
   document.body.classList.add('playing');
   if (!shell.isOpen()) shell.close(); // from here on the keys are for the daisy
   // From here on the keys are for the daisy.
@@ -3574,7 +3635,6 @@ function showChoices() {
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('key', ended > 0);
   $('return').hidden = !ended;
-  for (const part of document.querySelectorAll('#editions, #intro .hint')) part.hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
@@ -3633,7 +3693,7 @@ function changeLane(by) {
 }
 
 addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey || $('videoDialog').open) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
   if ($('shell').contains(event.target)) {
     pointer.moved = clock; // the controls stay for a moment after Return
     return; // it has keys of its own
@@ -3653,7 +3713,7 @@ addEventListener('keydown', (event) => {
   if (event.key === 'p') toggle();
   else if (event.key === 'l') seekTo(placeInSong() + 5);
   else if (event.key === 'j') seekTo(placeInSong() - 5);
-  else if (event.key === 'm') $('mute').click();
+  else if (event.key === 'm') setMuted(!muted);
   else if (event.key === 'f' && !$('full').hidden) $('full').click();
   else if (event.key === '-' && !film) {
     event.preventDefault(); // the line has the hyphens already
@@ -3668,7 +3728,6 @@ addEventListener('blur', () => { fingers.clear(); lookKeys.clear(); looksWithMou
 for (const control of document.querySelectorAll('.chrome button')) {
   control.addEventListener('click', (event) => { if (event.detail) control.blur(); });
 }
-$('seek').addEventListener('pointerup', () => $('seek').blur());
 
 /** Where the pointer is in the garden, which is smaller or larger while a video is recorded. */
 function placeOf({ clientX, clientY }) {
@@ -3907,6 +3966,7 @@ async function startFilm() {
   const track = sound.track(song);
   song.muted = false;
   sound.mute(muted);
+  showVolume();
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
     title: title.checked ? titleArt : '', wish: wish(),
@@ -3983,7 +4043,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `EliasV2.23b-${edition}-${format}.${ext}`;
+  link.download = `migrate-elias2-1-${edition}-${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
@@ -4036,13 +4096,13 @@ requestAnimationFrame((now) => { lastFrame = now; frame(now); });
 // The installed app has no other way back to its menu; elsewhere the prompt leads to the music page.
 if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true) {
   $('home').href = 'start.html';
-  $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
+  $('home').setAttribute('aria-label', 'human@the-flaky-*-monster:~$, back to the start page');
 }
 shell.focus();
 
 /**
  * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by
- * itself, from is where, and mute and glow are the switches of the command line. Most browsers play
+ * itself, from is where, and mute, volume and glow are the flags of the command line. Most browsers play
  * sound only after a click or a key. Then the song starts silent, and the first of those turns the sound on;
  * where not even that is allowed, the garden waits at that place for it.
  */
@@ -4053,6 +4113,8 @@ async function followLink() {
     showGlow();
   }
   if (asked.has('mute')) setMuted(true);
+  const loud = percentOf(asked.get('volume') ?? '');
+  if (loud !== null) setVolume(loud);
   const from = seconds(asked.get('from') ?? '');
   if (from > 0 && from < songLength()) seekTo(from);
   if (!asked.has('autoplay')) return;
@@ -4101,16 +4163,17 @@ function hear(event) {
   // Escape and the like do not count for the browser, and with sound it would pause the song.
   if (navigator.userActivation?.isActive === false || ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
   sound.unlock();
-  if (!hushed) return; // it may still be loading, and start silent later
-  // A tap or key on the mute button makes a click as well, which would mute the song right again.
-  const onMute = $('mute').contains(event.target);
-  if (onMute && event.type !== 'click') return;
+  if (!hushed) {
+    // It may still be loading, and start silent later. Or it plays already, as with ?autoplay&mute: then
+    // a volume that had to wait for a click or key (see showVolume) is set now, before it is unmuted.
+    showVolume();
+    return;
+  }
   for (const type of HEARD_FROM) removeEventListener(type, hear, { capture: true });
   hushed = false;
   $('hear').hidden = true;
   song.muted = muted;
-  // Whoever goes for the mute button of a silent page wants to hear it.
-  if (onMute) event.stopPropagation();
+  showVolume();
 }
 // Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
 document.addEventListener('click', (event) => {
