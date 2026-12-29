@@ -24,7 +24,7 @@ const PLACE = { up: 0.38, low: 480, upLow: 0.44 };
 const LETTERS = { wide: 0.026, least: 24, most: 34 };
 /** The title and the command below it, as on the start screen. */
 export const TITLE = 'The Migration V1';
-const SUBTITLE = 'migrate elias2*.mp3';
+const SUBTITLE = '$ migrate elias2*.mp3';
 /** The size of the letters of the command, and how far it is below the title (px): --command and --line in bloom.css. */
 const SMALLER = { px: 16, below: 44, belowLow: 32 };
 const FADES = 0.7;
@@ -32,6 +32,8 @@ const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
 /** The star in the studio's name and in the command has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
+/** The dollar sign before the command, as in a shell, is quieter: --quiet in bloom.css. */
+const PROMPT = '#a8a8a8';
 /** How dark it gets behind the words where there is a lot to see. */
 const SHADE = 0.6;
 
@@ -117,7 +119,7 @@ function drawLine(ctx, words, { x, y, px, font }) {
   // Letter by letter, for the green of the star; every one has the same width.
   const step = ctx.measureText('x').width;
   [...words].forEach((character, i) => {
-    ctx.fillStyle = character === '*' ? STAR : '#fff';
+    ctx.fillStyle = { '*': STAR, $: PROMPT }[character] ?? '#fff';
     ctx.fillText(character, x + (i - words.length / 2) * step, y + (over - under) / 2);
   });
 }

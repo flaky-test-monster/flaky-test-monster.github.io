@@ -228,6 +228,7 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(--line) / 2); }
 #intro h1 { margin: 0; font: inherit; }
 #subtitle { font-size: var(--command); }
+#subtitle .shell { color: var(--quiet); }
 .greets #subtitle { display: none; }
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
@@ -424,6 +425,12 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
   #command { margin-left: 0; }
   .prompt .user { display: flex; align-items: center; font-size: 0; }
   .prompt .user::after { content: '$'; font-size: 16px; }
+}
+/* The command does not fit on one line, so it goes on in the next one, as in a shell. */
+@media (max-width: 460px) {
+  #title:has(#player:not([hidden])) #subtitle { width: fit-content; margin: 8px auto; line-height: 28px; text-align: left; }
+  #subtitle:has(#player:not([hidden])) > span::after { content: ' \\'; content: ' \\' / ''; color: var(--quiet); }
+  #player:not([hidden]) { display: flex; margin-left: 4ch; }
 }
 /* The line above the wish becomes two. */
 @media (max-width: 510px) {
