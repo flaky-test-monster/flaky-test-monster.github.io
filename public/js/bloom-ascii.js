@@ -383,9 +383,10 @@ export function createScreen(canvas) {
      * A flower head, over whatever is behind it. turn squeezes it sideways, as when it is
      * turned: 1 faces the viewer, 0 is edge-on, -1 faces away. A flower with a heart color
      * has a center of that color, core wide, and hides what is behind its gaps. The center
-     * stands out, so it moves to where the flower looks (lookX, lookY, -1 to 1).
+     * stands out, so it moves to where the flower looks (lookX, lookY, -1 to 1). One that is
+     * painted has the color paint from the middle out to filled, in radii, and r, g, b beyond.
      */
-    flower({ kind, petals, heart, core, lookX = 0, lookY = 0 }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
+    flower({ kind, petals, heart, core, lookX = 0, lookY = 0, paint, filled = 0 }, x, y, radius, angle, squash, r, g, b, light, turn = 1) {
       if (radius < 2) return;
       const facing = (turn < 0 ? -1 : 1) * Math.max(0.16, Math.abs(turn));
       const cx = x * scaleX;
@@ -418,9 +419,10 @@ export function createScreen(canvas) {
           }
           if (shade < 0) continue;
           const lit = shade * light;
-          scene[i] += (r * lit - scene[i]) * cover;
-          scene[i + 1] += (g * lit - scene[i + 1]) * cover;
-          scene[i + 2] += (b * lit - scene[i + 2]) * cover;
+          const painted = paint && away < filled;
+          scene[i] += ((painted ? paint[0] : r) * lit - scene[i]) * cover;
+          scene[i + 1] += ((painted ? paint[1] : g) * lit - scene[i + 1]) * cover;
+          scene[i + 2] += ((painted ? paint[2] : b) * lit - scene[i + 2]) * cover;
         }
       }
     },

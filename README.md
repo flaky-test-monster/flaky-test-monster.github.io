@@ -585,10 +585,16 @@ The seek bar is the progress bar of the migration: it fills up, with the percent
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
 pipes, crates and mushrooms for the coins above them. It is always in front and grows with what it
-collects. Other flowers come from the other direction and have to be shot, in the bloom: hit, they
-burst into fireworks in the shape of the flower they were. More fireworks go up in the background,
-on a beat. It is nearly black and white until the song breaks loose at 2:31; the big fireworks
-are there and at 3:01, marked `*` on the seek bar.
+collects. The garden is black and white, and the daisy shoots color. Nothing is destroyed: the flowers that come
+from the other direction are filled with color when they are hit in the bloom, and walk on. So is what waits at the end
+of the road, and with all of it the whole garden turns from black and white into color. Fireworks go up in the
+background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek bar.
+
+- **From black and white to color:** only the daisy's yellow heart, the green of what it collects and the color it shoots
+  are there from the start. The flowers it fills bring a fifth of the color into the world (20 of them are enough), the song a part between 1:46 and 2:28 (in the
+  New Year's Edition in four steps from 2:14 on), and the starship or the old year half of it, the more it is filled. In the
+  other two editions, and with reduced motion, the song brings that half too. The forest at the end is always in full color.
+  After a skip in the song it is as if the daisy had played alone until there.
 
 - **Look:** the characters of the garden are hard-edged: every pixel is either lit or black. The
   flag `--glow` on the command line makes them soft and antialiased, with a glow. The browser
@@ -598,7 +604,7 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
   something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
   pollen up high, right on the beat when the bass sets in (0:20), the run with obstacles and hills (0:34), the first
-  flower to shoot (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
+  flower to fill (0:51), grass and fireworks (1:07), all the flowers (1:23) and stars (1:39).
   The bridge and the quiet bars before the finale (2:46) take most of it away again, the finale
   (3:01) has everything. From 3:34 a forest grows around the daisy: trees come up one after the
   other, birds cross the sky and deer walk along with it. Last of all, at 3:49, the Flaky Test Monster comes in
@@ -608,20 +614,20 @@ are there and at 3:01, marked `*` on the seek bar.
   up jumps, down ducks and falls faster, space or a click shoots, and keeps shooting while held.
   Obstacles you hit break, and it stumbles; you cannot lose. After 10 seconds without a key it
   walks by itself again.
-- **Flowers to shoot:** their blooms are always above that of the daisy, however large it is, so it
-  has to jump to hit them; shots through the stem do nothing. One that gets through counts as a
+- **Flowers to fill with color:** a hit fills the bloom from its heart, in the color of the shot, and stem and leaves turn green. The flower jumps for joy, makes way and walks on. Their blooms are always above that of the daisy, however large it is, so it
+  has to jump to hit them; shots through the stem do nothing. One that gets through without color counts as a
   crash. From behind they come in the five lanes and can be dodged.
 - **Sounds:** shots play the note that is sung at that moment, and go on through the harmony above it while
   it is held; a hit is a small chord on that note. Where nobody sings, they are notes of the song's
   chords. They fall on its sixteenths; held down, space fires on every half beat. Their lengths and their echo, half a beat later, follow
   the tempo of the song, and the delay of the speakers is made up for. Mute silences them too.
 - **Pollen:** pollen and coins are green, also while the rest is black and white. Pollen lies in the rhythm of the song: the daisy, walking by itself, reaches each one on a beat.
-- **Score:** a flower shot gives 50 points, times the multiplier, and the points (`+50`) rise
+- **Score:** a flower filled gives 50 points, times the multiplier, and the points (`+50`) rise
   where it was hit. Pollen gives 5, a coin over an obstacle 10, and
   landing on an obstacle 25, which also throws the daisy up again. All of it makes the daisy grow; a crash shrinks it a
   little. While you steer, every 8 things in a row without a crash raise the multiplier, up to
   ×5. Some pollen hangs high, and from behind it lies in changing lanes, so the daisy alone gets
-  less of it. Skipping in the song keeps the score, and a starship that is beaten stays beaten; starting it from the beginning resets it, and
+  less of it. Skipping in the song keeps the score, and a starship that is filled stays filled; starting it from the beginning resets it, and
   the best score is kept in the browser.
 - **Equalizer:** each flower listens to its own part of the sound. Its bloom opens and closes with
   how loud that part is, so it is easier to hit when it is loud.
@@ -635,10 +641,10 @@ are there and at 3:01, marked `*` on the seek bar.
   tap or key turns the sound on. Where a browser does not allow even that, such as in some power saving modes, it waits at that place for a tap or Return.
 - **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
   Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
-  flowers flies on to it: 10 points a hit, and the bar over it shows what it can still take. On the
-  beat it throws red crosses, failed tests, along the daisy's lane: change the lane or jump over them, or it
-  counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. Beaten, it goes down for a bar and
-  explodes on a beat, for 1000 points. The daisy alone beats it at about 3:26, a player who keeps
+  flowers flies on to it: 10 points a hit. It is gray at first, and the color rises through it from the bottom to the top; the bar over it shows how much it has. On the
+  beat it throws crosses, failed tests, that get redder with the world, along the daisy's lane: change the lane or jump over them, or it
+  counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. All in color, it dances among fireworks for a bar and
+  turns into the supernova on a beat, for 1000 points. The daisy alone gets there at about 3:26, a player who keeps
   shooting sooner; if it is still there at 3:31, it gets away. With reduced motion there is no starship.
 - **Supernova:** in the Supernova Edition it is at the end of the road from the start, without a fight; in the
   Standard Edition it is what is left of the starship. It is a large round equalizer
@@ -667,25 +673,23 @@ are there and at 3:01, marked `*` on the seek bar.
   stands at the end of the road; in the New Year's Edition the new year stands behind the daisy, which has run through it, so it comes into view on looking back. The words step back meanwhile, and playing again
   turns the view back to the side.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
-  Left to right picks the colors, higher makes the bursts wider.
+  Left to right picks the colors of the shots and the fireworks, higher makes the bursts wider.
 - **Fireworks:** they open beside the daisy, and their light and the warp streaks fade near it,
   so it always stands in a clear space.
 - **Christmas Edition:** it puts a Christmas tree where the starship
-  is, without a fight: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
+  is, without a fight; the color rises through it from 2:30 on: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The last words are “Merry Xmas!”.
 - **New Year's Edition:** it puts the year there, in lights: the old one until
-  3:02, then the next one (in January the one that has just begun). Until the year is there, all is
-  black and white but for the daisy's yellow heart and the green pollen and coins. From 2:14 on color comes
-  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white; the turn at 3:02 brings the last of the color, and the new year in purple, red, orange and yellow. From the warp on (2:31) the old year
-  is there to be shot at: every shot that gets past the flowers flies on to it, for 10 points a hit, and the bar over it shows
-  what it can still take. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
-  in view. The lower the bar, the more pieces of the year are missing: they break off and fall down, and from half
-  of the bar on it smokes. In the last eight beats before 3:02 it is hit on every beat and
-  shakes, with drums and a rush of air, and the rest of the bar runs out. The daisy, whoever steers it, fires at it by itself
-  meanwhile, faster and faster, until it explodes. When the beat is back it
-  explodes with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
-  but the 1000 points for it need 18 hits in this game, half of the bar; what is missing after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
+  3:02, then the next one (in January the one that has just begun). From 2:14 on a little color comes
+  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until the warp (2:31). From then on it
+  is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and piece by piece it gets its color. The bar over it shows
+  how much it has. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
+  in view. In the last eight beats before 3:02 it is hit on every beat and
+  shakes, with drums and a rush of air, and the rest of the color comes. The daisy, whoever steers it, fires at it by itself
+  meanwhile, faster and faster. When the beat is back it
+  bursts into light and color with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
+  but the 1000 points for it need 18 hits in this game, half of the bar; what is filled after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
   year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.
