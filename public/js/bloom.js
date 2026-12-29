@@ -3229,6 +3229,11 @@ function showCard() {
   card.name = offered ? playerName() : '';
   if (offered) $('cardName').textContent = card.name;
   $('card').hidden = !offered;
+  // The name is for the start screen, the line about the song for the end screen. They change with the wish
+  // already, so that it stays in its place when the song is over.
+  const ends = offered || ended > 0;
+  $('player').hidden = ends;
+  $('gift').hidden = !ends;
   document.body.classList.toggle('greets', offered);
   $('cardSave').hidden = !(offered && ended);
   $('cardShare').hidden = $('cardSave').hidden || !SHARES_IMAGES;
@@ -3653,7 +3658,6 @@ function showChoices() {
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('key', ended > 0);
   $('return').hidden = !ended;
-  $('player').hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they

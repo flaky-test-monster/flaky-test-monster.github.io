@@ -216,6 +216,7 @@ body:not(.greets) #title { margin-top: 10vh; }
 body:not(.greets) #intro h1 { display: inline; }
 #intro p { margin: 20px 0; font-size: 16px; }
 #intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
+#gift[hidden] ~ #ways { margin-top: 20px; }
 #intro #message:empty { display: none; }
 /* The big button of the start screen. After the song it is a small link, a .key, as the others. */
 #start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
