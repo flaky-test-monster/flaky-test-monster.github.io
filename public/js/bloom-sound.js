@@ -2,7 +2,8 @@
  * The sounds of the ASCII garden, made with Web Audio so that they can be part of the song: a
  * short pluck for a shot, a small chord for a hit, and the turn of the year. The page says when,
  * and what is sung then; this module only plays. The song itself stays an <audio> element, until a video is recorded:
- * then it goes through here too, for good, because the recording needs both in one track.
+ * then it goes through here too, for good, because the recording needs both in one track; or until its
+ * volume is set on an iPhone, where the element does not take one.
  */
 
 /**
@@ -71,7 +72,9 @@ export function createSound(given = null) {
   let mix = null; // all there is to hear, for the speakers and a recording
   let speakers = null;
   let film = null; // the recording's copy: { gain, track }
+  let carried = false; // whether the song goes through here
   let muted = false;
+  let volume = 1; // of the speakers
   let delay = null;
   let tempo = 0; // seconds of a beat that the echo is set to
 
@@ -83,7 +86,7 @@ export function createSound(given = null) {
     dry.gain.value = VOLUME;
     dry.connect(mix);
     speakers = context.createGain();
-    speakers.gain.value = muted ? 0 : 1;
+    speakers.gain.value = muted ? 0 : volume;
     mix.connect(speakers).connect(context.destination);
     delay = context.createDelay(2);
     const wet = context.createGain();
@@ -100,7 +103,7 @@ export function createSound(given = null) {
   /** Seconds from a sound's start until it is heard. The clock of an <audio> element allows for that
    *  itself; when the song goes through here, both take the same way. */
   function latency() {
-    if (film || !context) return 0;
+    if (carried || !context) return 0;
     return Math.min(context.outputLatency || context.baseLatency || 0, MOST_LATENCY);
   }
 
@@ -182,6 +185,16 @@ export function createSound(given = null) {
     pending.push({ at, source });
   }
 
+  /** The volume of the speakers, without a click. */
+  const setSpeakers = () => speakers?.gain.setTargetAtTime(muted ? 0 : volume, context.currentTime, 0.02);
+
+  /** Has the song go through here from now on. There is no way back. */
+  function carry(song) {
+    if (carried || !context) return;
+    context.createMediaElementSource(song).connect(mix);
+    carried = true;
+  }
+
   const ready = () => context && (given || context.state === 'running');
 
   return {
@@ -199,11 +212,21 @@ export function createSound(given = null) {
 
     mute(on) {
       muted = on;
-      if (speakers) speakers.gain.setTargetAtTime(on ? 0 : 1, context.currentTime, 0.02);
+      setSpeakers();
     },
 
-    /** Whether the song goes through here, so that mute() silences it as well. */
-    get hasSong() { return Boolean(film); },
+    /** How loud the speakers are, 0 to 1. A recording stays as loud as it is. */
+    setVolume(loud) {
+      volume = loud;
+      setSpeakers();
+    },
+
+    /** Has the song go through here, so that its volume can be set where the browser does not allow that
+     *  otherwise. Only after a click or key, or it would fall silent. @param {HTMLMediaElement} song */
+    carry,
+
+    /** Whether the song goes through here, so that mute() and setVolume() count for it as well. */
+    get hasSong() { return carried; },
 
     /** How many seconds ahead a sound has to be asked for, to be heard in time. */
     get latency() { return latency(); },
@@ -216,7 +239,7 @@ export function createSound(given = null) {
       if (!film) {
         const gain = context.createGain();
         const end = context.createMediaStreamDestination();
-        context.createMediaElementSource(song).connect(mix);
+        carry(song);
         mix.connect(gain).connect(end);
         film = { gain, track: end.stream.getAudioTracks()[0] };
       }

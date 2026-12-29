@@ -25,7 +25,7 @@ const PRESENTS = 'presents';
 /** The star in the studio's name has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
 /** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
-const TITLE_WIDE = [0.62, 0.88];
+const TITLE_WIDE = [0.46, 0.82];
 const STUDIO_WIDE = [0.42, 0.78];
 const GROWS = 0.07;
 /** How dark it gets behind the words where there is a lot to see. */
