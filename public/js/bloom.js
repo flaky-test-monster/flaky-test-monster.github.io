@@ -2166,7 +2166,7 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
 function drawLegs(flower, r, g, b, light) {
   // The little flower takes longer steps in time, and its legs are drawn to its size.
   const { reach = Math.min(cellWidth / 4, flower.leg * mix(0.6, 0.95, run)), small = 1 } = flower;
-  const stride = flower === hero || flower.withHero ? strides.hero : strides.others;
+  const stride = flower.stride ?? (flower === hero ? strides.hero : strides.others);
   const unit = size * small;
   const { dir = 1 } = flower; // 1 to the right, -1 to the left
   for (const side of [0, 0.5]) {
@@ -2654,61 +2654,66 @@ function drawCardYear() {
   });
 }
 
-/** The letters of the name walk along with the little flower, behind it, large and white: when the page opens and while
- *  the name is typed. How long they stay after the last letter, come and fade (seconds), and how wide the
- *  name may be and how high, as parts of the window. */
-const NAME_STAYS = 2.2;
-const NAME_COMES = 0.4;
-const NAME_FADES = 1.6;
-const NAME_WIDE = 0.86;
-const NAME_HIGH = 0.24;
+/** On the start screen the letters of the name are white flowers that come from the other direction, one behind the other, jump over
+ *  the little flower and fade out behind it: when the page opens and while the name is typed. Their size, at most as a
+ *  part of the height of the window and at least in px. */
+const NAME_HIGH = 0.16;
+const NAME_LEAST = 24;
+/** So many letters fit into the window at least, and a longer name fits as a whole, but its letters get no smaller than
+ *  this for it (px): on a phone they pass by. */
+const NAME_FITS = 5;
+const NAME_READS = 64;
 /** Smaller letters than this are bold (px). */
 const NAME_SMALL = 70;
-/** Height of its box and of the line its letters stand on, as parts of their size: room for Ä and g. */
+/** As parts of their size: the box of a letter and the line in it that it stands on, with room for Ä and g, the legs,
+ *  the stem, how high they bob at a step, and the way from one letter to the next. */
 const NAME_BOX = 1.35;
 const NAME_LINE = 1.02;
-/** How bright their legs are, so that the letters are easier to read. */
-const NAME_LEGS = 0.4;
-/** How high the letters bob at a step, as a part of their size. */
-const NAME_BOB = 0.07;
-/** since: when it came; typed: the last letter; walks: whether there is room for it on the ground; top and px: where
- *  its box is and the size of its letters; letters: each with its place (left, wide) and shape, see letterShape(). */
-const nameWalk = { text: '', since: 0, typed: -Infinity, walks: true, top: 0, px: 0, letters: [] };
+const NAME_LEG = 0.32;
+const NAME_STEM = 0.36;
+const NAME_BOB = 0.05;
+const NAME_APART = 0.82;
+/** How bright stem and legs are, so that the letters are easier to read. */
+const NAME_BODY = 0.5;
+/** How fast they come: seconds through the window, and the limits in px a second. */
+const NAME_CROSSES = 5.5;
+const NAME_SPEED = [110, 240];
+/** The jump: its height as a part of that of the little flower. */
+const NAME_JUMP = 1.5;
+/** px: the size they have now; letters: those on their way, each with its place x on the screen, see sendName(). */
+const nameWalk = { text: '', px: 0, letters: [] };
 
-/** Sends the letters of a name on their way, or lets those on the way go on with one more. */
-function walkName(text) {
-  if (clock - nameWalk.typed > NAME_STAYS + NAME_FADES || !nameWalk.text) nameWalk.since = clock;
-  Object.assign(nameWalk, { text, typed: clock });
-  placeName();
+/** As people count letters: an emoji or an accent of its own belongs to one. */
+const lettersOf = (text) => (Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment) : [...text]);
+
+/** How large the letters may be, to get over the little flower and stay below the buttons. */
+function nameSize() {
+  const foot = project(width / 2, 0, 0).y;
+  const room = foot - $('ways').getBoundingClientRect().bottom - 10 - NAME_JUMP * (hero.footY - hero.headY + hero.head);
+  const many = Math.max(NAME_FITS, lettersOf(nameWalk.text).length);
+  return Math.max(NAME_LEAST, Math.min(room / (NAME_LINE + NAME_LEG + NAME_STEM), height * NAME_HIGH, Math.max(NAME_READS, (width * 0.95) / (many * NAME_APART))));
 }
 
-/** Finds the place for the letters: below the buttons, on legs that keep them above the head of the little flower. When there is
- *  more room above the title, as with the keyboard of a phone over the ground, they are there, without legs. */
-function placeName() {
-  const { text } = nameWalk;
-  if (!text) return;
-  const lowest = Math.min(hero.headY - hero.head * 1.4, visualViewport?.height ?? height);
-  const above = [getComputedStyle($('home')).visibility === 'hidden' ? 12 : 48, $('title').getBoundingClientRect().top - 4];
-  const below = [$('ways').getBoundingClientRect().bottom + 12, lowest];
-  nameWalk.walks = below[1] - below[0] > above[1] - above[0];
-  const [top, bottom] = nameWalk.walks ? below : above;
+/** Sends the letters of a name on their way. Those that are in it already walk on, and those that no longer are fade out. */
+function sendName(text) {
+  const [before, now] = [lettersOf(nameWalk.text), lettersOf(text)];
+  let same = 0;
+  while (same < now.length && before[same] === now[same]) same++;
+  for (const each of nameWalk.letters) if (each.place >= same) each.leaves = true;
+  nameWalk.text = text;
+  const px = nameSize();
+  if (!nameWalk.letters.length) nameWalk.px = px;
   ruler.font = `700 100px ${pageFont}`;
-  const wideOf = (words) => ruler.measureText(words).width / 100;
-  const px = Math.max(12, Math.min((bottom - top) / (NAME_BOX + NAME_BOB), (width * NAME_WIDE) / wideOf(text), height * NAME_HIGH));
-  nameWalk.px = px;
-  nameWalk.top = bottom - px * NAME_BOX;
-  let before = '';
-  // As people count letters: an emoji or an accent of its own belongs to one.
-  nameWalk.letters = [...new Intl.Segmenter().segment(text)].map(({ segment: letter }) => {
-    const left = (width - wideOf(text) * px) / 2 + wideOf(before) * px;
-    before += letter;
-    return { letter, left, wide: wideOf(letter) * px, shape: null };
+  let last = Math.max(-Infinity, ...nameWalk.letters.filter(({ leaves }) => !leaves).map(({ x }) => x));
+  now.slice(same).forEach((letter, i) => {
+    const wide = ruler.measureText(letter).width / 100;
+    last = Math.max(width + wide * px, last + Math.max(NAME_APART, wide * 1.2) * px);
+    if (letter.trim()) nameWalk.letters.push({ letter, wide, place: same + i, x: last, stride: (same + i) / 4, light: 1, leaves: false, shape: null });
   });
 }
 
 /** A letter in samples of the screen: how much of each it covers, 0 to 1. */
-function letterShape({ letter, wide }, across, down) {
-  const { px } = nameWalk;
+function letterShape(letter, wide, px, across, down) {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [across, down];
   const ctx = canvas.getContext('2d');
@@ -2720,32 +2725,49 @@ function letterShape({ letter, wide }, across, down) {
   return { across, down, covers: Float32Array.from({ length: across * down }, (_, i) => data[i * 4 + 3] / 255) };
 }
 
-function drawName() {
-  const { text, since, typed, walks, top, px, letters } = nameWalk;
-  if (!text || film) return;
-  const light = clamp((clock - since) / NAME_COMES) * (1 - smooth((clock - typed - NAME_STAYS) / NAME_FADES));
-  if (light <= 0) return;
+function drawName(dt) {
+  if (!nameWalk.letters.length || film) return;
+  nameWalk.px = ease(nameWalk.px, nameSize(), 6, dt);
+  const { px } = nameWalk;
+  const speed = clamp(width / NAME_CROSSES, ...NAME_SPEED);
   const [middle, beside] = [project(width / 2, 0, 0), project(width / 2 + 1, 0, 0)];
-  letters.forEach((each, i) => {
-    if (!each.letter.trim()) return;
-    // In step with the little flower, every other one with the other foot.
-    const bob = Math.abs(Math.sin(strides.hero * TAU)) * NAME_BOB * px * going;
-    const y = top - bob;
-    if (walks) {
-      const x = each.left + each.wide / 2;
-      const up = (middle.y - y - px * NAME_LINE) / middle.s;
-      drawLegs({
-        x: width / 2 + (x - middle.x) / (beside.x - middle.x), z: 0, up, leg: up, order: i, withHero: true, air: 0, crouch: 0,
-        reach: Math.min(each.wide * 0.4, up * 0.5), small: clamp(px / (110 * size), 0.3, 1.2),
-      }, 1, 1, 1, light * NAME_LEGS * mix(0.15, 1, room(x, hero.headY)));
+  const leg = px * NAME_LEG;
+  const reach = leg * 0.75;
+  const high = hero.footY - hero.headY + hero.head;
+  for (const each of nameWalk.letters) {
+    each.x -= speed * dt;
+    if (each.x > width + px) continue;
+    if (each.leaves) each.light -= dt * 2.5;
+    const wide = each.wide * px;
+    // The jump is as long as it has to be to get over the head of the little flower with all of the letter.
+    const off = (each.x - hero.headX) / ((hero.head + wide / 2) * 1.6);
+    const air = REDUCED.matches ? 0 : Math.max(0, 1 - off * off);
+    // Its feet stay where they stand on the ground, so its steps are as fast as it is.
+    if (!air) each.stride += (speed * dt) / (4 * reach);
+    const up = leg + (air ? air * high * NAME_JUMP : Math.abs(Math.sin(each.stride * TAU)) * NAME_BOB * px);
+    const light = each.light * smooth((each.x + wide / 2) / (hero.headX * 0.6)) * (REDUCED.matches ? mix(0.15, 1, room(each.x, hero.headY)) : 1);
+    if (light <= 0) continue;
+    const hip = middle.y - up;
+    const neck = hip - px * NAME_STEM;
+    const body = light * NAME_BODY;
+    drawLegs({
+      x: width / 2 + (each.x - middle.x) / (beside.x - middle.x), z: 0, up: up / middle.s, leg: leg / middle.s, order: 0, dir: -1,
+      stride: each.stride, air, crouch: 0, reach, small: clamp(px / (130 * size), 0.3, 1),
+    }, 1, 1, 1, body);
+    screen.curve(each.x, hip, each.x, (hip + neck) / 2, each.x, neck, 1, 1, 1, body);
+    for (const side of [-1, 1]) {
+      // The leaves swing like arms, and go up in the jump.
+      const arm = Math.sin(each.stride * TAU) * side * 0.3 * (1 - air) + air * 0.6;
+      screen.leaf(each.x, mix(hip, neck, side < 0 ? 0.35 : 0.55), side * px * 0.26, -px * 0.26 * (0.3 + arm), 1, 1, 1, body);
     }
-    screen.picture(each.left, y, each.wide, px * NAME_BOX, (across, down) => {
-      // Kept until the next change, or until the characters of the screen change their size.
-      if (each.shape?.across !== across || each.shape.down !== down) each.shape = letterShape(each, across, down);
+    screen.picture(each.x - wide / 2, neck - px * NAME_LINE, wide, px * NAME_BOX, (across, down) => {
+      // Kept until the size of the letter changes, or that of the characters of the screen.
+      if (each.shape?.across !== across || each.shape.down !== down) each.shape = letterShape(each.letter, wide, px, across, down);
       const { covers } = each.shape;
       return Float32Array.from({ length: covers.length * 4 }, (_, k) => covers[k >> 2] * light);
     });
-  });
+  }
+  nameWalk.letters = nameWalk.letters.filter(({ x, light }) => x > -px && light > 0);
 }
 
 /** Sparks off the old year: some on every beat before the turn, all of it at the turn. */
@@ -3156,7 +3178,7 @@ function draw(dt, music) {
   drawWarp(dt);
   drawForest(music);
   drawCardYear();
-  drawName();
+  drawName(dt);
   if (!gaze.depth) drawOthers(music); // after the song none are left
   drawWay(music);
   drawShots();
@@ -3580,7 +3602,7 @@ try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is swi
 setPlayer((keptPlayer || DEFAULT_PLAYER).slice(0, $('playerName').maxLength));
 $('playerName').addEventListener('input', () => {
   showPlayer();
-  walkName($('playerName').value.trim());
+  sendName($('playerName').value.trim());
 });
 // Selected as a whole, so that typing replaces the name.
 $('playerName').addEventListener('focus', () => { $('playerName').select(); showCursor(); });
@@ -3743,7 +3765,7 @@ song.addEventListener('play', () => {
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
   over = false;
-  nameWalk.typed = Math.min(nameWalk.typed, clock - NAME_STAYS); // the opening has the picture to itself
+  for (const each of nameWalk.letters) each.leaves = true; // the opening has the picture to itself
   // From the end screen without a fade, or what is on the start screen would show up in it.
   document.body.classList.toggle('again', ended > 0);
   ended = 0;
@@ -4228,7 +4250,6 @@ addEventListener('resize', () => {
   layout();
   resized = true; // build() then puts everything in place again
   letThrough();
-  placeName();
 });
 pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
@@ -4237,7 +4258,7 @@ requestAnimationFrame((now) => {
   lastFrame = now;
   frame(now);
   // Now the little flower has its place. When a link starts the song by itself, the name would be in the way.
-  if (!new URLSearchParams(location.search).has('autoplay')) walkName(playerName());
+  if (!new URLSearchParams(location.search).has('autoplay')) sendName(playerName());
 });
 // Elsewhere the prompt leads to the music page.
 if (INSTALLED) $('home').href = 'start.html';
