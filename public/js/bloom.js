@@ -404,6 +404,8 @@ const COLLECTED = 100;
 /** From this one up it is a hue again, but in full color, however little the world has: the color the
  *  little flower shoots. */
 const PAINT = 200;
+/** A hue in full color. Turned into 0 to 1 first, because one below 0 would come out as another meaning. */
+const painted = (hue) => PAINT + hue - Math.floor(hue);
 /** Room under the ground for the player's controls. */
 const GROUND_HEIGHT = 74;
 /** Every how many cells something stands in the way, about. */
@@ -519,6 +521,7 @@ let spin = 0; // how far it went in this frame
 const gaze = { on: false, depth: 0, yaw: 0, toYaw: 0, zoom: 1, toZoom: 1, used: -Infinity };
 const lookKeys = new Set(); // that are held, by what they do
 let walk = 0; // how far the little flower has walked, in beats, in step with the music
+let walked = 0; // and how far in this frame
 let step = 0; // the whole part of walk
 let going = 0; // 0 standing, 1 walking
 let pace = 1; // width of a cell compared to the start
@@ -908,6 +911,7 @@ function advance(dt, music) {
   going = ease(going, clamp((walk - before) / dt / STROLL), 8, dt);
 
   const moved = walk - before;
+  walked = moved;
   const fastest = REDUCED.matches ? PACE_CALM : Infinity;
   pace = ease(pace, Math.min(fastest, along(PACE, time)), 2.5, dt);
   rush = warp * clamp((pace - RUSH[0]) / (RUSH[1] - RUSH[0]));
@@ -1024,11 +1028,12 @@ function lookOfFind(cell, lane) {
   return since === undefined ? { rgb: [1, 1, 1], pop: 1 } : { rgb: GREEN, pop: 1 + 0.9 * Math.exp((since - clock) * 5) };
 }
 
-/** Colors what a shot passes on its way from one place to another. It flies on. */
+/** Colors what a shot passes on its way from one place to another. It flies on. What it passes came closer
+ *  in the same frame, so the way starts from where the road was before. */
 function shootFinds({ up, z }, from, to) {
   const lane = view > 0.3 ? MIDDLE_LANE + Math.round(z / camera.lane) : MIDDLE_LANE;
-  const cellAt = (x) => (x - width / 2) / cellWidth + walk / 2 - 0.5;
-  for (let cell = Math.ceil(cellAt(from)); cell <= cellAt(to); cell++) {
+  const cellAt = (x, way) => (x - width / 2) / cellWidth + way / 2 - 0.5;
+  for (let cell = Math.ceil(cellAt(from, walk - walked)); cell <= cellAt(to, walk); cell++) {
     const isCoin = isObstacle(cell);
     if (isCoin ? view >= 0.3 && !hasLane(cell, lane) : !hasPollen(cell, lane)) continue;
     if (Math.abs((isCoin ? coinUp() : pollenUp(cell)) - up) < EASY_FIND * size) collect(cell, lane, isCoin ? COIN : POLLEN, true);
@@ -1187,10 +1192,10 @@ function fillFlower(flower, hue) {
     const a = (i / 44) * TAU;
     const fast = (reach + 30 * size) * random(3.6, 1.8);
     addSpark(x + Math.cos(a) * reach * 0.5, y + Math.sin(a) * reach * 0.5, Math.cos(a) * fast, Math.sin(a) * fast,
-      random(1.1, 0.5), PAINT + hue + random(0.08, -0.08), 2.6, 50, random(1.4, 0.8), 1);
+      random(1.1, 0.5), painted(hue + random(0.08, -0.08)), 2.6, 50, random(1.4, 0.8), 1);
   }
   // Its color falls on what is around it for a moment.
-  lights.push({ x, y, hue: PAINT + hue, power: 0.8, age: 0 });
+  lights.push({ x, y, hue: painted(hue), power: 0.8, age: 0 });
   sendAgain(flower);
 }
 
@@ -1277,7 +1282,7 @@ function hitShip({ x, y, hue }) {
   for (let i = 0; i < many; i++) {
     const a = random(TAU);
     const fast = random(260, 60) * size;
-    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), fight >= 0 ? PAINT + hue : WHITE, 2.6, 120, 1.2);
+    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), fight >= 0 ? painted(hue) : WHITE, 2.6, 120, 1.2);
   }
   if (fight < 0) {
     ship.shield = 1;
@@ -1367,7 +1372,7 @@ function moveShip(dt, music, jump) {
     ship.roll = Math.sin(music.beat * Math.PI) * 0.2;
     if (time - ship.sparked > BEAT_SECONDS / 2) {
       ship.sparked = time;
-      burst({ target: { x: ship.x + random(0.8, -0.8) * ship.tall, y: ship.y + random(0.35, -0.35) * ship.tall }, kind: DAISY, petals: 7, power: 0.3, hue: PAINT + pickHue(), angle: 0 });
+      burst({ target: { x: ship.x + random(0.8, -0.8) * ship.tall, y: ship.y + random(0.35, -0.35) * ship.tall }, kind: DAISY, petals: 7, power: 0.3, hue: painted(pickHue()), angle: 0 });
     }
   }
   // The more color it has, the more of it sprays off.
@@ -1610,11 +1615,12 @@ function meet(cell, jump) {
     if (isHigh(cell) === hero.air > 0.5) collect(cell, lane, POLLEN);
     return;
   }
-  if (!inTheWay(cell, lane)) return;
   if (hero.air * jump > 34 * size) {
-    if (hero.air > 0.45) collect(cell, lane, COIN);
+    // The coin is still there when what was under it is broken or flat.
+    if (hero.air > 0.45 && isObstacle(cell) && (view < 0.3 || hasLane(cell, lane))) collect(cell, lane, COIN);
     return;
   }
+  if (!inTheWay(cell, lane)) return;
   broken.add(cell * LANES + lane);
   crash();
   const at = project(cellX(cell + 0.5), 20 * size, hero.z);
@@ -2560,7 +2566,7 @@ function hitYear(bolt) {
   for (let i = 0; i < 14; i++) {
     const a = random(TAU);
     const fast = random(260, 60) * size;
-    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), PAINT + bolt.hue, 2.6, 120, 1.2);
+    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), painted(bolt.hue), 2.6, 120, 1.2);
   }
   foeYear.flash = 1;
   foeYear.hits++;
