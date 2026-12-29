@@ -2878,8 +2878,9 @@ function drawName(dt) {
   for (const each of nameWalk.letters) {
     const { look } = each;
     each.x -= speed * dt;
-    if (each.x > width + nameWalk.px * 2) continue;
+    // Also those that are not in the picture yet, or they would still come.
     if (each.leaves) each.light -= dt * 2.5;
+    if (each.x > width + nameWalk.px * 2) continue;
     const tall = NAME_LEG + look.stem + NAME_HEAD * 2;
     const px = Math.max(NAME_LEAST, Math.min(nameWalk.px * look.size, (room - look.jumps * high) / tall));
     // The jump is as long as it has to be to get over the head of the little flower with all of the letter. It has faded
@@ -3723,6 +3724,7 @@ function playWith(flags) {
   if (player.length > most) return `migrate: --for: a name can have ${most} characters.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setPlayer(player);
+  showCard(); // the wish may be there already, with the name before
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
   setVolume(loud);

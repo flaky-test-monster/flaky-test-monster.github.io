@@ -37,8 +37,8 @@ const HELP = 'migrate [flags] plays the song, pause stops it, options has the se
 /** A flag as the line has it. */
 const written = (name, value) => `--${name}${value ? `${FLAGS[name].words ? '=' : ' '}${value}` : ''}`;
 
-/** Phones like to turn two hyphens into a dash. */
-const wordsOf = (line) => line.replace(/[–—]/g, '--').trim().split(/\s+/).filter(Boolean);
+/** Phones like to turn two hyphens into a dash. That is only undone before a word: a name can have a dash in it. */
+const wordsOf = (line) => line.replace(/(^|\s)(-*)[–—]/g, '$1$2--').trim().split(/\s+/).filter(Boolean);
 const isPlay = (word) => PLAYS.includes(word?.toLowerCase());
 /** The name of the flag a word stands for, or null. */
 const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
