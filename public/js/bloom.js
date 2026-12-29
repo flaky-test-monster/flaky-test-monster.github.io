@@ -1,10 +1,12 @@
 /**
  * bloom.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
- * to a song, by itself or steered with the keys, while others in the background burst into
- * colorful fireworks. Player and choreography; the characters come from bloom-ascii.js and the
+ * to a song, by itself or steered with the keys, while fireworks go up in the background. The world
+ * is black and white, and the little flower shoots color: nothing is destroyed, what is hit is filled
+ * with it, and with every flower and with what stands at the end of the road the whole garden turns
+ * into color (see worldColor()). Player and choreography; the characters come from bloom-ascii.js and the
  * timing from bloom-score.js.
  *
- * A flower keeps its shape when it goes up: a daisy bursts as a daisy of sparks. Rockets are
+ * A rocket is a flower too and keeps its shape: a daisy bursts as a daisy of sparks. Rockets are
  * launched ahead of time, so they burst exactly on a beat.
  *
  * The world is a row of cells, and the little flower in the center crosses one every two beats.
@@ -32,29 +34,28 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
  * The acts of the song, from where each starts (seconds). every: beats between bursts (0 for
- * none), count: rockets per burst, soak: how much color the flowers themselves take on,
- * power: burst size, hop: everyone jumps
+ * none), count: rockets per burst, power: burst size, hop: everyone jumps
  * so as to land on every hop-th beat (0: only over what is in the way).
  */
 const ACTS = [
-  { from: 0, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
-  { from: 67, every: 16, count: 1, soak: 0.06, power: 0.8, hop: 4 },
-  { from: 83, every: 8, count: 1, soak: 0.12, power: 0.95, hop: 4 },
-  { from: 113, every: 0, count: 0, soak: 0.05, power: 0.8, hop: 4 },
-  { from: 150, every: 16, count: 1, soak: 0.2, power: 1.2, hop: 4 },
-  { from: 166, every: 0, count: 0, soak: 0.1, power: 0.9, hop: 4 },
-  { from: 181.5, every: 8, count: 2, soak: 0.3, power: 1.3, hop: 4 },
-  { from: 213.3, every: 8, count: 1, soak: 0.3, power: 1, hop: 4 },
-  { from: 222, every: 0, count: 0, soak: 0, power: 1, hop: 0 },
+  { from: 0, every: 0, count: 0, power: 1, hop: 0 },
+  { from: 67, every: 16, count: 1, power: 0.8, hop: 4 },
+  { from: 83, every: 8, count: 1, power: 0.95, hop: 4 },
+  { from: 113, every: 0, count: 0, power: 0.8, hop: 4 },
+  { from: 150, every: 16, count: 1, power: 1.2, hop: 4 },
+  { from: 166, every: 0, count: 0, power: 0.9, hop: 4 },
+  { from: 181.5, every: 8, count: 2, power: 1.3, hop: 4 },
+  { from: 213.3, every: 8, count: 1, power: 1, hop: 4 },
+  { from: 222, every: 0, count: 0, power: 1, hop: 0 },
 ];
 /** In the New Year's Eve edition the song ends with the big fireworks. fan: rockets side by side
  *  across the sky, every four bars. */
 const NEW_YEAR_FROM = 213.3;
 const NEW_YEAR_ACTS = [
   ...ACTS.filter(({ from }) => from < NEW_YEAR_FROM),
-  { from: NEW_YEAR_FROM, every: 4, count: 2, soak: 0.3, power: 1.1, hop: 4, fan: 6 },
-  { from: 221.5, every: 2, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
-  { from: 237.2, every: 1, count: 2, soak: 0.35, power: 1.3, hop: 0, fan: 6 },
+  { from: NEW_YEAR_FROM, every: 4, count: 2, power: 1.1, hop: 4, fan: 6 },
+  { from: 221.5, every: 2, count: 2, power: 1.3, hop: 0, fan: 6 },
+  { from: 237.2, every: 1, count: 2, power: 1.3, hop: 0, fan: 6 },
 ];
 /** On the road the old year stands until the beat is back after the break (3:02), and turns into the
  *  next one there, just as the camera has come round (see ORBIT): for how many beats before it that builds up, and how many
@@ -62,33 +63,41 @@ const NEW_YEAR_ACTS = [
 const YEAR_TURN = 368;
 const YEAR_TENSE = 8;
 /** Until then the old year is what there is to shoot at, like the starship in the standard edition.
- *  from, to: the beats of the warp, in which the little flower alone hits it once a beat; whoever
- *  steers can go on until the turn. hits: what it can take; the last ones are left for the turn,
- *  so that it never comes too early. low: with so much of its bar left it starts to smoke. In the
- *  last beats before the turn it falls apart by itself, however much of the bar is left. */
-const YEAR_FIGHT = { from: 304, to: 336, hits: 36, last: 3, low: 0.5 };
+ *  from: when it has come into view (2:03); from there to the beat to the little flower alone hits it once a
+ *  beat, and whoever steers can go on until the turn. EARLY says how much of the smoke that clears. enough: the
+ *  hits that win the points for it. In the last beats before the turn the rest of the smoke goes by itself. */
+const YEAR_FIGHT = { from: 250, to: 336, enough: 40 };
+/** Before the finale every hit does something to what stands at the end of the road, but less and less:
+ *  the starship gets color and the old year loses smoke. The most of it they can come close to, and after how many hits about two thirds of
+ *  that are there. So it is worth shooting at all the time, and never full before the finale. */
+const EARLY = { most: 0.85, hits: 45 };
+const earlyColor = (hits) => EARLY.most * (1 - Math.exp(-hits / EARLY.hits));
 /** Right before the turn the little flower fires at it by itself, whoever steers, faster and faster:
  *  from which beat on how many shots per beat. The last ones arrive just as it explodes. */
 const YEAR_BARRAGE = [[360, 1], [364, 2], [366, 4], [367, 8], [367.6, 0]];
 /** The bar stays this far from the top, where the score is (px). */
 const YEAR_BAR_TOP = 84;
-/** The more it was hit, the more of it is missing. A digit is made of pieces about this long, as a
- *  part of its height, and so much of them is gone when the bar is empty: it can still be read. */
+/** The old year smokes from the start, less and less the more it is hit, and takes only a little color:
+ *  so much of it at most, because the rest is for the new one. A digit is made of pieces about this long, as a
+ *  part of its height, that are filled one after the other. */
+const YEAR_COLOR = 0.25;
 const YEAR_PIECE = 0.17;
-const YEAR_MISSING = 0.5;
 /** The puffs of smoke over each digit: how many, how high they rise as a part of the digit, how
  *  large they are at first and at the end, and how many times per second each of them rises;
- *  bits: the specks between them per second, from all digits. */
-const YEAR_SMOKE = { many: 6, rises: 1.15, size: [0.06, 0.2], often: 0.35, bits: 200 };
-/** Until the old year stands on the road, that edition is black and white. Then color comes in on
- *  these beats (from 2:14 on, two bars apart), each time by one step, and one digit jumps. The old
- *  year itself stays white; the turn of the year brings the last step, and the new one in color. */
+ *  bits: the specks between them per second, from all digits; gray: how bright it is at most, less than
+ *  the white digits, so that they stand out. */
+const YEAR_SMOKE = { many: 8, rises: 1.15, size: [0.07, 0.22], often: 0.35, bits: 70, gray: 0.5 };
+/** The new year is all lights: how long a band of color is, in digits, how fast the bands run through it (per
+ *  second), the sparks that fly off it on every beat, and for how many beats after the turn fireworks go up beside it. */
+const YEAR_SHOW = { bands: 0.22, runs: 0.22, sparks: 36, fireworks: 8 };
+/** While they dance, a little color comes in on these beats (from 2:14 on, two bars apart), each
+ *  time by one step (see WORLD), and one digit jumps. The old year itself stays white until it is shot at. */
 const YEAR_COLORS = [272, 280, 288, 296];
 const YEAR_SHARDS = 260;
-/** The beats on which a rocket writes the year into the sky, and for how many beats the other
- *  fireworks then keep to the sides, so that it can be read. The last ones before it do too. */
-const YEAR_BEATS = [448, 464];
-const YEAR_CLEAR = 10;
+/** The beat of the largest of the last fireworks, in the middle of the sky, and from which one on they keep to the
+ *  sides, for the wish. */
+const LAST_PEAK = 448;
+const WISH_CLEAR = 461;
 /** Right before the camera turns back to the side (see TURN_BACK) the little flower runs through the
  *  new year, two digits pass it on the left and two on the right. beat: when it is between them;
  *  takes: for how many beats before that the year comes closer. */
@@ -101,10 +110,6 @@ const YEAR_WAY = { from: 2600, behind: 5800, speed: 1100 };
 const YEAR_NEARER = 8.3;
 /** How long the garden has the end to itself before the links of the end screen come (seconds). */
 const MENU_WAIT = 3;
-const YEAR_BEFORE = 3;
-/** The year in sparks: its middle, height and most width as parts of the window, how many sparks
- *  for each digit, and how long they glow (seconds, from, to). */
-const YEAR_SKY = { up: 0.2, tall: 0.24, wide: 0.86, sparks: 190, life: [3.4, 4.5] };
 /**
  * The garden builds up with the song: it starts with the little flower on a line, every section
  * adds something, the bridge and the quiet bars before the finale take most of it away, and at
@@ -137,19 +142,19 @@ const DEER = [0.95, 0.78, 0.45];
 /**
  * The giant Flaky Test Monster starship at the end of the road, in the standard edition.
  * fights: when it can be hit and fires (seconds, from, to); between them, in the quiet bars, and
- * before, it has its shield. left: the hits it can still take when each fight is won; it starts
- * with hits. The little flower alone hits it once a beat, so it always wins, just before the end.
+ * before, it has its shield. Only the hits in the last one, the finale, fill it up, and so many of them do;
+ * those before it bring what earlyColor() says. The little flower alone hits it once a beat, so it always wins, just before the end.
  * flees: when it leaves, if it was not beaten. every: beats between two things it throws, for each
- * fight. grows: its height as a part of the window's, by seconds; wide: the most of its width.
+ * fight, 0 for none. grows: its height as a part of the window's, by seconds; wide: the most of its width.
  */
 const SHIP = {
-  fights: [[151, 165.5], [181.6, 211.5]], hits: 68, left: [44, 0], flees: [211.5, 213.8], every: [8, 4],
+  fights: [[123, 150], [150, 165.5], [181.6, 211.5]], hits: 44, flees: [211.5, 213.8], every: [0, 8, 4],
   grows: [[115, 0.24], [148, 0.3], [152, 0.38], [181, 0.38], [184, 0.44], [213, 0.5]], wide: 0.94,
   up: -0.05, // of the height, how far it hovers above the horizon
   top: 92, // px over it for the score and its own bar
   weaves: 0.1, // of the width, to each side
 };
-/** Beaten, it shakes and bursts for this many beats, and then explodes on the next one. */
+/** Filled with color, it dances among fireworks for this many beats, and turns into the supernova on the next one. */
 const SHIP_FALLS = 4;
 /** What it throws are red crosses, failed tests: how many beats one takes to the little flower, from
  *  how far away it comes (px), its size (px), and how high one has to jump over it (px). */
@@ -265,8 +270,22 @@ const DIGITS = [
   [...oval(0.5, 0.24, 0.42, 0.24), ...oval(0.5, 0.74, 0.5, 0.26)],
   SIX.map((curve) => curve.map((value) => 1 - value)), // upside down
 ];
-/** How colorful the fireworks and their light are: nearly black and white at first. */
-const COLORFUL = [[0, 0], [60, 0], [106, 0.25], [148, 0.4], [151, 1], [214, 1], [240, 0.35]];
+/** What brings color into the world, as parts of all of it: the flowers that were filled (full: so many
+ *  are enough), the song, and what stands at the end of the road, see worldColor(). */
+const WORLD = { flowers: 0.2, song: 0.3, boss: 0.5, full: 10 };
+/** The color of the song, as [seconds, amount]; in the New Year's Eve edition it is YEAR_COLORS. */
+const SONG_COLORS = [[106, 0], [148, 1]];
+/** The same for the end of the road where there is nothing to shoot at. */
+const ROAD_COLORS = [[150, 0], [165, 0.5], [181, 0.5], [184, 1]];
+/** The part of the flowers the little one has filled by itself until a time in the song, for a jump there. */
+const ALONE_COLORS = [[51, 0], [106, 0.6], [213, 1]];
+/** The forest at the end is in color in any case. */
+const LAST_COLORS = [[213, 0], [222, 1]];
+/** How much of its color the world lets fall on the ground, the grass and the hills. */
+const SOAK = 0.65;
+/** A filled flower: how fast the color spreads from its heart (radii per second) and how far it has
+ *  to go, how high it jumps for joy and then hops on every beat, as parts of a jump. */
+const FILL = { speed: 2.6, all: 1.5, joy: 0.55, hop: 0.2 };
 /** Distance from the camera at which things are drawn at half size, when seen from behind. */
 const FOCUS = 800;
 /** How far the camera stands back behind the middle of the way. */
@@ -291,7 +310,7 @@ const MIDDLE_LANE = 2;
 /** The little flower in the center: its yellow heart, and how tall it is at the end, as a
  *  part of the window's height. */
 const YELLOW = [1, 0.8, 0.1];
-/** What there is to collect has the green of the monster (MONSTER_GREEN in monster-face.js). */
+/** What there is to collect gets the green of the monster (MONSTER_GREEN in monster-face.js); it is white before. */
 const GREEN = [0.18, 0.82, 0.18];
 const HERO_TALL = 0.36;
 
@@ -338,13 +357,13 @@ const LONGEST = 0.75; // how much further its legs reach at full size
  *  walking, running from the beat on which the melody sets off, slowing down for the wait, warp,
  *  a walk in the break, warp again, and calming down. */
 const CADENCE = [[0, 1, 0], [33.8, 2, 0.75], [116, 1, 0], [150, 4, 1], [166.7, 1, 0], [181, 4, 1], [214, 2, 0.35], [229, 1, 0]];
-/** The other flowers come toward the little one and have to be shot, in the bloom. How large
+/** The other flowers come toward the little one and want color: a shot in the bloom. How large
  *  and bright they are (from the side, from behind), how fast they walk themselves (px per
  *  beat), how far apart they come (beats), and how far they can be seen coming from behind. */
 const FOE_SCALE = 0.72;
 const FOE_LIGHT = [0.95, 1];
 const FOE_WALK = 45;
-const FOE_GAP = [4.5, 8];
+const FOE_GAP = [10, 16];
 const FOE_SIGHT = 2600;
 /** How high their blooms are above that of the little flower, as parts of its jump: always too
  *  high to hit from the ground. */
@@ -356,6 +375,8 @@ const FOE_CLEAR = 8;
 const SHOT_SPEED = [1500, 4600];
 const SHOT_EVERY = 0.2;
 const EASY_HIT = 36;
+/** How far above or below a coin or pollen a shot still hits it (px). */
+const EASY_FIND = 26;
 /** Their sounds fall on sixteenths. One that is late by less than this part of a sixteenth still
  *  counts as on time. */
 const SHOT_GRID = 4;
@@ -378,8 +399,13 @@ const SWIPE = 36;
 const SWIPE_LANE = 48;
 /** A hue that stands for white, for dust. */
 const WHITE = 90;
-/** And one for the green of what is collected, which stays when all else is black and white. */
+/** And one for the green of what is collected, also when all else is black and white. */
 const COLLECTED = 100;
+/** From this one up it is a hue again, but in full color, however little the world has: the color the
+ *  little flower shoots. */
+const PAINT = 200;
+/** A hue in full color. Turned into 0 to 1 first, because one below 0 would come out as another meaning. */
+const painted = (hue) => PAINT + hue - Math.floor(hue);
 /** Room under the ground for the player's controls. */
 const GROUND_HEIGHT = 74;
 /** Every how many cells something stands in the way, about. */
@@ -449,18 +475,24 @@ const WARM_HUES = HUES.map((_, i) => {
 });
 const WARM_TREE = [0.62, 0.22, 0.8];
 const WARM_STREAK = [1, 0.8, 0.62];
-/** The same hues as colorful as the song is right now, see COLORFUL. */
+/** The same hues as colorful as the world is right now, see worldColor(). */
 const SHADES = HUES.map((rgb) => [...rgb]);
+const hueAt = (hues, hue) => hues[Math.floor((hue - Math.floor(hue)) * 256) & 255];
+const fullColor = (hue) => hueAt(edition === 'newyear' ? WARM_HUES : HUES, hue);
 const color = (hue) => {
+  if (hue >= PAINT) return fullColor(hue);
   if (hue >= COLLECTED) return GREEN;
-  return hue >= WHITE ? [0.8, 0.8, 0.8] : SHADES[Math.floor((hue - Math.floor(hue)) * 256) & 255];
+  return hue >= WHITE ? [0.8, 0.8, 0.8] : hueAt(SHADES, hue);
 };
+/** A color as far as the world has any; before that it is as bright, but gray. */
+const toned = (rgb, amount = colorful) => rgb.map((value) => mix(Math.max(...rgb), value, amount));
 
 // ---------------------------------------------------------------- state
 
 let width = 0;
 let height = 0;
-let flowers = [];
+let flowers = []; // that come, without color
+let friends = []; // that were filled with it, and walk on
 let blades = [];
 let meadow = [];
 let stars = [];
@@ -472,7 +504,7 @@ let lights = [];
 let clock = 0; // seconds since the page opened
 let time = 0; // position in the song, smoothed between the audio element's updates
 let lastBeat = -1;
-let soak = 0;
+let colorful = 0; // how much color the world has, 0 to 1, see worldColor()
 let size = 1; // scale of everything for the window
 let ground = 0; // height of the ground on the screen
 let swung = 0; // by the song: 0 from the side, 1 from behind
@@ -489,6 +521,7 @@ let spin = 0; // how far it went in this frame
 const gaze = { on: false, depth: 0, yaw: 0, toYaw: 0, zoom: 1, toZoom: 1, used: -Infinity };
 const lookKeys = new Set(); // that are held, by what they do
 let walk = 0; // how far the little flower has walked, in beats, in step with the music
+let walked = 0; // and how far in this frame
 let step = 0; // the whole part of walk
 let going = 0; // 0 standing, 1 walking
 let pace = 1; // width of a cell compared to the start
@@ -506,10 +539,10 @@ let rush = 0; // 0 to 1, how close to the top speed of the warp
 let warpStars = [];
 /** The editions, by their name in the address, and what is said about them below the choice. */
 const EDITIONS = {
-  standard: 'Shoot the big flowers in the bloom, and fight the giant Flaky Test Monster starship at the end of the road.',
-  supernova: 'Shoot the big flowers in the bloom, and fly to the supernova at the end of the road.',
-  christmas: 'Shoot the big flowers in the bloom, and run to the tree at the end of the road.',
-  newyear: 'Shoot the big flowers in the bloom, shoot down the old year, and stay for the fireworks at the end.',
+  standard: 'Shoot color into the big flowers, and fill the giant Flaky Test Monster starship at the end of the road with it.',
+  supernova: 'Shoot color into the big flowers, and fly to the supernova at the end of the road.',
+  christmas: 'Shoot color into the big flowers, and run to the tree at the end of the road.',
+  newyear: 'Shoot color into the big flowers, clear the smoke off the old year until it turns into the new one, and stay for the fireworks at the end.',
 };
 const DEFAULT_EDITION = 'newyear';
 /** The last words of an edition. */
@@ -525,9 +558,9 @@ let sky = 0; // how far the stars have moved to the left, on the screen
 let novaX = 0; // where the end of the road is, and what stands there
 const broken = new Set(); // obstacles the little flower ran into
 const strides = { hero: 0, others: 0 }; // steps taken, in pairs
-const taken = new Set(); // coins and pollen that are gone, by cell and lane
+const taken = new Map(); // coins and pollen that have their color, by cell and lane, and since when
 const squashed = new Map(); // obstacles it landed on, and when
-const game = { score: 0, food: 0, streak: 0, best: 0 };
+const game = { score: 0, food: 0, streak: 0, best: 0, filled: 0 }; // filled: how many flowers
 let hueDrift = Math.random();
 
 const pointer = { x: 0, y: 0, tx: 0, ty: 0, wind: 0, pull: 0, moved: -99, trail: 0 };
@@ -544,7 +577,7 @@ let nextSpark = 0;
 /** Lays out the garden for the window. Flowers keep their state when only the size changes. */
 function plant() {
   const old = new Map(flowers.map((flower) => [flower.id, flower]));
-  const count = Math.round(clamp(width / 400, 2, 4));
+  const count = Math.round(clamp(width / 500, 2, 3));
   size = clamp(Math.min(width / 900, height / 760), 0.62, 1.35);
   ground = height - GROUND_HEIGHT;
   cellWidth = CELL * size * pace;
@@ -651,7 +684,10 @@ function build() {
   const jumped = seeked || time < builtAt - 0.5 || time > builtAt + 1;
   const again = jumped || resized;
   // The song also goes on while nothing is drawn, as in a hidden tab. What came in that time is past.
-  if (jumped) missFight();
+  if (jumped) {
+    missFight();
+    friends = [];
+  }
   builtAt = time;
   resized = seeked = false;
   if (jumped) firstJump = null;
@@ -875,6 +911,7 @@ function advance(dt, music) {
   going = ease(going, clamp((walk - before) / dt / STROLL), 8, dt);
 
   const moved = walk - before;
+  walked = moved;
   const fastest = REDUCED.matches ? PACE_CALM : Infinity;
   pace = ease(pace, Math.min(fastest, along(PACE, time)), 2.5, dt);
   rush = warp * clamp((pace - RUSH[0]) / (RUSH[1] - RUSH[0]));
@@ -911,9 +948,14 @@ function advance(dt, music) {
       continue;
     }
     flower.ahead -= flower.stepped;
-    if (flower.ahead < -mix(width / 2 + 160 * size, mix(420, ORBIT_SIGHT, orbiting) * size, view)) sendAgain(flower);
+    if (flower.ahead < wayOut()) sendAgain(flower);
   }
+  for (const friend of friends) friend.ahead -= moved * foeStep();
+  friends = friends.filter((friend) => friend.ahead >= wayOut());
 }
+
+/** How far behind the little flower the others are out of the picture (px, negative). */
+const wayOut = () => -mix(width / 2 + 160 * size, mix(420, ORBIT_SIGHT, orbiting) * size, view);
 
 /** A value from a table of [seconds, value], in a straight line between its rows. */
 function along(table, t) {
@@ -963,11 +1005,12 @@ const hasPollen = (cell, lane) => (cell === firstJump && lane === MIDDLE_LANE)
 const isHigh = (cell) => cell === firstJump || chance(cell, 82) < 0.35;
 const pollenUp = (cell) => (isHigh(cell) ? coinUp() : 30 * size);
 
-/** Takes the coin or pollen of a cell, in sparks. */
-function collect(cell, lane, thing) {
+/** Gives the coin or pollen of a cell its color, in sparks. It stays where it is.
+ *  @param {boolean} [shot] whether a shot did it, so that the points rise from there */
+function collect(cell, lane, thing, shot = false) {
   const key = cell * LANES + lane;
   if (taken.has(key)) return;
-  taken.add(key);
+  taken.set(key, clock);
   const at = project(cellX(cell + 0.5), thing === COIN ? coinUp() : pollenUp(cell), laneZ(lane));
   const count = thing === COIN ? 26 : 12;
   for (let i = 0; i < count * haze(at.s); i++) {
@@ -975,7 +1018,26 @@ function collect(cell, lane, thing) {
     const speed = random(190, 120) * size * at.s * (thing === COIN ? 1 : 0.6);
     addSpark(at.x, at.y, Math.cos(a) * speed, Math.sin(a) * speed - 40, random(1, 0.5), COLLECTED, 2.4, 160, 1);
   }
-  reward(thing);
+  reward(thing, shot ? at : undefined);
+}
+
+/** The color of a coin or pollen, white until the little flower or a shot gets it, and how much larger
+ *  it is right after that. */
+function lookOfFind(cell, lane) {
+  const since = taken.get(cell * LANES + lane);
+  return since === undefined ? { rgb: [1, 1, 1], pop: 1 } : { rgb: GREEN, pop: 1 + 0.9 * Math.exp((since - clock) * 5) };
+}
+
+/** Colors what a shot passes on its way from one place to another. It flies on. What it passes came closer
+ *  in the same frame, so the way starts from where the road was before. */
+function shootFinds({ up, z }, from, to) {
+  const lane = view > 0.3 ? MIDDLE_LANE + Math.round(z / camera.lane) : MIDDLE_LANE;
+  const cellAt = (x, way) => (x - width / 2) / cellWidth + way / 2 - 0.5;
+  for (let cell = Math.ceil(cellAt(from, walk - walked)); cell <= cellAt(to, walk); cell++) {
+    const isCoin = isObstacle(cell);
+    if (isCoin ? view >= 0.3 && !hasLane(cell, lane) : !hasPollen(cell, lane)) continue;
+    if (Math.abs((isCoin ? coinUp() : pollenUp(cell)) - up) < EASY_FIND * size) collect(cell, lane, isCoin ? COIN : POLLEN, true);
+  }
 }
 
 /**
@@ -1035,12 +1097,13 @@ function showScore() {
 }
 
 function newGame() {
-  Object.assign(ship, { falls: 0, taken: 0, beaten: false });
+  Object.assign(ship, { falls: 0, taken: 0, takenEarly: 0, beaten: false });
   resetShip();
   foeYear.taken = 0;
   foeYear.beaten = false;
   resetYear();
-  Object.assign(game, { score: 0, food: 0, streak: 0 });
+  friends = [];
+  Object.assign(game, { score: 0, food: 0, streak: 0, filled: 0 });
   showScore();
 }
 
@@ -1114,39 +1177,66 @@ function shoot() {
   const { wait, step: at, notes } = onGrid(SHOT_GRID);
   if (at !== lastSound) sound.shot(wait, notes, at);
   lastSound = at;
-  shots.push({ x: hero.x + hero.radius * 0.6, up: muzzle(), z: hero.z });
+  shots.push({ x: hero.x + hero.radius * 0.6, up: muzzle(), z: hero.z, hue: pickHue() });
 }
 
-/** Moves the shots, and lets a bloom that is hit burst. */
+/** Fills a flower with color. It walks on as a friend, out of the way of the little one, and another
+ *  one without color comes in its place. */
+function fillFlower(flower, hue) {
+  const { tipX: x, tipY: y, lane } = flower;
+  const aside = lane === 0 || (lane < LANES - 1 && Math.random() < 0.5) ? lane + 1 : lane - 1;
+  friends.push({ ...flower, paint: fullColor(hue), filled: 0, joy: 0, lane: lane === heroLane() ? aside : lane });
+  if (!isShow()) game.filled++;
+  const reach = flower.reach * flower.scale / flower.small;
+  for (let i = 0; i < 44; i++) {
+    const a = (i / 44) * TAU;
+    const fast = (reach + 30 * size) * random(3.6, 1.8);
+    addSpark(x + Math.cos(a) * reach * 0.5, y + Math.sin(a) * reach * 0.5, Math.cos(a) * fast, Math.sin(a) * fast,
+      random(1.1, 0.5), painted(hue + random(0.08, -0.08)), 2.6, 50, random(1.4, 0.8), 1);
+  }
+  // Its color falls on what is around it for a moment.
+  lights.push({ x, y, hue: painted(hue), power: 0.8, age: 0 });
+  sendAgain(flower);
+}
+
+/** The first bloom in the way of a shot that was at from before this frame. */
+function bloomHit(shot, from) {
+  // The flower came closer as well, so look at both sides of its last step.
+  const hit = flowers.filter((flower) => !flower.passed && flower.x <= shot.x && Math.max(flower.x, flower.x + flower.stepped) >= from - 4
+    && (view <= 0.3 || Math.abs(flower.z - shot.z) <= camera.lane * 0.55)
+    // A flower that has just been planted and has no size yet is not hit.
+    && Math.abs(flower.headUp - shot.up) <= flower.reach);
+  return hit.sort((a, b) => a.x - b.x)[0];
+}
+
+/** Moves the shots, and fills a bloom that is hit. */
 function moveShots(dt) {
+  if (ended || isShow()) shots = [];
+  if (song.paused) {
+    // They hang in the air over the same place, while the step that was begun is finished.
+    for (const shot of shots) shot.x -= (walked / 2) * cellWidth;
+    return;
+  }
   for (const shot of shots) {
     const before = shot.x;
     shot.x += mix(...SHOT_SPEED, view) * (1 + rush * 1.6) * size * dt;
-    for (const flower of flowers) {
-      // The flower came closer as well, so look at both sides of its last step.
-      if (flower.passed || flower.x > shot.x || Math.max(flower.x, flower.x + flower.stepped) < before - 4) continue;
-      if (view > 0.3 && Math.abs(flower.z - shot.z) > camera.lane * 0.55) continue;
-      // Turned around, so that a flower that has just been planted and has no size yet is not hit.
-      if (!(Math.abs(flower.headUp - shot.up) <= flower.reach)) continue;
-      shot.x = Infinity;
-      burst({
-        target: { x: flower.tipX, y: flower.tipY }, kind: flower.kind, petals: flower.petals,
-        power: clamp(flower.scale * 1.1, 0.4, 0.8) * (1 - warp * 0.35), hue: pickHue(), angle: flower.angle,
-      });
-      const { wait, notes } = onGrid(SHOT_GRID);
-      sound.hit(wait, notes);
-      reward(SHOT, { x: flower.tipX, y: flower.tipY });
-      sendAgain(flower);
-      break;
-    }
+    const flower = bloomHit(shot, before);
+    // It gets no farther than the bloom.
+    shootFinds(shot, before, flower ? Math.max(before, flower.x) : shot.x);
+    if (!flower) continue;
+    shot.x = Infinity;
+    const { wait, notes } = onGrid(SHOT_GRID);
+    sound.hit(wait, notes);
+    reward(SHOT, { x: flower.tipX, y: flower.tipY });
+    fillFlower(flower, shot.hue);
   }
   const atShip = isShipThere() && isShipInWindow() && !ship.falls && time > SHIP.fights[0][0];
   if (atShip || isYearInReach()) {
     for (const shot of shots) {
       if (shot.x === Infinity || shot.x < width / 2 + sight() * BOLT.from) continue;
       const { x, y, s } = project(shot.x, shot.up, shot.z);
-      if (s && atShip) ship.bolts.push({ x, y, age: 0, aim: random(0.3, -0.3) });
-      else if (s) foeYear.bolts.push({ x, y, age: 0, digit: Math.floor(random(oldYear.length)), part: random() });
+      if (s && atShip) ship.bolts.push({ x, y, hue: shot.hue, age: 0, aim: random(0.3, -0.3) });
+      else if (s) foeYear.bolts.push({ x, y, hue: shot.hue, age: 0, digit: Math.floor(random(oldYear.length)), part: random() });
       shot.x = Infinity;
     }
   }
@@ -1156,27 +1246,30 @@ function moveShots(dt) {
 // ---------------------------------------------------------------- the starship
 
 const ship = {
-  hits: SHIP.hits, falls: 0, gone: 0, // falls and gone: the time in the song when it explodes, and when it did
+  early: 0, hits: SHIP.hits, falls: 0, gone: 0, // falls and gone: the time in the song when it turns into the supernova, and when it did
   flash: 0, shield: 0, x: 0, y: 0, tall: 0, roll: 0, // the middle of it on the screen, its height
   bolts: [], crosses: [], sparked: 0,
-  taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it exploded
+  taken: 0, takenEarly: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was filled
 };
+/** The last fight, the only one that can fill it. */
+const FINALE = SHIP.fights.length - 1;
 
 /** Only from behind there is a road for it to be at the end of. */
 const isShipThere = () => edition === 'standard' && monster && !ship.gone && view > 0.01 && (ship.falls || sceneTime() < SHIP.flees[1]);
 /** Not while the camera goes round and looks away from it. With room for the shield around it. */
 const isShipInWindow = () => Math.abs(ship.x - width / 2) <= width / 2 + ship.tall * SHIP_SHAPE * 0.55;
 /** The fight that goes on at a time in the song, or -1. */
-const fightAt = (t) => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => t >= from && t < to && ship.hits > SHIP.left[i]));
+const fightAt = (t) => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to]) => t >= from && t < to));
 const fightNow = () => fightAt(time);
 
 /** After a jump in the song, it is as if the little flower had fought alone until there. What it
  *  took in this game stays, so that no points are there to be won again. */
 function resetShip() {
   if (ship.falls) explodeShip(false); // beaten all the same
-  const hits = SHIP.fights.reduce((left, [from, to], i) => (time > from
-    ? Math.max(SHIP.left[i], Math.round(left - Math.max(0, beatAt(Math.min(time, to)) - beatAt(from)))) : left), SHIP.hits);
-  Object.assign(ship, { hits: Math.max(1, Math.min(hits, SHIP.hits - ship.taken)), falls: 0, gone: 0, flash: 0, bolts: [], crosses: [] });
+  const alone = SHIP.fights.map(([from, to]) => Math.max(0, Math.round(beatAt(Math.min(time, to)) - beatAt(from))));
+  const hits = Math.max(0, SHIP.hits - alone[FINALE]);
+  const early = Math.max(ship.takenEarly, alone.slice(0, FINALE).reduce((sum, beats) => sum + beats));
+  Object.assign(ship, { early, hits: Math.max(1, Math.min(hits, SHIP.hits - ship.taken)), falls: 0, gone: 0, flash: 0, bolts: [], crosses: [] });
   // Near the end of its fight it is gone already.
   if (!hits || ship.beaten) ship.gone = Math.max(0.001, time - 10);
 }
@@ -1188,8 +1281,11 @@ function missFight() {
   ship.crosses = ship.crosses.filter(({ due }) => due > beatAt(time));
 }
 
+/** How much of the starship is in color, 0 to 1. */
+const shipFilled = () => (ship.gone ? 1 : 1 - (1 - earlyColor(ship.early)) * (ship.hits / SHIP.hits));
+
 /** A shot arrives. */
-function hitShip({ x, y }) {
+function hitShip({ x, y, hue }) {
   const fight = fightNow();
   const { wait, step: at, notes } = onGrid(SHOT_GRID);
   sound.clang(wait, notes, at, fight >= 0);
@@ -1197,18 +1293,23 @@ function hitShip({ x, y }) {
   for (let i = 0; i < many; i++) {
     const a = random(TAU);
     const fast = random(260, 60) * size;
-    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), fight >= 0 ? pickHue() : WHITE, 2.6, 120, 1.2);
+    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), fight >= 0 ? painted(hue) : WHITE, 2.6, 120, 1.2);
   }
   if (fight < 0) {
     ship.shield = 1;
     return;
   }
-  ship.hits--;
-  ship.taken++;
   ship.flash = 1;
   reward(SHIP_HIT);
+  if (fight < FINALE) {
+    ship.early++;
+    ship.takenEarly++;
+    return;
+  }
+  ship.hits--;
+  ship.taken++;
   if (ship.hits > 0) return;
-  // It goes down for a bar, and explodes on a beat.
+  // All in color, it dances for a bar, and turns into the supernova on a beat.
   const beat = Math.min(BEATS.length - 1, Math.ceil(beatAt(time)) + SHIP_FALLS);
   ship.falls = BEATS[beat];
   ship.crosses = [];
@@ -1217,20 +1318,20 @@ function hitShip({ x, y }) {
   soundShip();
 }
 
-/** Sets what is to be heard of it on a coming beat: a cross that it throws, or the explosion. */
+/** Sets what is to be heard of it on a coming beat: a cross that it throws, or its end. */
 function soundShip() {
   if (ship.falls) sound.strike(ship.falls - time, notesAt(Math.round(beatAt(ship.falls))));
   const next = ship.crosses.find((cross) => !isThrown(cross));
   if (next) sound.hurl(BEATS[next.due - CROSS.beats] - time, notesAt(next.due - CROSS.beats));
 }
 
-/** It explodes. @param {boolean} [seen] in fireworks, unless the moment for them is over */
+/** It turns into light. @param {boolean} [seen] in fireworks, unless the moment for them is over */
 function explodeShip(seen = true) {
   const { x, y, tall } = ship;
   for (let i = 0; seen && i < 6; i++) {
     const a = (i / 5) * TAU;
     const out = i < 5 ? tall * 0.55 : 0;
-    burst({ target: { x: x + Math.cos(a) * out * 1.4, y: y + Math.sin(a) * out * 0.7 }, kind: i, petals: 8, power: i < 5 ? 0.6 : 1.2, hue: hueDrift + i * 0.17, angle: a });
+    burst({ target: { x: x + Math.cos(a) * out * 1.4, y: y + Math.sin(a) * out * 0.7 }, kind: i, petals: 8, power: i < 5 ? 0.6 : 1.2, hue: PAINT + hueDrift + i * 0.17, angle: a });
   }
   ship.gone = ship.falls;
   ship.falls = 0;
@@ -1244,7 +1345,7 @@ function explodeShip(seen = true) {
 function armShip(index) {
   const from = index + 1;
   const fight = fightAt(BEATS[from]);
-  if (fight < 0 || !isShipThere() || from % SHIP.every[fight] || BEATS[from + CROSS.beats] > SHIP.fights[fight][1]) return;
+  if (fight < 0 || !isShipThere() || !SHIP.every[fight] || from % SHIP.every[fight] || BEATS[from + CROSS.beats] > SHIP.fights[fight][1]) return;
   ship.crosses.push({ due: from + CROSS.beats, lane: MIDDLE_LANE, passed: false, x: 0, y: 0 });
   soundShip();
 }
@@ -1277,24 +1378,24 @@ function moveShip(dt, music, jump) {
   // It leans into its curves.
   ship.roll = -Math.cos((music.beat * Math.PI) / 8) * 0.13 * calm;
   if (ship.falls) {
-    ship.x += Math.sin(clock * 60) * 6 * size;
-    ship.roll += Math.sin(clock * 9) * 0.12;
+    // It hops and rocks from side to side, on the beat.
+    ship.y -= Math.abs(Math.sin(music.beat * Math.PI)) * ship.tall * 0.12;
+    ship.roll = Math.sin(music.beat * Math.PI) * 0.2;
     if (time - ship.sparked > BEAT_SECONDS / 2) {
       ship.sparked = time;
-      burst({ target: { x: ship.x + random(0.8, -0.8) * ship.tall, y: ship.y + random(0.35, -0.35) * ship.tall }, kind: DAISY, petals: 7, power: 0.3, hue: pickHue(), angle: 0 });
+      burst({ target: { x: ship.x + random(0.8, -0.8) * ship.tall, y: ship.y + random(0.35, -0.35) * ship.tall }, kind: DAISY, petals: 7, power: 0.3, hue: painted(pickHue()), angle: 0 });
     }
   }
-  // The more it was hit, the more it burns.
-  const hurt = 1 - ship.hits / SHIP.hits;
-  if (!song.paused && Math.random() < hurt * dt * 40) {
-    addSpark(ship.x + random(1, -1) * ship.tall, ship.y + random(0.2, -0.2) * ship.tall, random(30, -30), random(-20, -90) * size, random(1, 0.4), random(0.12), 1.2, -30, 0.9);
+  // The more color it has, the more of it sprays off.
+  if (!song.paused && Math.random() < shipFilled() * dt * 40) {
+    addSpark(ship.x + random(1, -1) * ship.tall, ship.y + random(0.2, -0.2) * ship.tall, random(30, -30), random(-20, -90) * size, random(1, 0.4), PAINT + random(), 1.2, -30, 0.9);
   }
 
   for (const bolt of ship.bolts) {
     // In a pause they hang in the air, so that nothing is hit.
     if (song.paused) break;
     bolt.age += dt;
-    if (bolt.age >= BOLT.seconds) hitShip({ x: ship.x + bolt.aim * ship.tall, y: ship.y + bolt.aim * 0.4 * ship.tall });
+    if (bolt.age >= BOLT.seconds) hitShip({ hue: bolt.hue, x: ship.x + bolt.aim * ship.tall, y: ship.y + bolt.aim * 0.4 * ship.tall });
   }
   ship.bolts = ship.falls || !isShipInWindow() ? [] : ship.bolts.filter((bolt) => bolt.age < BOLT.seconds);
 
@@ -1320,37 +1421,38 @@ function dodge(lane) {
   return lane > 0 ? lane - 1 : lane + 1;
 }
 
-/** The starship with its shield, and over it how much it can still take. */
+/** The starship with its shield, and over it how much color it has. */
 function drawShip(music) {
   const { x, y, tall } = ship;
   const wide = tall * SHIP_SHAPE;
   if (!isShipInWindow()) return;
-  const look = { turn: clamp((pointer.x - x) / width, -0.5, 0.5) * 0.3 * pointer.pull - ship.roll * 0.8, roll: ship.roll, colorful: amountOf(COLORFUL), flash: ship.flash * 0.55 };
+  const look = { turn: clamp((pointer.x - x) / width, -0.5, 0.5) * 0.3 * pointer.pull - ship.roll * 0.8, roll: ship.roll, filled: shipFilled(), flash: ship.flash * 0.35 };
   screen.picture(x - wide / 2, y - tall / 2, wide, tall, (across, down) => monster.ship(look, across, down));
   // The fire of its engine, longer on the beat.
   for (let i = -3; i <= 3; i++) {
     const long = tall * (0.05 + 0.09 * music.pulse + 0.04 * Math.random()) * (1 - Math.abs(i) / 5);
     const from = y + tall * 0.44;
-    stroke(x + i * tall * 0.035, from, x + i * tall * 0.035, from + long / 2, x + i * tall * 0.03, from + long, [1, 0.6, 0.2], 0.8);
+    stroke(x + i * tall * 0.035, from, x + i * tall * 0.035, from + long / 2, x + i * tall * 0.03, from + long, toned([1, 0.6, 0.2], clamp(shipFilled() * 6)), 0.8);
   }
   if (time < SHIP.fights[0][0]) return;
-  if (fightNow() < 0 && !ship.falls) drawRing(x, y, wide * 0.52, [0.5, 0.8, 1], 0.25 + 0.2 * music.pulse + ship.shield);
-  drawBar(x, y - tall / 2 - 10, Math.min(wide * 0.6, width * 0.5), ship.hits / SHIP.hits);
+  if (fightNow() < 0 && !ship.falls) drawRing(x, y, wide * 0.52, toned([0.5, 0.8, 1]), 0.25 + 0.2 * music.pulse + ship.shield);
+  drawBar(x, y - tall / 2 - 10, Math.min(wide * 0.6, width * 0.5), shipFilled());
 }
 
-/** How much something can still take, as a bar around x. @param {number} left 0 to 1 */
-function drawBar(x, top, bar, left) {
+/** How much color something has, as a bar around x that fills up. @param {number} filled 0 to 1 */
+function drawBar(x, top, bar, filled) {
   const line = (from, to, rgb, light) => {
     for (const dy of [-2, 1]) screen.curve(x + (from - 0.5) * bar, top + dy, x + ((from + to) / 2 - 0.5) * bar, top + dy, x + (to - 0.5) * bar, top + dy, ...rgb, light);
   };
-  line(0, 1, [1, 1, 1], 0.12);
-  if (left > 0) line(0, left, left > 0.35 ? GREEN : RED, 1);
+  line(0, 1, [1, 1, 1], 0.2);
+  const parts = 24;
+  for (let i = 0; i < filled * parts; i++) line(i / parts, Math.min(filled, (i + 1) / parts), fullColor((i / parts) * 0.8), 1);
 }
 
-function drawBolt({ x, y, age }, [toX, toY]) {
+function drawBolt({ x, y, age, hue }, [toX, toY]) {
   const p = age / BOLT.seconds;
   const [a, b] = [Math.max(0, p - 0.3), p];
-  screen.curve(mix(x, toX, a), mix(y, toY, a), mix(x, toX, (a + b) / 2), mix(y, toY, (a + b) / 2), mix(x, toX, b), mix(y, toY, b), 1, 1, 1, 1);
+  screen.curve(mix(x, toX, a), mix(y, toY, a), mix(x, toX, (a + b) / 2), mix(y, toY, (a + b) / 2), mix(x, toX, b), mix(y, toY, b), ...fullColor(hue), 1.2);
 }
 
 /** What flies between the two of them, in front of the road. */
@@ -1358,13 +1460,14 @@ function drawFight(music) {
   for (const bolt of foeYear.bolts) drawBolt(bolt, yearPoint(bolt));
   if (!isShipThere()) return;
   for (const bolt of ship.bolts) drawBolt(bolt, [ship.x + bolt.aim * ship.tall, ship.y + bolt.aim * 0.4 * ship.tall]);
+  const red = toned(RED);
   for (const cross of ship.crosses) {
     const { x, y, s, p } = crossPlace(cross);
     if (!s || p < 0) continue;
     const arm = CROSS.size * size * s * (1 + 0.25 * music.pulse);
     const light = clamp(1.3 - Math.max(0, p - 1) * 4);
     for (const off of [-0.18, 0, 0.18]) {
-      for (const side of [-1, 1]) screen.curve(x - side * arm + off * arm, y - arm, x + off * arm, y, x + side * arm + off * arm, y + arm, ...RED, light);
+      for (const side of [-1, 1]) screen.curve(x - side * arm + off * arm, y - arm, x + off * arm, y, x + side * arm + off * arm, y + arm, ...red, light);
     }
   }
 }
@@ -1382,20 +1485,21 @@ function sendAgain(flower) {
 /** Way that a flower comes closer in a beat. */
 const foeStep = () => cellWidth / 2 + FOE_WALK * size;
 
-/** Draws the shots: white, as fast as they are long. */
+/** Draws the shots, each in the color it brings, as fast as they are long. */
 function drawShots() {
   for (const shot of shots) {
     const a = project(shot.x - 70 * size * (1 + view * 2), shot.up, shot.z);
     const b = project(shot.x, shot.up, shot.z);
     if (!a.s || !b.s) continue;
+    const rgb = fullColor(shot.hue);
     for (const wide of [-2, 2]) {
-      screen.curve(a.x, a.y + wide * a.s, (a.x + b.x) / 2, (a.y + b.y) / 2 + wide * b.s, b.x, b.y + wide * b.s, 1, 1, 1, 1);
+      screen.curve(a.x, a.y + wide * a.s, (a.x + b.x) / 2, (a.y + b.y) / 2 + wide * b.s, b.x, b.y + wide * b.s, ...rgb, 1);
     }
-    for (let i = 0; i < 6; i++) screen.dot(b.x + Math.cos(i) * 5 * b.s, b.y + Math.sin(i) * 5 * b.s, 1, 1, 1, 1);
+    for (let i = 0; i < 6; i++) screen.dot(b.x + Math.cos(i) * 5 * b.s, b.y + Math.sin(i) * 5 * b.s, ...rgb, 1);
   }
 }
 
-/** The shots that bring the old year down, see YEAR_BARRAGE. */
+/** The shots that clear the last smoke off the old year, see YEAR_BARRAGE. */
 function fireBarrage() {
   if (song.paused) return; // somebody may move through the song meanwhile, and that must not hit anything
   const beat = beatAhead();
@@ -1407,8 +1511,8 @@ function fireBarrage() {
     // As soon as the camera is back, they go straight for the digits: along the road the last ones
     // would come too late.
     if (beat >= YEAR_TURN - 2 && isYearInReach()) {
-      shots.pop();
-      foeYear.bolts.push({ x: hero.headX, y: hero.headY, age: 0, digit: Math.floor(random(oldYear.length)), part: random() });
+      const { hue } = shots.pop();
+      foeYear.bolts.push({ x: hero.headX, y: hero.headY, hue, age: 0, digit: Math.floor(random(oldYear.length)), part: random() });
     }
   }
   hero.barrage = slot;
@@ -1522,11 +1626,12 @@ function meet(cell, jump) {
     if (isHigh(cell) === hero.air > 0.5) collect(cell, lane, POLLEN);
     return;
   }
-  if (!inTheWay(cell, lane)) return;
   if (hero.air * jump > 34 * size) {
-    if (hero.air > 0.45) collect(cell, lane, COIN);
+    // The coin is still there when what was under it is broken or flat.
+    if (hero.air > 0.45 && isObstacle(cell) && (view < 0.3 || hasLane(cell, lane))) collect(cell, lane, COIN);
     return;
   }
+  if (!inTheWay(cell, lane)) return;
   broken.add(cell * LANES + lane);
   crash();
   const at = project(cellX(cell + 0.5), 20 * size, hero.z);
@@ -1646,7 +1751,7 @@ function beatAt(t) {
 /** What the frame needs to know about the music. Paused, the garden breathes on its own. */
 function listen() {
   if (song.paused) {
-    return { beat: clock * 0.8, pulse: 0, low: 0.25, mid: 0.3, high: 0.3, act: null };
+    return { beat: clock * 0.8, pulse: 0, low: 0.25, mid: 0.3, high: 0.3 };
   }
   const beat = beatAt(time);
   const part = beat - Math.floor(beat);
@@ -1655,7 +1760,7 @@ function listen() {
   const weight = Math.round(beat) % 4 === 0 ? 1 : 0.72;
   const low = level(LOW, time);
   return {
-    beat, low, mid: level(MID, time), high: level(HIGH, time), act: actAt(time),
+    beat, low, mid: level(MID, time), high: level(HIGH, time),
     pulse: pulse * weight * mix(0.45, 1, low) * (REDUCED.matches ? 0.35 : 1),
   };
 }
@@ -1670,9 +1775,8 @@ const pickHue = () => hueDrift + (pointer.x / width) * 0.8 + random(0.22, -0.22)
  * @param {number} flight seconds until it bursts
  * @param {{ x: number, y: number } | null} [aim] where it bursts; without it, near the pointer
  * @param {number} [power]
- * @param {boolean} [year] whether it writes the new year
  */
-function launch(flight, aim = null, power = 1, year = false) {
+function launch(flight, aim = null, power = 1) {
   const x = random(width);
   // From the grass; seen from behind, from far away.
   const base = mix(ground, camera.horizon + 30, view);
@@ -1684,7 +1788,7 @@ function launch(flight, aim = null, power = 1, year = false) {
     radius: random(40, 26),
     angle: 0,
     spin: random(5, 2) * (Math.random() < 0.5 ? -1 : 1),
-    age: 0, flight, due: time + flight, power, year, hue: pickHue(),
+    age: 0, flight, due: time + flight, power, hue: pickHue(),
   });
 }
 
@@ -1703,8 +1807,6 @@ function yearPlaces(x, tall, open = 0, year = newYear) {
 const yearTall = ({ tall, wide, open = 0 }) => Math.min(height * tall,
   (width * wide) / (DIGIT_WIDE * (newYear.length * (1 + DIGIT_SPACE) - DIGIT_SPACE + open)));
 
-/** Whether the middle of the sky has to stay clear on a beat, for the year or, after the last one, for the wish. */
-const isClear = (beat) => YEAR_BEATS.some((from) => beat >= from - YEAR_BEFORE && beat < from + YEAR_CLEAR) || beat >= YEAR_BEATS.at(-1);
 /** Fireworks around the middle: large ones at the edges of the sky, small ones lower and closer. */
 function launchBeside(flight, power, left, small) {
   const x = small ? random(0.34, 0.26) : random(0.18, 0.05);
@@ -1725,22 +1827,6 @@ function digitPoints(digit, left, top, wide, tall, many) {
       return [left + (a * x0 + b * x1 + d * x2) * wide, top + (a * y0 + b * y1 + d * y2) * tall];
     });
   });
-}
-
-/** Bursts a rocket into the year. */
-function burstYear({ target: { x, y }, hue }) {
-  const { sparks, life } = YEAR_SKY;
-  const tall = yearTall(YEAR_SKY);
-  const drag = 2.6;
-  yearPlaces(x, tall).forEach(({ digit, wide, left }, i) => {
-    for (const [atX, atY] of digitPoints(digit, left, y - tall / 2, wide, tall, sparks)) {
-      const toX = atX + random(2, -2) * size;
-      const toY = atY + random(2, -2) * size;
-      // The air stops a spark after its speed / drag, which is right at its place.
-      addSpark(x, y, (toX - x) * drag, (toY - y) * drag, random(...life), hue + i * 0.2, drag, 2, 1.7, 1);
-    }
-  });
-  lights.push({ x, y, hue, power: 1, age: 0 });
 }
 
 /** Size of a burst: the higher the pointer, the wider it opens. */
@@ -1773,10 +1859,6 @@ function addSpark(x, y, vx, vy, life, hue, drag, fall, glow, shy = 0) {
 
 /** Bursts a rocket into sparks that draw the flower it was. */
 function burst(rocket) {
-  if (rocket.year) {
-    burstYear(rocket);
-    return;
-  }
   const { target: { x, y }, kind, petals, power, hue, angle } = rocket;
   const radius = burstRadius(power) * random(1.12, 0.85);
   const count = Math.round(clamp(radius * 1.05, 90, 260));
@@ -1838,20 +1920,18 @@ function onBeat(index) {
       for (const x of [0.08, 0.92]) launch(flight, { x: width * x, y: height * 0.14 }, act.power * 0.45);
       return;
     }
-    if (edition === 'newyear' && due >= YEAR_BEATS[0] - YEAR_BEFORE) {
-      if (YEAR_BEATS.includes(due)) {
-        launch(flight, { x: width / 2, y: height * YEAR_SKY.up }, 1, true);
-        return;
+    if (edition === 'newyear' && due === LAST_PEAK) {
+      launch(flight, { x: width / 2, y: height * 0.24 }, act.power * 1.2);
+      return;
+    }
+    if (edition === 'newyear' && due >= WISH_CLEAR) {
+      const turn = Math.floor(due / every) % 2;
+      launchBeside(flight, act.power, turn === 0, false);
+      if (!REDUCED.matches) {
+        launchBeside(flight, act.power, turn === 1, false);
+        launchBeside(flight, act.power, turn === 0, true);
       }
-      if (isClear(due)) {
-        const turn = Math.floor(due / every) % 2;
-        launchBeside(flight, act.power, turn === 0, false);
-        if (!REDUCED.matches) {
-          launchBeside(flight, act.power, turn === 1, false);
-          launchBeside(flight, act.power, turn === 0, true);
-        }
-        return;
-      }
+      return;
     }
     // Each four bars of the big acts open with a fan across the whole sky, open in the middle.
     const fan = due % 16 === 0 && !REDUCED.matches ? act.fan ?? 0 : 0;
@@ -1870,7 +1950,6 @@ function onBeat(index) {
 function move(dt, music) {
   const calm = REDUCED.matches ? 0.4 : 1;
   hueDrift = (hueDrift + dt * 0.012) % 1; // from WHITE on, a hue has another meaning
-  soak = ease(soak, music.act?.soak ?? 0, 0.9, dt);
 
   // Pointer: a soft follower, and the wind it makes.
   const rested = clock - pointer.moved > POINTER_REST;
@@ -1881,7 +1960,7 @@ function move(dt, music) {
   pointer.wind = ease(pointer.wind, clamp((pointer.x - before) / Math.max(dt, 0.004), -1600, 1600) * calm, 4, dt);
 
   moveCamera(dt);
-  const colorful = edition === 'newyear' ? yearColorful() : amountOf(COLORFUL);
+  colorful = ease(colorful, worldColor(), 8, dt);
   (edition === 'newyear' ? WARM_HUES : HUES).forEach((rgb, i) => rgb.forEach((value, k) => { SHADES[i][k] = mix(0.72, value, colorful); }));
 
   const opened = song.paused && time === 0 ? -1 : beatAt(time);
@@ -1892,7 +1971,7 @@ function move(dt, music) {
   moveShip(dt, music, jump);
   moveYear(dt);
   const sway = Math.sin((music.beat * Math.PI) / 2);
-  for (const flower of flowers) {
+  for (const flower of [...flowers, ...friends]) {
     flower.x = width / 2 + flower.ahead;
     flower.z = ease(flower.z, laneZ(flower.lane) * smooth(view * 2), 11, dt);
     flower.small = FOE_SCALE;
@@ -1900,14 +1979,20 @@ function move(dt, music) {
     // They jump over what is in the way too, just high enough.
     const over = jumpAt(walk + (flower.ahead / cellWidth) * 2, 0.3);
     flower.air = Math.max(over.air, dance.hop * dance.on);
+    if (flower.paint) {
+      flower.filled = Math.min(FILL.all, flower.filled + dt * FILL.speed);
+      flower.joy = Math.min(1, flower.joy + dt / BEAT_SECONDS);
+      const hop = flower.joy < 1 ? 4 * flower.joy * (1 - flower.joy) * FILL.joy : Math.abs(Math.sin(music.beat * Math.PI)) * FILL.hop;
+      if (!REDUCED.matches && !song.paused) flower.air = Math.max(flower.air, hop);
+    }
     flower.crouch = Math.max(over.crouch, waiting ? mix(music.pulse * 0.4, 0.9, charge) : 0, dance.crouch * dance.on);
     const bob = Math.abs(Math.sin(strides.others * TAU)) * mix(5, 10, run) * size * flower.small * going * (1 - flower.air);
     flower.up = flower.leg * (1 - 0.4 * flower.crouch) + flower.air * 95 * size + bob;
     const foot = project(flower.x, 0, flower.z);
     flower.scale = foot.s * flower.small;
-    // It ran into the little flower, which should have shot it.
+    // It ran into the little flower, which should have given it color. A friend goes by.
     const rel = flower.x - hero.x;
-    if (!flower.passed && flower.before > 0 && rel <= 0) {
+    if (!flower.paint && !flower.passed && flower.before > 0 && rel <= 0) {
       flower.passed = true;
       if (!isShow() && (view < 0.3 || Math.abs(flower.z - hero.z) < camera.lane * 0.5)) crash();
     }
@@ -1990,14 +2075,27 @@ function move(dt, music) {
 
 // ---------------------------------------------------------------- drawing
 
-/** The light on a flower: white, plus the fireworks above it, plus its own color when soaked. */
+/** How much color there should be in the world, 0 to 1: that of the flowers that were filled, of the
+ *  song, and of the starship or the old year. */
+function worldColor() {
+  const now = sceneTime();
+  const byRoad = () => {
+    if (edition === 'newyear') return beatAt(now) >= YEAR_TURN ? 1 : yearFilled();
+    return edition === 'standard' && monster && !REDUCED.matches ? shipFilled() : along(ROAD_COLORS, now);
+  };
+  const bySong = edition === 'newyear' ? YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) / YEAR_COLORS.length : along(SONG_COLORS, now);
+  const sum = WORLD.flowers * Math.min(1, game.filled / WORLD.full) + WORLD.song * bySong + WORLD.boss * byRoad();
+  return Math.max(sum, along(LAST_COLORS, now));
+}
+
+/** The light on something: white, plus the fireworks above it, plus its own hue as the world gets color. */
 function tintAt(x, y, own) {
   let [r, g, b] = [1, 1, 1];
   const add = (hue, k) => {
     const c = color(hue);
     r = mix(r, c[0], k); g = mix(g, c[1], k); b = mix(b, c[2], k);
   };
-  add(own, soak);
+  add(own, SOAK * colorful);
   for (const light of lights) {
     const near = Math.exp(-(((x - light.x) ** 2 + (y - light.y) ** 2) / (width * width * 0.09)));
     add(light.hue, near * light.power * smooth(light.age / 0.12) * (1 - light.age / 2) * 0.85);
@@ -2082,13 +2180,14 @@ function drawWay(music) {
     }
     if (!isObstacle(cell)) {
       for (let lane = 0; lane < LANES; lane++) {
-        if ((view < 0.3 && lane !== MIDDLE_LANE) || !hasPollen(cell, lane) || taken.has(cell * LANES + lane)) continue;
+        if ((view < 0.3 && lane !== MIDDLE_LANE) || !hasPollen(cell, lane)) continue;
         const at = project(cellX(cell + 0.5), pollenUp(cell) + Math.sin(clock * 3 + cell) * 4 * size, laneZ(lane));
         const light = at.s ? haze(at.s) * clear : 0;
         if (light < 0.02) continue;
-        const wide = (8 + music.pulse * 3) * size * at.s;
-        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...GREEN, light);
-        screen.dot(at.x, at.y, ...GREEN, light);
+        const { rgb, pop } = lookOfFind(cell, lane);
+        const wide = (8 + music.pulse * 3) * size * at.s * pop;
+        for (const side of [-1, 1]) screen.curve(at.x, at.y - wide, at.x + side * wide * 1.6, at.y, at.x, at.y + wide, ...rgb, light);
+        screen.dot(at.x, at.y, ...rgb, light);
       }
       continue;
     }
@@ -2096,12 +2195,14 @@ function drawWay(music) {
       // With depth, a row has gaps, and steps back so that the flowers stand out.
       const there = hasLane(cell, lane) ? 1 : 0;
       const light = mix(lane === MIDDLE_LANE ? 1 : 0, there * 0.55, depth) * clear;
-      if (light > 0.02 && !broken.has(cell * LANES + lane)) drawObstacle(cell, lane, light, music, line, [r, g, b]);
+      if (light < 0.02) continue;
+      if (!broken.has(cell * LANES + lane)) drawObstacle(cell, lane, light, music, line, [r, g, b]);
+      drawCoin(cell, lane, light, music);
     }
   }
 }
 
-/** A pipe, a crate or a mushroom, and the coin over it. A row of them crosses all lanes. */
+/** A pipe, a crate or a mushroom. A row of them crosses all lanes. */
 function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
   const x = cellX(cell + 0.5);
   const z = laneZ(lane);
@@ -2151,12 +2252,18 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
     for (const side of [-1, 1]) straight(side * wide * 0.4, high * 0.5, side * wide * 0.4, 0, 0.7);
     for (const spot of [-0.45, 0, 0.45]) screen.dot(at.x + cap * spot * s, at.y - high * 0.76 * s, r, g, b, 0.9 * seen);
   }
-  if (!taken.has(cell * LANES + lane) && press === 1) { // the coin turns, once every two beats
-    const turn = Math.cos(music.beat * Math.PI) * 22 * size * s;
-    const y = at.y - (coinUp() + music.pulse * 5) * s;
-    const tall = 15 * size * s;
-    for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, ...GREEN, 0.9 * seen);
-  }
+}
+
+/** The coin over an obstacle, also when that is broken. It turns, once every two beats. */
+function drawCoin(cell, lane, light, music) {
+  const at = project(cellX(cell + 0.5), 0, laneZ(lane));
+  const seen = at.s ? light * haze(at.s) : 0;
+  if (seen < 0.02) return;
+  const { rgb, pop } = lookOfFind(cell, lane);
+  const turn = Math.cos(music.beat * Math.PI) * 22 * size * at.s * pop;
+  const y = at.y - (coinUp() + music.pulse * 5) * at.s;
+  const tall = 15 * size * at.s * pop;
+  for (const side of [-1, 1]) screen.curve(at.x, y - tall, at.x + turn * side, y, at.x, y + tall, ...rgb, 0.9 * seen);
 }
 
 /** Two legs with feet. A foot on the ground stays where it is while the body passes over it. */
@@ -2200,16 +2307,16 @@ function drawLegs(flower, r, g, b, light) {
 function drawOthers(music) {
   // The far ones first: from the side by their given depth, from behind by the real one.
   const near = (flower) => mix(flower.depth, flower.scale, view);
-  [...flowers].sort((a, b) => near(a) - near(b)).forEach((flower) => {
+  [...flowers, ...friends].sort((a, b) => near(a) - near(b)).forEach((flower) => {
     const { tipX, tipY, depth, grown, scale } = flower;
     const { x, y } = project(flower.x, flower.up, flower.z);
     const lit = Math.exp(-((tipX - pointer.x) ** 2 + (tipY - pointer.y) ** 2) / 52000) * pointer.pull;
     const light = (mix(...FOE_LIGHT, view) * mix(0.75, 1, (depth - 0.6) / 0.4) * mix(0.6, 1.3, flower.level) + lit * 0.2) * clamp(2.4 - scale)
       // Behind the little flower they are over, and too close to the camera from behind.
-      * mix(flower.passed ? 0.4 : 1, Math.max(orbiting, clamp(1 + (flower.x - hero.x) / (200 * size))), view) * mix(1, clamp((scale - 0.12) * 9), view);
+      * mix(flower.passed && !flower.paint ? 0.4 : 1, Math.max(orbiting, clamp(1 + (flower.x - hero.x) / (200 * size))), view) * mix(1, clamp((scale - 0.12) * 9), view);
     if (light < 0.02) return;
-    const own = hueDrift + flower.order * 0.19;
-    const [r, g, b] = tintAt(tipX, tipY, own);
+    // Whatever color the world has, it is white. A hit fills only the bloom; stem, leaves and legs stay so.
+    const [r, g, b] = [1, 1, 1];
     const bendY = mix(y, tipY, 0.62);
     drawLegs(flower, r, g, b, light);
     screen.curve(x, y, x, bendY, tipX, tipY, r, g, b, light * 0.62);
@@ -2285,7 +2392,7 @@ function drawNova(music) {
     ray(a, root, root + full * (0.05 + 0.75 * loud), tint, mix(0.4, 1, loud));
     // The heart is all light, and warm at its edge.
     ray(a, 0, heart * 0.55, [1, 1, 1], 0.2 + 0.2 * music.pulse);
-    ray(a, heart * 0.55, heart, [1, 0.85, 0.6], 0.4 + 0.3 * music.pulse);
+    ray(a, heart * 0.55, heart, toned([1, 0.85, 0.6]), 0.4 + 0.3 * music.pulse);
   }
   // The shell, in short pieces across the rays.
   const phase = ((music.beat % 1) + 1) % 1;
@@ -2294,7 +2401,7 @@ function drawNova(music) {
   for (let i = 0; i < NOVA_RAYS && light > 0.02; i++) {
     const [a, b, c] = [i, i + 0.5, i + 1].map((at) => (at / NOVA_RAYS) * TAU);
     screen.curve(x + Math.cos(a) * shell, y + Math.sin(a) * shell, x + Math.cos(b) * shell, y + Math.sin(b) * shell,
-      x + Math.cos(c) * shell, y + Math.sin(c) * shell, 0.8, 0.88, 1, light * mix(0.1, 1, room(x + Math.cos(b) * shell, y + Math.sin(b) * shell)));
+      x + Math.cos(c) * shell, y + Math.sin(c) * shell, ...toned([0.8, 0.88, 1]), light * mix(0.1, 1, room(x + Math.cos(b) * shell, y + Math.sin(b) * shell)));
   }
 }
 
@@ -2313,11 +2420,13 @@ function drawTree(music) {
   const tiers = SPECTRUM.length;
   /** A stroke, dimmer where the little flower is. */
   const stroke = (x0, y0, x1, y1, x2, y2, [r, g, b], light) => screen.curve(x0, y0, x1, y1, x2, y2, r, g, b, light * mix(0.12, 1, room(x1, y1)));
-  for (const side of [-1, 0, 1]) stroke(x + side * full * 0.05, foot, x + side * full * 0.05, foot - trunk / 2, x + side * full * 0.05, foot - trunk, [0.75, 0.45, 0.2], 0.7);
+  for (const side of [-1, 0, 1]) stroke(x + side * full * 0.05, foot, x + side * full * 0.05, foot - trunk / 2, x + side * full * 0.05, foot - trunk, toned([0.75, 0.45, 0.2]), 0.7);
 
   const beat = Math.floor(music.beat);
   for (let tier = 0; tier < tiers; tier++) {
     const loud = skyLevels[tier];
+    // The color rises through it from the bottom to the top.
+    const filled = clamp(along(ROAD_COLORS, sceneTime()) * (tiers + 1) - tier);
     const up = tier / tiers;
     const low = foot - trunk - (tall - trunk) * up;
     const high = low - ((tall - trunk) / tiers) * 1.5;
@@ -2328,7 +2437,7 @@ function drawTree(music) {
       for (let i = 1; i <= branches; i++) {
         const out = (i / branches) * wide * side;
         const down = low - (low - high) * 0.12 * (1 - i / branches);
-        stroke(x, high, x + out * 0.4, mix(high, down, 0.65), x + out, down, TREE_GREEN, mix(0.22, 0.75, loud) * mix(0.5, 1, i / branches));
+        stroke(x, high, x + out * 0.4, mix(high, down, 0.65), x + out, down, toned(TREE_GREEN, filled), mix(0.22, 0.75, loud) * mix(0.5, 1, i / branches));
       }
       // Baubles: one at the tip and one further in, every other one lit with each beat.
       for (const at of tier < tiers - 2 ? [1, 0.45] : [1]) {
@@ -2337,7 +2446,7 @@ function drawTree(music) {
         const bx = x + side * wide * at;
         const by = low + full * 0.02;
         const round = Math.max(3, full * 0.028);
-        for (const dy of [-0.6, 0, 0.6]) stroke(bx - round, by + dy * round, bx, by + dy * round, bx + round, by + dy * round, color, lit);
+        for (const dy of [-0.6, 0, 0.6]) stroke(bx - round, by + dy * round, bx, by + dy * round, bx + round, by + dy * round, toned(color, filled), lit);
       }
     }
   }
@@ -2348,17 +2457,17 @@ function drawTree(music) {
     const a = -Math.PI / 2 + (i / 10) * TAU;
     const long = full * (i % 2 ? 0.08 : 0.17) * (1 + 0.5 * music.pulse);
     const [c, d] = [Math.cos(a) * long, Math.sin(a) * long];
-    stroke(x, top, x + c / 2, top + d / 2, x + c, top + d, YELLOW, 0.8 + 0.4 * music.pulse);
+    stroke(x, top, x + c / 2, top + d / 2, x + c, top + d, toned(YELLOW, along(ROAD_COLORS, sceneTime())), 0.8 + 0.4 * music.pulse);
   }
   drawShell(music, x, top, full * 0.2, full * 0.8);
 }
 
 /** A ring of light that leaves a point on every beat, the warmer the more colorful. */
-function drawShell(music, x, y, from, to, colorful = 1) {
+function drawShell(music, x, y, from, to) {
   const phase = ((music.beat % 1) + 1) % 1;
   const light = song.paused || REDUCED.matches ? 0 : 0.4 * (1 - phase) ** 1.5;
   const shell = mix(from, to, 1 - (1 - phase) ** 2);
-  drawRing(x, y, shell, [1, 0.9, 0.6].map((value) => mix(1, value, colorful)), light);
+  drawRing(x, y, shell, toned([1, 0.9, 0.6]), light);
 }
 
 function drawRing(x, y, shell, [r, g, b2], light) {
@@ -2384,9 +2493,6 @@ function yearOnRoad() {
 
 /** How much color the beat at this place in YEAR_COLORS has brought, 0 to 1: nearly all at once. */
 const yearColor = (i) => smooth((beatAt(sceneTime()) - YEAR_COLORS[i]) * 3);
-/** How colorful the New Year's Eve edition is: one step for each digit, and one for the turn. */
-const yearColorful = () => (YEAR_COLORS.reduce((sum, _, i) => sum + yearColor(i), 0) + smooth((beatAt(sceneTime()) - YEAR_TURN) * 3)) / (YEAR_COLORS.length + 1);
-
 /** How far ahead of the little flower the year is on the road (px), negative behind it; and how much
  *  it has left the end of the road for a place in the world, 0 to 1. */
 function yearAhead() {
@@ -2417,18 +2523,18 @@ function yearPlacer({ x, foot, tall }) {
 // The old year as something to shoot at, see YEAR_FIGHT.
 
 const foeYear = {
-  hits: YEAR_FIGHT.hits, flash: 0, bolts: [],
-  lost: null, // the pieces that have come off, or null if nobody has seen them come off
-  taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was shot down
+  hits: 0, flash: 0, bolts: [],
+  filled: null, // the pieces that are in color, or null if nobody has seen them get it
+  taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was filled
 };
 const isYearFought = (beat = beatAt(time)) => edition === 'newyear' && !ended && view > 0.01 && beat >= YEAR_FIGHT.from && beat < YEAR_TURN;
 /** Not while the camera goes round and looks away from it. */
 const isYearInReach = (beat) => isYearFought(beat) && Math.abs(novaX - width / 2) < width / 2;
-/** How much of its bar is left, 0 to 1. Whatever that is, it is used up at the turn. */
-const yearLeft = () => (foeYear.hits / YEAR_FIGHT.hits) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
-/** Its digits in pieces, in a box from 0 to 1 like DIGITS. at: how soon a piece comes off, 0 to 1:
- *  in a mixed order, but every digit loses its pieces as fast as the others. */
-const yearPieces = oldYear.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1, y1, x2, y2], c) => {
+/** How much of its smoke is left, 0 to 1. Whatever that is, it is gone at the turn. */
+const yearLeft = () => (1 - earlyColor(foeYear.hits)) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
+/** Its digits in pieces, in a box from 0 to 1 like DIGITS. at: how soon a piece gets its color, 0 to 1:
+ *  in a mixed order, but every digit gets it as fast as the others. */
+const piecesOf = (year) => year.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1, y1, x2, y2], c) => {
   const long = Math.hypot((x1 - x0) * DIGIT_WIDE, y1 - y0) + Math.hypot((x2 - x1) * DIGIT_WIDE, y2 - y1);
   const count = Math.max(1, Math.round(long / YEAR_PIECE));
   /** The point of the curve for two places on it: the bend between them, or the place itself. */
@@ -2438,15 +2544,17 @@ const yearPieces = oldYear.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1,
     return { key: `${i} ${c} ${k}`, first: k === 0, at: chance(c * 10 + k, i + 80), curve: [...point(s, s), ...point(s, e), ...point(e, e)] };
   });
 }).map((piece, _, all) => ({ ...piece, at: (all.filter(({ at }) => at < piece.at).length + 0.5) / all.length })));
-const isMissing = (piece) => piece.at < (1 - yearLeft()) * YEAR_MISSING;
-/** How much it smokes, 0 to 1: soon a lot, once it does. */
-const yearSmokes = () => (isYearFought() ? Math.sqrt(clamp(1 - yearLeft() / YEAR_FIGHT.low)) : 0);
+const yearPieces = piecesOf(oldYear);
+const newPieces = piecesOf(newYear);
+const yearFilled = () => (1 - yearLeft()) * YEAR_COLOR;
+const isFilled = (piece) => piece.at < yearFilled();
+/** How much it smokes, 0 to 1. */
+const yearSmokes = () => (edition === 'newyear' && beatAt(sceneTime()) < YEAR_TURN ? yearLeft() : 0);
 
 /** After a jump in the song, it is as if the little flower had fought alone until there, as in resetShip(). */
 function resetYear() {
   const fought = clamp(beatAt(time), YEAR_FIGHT.from, YEAR_FIGHT.to) - YEAR_FIGHT.from;
-  const hits = Math.min(Math.round(YEAR_FIGHT.hits - fought), YEAR_FIGHT.hits - foeYear.taken);
-  Object.assign(foeYear, { hits: Math.max(YEAR_FIGHT.last, hits), flash: 0, bolts: [], lost: null });
+  Object.assign(foeYear, { hits: Math.max(Math.round(fought), foeYear.taken), flash: 0, bolts: [], filled: null });
 }
 
 /** Points along a digit of the old year on the road, about as it is drawn. */
@@ -2469,11 +2577,10 @@ function hitYear(bolt) {
   for (let i = 0; i < 14; i++) {
     const a = random(TAU);
     const fast = random(260, 60) * size;
-    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), WHITE, 2.6, 120, 1.2);
+    addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), painted(bolt.hue), 2.6, 120, 1.2);
   }
   foeYear.flash = 1;
-  // The last ones are left for the turn, but every hit counts.
-  foeYear.hits = Math.max(YEAR_FIGHT.last, foeYear.hits - 1);
+  foeYear.hits++;
   foeYear.taken++;
   reward(SHIP_HIT);
 }
@@ -2486,14 +2593,14 @@ function moveYear(dt) {
     foeYear.bolts = [];
     return;
   }
-  // In a pause the shots hang in the air, and nothing falls apart.
+  // In a pause the shots hang in the air, and nothing changes.
   if (song.paused) return;
   for (const bolt of foeYear.bolts) {
     bolt.age += dt;
     if (bolt.age >= BOLT.seconds) hitYear(bolt);
   }
   foeYear.bolts = foeYear.bolts.filter((bolt) => bolt.age < BOLT.seconds);
-  dropPieces();
+  fillPieces();
   // Specks of smoke between the puffs.
   const { tall } = yearOnRoad();
   const many = yearSmokes() * YEAR_SMOKE.bits * dt;
@@ -2503,20 +2610,20 @@ function moveYear(dt) {
   }
 }
 
-/** Lets the pieces that come off fall down as crumbs. */
-function dropPieces() {
-  const seen = foeYear.lost !== null; // after a jump in the song they are gone already
-  foeYear.lost ??= new Set();
+/** Lets the pieces that get their color sparkle. */
+function fillPieces() {
+  const seen = foeYear.filled !== null; // after a jump in the song they have it already
+  foeYear.filled ??= new Set();
   const { x, foot, tall } = yearOnRoad();
   yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ wide, left }, i) => {
     for (const piece of yearPieces[i]) {
-      if (!isMissing(piece) || foeYear.lost.has(piece.key)) continue;
-      foeYear.lost.add(piece.key);
+      if (!isFilled(piece) || foeYear.filled.has(piece.key)) continue;
+      foeYear.filled.add(piece.key);
       const [x0, y0, , , x2, y2] = piece.curve;
-      for (let k = 0; seen && k < 22; k++) {
+      for (let k = 0; seen && k < 14; k++) {
         const part = random();
         addSpark(left + mix(x0, x2, part) * wide + random(3, -3), foot - tall * 0.9 * (1 - mix(y0, y2, part)) + random(3, -3),
-          random(70, -70) * size, random(20, -110) * size, random(1.3, 0.6), WHITE, 0.8, 420, 1.3);
+          random(60, -60) * size, random(-10, -90) * size, random(1.3, 0.6), PAINT + random(), 1.2, -20, 1.3);
       }
     }
   });
@@ -2530,14 +2637,15 @@ function drawSmoke(i, x, top, tall, smokes) {
     const round = tall * mix(...YEAR_SMOKE.size, p);
     const px = x + (chance(k, i + 70) - 0.5) * tall * 0.5 + Math.sin(p * 5 + k * 2) * tall * 0.1 * p + p * tall * 0.15;
     const py = top + tall * 0.1 - p * tall * YEAR_SMOKE.rises;
-    const light = 1.5 * smooth(smokes * 1.6) * smooth(p * 5) * (1 - p) ** 0.7;
+    const light = YEAR_SMOKE.gray * smooth(smokes * 1.6) * smooth(p * 5) * (1 - p) ** 0.5;
+    const puff = (x0, y0, x1, y1, x2, y2, part) => screen.mist(x0, y0, x1, y1, x2, y2, light * part * mix(0.15, 1, room(x1, y1)));
     // Lobes around the middle, as a cloud is drawn, that slowly turn.
     for (let lobe = 0; lobe < 6; lobe++) {
       const [a, b, c] = [0, 0.5, 1].map((part) => ((lobe + part) / 6) * TAU + time * 0.4 + k);
-      stroke(px + Math.cos(a) * round, py + Math.sin(a) * round * 0.8, px + Math.cos(b) * round * 1.7, py + Math.sin(b) * round * 1.36,
-        px + Math.cos(c) * round, py + Math.sin(c) * round * 0.8, [0.55, 0.55, 0.55], light);
+      puff(px + Math.cos(a) * round, py + Math.sin(a) * round * 0.8, px + Math.cos(b) * round * 1.7, py + Math.sin(b) * round * 1.36,
+        px + Math.cos(c) * round, py + Math.sin(c) * round * 0.8, 1);
       // And a second line further in, so that it is not only an outline.
-      stroke(px, py, px + Math.cos(a) * round * 0.4, py + Math.sin(a) * round * 0.3, px + Math.cos(b) * round * 0.8, py + Math.sin(b) * round * 0.65, [0.4, 0.4, 0.4], light);
+      puff(px, py, px + Math.cos(a) * round * 0.4, py + Math.sin(a) * round * 0.3, px + Math.cos(b) * round * 0.8, py + Math.sin(b) * round * 0.65, 0.75);
     }
   }
 }
@@ -2549,11 +2657,12 @@ const tensionAt = (turned) => (turned < 0 ? clamp(1 + turned / YEAR_TENSE) : 0);
  * The year at the end of the road, two digits on each side of the little flower: the old one until
  * the finale (YEAR_TURN), the next one from then on. Each digit grows from the horizon with its part of the
  * sound, bass on the left and treble on the right, and lights run along it like bulbs, every other
- * one lit with each beat. The old year is always white, and one digit after the other
- * jumps as color comes into all the rest (YEAR_COLORS). The new one has a color for each digit, and in the end
+ * one lit with each beat. The old year is white at first, and one digit after the other
+ * jumps as the song brings a little color (YEAR_COLORS). Bands of color run through the new one (YEAR_SHOW), and in the end
  * the little flower runs through it (YEAR_PASS). The old year
- * has a bar over it that is to be shot: with every hit there is less of it, and when the bar is low it smokes. Before the turn it is hit on every beat and shakes, and then collapses; on the beat it
- * explodes, and the new one jumps out.
+ * is there to be filled with color: it smokes, less with every hit, and a few of its pieces get color. The bar over it shows
+ * how much of the smoke is gone. Before the turn it is hit on every beat and shakes, and the last smoke goes; on the beat it
+ * bursts into light, and the new one jumps out.
  */
 function drawYear(music) {
   const { turned, x, foot, tall } = yearOnRoad();
@@ -2566,8 +2675,10 @@ function drawYear(music) {
   const beat = Math.floor(music.beat);
   const perDigit = SPECTRUM.length / newYear.length;
   const tension = tensionAt(turned);
-  const flash = turned < 0 ? foeYear.flash * 0.5 : Math.exp(-turned * 0.9);
   const smokes = yearSmokes();
+  const flash = turned < 0 ? foeYear.flash * 0.5 : Math.exp(-turned * 0.9);
+  // Behind the digits.
+  if (smokes) yearPlaces(x, tall, YEAR_ROAD.open, oldYear).forEach(({ wide, left }, i) => drawSmoke(i, left + wide / 2, foot - tall * 0.9, tall, smokes));
   yearPlaces(x, tall, YEAR_ROAD.open, turned < 0 ? oldYear : newYear).forEach(({ digit, wide, left }, i) => {
     const heard = skyLevels.slice(Math.floor(i * perDigit), Math.floor((i + 1) * perDigit));
     const loud = heard.reduce((sum, value) => sum + value, 0) / heard.length;
@@ -2578,9 +2689,8 @@ function drawYear(music) {
       grown = (1 + 0.3 * tension * Math.exp(-(turned - Math.floor(turned)) * 5)) * (1 - 0.95 * smooth(turned * 2 + 1));
       shake = Math.sin(time * 75) * tall * 0.035 * tension ** 2;
     } else {
-      grown = 1 + 1.1 * Math.exp(-turned * 4) * Math.cos(turned * 5);
+      grown = 1 + 1.4 * Math.exp(-turned * 4) * Math.cos(turned * 5);
     }
-    const colored = turned < 0 ? 0 : 1;
     const pop = yearColor(i) * Math.exp(-(beatAt(sceneTime()) - YEAR_COLORS[i]) * 1.5);
     grown *= 1 + 0.35 * pop;
     // They grow around their middle.
@@ -2588,43 +2698,41 @@ function drawYear(music) {
     const from = left + (wide - across) / 2 + shake;
     const top = foot - high / 2 - down / 2;
     const own = WARM[(i + 3) % WARM.length]; // purple, red, orange, yellow
-    const tint = own.map((value) => mix(1, value, 0.85 * colored * (1 - flash * 0.8)));
+    const tint = own.map((value) => mix(1, value, 0.85 * (1 - flash * 0.8)));
     const light = mix(0.5, 1, loud) * (1 + tension) * (1 + flash + pop);
     const thick = Math.max(2.5, tall * 0.022);
-    const bulb = YELLOW.map((value) => mix(1, value, colored));
-    const whole = DIGITS[digit].map((curve) => ({ curve, first: true }));
     let bulbs = 0;
-    for (const piece of turned < 0 ? yearPieces[i] : whole) {
+    for (const piece of (turned < 0 ? yearPieces : newPieces)[i]) {
       const k = piece.first ? bulbs++ : bulbs;
-      if (turned < 0 && isYearFought() && isMissing(piece)) continue;
+      const colored = turned >= 0 || isFilled(piece);
+      const rgb = turned < 0 ? tint : fullColor((i + piece.curve[2]) * YEAR_SHOW.bands + piece.curve[3] * 0.12 - clock * YEAR_SHOW.runs);
       const [x0, y0, x1, y1, x2, y2] = piece.curve;
       const [a, b, c] = [[x0, y0], [x1, y1], [x2, y2]].map(([px, py]) => place(from + px * across, top + py * down));
       if (!a || !b || !c) continue;
       if (Math.max(a.x, b.x, c.x) < -thick * a.s || Math.min(a.x, b.x, c.x) > width + thick * a.s) continue;
-      drawBold([a.x, a.y, b.x, b.y, c.x, c.y], thick * a.s, tint, light);
+      drawBold([a.x, a.y, b.x, b.y, c.x, c.y], thick * a.s, colored ? rgb : [1, 1, 1], light, colored ? rgb.map((value) => mix(1, value, 0.7)) : [1, 1, 1]);
       if (!piece.first) continue;
       const lit = (k + i + beat) % 2 ? 0.4 : 0.8 + 0.6 * music.pulse;
       const round = thick * 2 * a.s;
-      for (const dy of [-0.6, 0, 0.6]) stroke(a.x - round, a.y + dy * round, a.x, a.y + dy * round, a.x + round, a.y + dy * round, bulb, lit);
+      for (const dy of [-0.6, 0, 0.6]) stroke(a.x - round, a.y + dy * round, a.x, a.y + dy * round, a.x + round, a.y + dy * round, colored ? YELLOW : [1, 1, 1], lit);
     }
-    if (smokes) drawSmoke(i, left + wide / 2, foot - high, tall, smokes);
   });
-  if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), yearLeft());
-  if (!onTheWay) drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2, yearColorful());
-  // The turn itself sends out three strong rings, half a beat apart.
-  for (let i = 0; i < 3 && turned >= 0; i++) {
+  if (isYearFought()) drawBar(x, Math.max(YEAR_BAR_TOP, foot - tall * 1.2 - 10), Math.min(tall * 2.4, width * 0.5), 1 - yearLeft());
+  if (!onTheWay) drawShell(music, x, foot - tall * 0.5, tall * 0.4, tall * 2);
+  // The turn itself sends out strong rings, half a beat apart.
+  for (let i = 0; i < 8 && turned >= 0; i++) {
     const p = (turned - i / 2) / 3;
-    if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i], 1.1 * (1 - p) ** 1.5);
+    if (p > 0 && p < 1) drawRing(x, foot - tall * 0.5, mix(tall * 0.3, width * 0.7, 1 - (1 - p) ** 2), WARM[i % WARM.length], 1.1 * (1 - p) ** 1.5);
   }
 }
 
-/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white. Up
+/** Three strokes side by side, so that it reads as part of a bold digit; the middle one is white, or as given. Up
  *  close there are more between them, so that they do not fall apart into lines. */
-function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light) {
+function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light, middle = [1, 1, 1]) {
   const beside = Math.max(1, Math.round(thick / BOLD_APART));
   for (let i = -beside; i <= beside; i++) {
     const off = (i / beside) * thick;
-    stroke(x0 + off, y0 + off * 0.5, x1 + off, y1 + off * 0.5, x2 + off, y2 + off * 0.5, off ? tint : [1, 1, 1], light);
+    stroke(x0 + off, y0 + off * 0.5, x1 + off, y1 + off * 0.5, x2 + off, y2 + off * 0.5, off ? tint : middle, light);
   }
 }
 
@@ -2660,9 +2768,9 @@ function shatterYear(share) {
       // Fast and short, so that they are out of the way of the digits at once.
       const fast = random(13, 5);
       addSpark(atX, atY, (atX - midX) * fast + random(60, -60), (atY - midY) * fast + random(20, -90), random(1.3, 0.5) * mix(0.5, 1, share),
-        WHITE, 1.8, 110, random(1.5, 0.7), 1);
+        PAINT + random(), 1.8, 110, random(1.5, 0.7), 1);
     }
-    if (share === 1) lights.push({ x: midX, y: midY, hue: 0.1, power: 1, age: 0 });
+    if (share === 1) lights.push({ x: midX, y: midY, hue: PAINT + 0.1, power: 1, age: 0 });
   });
 }
 
@@ -2674,23 +2782,39 @@ function turnYear(index) {
   if (turned >= -YEAR_TENSE && turned < 0) shatterYear(0.04 + 0.12 * tensionAt(turned));
   // After a jump into the middle of the beat it is too late.
   else if (turned === 0 && time - BEATS[index] < 0.3) explodeYear();
+  else if (turned > 0 && index < YEAR_PASS.beat - YEAR_PASS.takes) shineYear(turned);
+}
+
+/** The new year on a beat: sparks fly off it in all colors, and at first fireworks go up beside it. */
+function shineYear(turned) {
+  const { x, foot, tall } = yearOnRoad();
+  yearPlaces(x, tall, YEAR_ROAD.open).forEach(({ digit, wide, left }, i) => {
+    for (const [atX, atY] of digitPoints(digit, left, foot - tall, wide, tall, YEAR_SHOW.sparks)) {
+      addSpark(atX, atY, random(170, -170) * size, random(40, -240) * size, random(1.2, 0.5), PAINT + i * YEAR_SHOW.bands + random(0.2), 1.6, 160, random(1.6, 0.8), 1);
+    }
+  });
+  if (turned > YEAR_SHOW.fireworks) return;
+  const side = turned % 2 ? 1 : -1;
+  const away = random(2.4, 1.6);
+  burst({ target: { x: clamp(x + side * away * tall, width * 0.06, width * 0.94), y: Math.max(height * 0.1, foot - random(1.7, 0.8) * tall) },
+    kind: turned % 5, petals: 8, power: 0.6, hue: PAINT + turned * 0.17, angle: turned });
 }
 
 /** The points for the old year, once in a game and only for hits that were made in it: after a jump
- *  in the song the bar can be low without them. */
+ *  in the song it can be in color without them. */
 function settleYear() {
-  if (foeYear.beaten || foeYear.taken < YEAR_FIGHT.hits * (1 - YEAR_FIGHT.low)) return;
+  if (foeYear.beaten || foeYear.taken < YEAR_FIGHT.enough) return;
   foeYear.beaten = true;
   reward(SHIP_BEATEN);
 }
 
-/** The old year explodes. */
+/** The old year bursts into light and color. */
 function explodeYear() {
   shatterYear(1);
   const { x, foot, tall } = yearOnRoad();
   // Around the digits, so that the new ones can be read at once.
-  for (const [i, [across, up]] of [[-2.1, 0.9], [-1, 1.5], [1, 1.5], [2.1, 0.9]].entries()) {
-    burst({ target: { x: x + across * tall, y: foot - up * tall }, kind: i, petals: 8, power: 0.5, hue: i * 0.13, angle: i });
+  for (const [i, [across, up]] of [[-2.1, 0.9], [-1, 1.5], [1, 1.5], [2.1, 0.9], [-2.6, 1.7], [2.6, 1.7], [0, 1.9]].entries()) {
+    burst({ target: { x: x + across * tall, y: foot - up * tall }, kind: i, petals: 8, power: 0.65, hue: PAINT + i * 0.13, angle: i });
   }
 }
 
@@ -2982,7 +3106,7 @@ function drawWarp(dt) {
   }
   const center = project(width / 2 + 1e6, 0, 0);
   const many = amountOf(BUILD.streaks) * warpStars.length;
-  const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
+  const [r, g, b] = toned(edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1]);
   for (const [i, star] of warpStars.entries()) {
     if (many <= i) break;
     star.z -= dt * warp * mix(0.7, 3.2, rush);
@@ -3025,7 +3149,7 @@ function drawMeadow(music) {
 /** The same stars while the camera goes round: they fly by on all sides, also behind. */
 function drawWarpAround(dt) {
   const many = mix(amountOf(BUILD.streaks), 0.6, orbiting) * warpStars.length;
-  const [r, g, b] = edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1];
+  const [r, g, b] = toned(edition === 'newyear' ? WARM_STREAK : [0.72, 0.86, 1]);
   const [cos, sin] = [Math.cos(camera.turned), Math.sin(camera.turned)];
   const [near, far] = [0.06, 1.7]; // as in drawWarp()
   for (const [i, star] of warpStars.entries()) {
@@ -3320,7 +3444,7 @@ function showPosition() {
   ruler.font = getComputedStyle(bar).font;
   const cells = Math.max(4, Math.floor(bar.clientWidth / ruler.measureText('=').width));
   const at = Math.round((place / songLength()) * (cells - 1));
-  const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[YEAR_BEATS[0]]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
+  const peaks = (edition === 'newyear' ? [...PEAKS, BEATS[LAST_PEAK]] : PEAKS).map((peak) => Math.round((peak / songLength()) * (cells - 1)));
   bar.textContent = Array.from({ length: cells }, (_, i) => {
     if (i === 0) return '[';
     if (i === cells - 1) return ']';
@@ -3400,6 +3524,8 @@ function seekTo(seconds) {
   seeked = true;
   resetShip(); // at once, before the next beat makes it throw something
   resetYear();
+  // As if the little flower had filled those on the way there by itself.
+  game.filled = Math.max(game.filled, along(ALONE_COLORS, to) * WORLD.full);
   rockets = [];
   // The sounds set for the next beat are off, and this beat sets them again from the new place.
   sound.cancel();
@@ -3974,10 +4100,11 @@ async function startFilm() {
   });
   seekTo(Math.max(0, start - LEAD));
   newGame();
-  // In the middle of the song the daisy is as large as it would be by then.
+  // In the middle of the song the daisy is as large, and the world as colorful, as it would be by then.
+  game.filled = along(ALONE_COLORS, start) * WORLD.full;
   game.food = FULL * 0.9 * clamp((start - 40) / 190);
   over = false;
-  film = { picture, track, start, end, format: format.value, recorder: null, rolling: false, food: game.food };
+  film = { picture, track, start, end, format: format.value, recorder: null, rolling: false, food: game.food, filled: game.filled };
   document.body.classList.add('filming');
   $('film').hidden = $('rec').hidden = false;
   $('recStop').focus({ preventScroll: true });
@@ -3988,7 +4115,8 @@ async function startFilm() {
   resized = true; // what waits out of sight has to move with the new edge
   try {
     await song.play();
-    game.food = film?.food ?? 0; // a start at 0:00 has just made a new game
+    // A start at 0:00 has just made a new game.
+    Object.assign(game, { food: film?.food ?? 0, filled: film?.filled ?? 0 });
   } catch (error) {
     finishFilm(new Error('the song could not be played', { cause: error }));
   }
