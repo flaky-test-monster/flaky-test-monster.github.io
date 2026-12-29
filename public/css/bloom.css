@@ -218,13 +218,9 @@ body:not(.greets) #intro h1 { display: inline; }
 #intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
 #gift[hidden] ~ #ways { margin-top: 20px; }
 #intro #message:empty { display: none; }
-/* The big button of the start screen. After the song it is a small link, a .key, as the others. */
-#start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
-@media (hover: hover) {
-  #start:not(.key):hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
-}
-#start:not(.key)::before { content: '[ '; content: '[ ' / ''; }
-#start:not(.key)::after { content: ' ]'; content: ' ]' / ''; }
+/* On the start screen play is a .key as the others, only a little brighter: with the green of the name's line. */
+#start.first { font-weight: 700; }
+#start.first::before, #start.first::after { color: var(--monster); }
 .touch { display: none; }
 
 /* ---- Saving a video: a dialog, then the video itself in front, with a line below it. ---- */

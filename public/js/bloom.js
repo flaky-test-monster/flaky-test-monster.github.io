@@ -3656,7 +3656,7 @@ function showChoices() {
   document.body.classList.toggle('resting', ended > 0);
   if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
-  $('start').classList.toggle('key', ended > 0);
+  $('start').classList.toggle('first', !ended);
   $('return').hidden = !ended;
   showCard();
 }
