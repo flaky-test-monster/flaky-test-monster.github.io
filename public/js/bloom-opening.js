@@ -19,6 +19,18 @@ export const WISH_STARTS = WISH[0];
  *  higher up: by then the daisy is tall. */
 const OPENING_UP = [0.38, 0.34];
 const WISH_UP = [0.2, 0.2];
+/** The title, in letters made of characters. */
+export const TITLE_ART = `
+                _                 _
+          _ __ (_) __ _ _ _  __ _| |_  ___
+         | '  \\| |/ _\` | '_|/ _\` |  _|/ -_)
+         |_|_|_|_|\\__, |_|  \\__,_|\\__|\\___|
+                  |___/
+      _  _            ___     _                 ____
+ ___ | |(_) __ _  ___|_  )   / |    _ __  _ __ |__ /
+/ -_)| || |/ _\` |(_-< / /    | | _ | '  \\| '_ \\ |_ \\
+\\___||_||_|\\__,_|/__//___|   |_|(_)|_|_|_| .__/|___/
+                                         |_|`.slice(1);
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';

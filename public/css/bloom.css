@@ -208,13 +208,17 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
   pointer-events: none;
   transition: opacity 1.4s, transform 1.4s, visibility 1.4s;
 }
-#intro h1 { margin: 0; font-size: clamp(6px, min(2.2vw, 2vh), 18px); }
-#intro pre { display: inline-block; margin: 0; text-align: left; font: 700 1em/1.15 var(--mono); }
+/* The title and the wish at the end look the same. */
+#intro h1, #card { margin: 0; font-size: clamp(18px, 2.6vw, 34px); font-weight: 400; line-height: 44px; }
+/* Lower than the wish, which has the new year above it. */
+body:not(.greets) #intro h1 { margin-top: 10vh; }
 #intro p { margin: 20px 0; font-size: 16px; }
-#intro #gift { text-wrap: balance; }
+#intro #gift { margin-top: 4px; color: var(--quiet); text-wrap: balance; }
 #intro #message:empty { display: none; }
+/* On the start screen the name, play and about stand below each other, as wide as each other. */
+#ways:has(#start:not(.key)) { flex-direction: column; }
 /* The big button of the start screen. After the song it is a small link, a .key, as the others. */
-#start:not(.key) { padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
+#start:not(.key) { width: min(320px, 100%); padding: 0 20px; font-size: 20px; background: var(--ink); color: var(--ground); pointer-events: auto; }
 @media (hover: hover) {
   #start:not(.key):hover { background: var(--ground); color: var(--ink); outline: 1px solid var(--ink); }
 }
@@ -228,16 +232,15 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 #intro .key { pointer-events: auto; font-size: 14px; background: var(--ground); }
 /* The wish of the New Year's Edition, to the player. The title steps back for it; in its place the
    garden draws the new year. */
-#card { font-size: clamp(18px, 2.6vw, 34px); line-height: 44px; }
 #card > span { white-space: nowrap; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
-.greets #intro h1 { height: clamp(72px, 21vh, 190px); }
-.greets #intro h1 pre { visibility: hidden; }
+.greets #intro h1 { height: clamp(72px, 21vh, 190px); color: transparent; }
+.greets #intro #gift { margin-top: 20px; }
 /* The name of the player, on the start screen. */
-#player { display: flex; justify-content: center; align-items: center; gap: 1ch; margin: 0 0 16px; font-size: 16px; }
+#player { display: flex; align-items: center; gap: 1ch; width: min(320px, 100%); margin: 0 auto 12px; font-size: 16px; }
 #player label { color: var(--quiet); }
 #playerName {
-  width: calc(20ch + 26px); /* the longest name there is */
+  flex: 1; /* has room for the longest name there is */
   min-width: 0;
   min-height: 44px;
   padding: 0 12px;
@@ -401,7 +404,7 @@ video#song { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opaci
 /* A phone on its side. */
 @media (max-height: 480px) {
   #intro { top: 52px; max-height: calc(100dvh - 120px); }
-  #intro h1 { font-size: 7px; }
+  body:not(.greets) #intro h1 { margin-top: 0; }
   /* The words lie over the garden here. */
   #intro p { width: fit-content; margin: 6px auto; padding: 0 8px; font-size: 13px; background: var(--ground); }
 }
