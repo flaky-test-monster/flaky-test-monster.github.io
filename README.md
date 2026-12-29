@@ -592,7 +592,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 
 - **From black and white to color:** only the daisy's yellow heart and the color it shoots
   are there from the start. The flowers it fills bring a fifth of the color into the world (10 of them are enough), the song a part between 1:46 and 2:28 (in the
-  New Year's Edition in four steps from 2:14 on), and the starship half of it, the more it is filled; in the New Year's Edition nearly all of that half comes with the new year. In the
+  New Year's Edition in four steps from 2:14 on), and the starship half of it, the more it is filled; in the New Year's Edition nearly all of that half comes at the turn of the year. In the
   other two editions, and with reduced motion, the song brings that half too. The forest at the end is always in full color.
   After a skip in the song it is as if the daisy had played alone until there.
 
@@ -670,7 +670,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree
-  stands at the end of the road; in the New Year's Edition the new year stands behind the daisy, which has run through it, so it comes into view on looking back. The words step back meanwhile, and playing again
+  stands at the end of the road. The words step back meanwhile, and playing again
   turns the view back to the side.
 - **Pointer:** flowers lean toward it a little, fast moves make wind, and it drops small blossoms.
   Left to right picks the colors of the shots and the fireworks, higher makes the bursts wider.
@@ -680,24 +680,23 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   is, without a fight; the color rises through it from 2:30 on: eight tiers of branches as wide as their part of the sound is loud, baubles that light up in
   turn, and a star that shines on every beat. The trees at the end are decorated too, and the first
   deer has a red nose. The last words are “Merry Xmas!”.
-- **New Year's Edition:** it puts the year there, in lights: the old one until
-  3:02, then the next one (in January the one that has just begun). From 2:14 on a little color comes
+- **New Year's Edition:** it puts the year there, in lights: the old one, until
+  3:02. The next one is not shown in the song, only on the picture to share at the end. From 2:14 on a little color comes
   in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until 2:03. From then on it
   is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and it takes only a little color, a quarter of it at most. It smokes from the start, in light gray behind the white digits, and with every hit less. The bar over it shows
   how much of the smoke is gone. Every hit clears a little less than the one before, up to 85% at most; the rest goes right before the turn at 3:02. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
   in view. In the last eight beats before 3:02 it is hit on every beat and
   shakes, with drums and a rush of air, and the last smoke goes. The daisy, whoever steers it, fires at it by itself
   meanwhile, faster and faster. When the beat is back it
-  bursts into light and color with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
-  but the 1000 points for it need 40 hits in this game; what is cleared after a skip in the song does not count. The new year is all lights: bands of color run through its digits, sparks fly off it on every beat, rings of light go out and fireworks burst beside it for two bars. Each digit grows with its part of the sound. From then on everything is in
+  bursts into light and color with a boom, a crash and a chord, and turns into a supernova. That always happens on this beat, however much was shot,
+  but the 1000 points for it need 40 hits in this game; what is cleared after a skip in the song does not count. Rings of light go out, sparks fly off the supernova on every beat, and fireworks burst beside it for two bars. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
-  big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
-  year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.
+  big fireworks, from 3:33 on. The largest one is in the middle of the sky at 3:42.
   The last words, in the song and on the end screen, are “Happy New Year!”.
-  They come with a dotted line for a name (“Happy New Year, Your Name!”): once there is one, the new year appears
+  They come with a dotted line for a name (“Happy New Year, Your Name!”): once there is one, the next year (in January the one that has just begun) appears
   in the sky above after the song, and a link downloads that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
-  reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
+  reduced motion the fireworks are fewer, and there is no old year on the road.
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
