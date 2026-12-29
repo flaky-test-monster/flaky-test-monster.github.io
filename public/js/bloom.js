@@ -1199,25 +1199,36 @@ function fillFlower(flower, hue) {
   sendAgain(flower);
 }
 
+/** The first bloom in the way of a shot that was at from before this frame. */
+function bloomHit(shot, from) {
+  // The flower came closer as well, so look at both sides of its last step.
+  const hit = flowers.filter((flower) => !flower.passed && flower.x <= shot.x && Math.max(flower.x, flower.x + flower.stepped) >= from - 4
+    && (view <= 0.3 || Math.abs(flower.z - shot.z) <= camera.lane * 0.55)
+    // A flower that has just been planted and has no size yet is not hit.
+    && Math.abs(flower.headUp - shot.up) <= flower.reach);
+  return hit.sort((a, b) => a.x - b.x)[0];
+}
+
 /** Moves the shots, and fills a bloom that is hit. */
 function moveShots(dt) {
+  if (ended || isShow()) shots = [];
+  if (song.paused) {
+    // They hang in the air over the same place, while the step that was begun is finished.
+    for (const shot of shots) shot.x -= (walked / 2) * cellWidth;
+    return;
+  }
   for (const shot of shots) {
     const before = shot.x;
     shot.x += mix(...SHOT_SPEED, view) * (1 + rush * 1.6) * size * dt;
-    shootFinds(shot, before, shot.x);
-    for (const flower of flowers) {
-      // The flower came closer as well, so look at both sides of its last step.
-      if (flower.passed || flower.x > shot.x || Math.max(flower.x, flower.x + flower.stepped) < before - 4) continue;
-      if (view > 0.3 && Math.abs(flower.z - shot.z) > camera.lane * 0.55) continue;
-      // Turned around, so that a flower that has just been planted and has no size yet is not hit.
-      if (!(Math.abs(flower.headUp - shot.up) <= flower.reach)) continue;
-      shot.x = Infinity;
-      const { wait, notes } = onGrid(SHOT_GRID);
-      sound.hit(wait, notes);
-      reward(SHOT, { x: flower.tipX, y: flower.tipY });
-      fillFlower(flower, shot.hue);
-      break;
-    }
+    const flower = bloomHit(shot, before);
+    // It gets no farther than the bloom.
+    shootFinds(shot, before, flower ? Math.max(before, flower.x) : shot.x);
+    if (!flower) continue;
+    shot.x = Infinity;
+    const { wait, notes } = onGrid(SHOT_GRID);
+    sound.hit(wait, notes);
+    reward(SHOT, { x: flower.tipX, y: flower.tipY });
+    fillFlower(flower, shot.hue);
   }
   const atShip = isShipThere() && isShipInWindow() && !ship.falls && time > SHIP.fights[0][0];
   if (atShip || isYearInReach()) {
