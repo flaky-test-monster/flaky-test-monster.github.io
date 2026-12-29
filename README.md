@@ -573,7 +573,7 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (migrate elias2 1.mp3)
+## ASCII garden (migrate elias2*.mp3)
 
 `bloom.html` (`/bloom` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
@@ -701,7 +701,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **Command line:** the prompt at the top works. It has the keys when the page loads, until the song
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
-  `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  `migrate elias2*.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
