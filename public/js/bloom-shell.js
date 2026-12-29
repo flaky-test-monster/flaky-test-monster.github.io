@@ -1,12 +1,12 @@
 /**
  * The command line at the top of the ASCII garden (bloom.html). The line always says how the
- * garden plays right now, such as `migrate elias2 1.mp3 --christmas --glow`. Flags are typed, or
+ * garden plays right now, such as `migrate *.mp3 --christmas --glow`. Flags are typed, or
  * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
  */
 
-const SONG = 'elias2 1.mp3';
+const SONG = '*.mp3';
 /** Names of the only song there is, with those it had before. */
-const SONG_NAMES = [SONG, 'elias2 1', 'elias2_1.mp3', 'elias2_1', 'elias2 1 (1).mp3', 'elias2 1 (1)', 'elias2.mp3', 'elias2', 'EliasV2.23b.mp3', 'EliasV2.23b'].map((name) => name.toLowerCase());
+const SONG_NAMES = [SONG, '*', 'elias2 1.mp3', 'elias2 1', 'elias2_1.mp3', 'elias2_1', 'elias2 1 (1).mp3', 'elias2 1 (1)', 'elias2.mp3', 'elias2', 'EliasV2.23b.mp3', 'EliasV2.23b'].map((name) => name.toLowerCase());
 /** The song is played by migrating it; the others do the same. */
 const PLAYS = ['migrate', 'upgrade', 'play'];
 const PLAY = `${PLAYS[0]} ${SONG}`;
@@ -141,6 +141,9 @@ export function createShell({ form, without, play, pause, options, info, leave }
   /** After every change of the line: its width, for the cursor behind it, and the list. */
   function show() {
     input.style.setProperty('--length', input.value.length);
+    const star = input.value.indexOf('*');
+    input.style.setProperty('--star', star);
+    input.classList.toggle('starred', star >= 0);
     const words = wordsOf(input.value);
     const flags = isPlay(words[0]) ? words.map(flagOf) : [];
     const edition = flags.findLast((name) => EDITIONS.includes(name)) ?? EDITIONS.find((name) => FLAGS[name].usual);

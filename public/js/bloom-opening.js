@@ -20,14 +20,14 @@ export const WISH_STARTS = WISH[0];
 const OPENING_UP = [0.38, 0.34];
 const WISH_UP = [0.2, 0.2];
 /** The title, in plain letters as on the start screen. */
-export const TITLE = 'migrate elias2 1.mp3';
+export const TITLE = 'migrate *.mp3';
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
-/** The star in the studio's name has the green of the monster (MONSTER_GREEN in monster-face.js). */
+/** The star in the studio's name and in the title has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
 /** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
-const TITLE_WIDE = [0.46, 0.82];
+const TITLE_WIDE = [0.34, 0.62];
 const STUDIO_WIDE = [0.42, 0.78];
 const GROWS = 0.07;
 /** How dark it gets behind the words where there is a lot to see. */
@@ -127,9 +127,13 @@ function drawLine(ctx, text, wide, font) {
 /** The title, wide pixels wide, in the middle. */
 function drawTitle(ctx, title, wide, font) {
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#fff';
   ctx.font = `400 10px ${font}`;
   const px = (10 * wide) / ctx.measureText(title).width;
   ctx.font = `400 ${px}px ${font}`;
-  ctx.fillText(title, 0, px * 0.35);
+  // Letter by letter, for the green of the star; every one has the same width.
+  const step = wide / title.length;
+  [...title].forEach((character, i) => {
+    ctx.fillStyle = character === '*' ? STAR : '#fff';
+    ctx.fillText(character, (i - (title.length - 1) / 2) * step, px * 0.35);
+  });
 }

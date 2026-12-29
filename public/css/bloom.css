@@ -73,6 +73,13 @@ footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground
   -webkit-user-select: text;
   user-select: text;
 }
+/* The star of the song's name is green here too. A text field has only one color, so the letters are cut out of a background. */
+@media (forced-colors: none) {
+  #command.starred {
+    background: linear-gradient(90deg, var(--ink) calc(var(--star) * 1ch), var(--monster) 0 calc(var(--star) * 1ch + 1ch), var(--ink) 0) local text;
+    -webkit-text-fill-color: transparent;
+  }
+}
 .prompt .cursor { flex: none; margin-left: 2px; }
 .prompt .key { display: none; }
 /* As in other terminals: hollow while the keys go elsewhere. */
@@ -232,6 +239,7 @@ body:not(.greets) #intro h1 { display: inline; }
 #card > span { white-space: nowrap; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); color: transparent; }
+.greets #intro .star { color: transparent; }
 .greets #intro #gift { margin-top: 20px; }
 /* The name of the player, a flag of the command in the title: the green line says that it can be typed. */
 #player { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
