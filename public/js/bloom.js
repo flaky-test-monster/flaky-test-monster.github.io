@@ -2166,7 +2166,7 @@ function drawObstacle(cell, lane, light, music, line, [r, g, b]) {
 function drawLegs(flower, r, g, b, light) {
   // The little flower takes longer steps in time, and its legs are drawn to its size.
   const { reach = Math.min(cellWidth / 4, flower.leg * mix(0.6, 0.95, run)), small = 1 } = flower;
-  const stride = flower === hero ? strides.hero : strides.others;
+  const stride = flower === hero || flower.withHero ? strides.hero : strides.others;
   const unit = size * small;
   const { dir = 1 } = flower; // 1 to the right, -1 to the left
   for (const side of [0, 0.5]) {
@@ -2654,63 +2654,97 @@ function drawCardYear() {
   });
 }
 
-/** The name in the sky while it is typed, large and white as the new year at the end: how long it stays after the last
- *  letter, comes and fades (seconds), and how wide it may be and how high, as parts of the window. */
-const NAME_STAYS = 1.2;
-const NAME_COMES = 0.15;
+/** The letters of the name walk along with the little flower, behind it, large and white: when the page opens and while
+ *  the name is typed. How long they stay after the last letter, come and fade (seconds), and how wide the
+ *  name may be and how high, as parts of the window. */
+const NAME_STAYS = 2.2;
+const NAME_COMES = 0.4;
 const NAME_FADES = 1.6;
 const NAME_WIDE = 0.86;
-const NAME_HIGH = 0.3;
+const NAME_HIGH = 0.24;
 /** Smaller letters than this are bold (px). */
 const NAME_SMALL = 70;
 /** Height of its box and of the line its letters stand on, as parts of their size: room for Ä and g. */
 const NAME_BOX = 1.35;
 const NAME_LINE = 1.02;
-/** since: when it came; typed: the last letter; box: where it is; shape: how much of each sample it covers. */
-const skyName = { text: '', since: 0, typed: -Infinity, box: null, shape: null };
+/** How bright their legs are, so that the letters are easier to read. */
+const NAME_LEGS = 0.4;
+/** How high the letters bob at a step, as a part of their size. */
+const NAME_BOB = 0.07;
+/** since: when it came; typed: the last letter; walks: whether there is room for it on the ground; top and px: where
+ *  its box is and the size of its letters; letters: each with its place (left, wide) and shape, see letterShape(). */
+const nameWalk = { text: '', since: 0, typed: -Infinity, walks: true, top: 0, px: 0, letters: [] };
 
-/** Shows a name in the sky, or the one there with one more letter. It gets the larger free place, above the
- *  title or below the buttons; below, the keyboard of a phone may lie. */
-function showInSky(text) {
-  if (clock - skyName.typed > NAME_STAYS + NAME_FADES || !skyName.text) skyName.since = clock;
-  Object.assign(skyName, { text, typed: clock, shape: null });
-  if (!text) return;
-  const title = $('title').getBoundingClientRect();
-  const lowest = Math.min(hero.headY - hero.head * 1.4, visualViewport?.height ?? height);
-  const above = [getComputedStyle($('home')).visibility === 'hidden' ? 12 : 48, title.top - 4];
-  const below = [$('ways').getBoundingClientRect().bottom + 12, lowest];
-  const [top, bottom] = below[1] - below[0] > above[1] - above[0] ? below : above;
-  ruler.font = `700 100px ${pageFont}`;
-  const wide = ruler.measureText(text).width / 100;
-  const px = Math.max(12, Math.min((bottom - top) / NAME_BOX, (width * NAME_WIDE) / wide, height * NAME_HIGH));
-  skyName.box = { left: (width - wide * px) / 2, top: (top + bottom - px * NAME_BOX) / 2, wide: wide * px, high: px * NAME_BOX, px };
+/** Sends the letters of a name on their way, or lets those on the way go on with one more. */
+function walkName(text) {
+  if (clock - nameWalk.typed > NAME_STAYS + NAME_FADES || !nameWalk.text) nameWalk.since = clock;
+  Object.assign(nameWalk, { text, typed: clock });
+  placeName();
 }
 
-/** The letters of the name in samples of the screen: how much of each they cover, 0 to 1. */
-function nameShape(across, down) {
-  const { text, box } = skyName;
+/** Finds the place for the letters: below the buttons, on legs that keep them above the head of the little flower. When there is
+ *  more room above the title, as with the keyboard of a phone over the ground, they are there, without legs. */
+function placeName() {
+  const { text } = nameWalk;
+  if (!text) return;
+  const lowest = Math.min(hero.headY - hero.head * 1.4, visualViewport?.height ?? height);
+  const above = [getComputedStyle($('home')).visibility === 'hidden' ? 12 : 48, $('title').getBoundingClientRect().top - 4];
+  const below = [$('ways').getBoundingClientRect().bottom + 12, lowest];
+  nameWalk.walks = below[1] - below[0] > above[1] - above[0];
+  const [top, bottom] = nameWalk.walks ? below : above;
+  ruler.font = `700 100px ${pageFont}`;
+  const wideOf = (words) => ruler.measureText(words).width / 100;
+  const px = Math.max(12, Math.min((bottom - top) / (NAME_BOX + NAME_BOB), (width * NAME_WIDE) / wideOf(text), height * NAME_HIGH));
+  nameWalk.px = px;
+  nameWalk.top = bottom - px * NAME_BOX;
+  let before = '';
+  // As people count letters: an emoji or an accent of its own belongs to one.
+  nameWalk.letters = [...new Intl.Segmenter().segment(text)].map(({ segment: letter }) => {
+    const left = (width - wideOf(text) * px) / 2 + wideOf(before) * px;
+    before += letter;
+    return { letter, left, wide: wideOf(letter) * px, shape: null };
+  });
+}
+
+/** A letter in samples of the screen: how much of each it covers, 0 to 1. */
+function letterShape({ letter, wide }, across, down) {
+  const { px } = nameWalk;
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [across, down];
   const ctx = canvas.getContext('2d');
-  ctx.scale(across / box.wide, down / box.high);
+  ctx.scale(across / wide, down / (px * NAME_BOX));
   // As thin as the lines of the new year, but small letters need more to be read.
-  ctx.font = `${box.px < NAME_SMALL ? 700 : 400} ${box.px}px ${pageFont}`;
-  ctx.fillText(text, 0, box.px * NAME_LINE);
+  ctx.font = `${px < NAME_SMALL ? 700 : 400} ${px}px ${pageFont}`;
+  ctx.fillText(letter, 0, px * NAME_LINE);
   const { data } = ctx.getImageData(0, 0, across, down);
   return { across, down, covers: Float32Array.from({ length: across * down }, (_, i) => data[i * 4 + 3] / 255) };
 }
 
 function drawName() {
-  if (!skyName.text || film) return;
-  const age = clock - skyName.typed;
-  const light = clamp((clock - skyName.since) / NAME_COMES) * (1 - smooth((age - NAME_STAYS) / NAME_FADES));
+  const { text, since, typed, walks, top, px, letters } = nameWalk;
+  if (!text || film) return;
+  const light = clamp((clock - since) / NAME_COMES) * (1 - smooth((clock - typed - NAME_STAYS) / NAME_FADES));
   if (light <= 0) return;
-  const { left, top, wide, high } = skyName.box;
-  screen.picture(left, top, wide, high, (across, down) => {
-    // Kept until the next letter, or until the characters change their size.
-    if (skyName.shape?.across !== across || skyName.shape.down !== down) skyName.shape = nameShape(across, down);
-    const { covers } = skyName.shape;
-    return Float32Array.from({ length: covers.length * 4 }, (_, i) => covers[i >> 2] * light);
+  const [middle, beside] = [project(width / 2, 0, 0), project(width / 2 + 1, 0, 0)];
+  letters.forEach((each, i) => {
+    if (!each.letter.trim()) return;
+    // In step with the little flower, every other one with the other foot.
+    const bob = Math.abs(Math.sin(strides.hero * TAU)) * NAME_BOB * px * going;
+    const y = top - bob;
+    if (walks) {
+      const x = each.left + each.wide / 2;
+      const up = (middle.y - y - px * NAME_LINE) / middle.s;
+      drawLegs({
+        x: width / 2 + (x - middle.x) / (beside.x - middle.x), z: 0, up, leg: up, order: i, withHero: true, air: 0, crouch: 0,
+        reach: Math.min(each.wide * 0.4, up * 0.5), small: clamp(px / (110 * size), 0.3, 1.2),
+      }, 1, 1, 1, light * NAME_LEGS * mix(0.15, 1, room(x, hero.headY)));
+    }
+    screen.picture(each.left, y, each.wide, px * NAME_BOX, (across, down) => {
+      // Kept until the next change, or until the characters of the screen change their size.
+      if (each.shape?.across !== across || each.shape.down !== down) each.shape = letterShape(each, across, down);
+      const { covers } = each.shape;
+      return Float32Array.from({ length: covers.length * 4 }, (_, k) => covers[k >> 2] * light);
+    });
   });
 }
 
@@ -3546,7 +3580,7 @@ try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is swi
 setPlayer((keptPlayer || DEFAULT_PLAYER).slice(0, $('playerName').maxLength));
 $('playerName').addEventListener('input', () => {
   showPlayer();
-  showInSky($('playerName').value.trim());
+  walkName($('playerName').value.trim());
 });
 // Selected as a whole, so that typing replaces the name.
 $('playerName').addEventListener('focus', () => { $('playerName').select(); showCursor(); });
@@ -3709,6 +3743,7 @@ song.addEventListener('play', () => {
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
   over = false;
+  nameWalk.typed = Math.min(nameWalk.typed, clock - NAME_STAYS); // the opening has the picture to itself
   // From the end screen without a fade, or what is on the start screen would show up in it.
   document.body.classList.toggle('again', ended > 0);
   ended = 0;
@@ -4193,11 +4228,17 @@ addEventListener('resize', () => {
   layout();
   resized = true; // build() then puts everything in place again
   letThrough();
+  placeName();
 });
 pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
 layout();
-requestAnimationFrame((now) => { lastFrame = now; frame(now); });
+requestAnimationFrame((now) => {
+  lastFrame = now;
+  frame(now);
+  // Now the little flower has its place. When a link starts the song by itself, the name would be in the way.
+  if (!new URLSearchParams(location.search).has('autoplay')) walkName(playerName());
+});
 // Elsewhere the prompt leads to the music page.
 if (INSTALLED) $('home').href = 'start.html';
 // Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
