@@ -23,7 +23,7 @@ export const WISH_STARTS = WISH[0];
 const PLACE = { up: 0.38, low: 480, upLow: 0.44 };
 const LETTERS = { wide: 0.026, least: 20, most: 34 };
 /** The title and the command below it, as on the start screen. */
-export const TITLE = 'The Migräne V1';
+export const TITLE = 'The Migration';
 const SUBTITLE = 'migrate *.mp3';
 /** The letters of the command, as LETTERS, and how far it is below the title (px): --command and --line in bloom.css. */
 const SMALLER = { wide: 0.016, least: 16, most: 20, below: 44, belowLow: 32 };

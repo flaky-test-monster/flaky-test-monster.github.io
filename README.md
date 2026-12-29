@@ -598,7 +598,7 @@ are there and at 3:01, marked `*` on the seek bar.
   option “soft characters that glow” (`--glow` on the command line) makes them soft and antialiased, with a glow. The browser
   remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
-  title, “The Migräne V1” with the command `migrate *.mp3` below it, on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
+  title, “The Migration” with the command `migrate *.mp3` below it, on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
   title on the start screen and the wish at the end all have the same letters and stand at the same height.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
   something: pollen (0:08), stars (0:17), the daisy's first jump, for a green
