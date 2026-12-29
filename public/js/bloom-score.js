@@ -1,5 +1,5 @@
 /**
- * The score of public/media/songs/elias2.mp3 for bloom.html: where its beats are and how loud
+ * The score of public/media/songs/elias2_1.mp3 for bloom.html: where its beats are and how loud
  * its bass, middle and treble are over time, also as a spectrum of eight bands, and which notes are
  * sung. It was measured from the file once (the notes are from its vocal MIDI), so the page
  * can aim a firework at a beat that is still to come, and needs no Web Audio (which stays

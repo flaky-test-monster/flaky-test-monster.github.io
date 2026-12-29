@@ -4017,7 +4017,7 @@ async function finishFilm(error = null) {
   videoUrl = URL.createObjectURL(blob);
   const link = $('videoLink');
   link.href = videoUrl;
-  link.download = `migrate-elias2-${edition}-${format}.${ext}`;
+  link.download = `migrate-elias2_1-${edition}-${format}.${ext}`;
   link.hidden = false;
   link.click();
   $('videoStatus').textContent = `Done: ${link.download} (${(blob.size / 1e6).toFixed(0)} MB) is in your downloads.`;
@@ -4070,7 +4070,7 @@ requestAnimationFrame((now) => { lastFrame = now; frame(now); });
 // The installed app has no other way back to its menu; elsewhere the prompt leads to the music page.
 if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true) {
   $('home').href = 'start.html';
-  $('home').setAttribute('aria-label', 'guest@the-flaky-*-monster:~$, back to the start page');
+  $('home').setAttribute('aria-label', 'human@the-flaky-*-monster:~$, back to the start page');
 }
 shell.focus();
 
