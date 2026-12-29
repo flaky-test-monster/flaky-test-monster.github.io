@@ -1,17 +1,18 @@
 /**
  * The command line at the top of the ASCII garden (bloom.html). The line always says how the
- * garden plays right now, such as `migrate elias2 1.mp3 --christmas --glow`. Flags are typed, or
+ * garden plays right now, such as `migrate elias2*.mp3 --christmas --glow`. Flags are typed, or
  * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
  */
 
-const SONG = 'elias2 1.mp3';
+const SONG = 'elias2*.mp3';
 /** Names of the only song there is, with those it had before. */
-const SONG_NAMES = [SONG, 'elias2 1', 'elias2_1.mp3', 'elias2_1', 'elias2 1 (1).mp3', 'elias2 1 (1)', 'elias2.mp3', 'elias2', 'EliasV2.23b.mp3', 'EliasV2.23b'].map((name) => name.toLowerCase());
+const SONG_NAMES = [SONG, '*', '*.mp3', 'elias2*', 'elias2 1.mp3', 'elias2 1', 'elias2_1.mp3', 'elias2_1', 'elias2 1 (1).mp3', 'elias2 1 (1)', 'elias2.mp3', 'elias2', 'EliasV2.23b.mp3', 'EliasV2.23b'].map((name) => name.toLowerCase());
 /** The song is played by migrating it; the others do the same. */
 const PLAYS = ['migrate', 'upgrade', 'play'];
 const PLAY = `${PLAYS[0]} ${SONG}`;
 /**
- * The flags of migrate. value: what the list puts after a flag that needs one; edition: the last
+ * The flags of migrate. value: what the list puts after a flag that needs one; words: that may be more
+ * than one word, up to the next flag, and is written with an equals sign; edition: the last
  * one of those counts, and without any it is the usual one, which the line leaves out.
  */
 const FLAGS = {
@@ -19,6 +20,7 @@ const FLAGS = {
   supernova: { about: 'a supernova at the end of the road', edition: true },
   christmas: { about: 'a Christmas tree at the end of the road', edition: true },
   newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
+  for: { about: 'your name, in the prompt and the wish', value: 'human', words: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
   volume: { about: 'how loud it is, 0 to 100', value: '50' },
@@ -29,14 +31,27 @@ const FLAGS = {
 /** Keys that do not edit the line, so they do not open the list. */
 const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
-const COMMANDS = [...PLAYS, 'pause', 'info', 'help', 'cd'];
-const HELP = 'migrate [flags] plays the song, pause stops it, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
+const COMMANDS = [...PLAYS, 'pause', 'options', 'info', 'help', 'cd'];
+const HELP = 'migrate [flags] plays the song, pause stops it, options has the settings, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
-/** Phones like to turn two hyphens into a dash. */
-const wordsOf = (line) => line.replace(/[–—]/g, '--').trim().split(/\s+/).filter(Boolean);
+/** Words that would be read as something else, such as a name with a hyphen before a word, stand in quotes. */
+const quoted = (value) => (/^["']|(^|\s)[-–—]/.test(value) ? `"${value.replace(/["\\]/g, '\\$&')}"` : value);
+/** What is in the quotes, or the words as they are. */
+const unquoted = (word) => (/^(["']).*\1$/.test(word) && word.length > 1 ? word.slice(1, -1).replace(/\\(.)/g, '$1') : word);
+/** A flag as the line has it. */
+const written = (name, value) => `--${name}${value ? (FLAGS[name].words ? `=${quoted(value)}` : ` ${value}`) : ''}`;
+
+/** One word of the line. What is in quotes is one, with the flag it is given to, as in --for="Anna - Maria". */
+const WORD = /(?:[^\s"'=]+=)?(["'])(?:\\.|(?!\1)[^\\])*\1(?!\S)|\S+/g;
+/** Phones like to turn two hyphens into a dash. That is only undone before a word: a name can have a dash in it. */
+const wordsOf = (line) => (line.match(WORD) ?? []).map((word) => word.replace(/^(-*)[–—]/, '$1--'));
 const isPlay = (word) => PLAYS.includes(word?.toLowerCase());
 /** The name of the flag a word stands for, or null. */
 const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
+
+/** The name of a song from its words. In quotes, as another shell would want it, or with backslashes it is fine too. */
+const plain = (words) => words.join(' ').replace(/[\\'"]/g, '');
+const isSong = (words) => SONG_NAMES.includes(plain(words).toLowerCase());
 
 /**
  * Reads the words after `migrate`. The name of the song has a space, so it is all the words that belong to no flag.
@@ -55,7 +70,7 @@ export function readFlags(words) {
     }
     if (name === 'help') return { error: HELP };
     if (!Object.hasOwn(FLAGS, name)) return { error: `migrate: ${word}: no such flag. These are the ones there are:` };
-    const { value, edition } = FLAGS[name];
+    const { value, edition, words: many } = FLAGS[name];
     // The line may have an edition already, so one that is typed behind it takes its place.
     if (edition) for (const other of EDITIONS) delete flags[other];
     const given = word.includes('=') ? word.slice(word.indexOf('=') + 1) : null;
@@ -63,13 +78,18 @@ export function readFlags(words) {
       if (given !== null) return { error: `migrate: --${name} takes no value.` };
       flags[name] = true;
     } else {
-      flags[name] = given ?? (words[i + 1] && flagOf(words[i + 1]) === null ? words[++i] : '');
-      if (!flags[name]) return { error: `migrate: --${name} needs a value, for example --${name} ${value}` };
+      const values = given === null ? [] : [given];
+      while ((many || !values.length) && words[i + 1] && flagOf(words[i + 1]) === null) values.push(words[++i]);
+      // The song may come last. Without one in the line yet, its name behind the words is that, and not a part of them.
+      if (many && !names.length) {
+        const from = values.findIndex((_, at) => at > 0 && isSong(values.slice(at)));
+        if (from > 0) names.push(...values.splice(from));
+      }
+      flags[name] = (values.length === 1 ? unquoted(values[0]) : values.join(' ')).trim();
+      if (!flags[name]) return { error: `migrate: --${name} needs a value, for example ${written(name, value)}` };
     }
   }
-  // In quotes, as another shell would want it, or with backslashes a name is fine too.
-  const song = names.join(' ').replace(/[\\'"]/g, '');
-  if (song && !SONG_NAMES.includes(song.toLowerCase())) return { error: `migrate: ${song}: no such song. There is only ${SONG}.` };
+  if (names.length && !isSong(names)) return { error: `migrate: ${plain(names)}: no such song. There is only ${SONG}.` };
   return { flags };
 }
 
@@ -78,15 +98,20 @@ export function withFlag(line, name, on, value = FLAGS[name].value) {
   let words = wordsOf(line);
   if (!isPlay(words[0])) words = wordsOf(PLAY);
   const drop = on && FLAGS[name].edition ? EDITIONS : [name];
+  let left = 0; // how many more words belong to the flag that was dropped
   const kept = words.filter((word, i) => {
     const flag = flagOf(word);
     // Bare hyphens, or the first letters of this flag at the end, are its unfinished name.
-    if (flag === '' || drop.includes(flag) || (on && flag !== null && i === words.length - 1 && name.startsWith(flag))) return false;
+    if (flag === '' || drop.includes(flag) || (on && flag !== null && i === words.length - 1 && name.startsWith(flag))) {
+      const { value: needed, words: many } = FLAGS[flag] ?? {};
+      left = many ? Infinity : Number(Boolean(needed) && !word.includes('='));
+      return false;
+    }
+    if (flag !== null) left = 0;
     // The value of a flag goes with it.
-    const before = i ? flagOf(words[i - 1]) : null;
-    return !(drop.includes(before) && FLAGS[before].value && !words[i - 1].includes('=') && flagOf(word) === null);
+    return left-- <= 0;
   });
-  if (on) kept.push(`--${name}`, ...(value ? [value] : []));
+  if (on) kept.push(written(name, value));
   return kept.join(' ');
 }
 
@@ -94,10 +119,10 @@ export function withFlag(line, name, on, value = FLAGS[name].value) {
  * Makes the command line work.
  * @param {{ form: HTMLFormElement, without: string[],
  *   play: (flags: Record<string, string | true>) => string | undefined,
- *   pause: () => void, info: () => void, leave: () => void }} options without: flags this browser cannot do;
+ *   pause: () => void, options: () => void, info: () => void, leave: () => void }} options without: flags this browser cannot do;
  *   play does what the flags say, or changes nothing and returns what is wrong with them
  */
-export function createShell({ form, without, play, pause, info, leave }) {
+export function createShell({ form, without, play, pause, options, info, leave }) {
   const input = form.querySelector('input');
   const panel = form.querySelector('.flags');
   const list = panel.querySelector('ul');
@@ -111,12 +136,16 @@ export function createShell({ form, without, play, pause, info, leave }) {
     const key = document.createElement('button');
     key.type = 'button';
     const flag = document.createElement('b');
-    flag.textContent = `--${name}${value ? ` ${value}` : ''}`;
+    flag.textContent = written(name, value);
     const text = document.createElement('span');
     text.textContent = about;
     key.append(flag, ' ', text);
     key.addEventListener('click', () => {
-      write(`${withFlag(input.value, name, key.getAttribute('aria-pressed') !== 'true')} `);
+      const on = key.getAttribute('aria-pressed') !== 'true';
+      write(`${withFlag(input.value, name, on)} `);
+      // The value is only an example, so typing takes its place. Out of focus, this would take the focus in Safari.
+      const end = input.value.length - 1;
+      if (on && value && document.activeElement === input) input.setSelectionRange(end - value.length, end);
       status.textContent = '';
     });
     const item = document.createElement('li');
@@ -128,6 +157,9 @@ export function createShell({ form, without, play, pause, info, leave }) {
   /** After every change of the line: its width, for the cursor behind it, and the list. */
   function show() {
     input.style.setProperty('--length', input.value.length);
+    const star = input.value.indexOf('*');
+    input.style.setProperty('--star', star);
+    input.classList.toggle('starred', star >= 0);
     const words = wordsOf(input.value);
     const flags = isPlay(words[0]) ? words.map(flagOf) : [];
     const edition = flags.findLast((name) => EDITIONS.includes(name)) ?? EDITIONS.find((name) => FLAGS[name].usual);
@@ -199,6 +231,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
       }
     } else if (command === 'pause') {
       pause();
+    } else if (command === 'options') {
+      options();
     } else if (command === 'info') {
       info();
     } else if (command === 'cd') {
@@ -225,8 +259,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
   }
 
   form.addEventListener('submit', (event) => { event.preventDefault(); run(); });
-  // The focus alone does not open the list, which would cover the start screen: the page gives it to the
-  // line when it loads, and the browser again whenever its window or tab comes to the front.
+  // The focus alone does not open the list, which would cover the start screen: the browser
+  // gives it to the line again whenever its window or tab comes to the front.
   input.addEventListener('click', open);
   input.addEventListener('input', () => { open(); status.textContent = ''; show(); });
   form.addEventListener('keydown', (event) => {
@@ -266,11 +300,6 @@ export function createShell({ form, without, play, pause, info, leave }) {
 
   return {
     run,
-    /** Takes the keys, without the list. */
-    focus() {
-      input.focus({ preventScroll: true });
-      write(input.value);
-    },
     close,
     isOpen,
     /** Whether the line can be run as it is and plays the song. */
@@ -280,8 +309,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
     },
     /** Goes to the line to type one more flag. */
     typeFlag() {
+      open(); // first, as the line may be hidden until then, and could not take the focus
       input.focus();
-      open();
       write(`${input.value.trim()} --`);
     },
     /** Tells the line that an option was switched elsewhere on the page. @param {string} [value] of a flag that needs one */
