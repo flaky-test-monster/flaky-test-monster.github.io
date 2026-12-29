@@ -573,7 +573,7 @@ and needs no backend.
   The times are kept in that browser; C copies them, R resets them. To make them the
   default, paste the copied list into `DEFAULT_TIMES` in the page.
 
-## ASCII garden (migrate \*.mp3)
+## ASCII garden (migrate elias2\*.mp3)
 
 `bloom.html` (`/bloom` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
@@ -604,7 +604,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   option “soft characters that glow” (`--glow` on the command line) makes them soft and antialiased, with a glow. The browser
   remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
-  title, “The Migration V1” with the command `migrate *.mp3` below it, on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
+  title, “The Migration V1” with the command `migrate elias2*.mp3` below it, on the first bright notes (0:08), while the daisy already walks. The score comes after it. These words, the
   title on the start screen and the wish at the end all have the same letters and stand at the same height.
 - **Build-up:** it starts with the daisy alone on a line, and every section of the song adds
   something: pollen (0:08), stars (0:17), the daisy's first jump, for a
@@ -705,7 +705,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   reduced motion the fireworks are fewer, and the year is only on the road behind the daisy when you look around after the song.
 - **Command line:** the prompt at the top works. It is not on the start screen, where the line below the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
   after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
-  `migrate *.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
+  `migrate elias2*.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--for=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. All but `--from` and the name are in the options too;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
