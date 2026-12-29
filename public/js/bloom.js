@@ -3635,7 +3635,6 @@ function showChoices() {
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('key', ended > 0);
   $('return').hidden = !ended;
-  $('friends').hidden = !ended; // whom it is for is said at the end, and in the dialog
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
