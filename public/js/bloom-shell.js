@@ -34,11 +34,17 @@ const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
 const COMMANDS = [...PLAYS, 'pause', 'options', 'info', 'help', 'cd'];
 const HELP = 'migrate [flags] plays the song, pause stops it, options has the settings, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
+/** Words that would be read as something else, such as a name with a hyphen before a word, stand in quotes. */
+const quoted = (value) => (/^["']|(^|\s)[-–—]/.test(value) ? `"${value.replace(/["\\]/g, '\\$&')}"` : value);
+/** What is in the quotes, or the words as they are. */
+const unquoted = (word) => (/^(["']).*\1$/.test(word) && word.length > 1 ? word.slice(1, -1).replace(/\\(.)/g, '$1') : word);
 /** A flag as the line has it. */
-const written = (name, value) => `--${name}${value ? `${FLAGS[name].words ? '=' : ' '}${value}` : ''}`;
+const written = (name, value) => `--${name}${value ? (FLAGS[name].words ? `=${quoted(value)}` : ` ${value}`) : ''}`;
 
+/** One word of the line. What is in quotes is one, with the flag it is given to, as in --for="Anna - Maria". */
+const WORD = /(?:[^\s"'=]+=)?(["'])(?:\\.|(?!\1)[^\\])*\1(?!\S)|\S+/g;
 /** Phones like to turn two hyphens into a dash. That is only undone before a word: a name can have a dash in it. */
-const wordsOf = (line) => line.replace(/(^|\s)(-*)[–—]/g, '$1$2--').trim().split(/\s+/).filter(Boolean);
+const wordsOf = (line) => (line.match(WORD) ?? []).map((word) => word.replace(/^(-*)[–—]/, '$1--'));
 const isPlay = (word) => PLAYS.includes(word?.toLowerCase());
 /** The name of the flag a word stands for, or null. */
 const flagOf = (word) => (word.startsWith('-') ? word.replace(/^-+/, '').split('=')[0].toLowerCase() : null);
@@ -70,8 +76,7 @@ export function readFlags(words) {
     } else {
       const values = given === null ? [] : [given];
       while ((many || !values.length) && words[i + 1] && flagOf(words[i + 1]) === null) values.push(words[++i]);
-      flags[name] = values.join(' ');
-      if (many) flags[name] = flags[name].replace(/^(["'])(.*)\1$/, '$2').trim(); // in quotes, as another shell would want it
+      flags[name] = (values.length === 1 ? unquoted(values[0]) : values.join(' ')).trim();
       if (!flags[name]) return { error: `migrate: --${name} needs a value, for example ${written(name, value)}` };
     }
   }

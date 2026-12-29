@@ -433,6 +433,8 @@ const GLOW_KEY = 'bloom-glow';
 /** Where the browser keeps the name of the player, and who plays without one. */
 const PLAYER_KEY = 'bloom-player';
 const DEFAULT_PLAYER = 'human';
+/** The most letters of a name, as people count them, see lettersOf(). The width of the field in bloom.css is the same. */
+const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
 
@@ -3720,8 +3722,7 @@ function playWith(flags) {
   const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
   if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
   const player = cleanName(flags.for ?? '');
-  const most = $('playerName').maxLength;
-  if (player.length > most) return `migrate: --for: a name can have ${most} characters.`;
+  if (lettersOf(player).length > NAME_MOST) return `migrate: --for: a name can have ${NAME_MOST} characters.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setPlayer(player);
   showCard(); // the wish may be there already, with the name before
@@ -3734,7 +3735,7 @@ function playWith(flags) {
   } else if (song.paused) {
     play();
   }
-  if (flags.full && !document.fullscreenElement) $('full').click();
+  if (Boolean(flags.full) !== Boolean(document.fullscreenElement)) $('full').click();
   return undefined;
 }
 /** Whether this is the installed app, which has no other way back to its menu than the prompt. */
@@ -3756,8 +3757,8 @@ $('start').addEventListener('click', () => {
   $('start').blur();
 });
 
-/** The name in the title of the start screen; without one it is the default. Hyphens before a word would make it a flag. */
-const cleanName = (text) => text.replace(/(^|\s)[-–—]+/g, '$1').trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
+/** The name in the title of the start screen; without one it is the default. */
+const cleanName = (text) => text.trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
 const playerName = () => cleanName($('playerName').value);
 /** Puts the blinking cursor behind the name. While the name is edited, the browser shows its own where that is. */
 function showCursor() {
@@ -3785,8 +3786,21 @@ function setPlayer(name) {
 }
 let keptPlayer = null;
 try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is switched off */ }
-setPlayer((keptPlayer || DEFAULT_PLAYER).slice(0, $('playerName').maxLength));
-$('playerName').addEventListener('input', () => {
+setPlayer(lettersOf(keptPlayer || DEFAULT_PLAYER).slice(0, NAME_MOST).join(''));
+/** Takes back what was typed beyond the longest name. The field's own maxlength would count an accent or the parts of an emoji too. */
+function limitName() {
+  const field = $('playerName');
+  const { value, selectionStart: at } = field;
+  const over = lettersOf(value).length - NAME_MOST;
+  if (over <= 0) return;
+  const before = lettersOf(value.slice(0, at)).slice(0, -over).join('');
+  field.value = lettersOf(before + value.slice(at)).slice(0, NAME_MOST).join('');
+  field.setSelectionRange(before.length, before.length);
+}
+// While a letter is put together from several keys, the field must not be changed.
+$('playerName').addEventListener('compositionend', () => { limitName(); showPlayer(); });
+$('playerName').addEventListener('input', (event) => {
+  if (!event.isComposing) limitName();
   showPlayer();
   sendName($('playerName').value.trim());
 });
@@ -3824,6 +3838,13 @@ $('optionGlow').addEventListener('change', (event) => setGlow(event.target.check
 $('optionMute').addEventListener('change', (event) => setMuted(event.target.checked));
 $('optionVolume').addEventListener('input', (event) => setVolume(event.target.valueAsNumber / 100));
 // The bar takes the pointer itself, as the seek bar does: an iPhone moves a slider only by its thumb, which nobody sees here.
+// It has every volume that --volume can set; the arrow keys go from one character of the bar to the next.
+$('optionVolume').addEventListener('keydown', (event) => {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+  if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
+  event.preventDefault();
+  setVolume(clamp(Math.round(volume * 100 + step * (100 / VOLUME_CELLS)) / 100));
+});
 function slideVolume(event) {
   const box = $('volumeBar').getBoundingClientRect();
   const bracket = box.width / (VOLUME_CELLS + 2);
@@ -3972,6 +3993,7 @@ if (document.fullscreenEnabled) {
     const full = Boolean(document.fullscreenElement);
     $('full').setAttribute('aria-pressed', full);
     $('optionFull').checked = full;
+    shell.set('full', full);
   };
   document.addEventListener('fullscreenchange', showFull);
   document.addEventListener('fullscreenerror', showFull); // the box goes back to what is so

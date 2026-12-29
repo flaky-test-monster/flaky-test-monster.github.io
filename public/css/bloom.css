@@ -84,7 +84,9 @@ footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground
 /* The star of the song's name is green here too. A text field has only one color, so the letters are cut out of a background. */
 @media (forced-colors: none) {
   #command.starred {
-    background: linear-gradient(90deg, var(--ink) calc(var(--star) * 1ch), var(--monster) 0 calc(var(--star) * 1ch + 1ch), var(--ink) 0) local text;
+    background: linear-gradient(90deg, var(--ink) calc(var(--star) * 1ch), var(--monster) 0 calc(var(--star) * 1ch + 1ch), var(--ink) 0) local;
+    -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 }
@@ -247,7 +249,8 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 #intro .key { pointer-events: auto; font-size: 14px; background: var(--ground); }
 /* The wish of the New Year's Edition, to the player. The title steps back for it; in its place the
    garden draws the new year. */
-#card > span { white-space: nowrap; }
+/* The name goes to the next line as a whole, and is only parted where even that is too narrow. */
+#card > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 #card:not([hidden]) ~ #ways { margin-top: 8px; }
 .greets #intro h1 { height: calc(var(--heading) - var(--intro) - var(--line) / 2 - var(--gift)); color: transparent; }
 .greets #intro #gift { margin: 0 auto; height: var(--gift); line-height: 24px; }
