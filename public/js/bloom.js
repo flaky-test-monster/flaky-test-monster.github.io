@@ -2106,7 +2106,8 @@ function drawWay(music) {
     }
     // Pebbles in the earth show how fast the way goes by.
     for (let i = 0; i < 7 && depth < 1; i++) {
-      const own = loop ? cell % (LOOP.beats / 2) : cell; // in a loop the same ones come again
+      const every = LOOP.beats / 2;
+      const own = loop ? ((cell % every) + every) % every : cell; // in a loop the same ones come again, also before cell 0
       screen.dot(cellX(cell + (i + chance(own, i)) / 7), ground + 10 + chance(own, i + 9) * 40, r, g, b, 0.35 * (1 - depth) * hills);
     }
     if (!isObstacle(cell)) {
