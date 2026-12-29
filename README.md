@@ -579,8 +579,9 @@ and needs no backend.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
-The start screen has only the title, which is the command with the name of the player (`--name=human`), play and “about”; the bar at the bottom comes with the song. “About” (also on the end
-screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
+The start screen has only the title, which is the command with the name of the player (`--name=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (also on the end
+screen, or `info` on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
+the glow, full screen, the sound and its volume, saving as a video, and the way back to the music page.
 The player is called `human` until another name is typed, right into the title, at the blinking cursor over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
 When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts, each of its own size, shape and slant, and fade out as they jump over the daisy.
 With a keyboard the name has the keys when the page loads: type it, and Return plays.
@@ -594,7 +595,7 @@ on a beat. It is nearly black and white until the song breaks loose at 2:31; the
 are there and at 3:01, marked `*` on the seek bar.
 
 - **Look:** the characters of the garden are hard-edged: every pixel is either lit or black. The
-  flag `--glow` on the command line makes them soft and antialiased, with a glow. The browser
+  option “soft characters that glow” (`--glow` on the command line) makes them soft and antialiased, with a glow. The browser
   remembers the choice.
 - **Opening:** the song starts like a cinema trailer: “The Flaky * Monster”, “presents”, and the
   title on the first bright notes (0:08), while the daisy already walks. The score comes after it.
@@ -630,7 +631,7 @@ are there and at 3:01, marked `*` on the seek bar.
   how loud that part is, so it is easier to hit when it is loud.
 - **Stars:** the big ones are small round equalizers: a ray for each part of the sound, longer the
   louder it is. They stay in place until the view turns, and then move to the left with it.
-- **Editions:** “about” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
+- **Editions:** “options” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
 - **Links that start by themselves:** `bloom.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
   song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute`, `volume=50` and `glow` are the flags of
@@ -697,17 +698,17 @@ are there and at 3:01, marked `*` on the seek bar.
   appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
-- **Command line:** the prompt at the top works. (On small screens it is there only while the song plays and with the wish at the end, as the title is the same command.) Tap or click it (or press `-`, except
+- **Command line:** the prompt at the top works. It is not on the start screen, where the title is the same command. While the song plays it shows when the pointer moves, and it stays on the end screen. Tap or click it (or press `-`, except
   after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
   `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--name=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
-  `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
+  `--full` full screen and `--video` opens the video dialog. All but `--from` and the name are in the options too;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays
-  goes on. `play` does the same as `migrate`; `pause`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
+  goes on. `play` does the same as `migrate`; `pause`, `options`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
   completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
   plays.
-- **Save as video:** `--video` on the command line opens a dialog that records the garden with the song and the
+- **Save as video:** “save video” in the options, or `--video` on the command line, opens a dialog that records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
   wish at the end of an edition) and the score. A
@@ -718,7 +719,7 @@ are there and at 3:01, marked `*` on the seek bar.
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
-- **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu.
+- **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu. On the start screen that link is in the options.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Nothing starts by itself: press play or Return.
 - **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen

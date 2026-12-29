@@ -31,8 +31,8 @@ const FLAGS = {
 /** Keys that do not edit the line, so they do not open the list. */
 const KEYS_BESIDE = ['Enter', 'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
 const EDITIONS = Object.keys(FLAGS).filter((name) => FLAGS[name].edition);
-const COMMANDS = [...PLAYS, 'pause', 'info', 'help', 'cd'];
-const HELP = 'migrate [flags] plays the song, pause stops it, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
+const COMMANDS = [...PLAYS, 'pause', 'options', 'info', 'help', 'cd'];
+const HELP = 'migrate [flags] plays the song, pause stops it, options has the settings, info tells what it is about, cd .. leaves. Type flags or tap them, then press Return. Up brings back earlier lines.';
 
 /** A flag as the line has it. */
 const written = (name, value) => `--${name}${value ? `${FLAGS[name].words ? '=' : ' '}${value}` : ''}`;
@@ -107,10 +107,10 @@ export function withFlag(line, name, on, value = FLAGS[name].value) {
  * Makes the command line work.
  * @param {{ form: HTMLFormElement, without: string[],
  *   play: (flags: Record<string, string | true>) => string | undefined,
- *   pause: () => void, info: () => void, leave: () => void }} options without: flags this browser cannot do;
+ *   pause: () => void, options: () => void, info: () => void, leave: () => void }} options without: flags this browser cannot do;
  *   play does what the flags say, or changes nothing and returns what is wrong with them
  */
-export function createShell({ form, without, play, pause, info, leave }) {
+export function createShell({ form, without, play, pause, options, info, leave }) {
   const input = form.querySelector('input');
   const panel = form.querySelector('.flags');
   const list = panel.querySelector('ul');
@@ -212,6 +212,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
       }
     } else if (command === 'pause') {
       pause();
+    } else if (command === 'options') {
+      options();
     } else if (command === 'info') {
       info();
     } else if (command === 'cd') {

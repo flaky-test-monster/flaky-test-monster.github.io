@@ -56,12 +56,13 @@
     <!-- The wish of the New Year's Edition, to the player. -->
     <div id="card" hidden>Happy New Year, <span><span id="cardName">human</span>!</span></div>
     <p id="message"></p>
-    <!-- The start screen has only the name, play and about, the end screen a line of small links. -->
+    <!-- The start screen has only the name, play, options and about, the end screen a line of small links. -->
     <div id="ways">
       <button id="start" class="key first" type="button">play</button>
       <button id="return" class="key" type="button" hidden>return to start</button>
       <button id="cardSave" class="key" type="button" hidden>download image</button>
       <button id="cardShare" class="key" type="button" hidden>share</button>
+      <button id="options" class="key" type="button" aria-haspopup="dialog">options</button>
       <button id="info" class="key" type="button" aria-haspopup="dialog">about</button>
     </div>
   </main>
@@ -80,7 +81,7 @@
 
   <p id="rec" hidden><span id="recTime">rec 0:00</span> <button id="recStop" class="key" type="button">stop and save</button></p>
 
-  <!-- What this is about: the story, how to play and the choice of the edition. Opened from the start and the end screen, or with `info` on the command line. -->
+  <!-- What this is about: the story and how to play. Opened from the start and the end screen, or with `info` on the command line. -->
   <dialog id="infoDialog" class="panel" aria-labelledby="infoTitle">
     <h2 id="infoTitle" tabindex="-1" autofocus>About the migration</h2>
     <p>Converting an ancient MP3 on your hard disk to HTML, CSS, JavaScript. A gift to old friends, migrated to a
@@ -101,8 +102,14 @@
     <h3>How to play</h3>
     <p class="keys">Arrow keys steer and jump, space shoots. Or just watch: it finds its own way.</p>
     <p class="touch">Drag to steer, tap left to jump, tap right to shoot. Or just watch: it finds its own way.</p>
+    <form method="dialog" class="actions"><button class="key">close</button></form>
+  </dialog>
+
+  <!-- What can be set before the song starts. All of it takes effect at once, and is a flag on the command line too. -->
+  <dialog id="optionsDialog" class="panel" aria-labelledby="optionsTitle">
+    <h2 id="optionsTitle" tabindex="-1" autofocus>Options</h2>
     <!-- Each has a name of its own, so that Tab stops at every one; bloom.js keeps it a choice of one. -->
-    <fieldset id="editions" role="radiogroup">
+    <fieldset id="editions" class="choices" role="radiogroup">
       <legend>Edition</legend>
       <label><input type="radio" name="edition-standard" value="standard" aria-posinset="1" aria-setsize="4" autocomplete="off"> Standard Edition</label>
       <label><input type="radio" name="edition-supernova" value="supernova" aria-posinset="2" aria-setsize="4" autocomplete="off"> Supernova Edition</label>
@@ -110,7 +117,21 @@
       <label><input type="radio" name="edition-newyear" value="newyear" aria-posinset="4" aria-setsize="4" autocomplete="off" checked> New Year's Edition</label>
     </fieldset>
     <p id="editionAbout" role="status"></p>
-    <form method="dialog" class="actions"><button class="key">close</button></form>
+    <fieldset class="choices">
+      <legend>Picture</legend>
+      <label><input id="optionGlow" type="checkbox" autocomplete="off"> Soft characters that glow</label>
+      <label><input id="optionFull" type="checkbox" autocomplete="off"> Full screen</label>
+    </fieldset>
+    <fieldset class="choices">
+      <legend>Sound</legend>
+      <label><input id="optionMute" type="checkbox" autocomplete="off"> No sound</label>
+      <label class="slider">Volume <input id="optionVolume" type="range" min="0" max="100" step="5" value="100" autocomplete="off"> <output id="volumeNow" for="optionVolume">100%</output></label>
+    </fieldset>
+    <form method="dialog" class="actions">
+      <a id="back" class="key" href="music.html" aria-label="music page">music</a>
+      <button id="optionVideo" class="key" type="button" aria-haspopup="dialog">save video</button>
+      <button class="key">close</button>
+    </form>
   </dialog>
 
   <dialog id="videoDialog" class="panel" aria-labelledby="videoTitle">

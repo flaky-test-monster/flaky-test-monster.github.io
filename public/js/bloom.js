@@ -3634,6 +3634,7 @@ const shell = createShell({
   without: document.fullscreenEnabled ? [] : ['full'],
   play: playWith,
   pause: () => song.pause(),
+  options: () => $('optionsDialog').showModal(),
   info: () => $('infoDialog').showModal(),
   leave: () => { location.href = $('home').href; },
 });
@@ -3708,6 +3709,15 @@ function say(text) {
 }
 $('toggle').addEventListener('click', toggle);
 $('info').addEventListener('click', () => $('infoDialog').showModal());
+$('options').addEventListener('click', () => $('optionsDialog').showModal());
+$('optionGlow').addEventListener('change', (event) => setGlow(event.target.checked));
+$('optionMute').addEventListener('change', (event) => setMuted(event.target.checked));
+$('optionVolume').addEventListener('input', (event) => setVolume(event.target.valueAsNumber / 100));
+$('optionFull').addEventListener('change', () => $('full').click());
+$('optionVideo').addEventListener('click', () => {
+  $('optionsDialog').close();
+  openVideo();
+});
 
 $('return').addEventListener('click', (event) => {
   seekTo(0);
@@ -3717,7 +3727,7 @@ $('return').addEventListener('click', (event) => {
   if (!event.detail) $('start').focus();
 });
 
-/** The choice of the edition, in the dialog about it all. It is kept in the address, so it can be shared. */
+/** The choice of the edition, in the options. It is kept in the address, so it can be shared. */
 const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
@@ -3753,18 +3763,19 @@ for (const choice of choices) {
     } else if (event.key === 'Enter') {
       event.preventDefault(); // or it would press the button that gets the focus back
       choice.click();
-      $('infoDialog').close();
+      $('optionsDialog').close();
       $('start').click();
     }
   });
 }
 showEdition();
 
-/** Hard characters or soft ones with a glow, by the flag on the command line. The browser remembers it. */
+/** Hard characters or soft ones with a glow, by the options or the flag on the command line. The browser remembers it. */
 let glow = false;
 try { glow = localStorage.getItem(GLOW_KEY) === 'on'; } catch { /* storage is switched off */ }
 function showGlow() {
   screen.setGlow(glow);
+  $('optionGlow').checked = glow;
   shell.set('glow', glow);
 }
 function setGlow(on) {
@@ -3816,6 +3827,8 @@ function showVolume() {
 function setVolume(loud) {
   volume = loud;
   showVolume();
+  $('optionVolume').value = volume * 100;
+  $('volumeNow').textContent = `${Math.round(volume * 100)}%`;
   shell.set('volume', volume !== 1, volume === 1 ? undefined : String(Math.round(volume * 100)));
 }
 function setMuted(on) {
@@ -3823,6 +3836,7 @@ function setMuted(on) {
   // Once the song goes through Web Audio, muting it there keeps it in the video.
   song.muted = muted && !sound.hasSong;
   sound.mute(muted);
+  $('optionMute').checked = muted;
   shell.set('mute', muted);
 }
 if (document.fullscreenEnabled) {
@@ -3830,9 +3844,16 @@ if (document.fullscreenEnabled) {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     change.catch(() => {});
   });
-  document.addEventListener('fullscreenchange', () => $('full').setAttribute('aria-pressed', Boolean(document.fullscreenElement)));
+  const showFull = () => {
+    const full = Boolean(document.fullscreenElement);
+    $('full').setAttribute('aria-pressed', full);
+    $('optionFull').checked = full;
+  };
+  document.addEventListener('fullscreenchange', showFull);
+  document.addEventListener('fullscreenerror', showFull); // the box goes back to what is so
 } else {
   $('full').hidden = true;
+  $('optionFull').parentElement.hidden = true;
   $('full').style.display = 'none';
 }
 
@@ -3862,16 +3883,18 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** After the song there is only a line of small links: again, back to the start screen with its editions,
+/** After the song there is only a line of small links: again, back to the start screen with its options,
  *  and what showCard() adds for the picture. */
 let menuTimer = 0;
 function showChoices() {
   clearTimeout(menuTimer);
+  document.body.classList.toggle('ended', ended > 0);
   document.body.classList.toggle('resting', ended > 0);
   if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('first', !ended);
   $('return').hidden = !ended;
+  $('options').hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
@@ -4335,8 +4358,12 @@ requestAnimationFrame((now) => {
   // Now the little flower has its place. When a link starts the song by itself, the name would be in the way.
   if (!new URLSearchParams(location.search).has('autoplay')) sendName(playerName());
 });
-// Elsewhere the prompt leads to the music page.
-if (INSTALLED) $('home').href = 'start.html';
+// Elsewhere the prompt and the link in the options lead to the music page.
+if (INSTALLED) {
+  $('home').href = $('back').href = 'start.html';
+  $('back').textContent = 'menu';
+  $('back').removeAttribute('aria-label');
+}
 // Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('playerName').focus({ preventScroll: true });
 

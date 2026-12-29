@@ -263,18 +263,21 @@ body:not(.greets) #intro h1 { display: inline; }
 @media (hover: hover) and (pointer: fine) {
   #playerName:not(:focus) + .cursor { background: none; box-shadow: inset 0 0 0 1px var(--quiet); animation: none; }
 }
-/* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
-#editions { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
-#editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
-#editions label::before { content: '[ ]'; content: '[ ]' / ''; white-space: pre; margin-right: 1ch; }
-#editions label:has(:checked) { color: var(--ink); }
-#editions label:has(:checked)::before { content: '[x]'; content: '[x]' / ''; }
-#editions label:has(:focus-visible) { outline: 2px solid var(--ink); }
-#editions input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+/* The options, such as the editions, a choice of one: drawn as boxes to check. The real controls are there, unseen. */
+.choices { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
+.choices label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
+.choices label:not(.slider)::before { content: '[ ]'; content: '[ ]' / ''; white-space: pre; margin-right: 1ch; }
+.choices label:has(:checked) { color: var(--ink); }
+.choices label:has(:checked)::before { content: '[x]'; content: '[x]' / ''; }
+.choices label:has(:focus-visible) { outline: 2px solid var(--ink); }
+.choices label:not(.slider) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choices .slider { gap: 1ch; color: var(--ink); }
+.slider input { width: 16ch; accent-color: var(--ink); cursor: pointer; }
+.slider output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) {
   #intro .key:hover { background: var(--ink); }
-  #editions label:hover { color: var(--ink); }
+  .choices label:hover { color: var(--ink); }
 }
 /* The opening of the song, over the garden. */
 #opening { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -335,8 +338,8 @@ body:not(.greets) #intro h1 { display: inline; }
 #videoDialog [aria-invalid='true'] { border-color: #ff5a5a; }
 #videoDialog input { accent-color: var(--ink); }
 #videoDialog :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-#infoDialog h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
-#infoDialog :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
+:is(#infoDialog, #optionsDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
+:is(#infoDialog, #optionsDialog) :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
 #editionAbout { color: var(--quiet); }
 #infoDialog table { margin: 0 0 12px; border-collapse: collapse; }
 #infoDialog :is(th, td) { padding: 2px clamp(1ch, 2vw, 3ch) 2px 0; text-align: left; font-weight: 400; }
@@ -344,7 +347,8 @@ body:not(.greets) #intro h1 { display: inline; }
 #videoHint { color: var(--quiet); }
 #videoStatus:empty { display: none; }
 .panel .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; }
-#videoLink { margin-right: auto; }
+#videoLink, #back { margin-right: auto; }
+#optionsDialog .actions { margin-top: 12px; gap: 0 4px; } /* one line, also on a phone */
 #videoStart:disabled { color: var(--quiet); cursor: default; }
 @media (hover: none) and (pointer: coarse) {
   .touch { display: block; }
@@ -368,7 +372,9 @@ body:not(.greets) #intro h1 { display: inline; }
 .looking #intro:not(:has(:focus-visible)) { opacity: .08; pointer-events: none; transition-duration: .4s; }
 .looking #intro:not(:has(:focus-visible)) :is(button, label, input, a) { pointer-events: none; }
 .idle .chrome:not(:focus-within) { opacity: 0; }
-/* The start screen is only the title and what starts it: the bar comes with the song. */
+/* The start screen is only the title and what starts it: the command line and the bar come with the song. Only the
+   `-` key opens the line there. */
+body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
 .fresh:not(.playing) footer.chrome { visibility: hidden; opacity: 0; }
 /* A tap must not press what cannot be seen. */
 .idle .chrome:not(:focus-within) * { pointer-events: none; }
@@ -400,14 +406,6 @@ body:not(.greets) #intro h1 { display: inline; }
   #command { margin-left: 0; }
   .prompt .user { display: flex; align-items: center; font-size: 0; }
   .prompt .user::after { content: '$'; font-size: 16px; }
-}
-/* On a small screen the title, which is the same command, stands right below the prompt: one of them is enough. */
-@media (max-width: 660px), (max-height: 480px) {
-  body:not(.playing, .greets) header:not(.open) :is(#command, .cursor) { visibility: hidden; }
-}
-/* The installed app keeps the way back to its menu, as it has no other. */
-@media ((max-width: 660px) or (max-height: 480px)) and (not ((display-mode: standalone) or (display-mode: minimal-ui))) {
-  body:not(.playing, .greets) header:not(.open) #home { visibility: hidden; }
 }
 /* The smallest phones: without the time, the bar stays long enough to drag. */
 @media (max-width: 380px) {
