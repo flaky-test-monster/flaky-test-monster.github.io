@@ -640,8 +640,8 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   the command line. Browsers mostly allow sound only after a tap or a key; then the garden starts silent, and the first
   tap or key turns the sound on. Where a browser does not allow even that, such as in some power saving modes, it waits at that place for a tap or Return.
 - **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
-  Flaky Test Monster with a hull, wings and engines. From the warp on (2:31) every shot that gets past the
-  flowers flies on to it: 10 points a hit. It is gray at first, and the color rises through it from the bottom to the top; the bar over it shows how much it has. On the
+  Flaky Test Monster with a hull, wings and engines. From 2:03 on every shot that gets past the
+  flowers flies on to it: 10 points a hit. It is gray at first, and the color rises through it from the bottom to the top; the bar over it shows how much it has. Before the finale (3:01) every hit brings a little less color than the one before, up to 85% at most; only in the finale can it be filled. From 2:31 on, on the
   beat it throws crosses, failed tests, that get redder with the world, along the daisy's lane: change the lane or jump over them, or it
   counts as a crash. In the quiet bars (2:46 to 3:01) its shield is up. All in color, it dances among fireworks for a bar and
   turns into the supernova on a beat, for 1000 points. The daisy alone gets there at about 3:26, a player who keeps
@@ -682,14 +682,14 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   deer has a red nose. The last words are “Merry Xmas!”.
 - **New Year's Edition:** it puts the year there, in lights: the old one until
   3:02, then the next one (in January the one that has just begun). From 2:14 on a little color comes
-  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until the warp (2:31). From then on it
+  in on the beat, every two bars a step more, and each time a digit of the year jumps. The old year itself stays white until 2:03. From then on it
   is there to be filled: every shot that gets past the flowers flies on to it, for 10 points a hit, and piece by piece it gets its color. The bar over it shows
-  how much it has. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
+  how much it has. Every hit brings a little less color than the one before, up to 85% at most: only the turn at 3:02 makes it full. The daisy shoots at it by itself until 2:46; you can go on through the break, whenever it is
   in view. In the last eight beats before 3:02 it is hit on every beat and
   shakes, with drums and a rush of air, and the rest of the color comes. The daisy, whoever steers it, fires at it by itself
   meanwhile, faster and faster. When the beat is back it
   bursts into light and color with a boom, a crash and a chord, and the new year jumps out. That always happens on this beat, however much was shot,
-  but the 1000 points for it need 18 hits in this game, half of the bar; what is filled after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
+  but the 1000 points for it need 40 hits in this game; what is filled after a skip in the song does not count. Each digit grows with its part of the sound. From then on everything is in
   purple, red, orange and yellow, also the trees. The song then ends with
   big fireworks, from 3:33 on. On that beat, right before the view turns back to the side, the daisy runs through the new
   year: it comes closer, and its first two digits pass on the left and the last two on the right. At 3:42 and 3:49 a rocket writes the year into the sky.

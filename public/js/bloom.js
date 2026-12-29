@@ -63,11 +63,15 @@ const NEW_YEAR_ACTS = [
 const YEAR_TURN = 368;
 const YEAR_TENSE = 8;
 /** Until then the old year is what there is to shoot at, like the starship in the standard edition.
- *  from, to: the beats of the warp, in which the little flower alone hits it once a beat; whoever
- *  steers can go on until the turn. hits: what it can take; the last ones are left for the turn,
- *  so that it never comes too early. enough: the part of the hits that wins the points for it. In the
- *  last beats before the turn the rest of the color comes by itself, however much is missing. */
-const YEAR_FIGHT = { from: 304, to: 336, hits: 36, last: 3, enough: 0.5 };
+ *  from: when it has come into view (2:03); from there to the beat to the little flower alone hits it once a
+ *  beat, and whoever steers can go on until the turn. EARLY says how much color that brings. enough: the
+ *  hits that win the points for it. In the last beats before the turn the rest of the color comes by itself. */
+const YEAR_FIGHT = { from: 250, to: 336, enough: 40 };
+/** Before the finale every hit brings color to what stands at the end of the road, but less and less of
+ *  it: the most of all its color they can come close to, and after how many hits about two thirds of
+ *  that are there. So it is worth shooting at all the time, and never full before the finale. */
+const EARLY = { most: 0.85, hits: 45 };
+const earlyColor = (hits) => EARLY.most * (1 - Math.exp(-hits / EARLY.hits));
 /** Right before the turn the little flower fires at it by itself, whoever steers, faster and faster:
  *  from which beat on how many shots per beat. The last ones arrive just as it explodes. */
 const YEAR_BARRAGE = [[360, 1], [364, 2], [366, 4], [367, 8], [367.6, 0]];
@@ -132,13 +136,13 @@ const DEER = [0.95, 0.78, 0.45];
 /**
  * The giant Flaky Test Monster starship at the end of the road, in the standard edition.
  * fights: when it can be hit and fires (seconds, from, to); between them, in the quiet bars, and
- * before, it has its shield. left: the hits it can still take when each fight is won; it starts
- * with hits. The little flower alone hits it once a beat, so it always wins, just before the end.
+ * before, it has its shield. Only the hits in the last one, the finale, fill it up, and so many of them do;
+ * those before it bring what earlyColor() says. The little flower alone hits it once a beat, so it always wins, just before the end.
  * flees: when it leaves, if it was not beaten. every: beats between two things it throws, for each
- * fight. grows: its height as a part of the window's, by seconds; wide: the most of its width.
+ * fight, 0 for none. grows: its height as a part of the window's, by seconds; wide: the most of its width.
  */
 const SHIP = {
-  fights: [[151, 165.5], [181.6, 211.5]], hits: 68, left: [44, 0], flees: [211.5, 213.8], every: [8, 4],
+  fights: [[123, 150], [150, 165.5], [181.6, 211.5]], hits: 44, flees: [211.5, 213.8], every: [0, 8, 4],
   grows: [[115, 0.24], [148, 0.3], [152, 0.38], [181, 0.38], [184, 0.44], [213, 0.5]], wide: 0.94,
   up: -0.05, // of the height, how far it hovers above the horizon
   top: 92, // px over it for the score and its own bar
@@ -1082,7 +1086,7 @@ function showScore() {
 }
 
 function newGame() {
-  Object.assign(ship, { falls: 0, taken: 0, beaten: false });
+  Object.assign(ship, { falls: 0, taken: 0, takenEarly: 0, beaten: false });
   resetShip();
   foeYear.taken = 0;
   foeYear.beaten = false;
@@ -1220,27 +1224,30 @@ function moveShots(dt) {
 // ---------------------------------------------------------------- the starship
 
 const ship = {
-  hits: SHIP.hits, falls: 0, gone: 0, // falls and gone: the time in the song when it turns into the supernova, and when it did
+  early: 0, hits: SHIP.hits, falls: 0, gone: 0, // falls and gone: the time in the song when it turns into the supernova, and when it did
   flash: 0, shield: 0, x: 0, y: 0, tall: 0, roll: 0, // the middle of it on the screen, its height
   bolts: [], crosses: [], sparked: 0,
-  taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was filled
+  taken: 0, takenEarly: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was filled
 };
+/** The last fight, the only one that can fill it. */
+const FINALE = SHIP.fights.length - 1;
 
 /** Only from behind there is a road for it to be at the end of. */
 const isShipThere = () => edition === 'standard' && monster && !ship.gone && view > 0.01 && (ship.falls || sceneTime() < SHIP.flees[1]);
 /** Not while the camera goes round and looks away from it. With room for the shield around it. */
 const isShipInWindow = () => Math.abs(ship.x - width / 2) <= width / 2 + ship.tall * SHIP_SHAPE * 0.55;
 /** The fight that goes on at a time in the song, or -1. */
-const fightAt = (t) => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to], i) => t >= from && t < to && ship.hits > SHIP.left[i]));
+const fightAt = (t) => (ship.falls ? -1 : SHIP.fights.findIndex(([from, to]) => t >= from && t < to));
 const fightNow = () => fightAt(time);
 
 /** After a jump in the song, it is as if the little flower had fought alone until there. What it
  *  took in this game stays, so that no points are there to be won again. */
 function resetShip() {
   if (ship.falls) explodeShip(false); // beaten all the same
-  const hits = SHIP.fights.reduce((left, [from, to], i) => (time > from
-    ? Math.max(SHIP.left[i], Math.round(left - Math.max(0, beatAt(Math.min(time, to)) - beatAt(from)))) : left), SHIP.hits);
-  Object.assign(ship, { hits: Math.max(1, Math.min(hits, SHIP.hits - ship.taken)), falls: 0, gone: 0, flash: 0, bolts: [], crosses: [] });
+  const alone = SHIP.fights.map(([from, to]) => Math.max(0, Math.round(beatAt(Math.min(time, to)) - beatAt(from))));
+  const hits = Math.max(0, SHIP.hits - alone[FINALE]);
+  const early = Math.max(ship.takenEarly, alone.slice(0, FINALE).reduce((sum, beats) => sum + beats));
+  Object.assign(ship, { early, hits: Math.max(1, Math.min(hits, SHIP.hits - ship.taken)), falls: 0, gone: 0, flash: 0, bolts: [], crosses: [] });
   // Near the end of its fight it is gone already.
   if (!hits || ship.beaten) ship.gone = Math.max(0.001, time - 10);
 }
@@ -1253,7 +1260,7 @@ function missFight() {
 }
 
 /** How much of the starship is in color, 0 to 1. */
-const shipFilled = () => (ship.gone ? 1 : 1 - ship.hits / SHIP.hits);
+const shipFilled = () => (ship.gone ? 1 : 1 - (1 - earlyColor(ship.early)) * (ship.hits / SHIP.hits));
 
 /** A shot arrives. */
 function hitShip({ x, y, hue }) {
@@ -1270,10 +1277,15 @@ function hitShip({ x, y, hue }) {
     ship.shield = 1;
     return;
   }
-  ship.hits--;
-  ship.taken++;
   ship.flash = 1;
   reward(SHIP_HIT);
+  if (fight < FINALE) {
+    ship.early++;
+    ship.takenEarly++;
+    return;
+  }
+  ship.hits--;
+  ship.taken++;
   if (ship.hits > 0) return;
   // All in color, it dances for a bar, and turns into the supernova on a beat.
   const beat = Math.min(BEATS.length - 1, Math.ceil(beatAt(time)) + SHIP_FALLS);
@@ -1311,7 +1323,7 @@ function explodeShip(seen = true) {
 function armShip(index) {
   const from = index + 1;
   const fight = fightAt(BEATS[from]);
-  if (fight < 0 || !isShipThere() || from % SHIP.every[fight] || BEATS[from + CROSS.beats] > SHIP.fights[fight][1]) return;
+  if (fight < 0 || !isShipThere() || !SHIP.every[fight] || from % SHIP.every[fight] || BEATS[from + CROSS.beats] > SHIP.fights[fight][1]) return;
   ship.crosses.push({ due: from + CROSS.beats, lane: MIDDLE_LANE, passed: false, x: 0, y: 0 });
   soundShip();
 }
@@ -2513,7 +2525,7 @@ function yearPlacer({ x, foot, tall }) {
 // The old year as something to shoot at, see YEAR_FIGHT.
 
 const foeYear = {
-  hits: YEAR_FIGHT.hits, flash: 0, bolts: [],
+  hits: 0, flash: 0, bolts: [],
   filled: null, // the pieces that are in color, or null if nobody has seen them get it
   taken: 0, beaten: false, // in this game, also after a jump in the song: the hits, and whether it was filled
 };
@@ -2521,7 +2533,7 @@ const isYearFought = (beat = beatAt(time)) => edition === 'newyear' && !ended &&
 /** Not while the camera goes round and looks away from it. */
 const isYearInReach = (beat) => isYearFought(beat) && Math.abs(novaX - width / 2) < width / 2;
 /** How much of it is still without color, 0 to 1. Whatever that is, it is gone at the turn. */
-const yearLeft = () => (foeYear.hits / YEAR_FIGHT.hits) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
+const yearLeft = () => (1 - earlyColor(foeYear.hits)) * (1 - tensionAt(beatAt(time) - YEAR_TURN));
 /** Its digits in pieces, in a box from 0 to 1 like DIGITS. at: how soon a piece gets its color, 0 to 1:
  *  in a mixed order, but every digit gets it as fast as the others. */
 const yearPieces = oldYear.map((digit, i) => DIGITS[digit].flatMap(([x0, y0, x1, y1, x2, y2], c) => {
@@ -2539,8 +2551,7 @@ const isFilled = (piece) => piece.at < 1 - yearLeft();
 /** After a jump in the song, it is as if the little flower had fought alone until there, as in resetShip(). */
 function resetYear() {
   const fought = clamp(beatAt(time), YEAR_FIGHT.from, YEAR_FIGHT.to) - YEAR_FIGHT.from;
-  const hits = Math.min(Math.round(YEAR_FIGHT.hits - fought), YEAR_FIGHT.hits - foeYear.taken);
-  Object.assign(foeYear, { hits: Math.max(YEAR_FIGHT.last, hits), flash: 0, bolts: [], filled: null });
+  Object.assign(foeYear, { hits: Math.max(Math.round(fought), foeYear.taken), flash: 0, bolts: [], filled: null });
 }
 
 /** Points along a digit of the old year on the road, about as it is drawn. */
@@ -2566,8 +2577,7 @@ function hitYear(bolt) {
     addSpark(x, y, Math.cos(a) * fast, Math.sin(a) * fast, random(0.6, 0.25), PAINT + bolt.hue, 2.6, 120, 1.2);
   }
   foeYear.flash = 1;
-  // The last ones are left for the turn, but every hit counts.
-  foeYear.hits = Math.max(YEAR_FIGHT.last, foeYear.hits - 1);
+  foeYear.hits++;
   foeYear.taken++;
   reward(SHIP_HIT);
 }
@@ -2743,7 +2753,7 @@ function turnYear(index) {
 /** The points for the old year, once in a game and only for hits that were made in it: after a jump
  *  in the song it can be in color without them. */
 function settleYear() {
-  if (foeYear.beaten || foeYear.taken < YEAR_FIGHT.hits * YEAR_FIGHT.enough) return;
+  if (foeYear.beaten || foeYear.taken < YEAR_FIGHT.enough) return;
   foeYear.beaten = true;
   reward(SHIP_BEATEN);
 }
