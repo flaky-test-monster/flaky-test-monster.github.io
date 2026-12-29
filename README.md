@@ -583,7 +583,7 @@ The start screen has only the title, which is the command with the name of the p
 screen, or `info` on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
 the glow, full screen, the sound and its volume, saving as a video, and the way back to the music page.
 The player is called `human` until another name is typed, right into the title, at the blinking cursor over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
-When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts, each of its own size, shape and slant, and fade out as they jump over the daisy.
+When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts and as small as the daisy, each of its own shape and slant, and fade out as they jump over the daisy.
 With a keyboard the name has the keys when the page loads: type it, and Return plays.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
