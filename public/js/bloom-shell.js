@@ -21,6 +21,7 @@ const FLAGS = {
   newyear: { about: 'the next year, and big fireworks', edition: true, usual: true },
   glow: { about: 'soft characters that glow' },
   mute: { about: 'no sound' },
+  volume: { about: 'how loud it is, 0 to 100', value: '50' },
   from: { about: '2:31 is the warp, 3:01 the finale', value: '2:31' },
   full: { about: 'full screen' },
   video: { about: 'save it as a video' },
@@ -72,8 +73,8 @@ export function readFlags(words) {
   return { flags };
 }
 
-/** The line with a flag switched on or off; everything else in it stays. */
-export function withFlag(line, name, on) {
+/** The line with a flag switched on or off; everything else in it stays. value is for a flag that needs one. */
+export function withFlag(line, name, on, value = FLAGS[name].value) {
   let words = wordsOf(line);
   if (!isPlay(words[0])) words = wordsOf(PLAY);
   const drop = on && FLAGS[name].edition ? EDITIONS : [name];
@@ -85,7 +86,7 @@ export function withFlag(line, name, on) {
     const before = i ? flagOf(words[i - 1]) : null;
     return !(drop.includes(before) && FLAGS[before].value && !words[i - 1].includes('=') && flagOf(word) === null);
   });
-  if (on) kept.push(`--${name}`, ...(FLAGS[name].value ? [FLAGS[name].value] : []));
+  if (on) kept.push(`--${name}`, ...(value ? [value] : []));
   return kept.join(' ');
 }
 
@@ -101,8 +102,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
   const panel = form.querySelector('.flags');
   const list = panel.querySelector('ul');
   const status = panel.querySelector('[role="status"]');
-  /** The flags that are on right now, for a fresh line. */
-  const active = new Set();
+  /** The flags that are on right now, for a fresh line, and the values of those that have one. */
+  const active = new Map();
   const history = [];
   let historyAt = 0;
 
@@ -143,7 +144,7 @@ export function createShell({ form, without, play, pause, info, leave }) {
     show();
   }
 
-  const reset = () => write([...active].reduce((line, name) => withFlag(line, name, true), PLAY));
+  const reset = () => write([...active].reduce((line, [name, value]) => withFlag(line, name, true, value), PLAY));
   const isOpen = () => !panel.hidden;
 
   function open() {
@@ -283,12 +284,12 @@ export function createShell({ form, without, play, pause, info, leave }) {
       open();
       write(`${input.value.trim()} --`);
     },
-    /** Tells the line that an option was switched elsewhere on the page. */
-    set(name, on) {
-      if (active.has(name) === on) return;
-      if (on) active.add(name);
+    /** Tells the line that an option was switched elsewhere on the page. @param {string} [value] of a flag that needs one */
+    set(name, on, value) {
+      if (active.has(name) === on && active.get(name) === value) return;
+      if (on) active.set(name, value);
       else active.delete(name);
-      write(withFlag(input.value, name, on));
+      write(withFlag(input.value, name, on, value));
     },
   };
 }

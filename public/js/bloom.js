@@ -3347,6 +3347,7 @@ async function play() {
 }
 
 let muted = false;
+let volume = 1;
 let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
@@ -3411,6 +3412,12 @@ function seekTo(seconds) {
 try { game.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage is switched off */ }
 showScore();
 
+/** Reads a volume such as 50 or 50%, as a part of 1; null if it is none. */
+function percentOf(text) {
+  const [, number] = /^\s*(\d{1,3})\s*%?\s*$/.exec(text) ?? [];
+  return number === undefined || Number(number) > 100 ? null : Number(number) / 100;
+}
+
 /**
  * What `migrate` on the command line does. A switch whose flag is missing goes off, so that the line
  * says it all; without the flag of an edition it is the default one. Without --from a song that plays just goes on.
@@ -3420,9 +3427,12 @@ function playWith(flags) {
   const from = flags.from === undefined ? null : seconds(flags.from);
   if (from !== null && !(from < songLength())) return `migrate: --from ${flags.from}: a time in the song is needed, such as 2:31. It ends at ${clockText(songLength())}.`;
   if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
+  const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
+  if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
+  setVolume(loud);
   if (from !== null) seekTo(from);
   if (flags.video) {
     openVideo(from);
@@ -3555,6 +3565,23 @@ for (const type of ['pointerup', 'pointercancel']) {
     else showPosition();
   });
 }
+/** Makes the song and the sounds as loud as they are to be. */
+function showVolume() {
+  sound.setVolume(volume);
+  song.volume = sound.hasSong ? 1 : volume;
+  // An iPhone keeps its elements at full volume. There the song has to go through Web Audio, which is
+  // silent before the first click or key; so this is done again when the song starts.
+  if (song.volume !== 1 || volume === 1 || sound.hasSong || !navigator.userActivation?.hasBeenActive) return;
+  sound.unlock();
+  sound.carry(song);
+  song.muted = muted && !sound.hasSong;
+}
+/** @param {number} loud 0 to 1 */
+function setVolume(loud) {
+  volume = loud;
+  showVolume();
+  shell.set('volume', volume !== 1, volume === 1 ? undefined : String(Math.round(volume * 100)));
+}
 function setMuted(on) {
   muted = on;
   // Once the song goes through Web Audio, muting it there keeps it in the video.
@@ -3582,6 +3609,7 @@ song.addEventListener('play', () => {
   ended = 0;
   showChoices();
   sound.unlock();
+  showVolume();
   document.body.classList.add('playing');
   if (!shell.isOpen()) shell.close(); // from here on the keys are for the daisy
   // From here on the keys are for the daisy.
@@ -3939,6 +3967,7 @@ async function startFilm() {
   const track = sound.track(song);
   song.muted = false;
   sound.mute(muted);
+  showVolume();
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
     title: title.checked ? titleArt : '', wish: wish(),
@@ -4074,7 +4103,7 @@ shell.focus();
 
 /**
  * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by
- * itself, from is where, and mute and glow are the switches of the command line. Most browsers play
+ * itself, from is where, and mute, volume and glow are the flags of the command line. Most browsers play
  * sound only after a click or a key. Then the song starts silent, and the first of those turns the sound on;
  * where not even that is allowed, the garden waits at that place for it.
  */
@@ -4085,6 +4114,8 @@ async function followLink() {
     showGlow();
   }
   if (asked.has('mute')) setMuted(true);
+  const loud = percentOf(asked.get('volume') ?? '');
+  if (loud !== null) setVolume(loud);
   const from = seconds(asked.get('from') ?? '');
   if (from > 0 && from < songLength()) seekTo(from);
   if (!asked.has('autoplay')) return;
@@ -4138,6 +4169,7 @@ function hear(event) {
   hushed = false;
   $('hear').hidden = true;
   song.muted = muted;
+  showVolume();
 }
 // Buttons, links and the command line keep doing what they do. A tap on the garden itself is no click, see touchend.
 document.addEventListener('click', (event) => {

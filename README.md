@@ -630,7 +630,7 @@ are there and at 3:01, marked `*` on the seek bar.
 - **Editions:** “about” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
 - **Links that start by themselves:** `bloom.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
-  song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute` and `glow` are the switches of
+  song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute`, `volume=50` and `glow` are the flags of
   the command line. Browsers mostly allow sound only after a tap or a key; then the garden starts silent, and the first
   tap or key turns the sound on. Where a browser does not allow even that, such as in some power saving modes, it waits at that place for a tap or Return.
 - **Starship (Standard Edition):** the turn brings it into view, above the end of the road: a giant
@@ -698,7 +698,7 @@ are there and at 3:01, marked `*` on the seek bar.
   plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
   after the song, where that zooms), type flags or tap them in the list, and press Return:
   `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
-  and `--newyear` are the editions, `--glow` and `--mute` the switches, `--from` a time in the song,
+  and `--newyear` are the editions, `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays
@@ -711,7 +711,7 @@ are there and at 3:01, marked `*` on the seek bar.
   wish at the end of an edition) and the score. A
   video from the middle of the song has a faster opening. It records in real time, so keep the tab
   in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
-  **stop and save** keeps what there is. Muting the page does not mute the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
+  **stop and save** keeps what there is. Muting the page or its volume does not change the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
 - **Touch:** drag to move the daisy, or to change lanes from behind; tap on the left half to jump
   and on the right half to shoot; swipe up jumps too, swipe down
   ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
