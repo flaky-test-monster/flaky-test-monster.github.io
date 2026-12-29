@@ -2658,12 +2658,12 @@ function drawCardYear() {
  *  the heart of each, but white and transparent. They come from the other direction, one behind the other, and fade out
  *  while they jump over the little flower: when the page opens and while the name is typed. No two are alike, see
  *  nameFlower(). The size of a letter, at most as a part of the height of the window and at least in px. */
-const NAME_HIGH = 0.115;
+const NAME_HIGH = 0.07;
 const NAME_LEAST = 22;
 /** So many flowers fit into the window at least, and a longer name fits as a whole, but its letters get no smaller than
  *  this for it, as parts of the width and the height of the window: then they pass by. */
 const NAME_FITS = 5;
-const NAME_READS = [0.135, 0.095];
+const NAME_READS = [0.105, 0.062];
 /** Smaller letters than this are bold (px). */
 const NAME_SMALL = 70;
 /** As parts of the size of a letter: the legs, how high they bob at a step, the heart of the flower with the letter in it,
@@ -2710,7 +2710,7 @@ function nameSize() {
 function nameFlower(place) {
   const side = place % 2 ? 1 : -1;
   return {
-    size: random(1.2, 0.75),
+    size: random(1.15, 0.85),
     font: NAME_FONTS[Math.floor(random(NAME_FONTS.length))],
     italic: Math.random() < 0.3,
     kind: NAME_KINDS[Math.floor(random(NAME_KINDS.length))],
