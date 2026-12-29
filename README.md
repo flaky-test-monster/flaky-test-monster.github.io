@@ -581,7 +581,8 @@ The song (`elias2-1.mp3`) starts with a loop of the first four bars of the origi
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
 The start screen has only the title, which is the command with the name of the player (`--name=human`), play and “about”; the bar at the bottom comes with the song. “About” (also on the end
 screen, or `info` on the command line) tells that story and how to play, and has the choice of the edition.
-The player is called `human` until another name is typed, right into the title, over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
+The player is called `human` until another name is typed, right into the title, at the blinking cursor over the dotted green line, or with `--name=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
+With a keyboard the name has the keys when the page loads: type it, and Return plays.
 The seek bar is the progress bar of the migration: it fills up, with the percentage next to it, and a tap or a drag anywhere on it jumps there.
 
 A little white daisy with a yellow heart walks from left to right as in a jump and run, over
@@ -695,9 +696,8 @@ are there and at 3:01, marked `*` on the seek bar.
   appears in the sky above, and “download image” saves that as an image (PNG, as large as the window).
   Where the browser can share images, a share button hands it to other apps. The name does not leave the browser unless it is shared. With
   reduced motion the fireworks are fewer, and the year is only in them, and on the road behind the daisy when you look around after the song.
-- **Command line:** the prompt at the top works. (On small screens it is there only while the song plays and with the wish at the end, as the title is the same command.) It has the keys when the page loads, until the song
-  plays; so just type, and the list of flags opens. Tap or click it (or press `-`, except
-  after the song, where that zooms), type flags or tap them in the list, and press Return:
+- **Command line:** the prompt at the top works. (On small screens it is there only while the song plays and with the wish at the end, as the title is the same command.) Tap or click it (or press `-`, except
+  after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
   `migrate elias2 1.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--name=` the name of the player (with spaces, if it has some), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
   `--full` full screen and `--video` opens the video dialog. Glow, mute and video have no buttons;

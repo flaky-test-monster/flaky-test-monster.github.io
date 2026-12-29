@@ -238,8 +238,8 @@ export function createShell({ form, without, play, pause, info, leave }) {
   }
 
   form.addEventListener('submit', (event) => { event.preventDefault(); run(); });
-  // The focus alone does not open the list, which would cover the start screen: the page gives it to the
-  // line when it loads, and the browser again whenever its window or tab comes to the front.
+  // The focus alone does not open the list, which would cover the start screen: the browser
+  // gives it to the line again whenever its window or tab comes to the front.
   input.addEventListener('click', open);
   input.addEventListener('input', () => { open(); status.textContent = ''; show(); });
   form.addEventListener('keydown', (event) => {
@@ -279,11 +279,6 @@ export function createShell({ form, without, play, pause, info, leave }) {
 
   return {
     run,
-    /** Takes the keys, without the list. */
-    focus() {
-      input.focus({ preventScroll: true });
-      write(input.value);
-    },
     close,
     isOpen,
     /** Whether the line can be run as it is and plays the song. */

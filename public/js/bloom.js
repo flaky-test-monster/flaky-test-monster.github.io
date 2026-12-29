@@ -3456,10 +3456,21 @@ $('start').addEventListener('click', () => {
 /** The name in the title of the start screen; without one it is the default. Hyphens before a word would make it a flag. */
 const cleanName = (text) => text.replace(/(^|\s)[-–—]+/g, '$1').trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
 const playerName = () => cleanName($('playerName').value);
+/** Puts the blinking cursor behind the name. While the name is edited, the browser shows its own where that is. */
+function showCursor() {
+  const field = $('playerName');
+  const cursor = field.nextElementSibling;
+  const { value, selectionStart: from, selectionEnd: to } = field;
+  cursor.hidden = document.activeElement === field && !(value && from === 0 && to === value.length);
+  // Not every letter is as wide as the others, such as Chinese ones.
+  ruler.font = `100px ${pageFont}`;
+  cursor.style.setProperty('--at', `${ruler.measureText(value || field.placeholder).width / 100}em`);
+}
 /** After every change of the name: puts it into the prompt, where it has no spaces, as in other terminals, and
  *  into the command line, and keeps it. */
 function showPlayer() {
   const name = playerName();
+  showCursor();
   $('user').textContent = name.replaceAll(' ', '-');
   $('home').setAttribute('aria-label', `${$('home').textContent}, back to the ${INSTALLED ? 'start' : 'music'} page`);
   shell.set('name', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
@@ -3474,7 +3485,9 @@ try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is swi
 setPlayer((keptPlayer || DEFAULT_PLAYER).slice(0, $('playerName').maxLength));
 $('playerName').addEventListener('input', showPlayer);
 // Selected as a whole, so that typing replaces the name.
-$('playerName').addEventListener('focus', () => $('playerName').select());
+$('playerName').addEventListener('focus', () => { $('playerName').select(); showCursor(); });
+// Not every browser tells the first of these for a field.
+for (const type of ['selectionchange', 'keyup', 'pointerup']) document.addEventListener(type, showCursor);
 $('playerName').addEventListener('blur', () => setPlayer(playerName()));
 $('player').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -4118,7 +4131,8 @@ layout();
 requestAnimationFrame((now) => { lastFrame = now; frame(now); });
 // Elsewhere the prompt leads to the music page.
 if (INSTALLED) $('home').href = 'start.html';
-shell.focus();
+// Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('playerName').focus({ preventScroll: true });
 
 /**
  * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by

@@ -234,7 +234,7 @@ body:not(.greets) #intro h1 { display: inline; }
 .greets #intro h1 { height: clamp(72px, 21vh, 190px); color: transparent; }
 .greets #intro #gift { margin-top: 20px; }
 /* The name of the player, a flag of the command in the title: the green line says that it can be typed. */
-#player { display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
+#player { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: top; }
 #player label { flex: none; color: var(--quiet); }
 #playerName {
   width: calc(15ch + 4px); /* the line is as long as the longest name there is */
@@ -253,8 +253,16 @@ body:not(.greets) #intro h1 { display: inline; }
   user-select: text;
 }
 #playerName::placeholder { color: var(--quiet); opacity: 1; }
-/* The line turns solid instead of a frame, which would be louder than the words. */
-#playerName:focus-visible { outline: 0; border-bottom-style: solid; }
+#playerName::selection { background: rgb(47 209 47 / .35); color: var(--ink); }
+/* The cursor blinks behind the name, until the browser's own one takes over: then the line is solid. It is
+   there instead of a frame, which would be louder than the words. */
+#playerName:focus-visible { outline: 0; }
+#player:has(.cursor[hidden]) #playerName { border-bottom-style: solid; }
+#player .cursor { --at: 3em; position: absolute; left: calc(7ch + var(--at) + 2px); margin: 0; pointer-events: none; }
+/* As at the command line: hollow while the keys go elsewhere. On a touch screen it blinks to be tapped. */
+@media (hover: hover) and (pointer: fine) {
+  #playerName:not(:focus) + .cursor { background: none; box-shadow: inset 0 0 0 1px var(--quiet); animation: none; }
+}
 /* The editions: a choice of one, drawn as boxes to check. The real controls are there, unseen. */
 #editions { display: flex; flex-wrap: wrap; gap: 0 2ch; margin: 0; padding: 0; border: 0; }
 #editions label { position: relative; min-height: 44px; display: flex; align-items: center; padding-right: 1ch; cursor: pointer; color: var(--quiet); background: var(--ground); }
