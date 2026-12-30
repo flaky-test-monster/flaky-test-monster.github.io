@@ -15,19 +15,25 @@ export const OPENING_ENDS = OPENING.title[1];
 const WISH = [235, 242.4];
 /** When it starts to show. */
 export const WISH_STARTS = WISH[0];
-/** Where the middle of the words is, as a part of the height, wide and upright. The wish is
- *  higher up: by then the daisy is tall. */
-const OPENING_UP = [0.38, 0.34];
-const WISH_UP = [0.2, 0.2];
+/**
+ * Where the middle of the words is, as a part of the height, and in a window as low as a phone on its side; and how large
+ * they are: as a part of the width, at least and at most (px). The start and the end screen have
+ * their heading in the same place and size, see --heading in bloom.css.
+ */
+const PLACE = { up: 0.38, low: 480, upLow: 0.44 };
+const LETTERS = { wide: 0.026, least: 24, most: 34 };
+/** The title and the command below it, as on the start screen. */
+export const TITLE = 'The Migration V1';
+const SUBTITLE = '$ migrate elias2*.mp3';
+/** The size of the letters of the command, and how far it is below the title (px): --command and --line in bloom.css. */
+const SMALLER = { px: 16, below: 44, belowLow: 32 };
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
-/** The star in the studio's name has the green of the monster (MONSTER_GREEN in monster-face.js). */
+/** The star in the studio's name and in the command has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
-/** Widths as parts of the picture, wide and upright, and how much everything grows meanwhile. */
-const TITLE_WIDE = [0.46, 0.82];
-const STUDIO_WIDE = [0.42, 0.78];
-const GROWS = 0.07;
+/** The dollar sign before the command, as in a shell, is quieter: --quiet in bloom.css. */
+const PROMPT = '#a8a8a8';
 /** How dark it gets behind the words where there is a lot to see. */
 const SHADE = 0.6;
 
@@ -41,13 +47,13 @@ export const scoreAfter = (at) => clamp((at - OPENING_ENDS) / FADES);
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ width: number, height: number }} size of the picture, in the units of ctx
  * @param {number} at the time in the opening, in seconds
- * @param {{ title: string, font: string, shade?: boolean, still?: boolean }} options title is
- *   ASCII art; shade darkens what is behind; still leaves out the movement
+ * @param {{ title: string, font: string, shade?: boolean }} options
+ *   shade darkens what is behind
  */
 export function drawOpening(ctx, size, at, { title, ...look }) {
   drawCard(ctx, size, at, OPENING.studio, { words: STUDIO, ...look });
   drawCard(ctx, size, at, OPENING.presents, { words: PRESENTS, ...look });
-  drawCard(ctx, size, at, OPENING.title, { title, ...look });
+  drawCard(ctx, size, at, OPENING.title, { words: title, below: SUBTITLE, ...look });
 }
 
 /** How much of a card is seen: it fades in and out. */
@@ -59,7 +65,7 @@ export const wishAt = (time) => shownAt(time, WISH);
 /** Draws a moment of the wish. time is that in the song, wish are the words, empty for none, and
  *  the rest is as in drawOpening(). */
 export function drawWish(ctx, size, time, { wish, ...look }) {
-  if (wish) drawCard(ctx, size, time, WISH, { words: wish, up: WISH_UP, ...look });
+  if (wish) drawCard(ctx, size, time, WISH, { words: wish, ...look });
 }
 
 /**
@@ -85,49 +91,36 @@ export function drawWords(ctx, words, { x, y, px, wide, font }) {
   ctx.restore();
 }
 
-/** Words or a title that fade in and out in the upper half of the picture. */
-function drawCard(ctx, { width, height }, at, span, { words, title, font, up = OPENING_UP, shade = false, still = false }) {
-  const shown = shownAt(at, span);
+/** Words that fade in and out, with a smaller line below them if there is one, in letters as on the start screen. The star is green. */
+function drawCard(ctx, { width, height }, at, span, { words, below = '', font, shade = false }) {
+  const shown = words ? shownAt(at, span) : 0;
   if (!shown) return;
-  const upright = height >= width ? 1 : 0;
+  ctx.save();
   if (shade) {
     ctx.globalAlpha = shown * SHADE;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, width, height);
   }
   ctx.globalAlpha = shown;
-  ctx.save();
-  // Everything comes slowly closer, as on a cinema screen.
-  const grown = still ? 1 : 1 + GROWS * ((at - span[0]) / (span[1] - span[0]));
-  ctx.translate(width / 2, height * up[upright]);
-  ctx.scale(grown, grown);
-  ctx.textBaseline = 'alphabetic';
-  if (title) drawTitle(ctx, title.split('\n'), width * TITLE_WIDE[upright], font);
-  else drawLine(ctx, words, width * STUDIO_WIDE[upright], font);
+  const low = height <= PLACE.low;
+  const middle = height * (low ? PLACE.upLow : PLACE.up);
+  const px = Math.min(LETTERS.most, Math.max(LETTERS.least, width * LETTERS.wide));
+  drawLine(ctx, words, { x: width / 2, y: middle, px, font });
+  if (below) drawLine(ctx, below, { x: width / 2, y: middle + (low ? SMALLER.belowLow : SMALLER.below), px: SMALLER.px, font });
   ctx.restore();
-  ctx.globalAlpha = 1;
 }
 
-/** A line of text with wide spaces, in the middle. wide is that of the studio's name. */
-function drawLine(ctx, text, wide, font) {
-  // Every character has the same width, and half of it again lets them breathe.
-  const step = wide / STUDIO.length;
-  ctx.font = `400 10px ${font}`;
-  const px = (step / (ctx.measureText('x').width * 1.5)) * 10;
+/** One line of a card. x and y are its middle. */
+function drawLine(ctx, words, { x, y, px, font }) {
   ctx.font = `400 ${px}px ${font}`;
-  ctx.textAlign = 'center';
-  [...text].forEach((character, i) => {
-    ctx.fillStyle = character === '*' ? STAR : '#fff';
-    ctx.fillText(character, (i - (text.length - 1) / 2) * step, px * 0.35);
-  });
-}
-
-/** The ASCII art, wide pixels wide, in the middle. */
-function drawTitle(ctx, lines, wide, font) {
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#fff';
-  ctx.font = `700 10px ${font}`;
-  const px = (10 * wide) / Math.max(...lines.map((line) => ctx.measureText(line).width));
-  ctx.font = `700 ${px}px ${font}`;
-  lines.forEach((line, i) => ctx.fillText(line, -wide / 2, (i + 1 - lines.length / 2) * px * 1.15));
+  ctx.textBaseline = 'alphabetic';
+  // In the middle of the line, as the browser sets the lines of the page.
+  const { fontBoundingBoxAscent: over, fontBoundingBoxDescent: under } = ctx.measureText(words);
+  // Letter by letter, for the green of the star; every one has the same width.
+  const step = ctx.measureText('x').width;
+  [...words].forEach((character, i) => {
+    ctx.fillStyle = { '*': STAR, $: PROMPT }[character] ?? '#fff';
+    ctx.fillText(character, x + (i - words.length / 2) * step, y + (over - under) / 2);
+  });
 }

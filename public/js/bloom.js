@@ -25,7 +25,7 @@
 import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
-import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, WISH_STARTS, wishAt } from './bloom-opening.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './bloom-opening.js';
 import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
 
@@ -430,6 +430,11 @@ const WON_TOP = 70;
 const BEST_KEY = 'bloom-best';
 /** Whether the characters glow, in the browser's storage. */
 const GLOW_KEY = 'bloom-glow';
+/** Where the browser keeps the name of the player, and who plays without one. */
+const PLAYER_KEY = 'bloom-player';
+const DEFAULT_PLAYER = 'human';
+/** The most letters of a name, as people count them, see lettersOf(). The width of the field in bloom.css is the same. */
+const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
 
@@ -2270,7 +2275,7 @@ function drawCoin(cell, lane, light, music) {
 function drawLegs(flower, r, g, b, light) {
   // The little flower takes longer steps in time, and its legs are drawn to its size.
   const { reach = Math.min(cellWidth / 4, flower.leg * mix(0.6, 0.95, run)), small = 1 } = flower;
-  const stride = flower === hero ? strides.hero : strides.others;
+  const stride = flower.stride ?? (flower === hero ? strides.hero : strides.others);
   const unit = size * small;
   const { dir = 1 } = flower; // 1 to the right, -1 to the left
   for (const side of [0, 0.5]) {
@@ -2736,18 +2741,18 @@ function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light, middle = [1, 1, 
   }
 }
 
-/** The new year in the sky after the song, while there is a name for the picture: in the place of
+/** The new year in the sky after the song: in the place of
  *  the title, which steps back for it. It jumps out digit by digit. */
 function drawCardYear() {
-  // Not in the last seconds of the song, but a picture taken there has it.
-  if (!card.name || film || !(ended || card.wanted)) return;
+  // Not yet in the last seconds of the song.
+  if (!card.name || film || !ended) return;
   const box = document.querySelector('#intro h1').getBoundingClientRect();
   const tall = Math.min(box.height * 0.86, yearTall({ tall: 1, wide: 0.86 }));
   // In a small window the words may be scrolled away, but not in the picture.
   const middle = box.top + box.height / 2 + (card.wanted ? $('intro').scrollTop : 0);
   yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
     // It comes with the links, but a picture always has all of it.
-    const age = card.wanted ? 10 : clock - Math.max(card.since, ended + MENU_WAIT) - i * 0.12;
+    const age = card.wanted ? 10 : clock - (ended + MENU_WAIT) - i * 0.12;
     if (age < 0) return;
     const grown = REDUCED.matches ? 1 : smooth(age * 6) * (1 + 0.35 * Math.exp(-age * 4) * Math.cos(age * 9));
     const [across, down] = [wide * grown, tall * grown];
@@ -2757,6 +2762,176 @@ function drawCardYear() {
       drawBold([from + x0 * across, top + y0 * down, from + x1 * across, top + y1 * down, from + x2 * across, top + y2 * down], Math.max(2.5, tall * 0.022), tint, 1);
     }
   });
+}
+
+/** On the start screen the name comes as ghosts of flowers: they are built and walk like the flowers of the garden, with a letter in
+ *  the heart of each, but white and transparent. They come from the other direction, one behind the other, and fade out
+ *  while they jump over the little flower: when the page opens and while the name is typed. No two are alike, see
+ *  nameFlower(). They are about as tall as the little flower. This is the size of a letter, as a part of that height, and
+ *  at least in px. */
+const NAME_SIZE = 0.42;
+const NAME_LEAST = 20;
+/** As parts of the size of a letter: the legs, how high they bob at a step, the heart of the flower with the letter in it,
+ *  and the head with its petals. At this size the characters of
+ *  the garden are too coarse for a letter, so it is written over them, see writeName(). */
+const NAME_LEG = 0.34;
+const NAME_BOB = 0.05;
+const NAME_HEART = 0.46;
+const NAME_HEAD = 0.92;
+/** The line of a letter, down from its middle, as a part of its size. */
+const NAME_MIDDLE = 0.36;
+/** The flowers they are the ghosts of. */
+const NAME_KINDS = [DAHLIA, ROSE, LILY, DAISY, DANDELION];
+/** How much of a letter, and of the flower around it, there is to see: what is behind them shines through. It comes and
+ *  goes a little. */
+const NAME_SEEN = 0.85;
+const NAME_BODY = 0.36;
+const NAME_FLICKER = 0.12;
+/** How much of its petals the heart hides, so that the letter can be read. */
+const NAME_HIDES = 0.8;
+/** How fast they come: seconds through the window, and the limits in px a second. */
+const NAME_CROSSES = 5.5;
+const NAME_SPEED = [110, 240];
+/** The highest jump, as a part of the height of the little flower. */
+const NAME_JUMP = 1.5;
+/** The hands the letters are written in. */
+const NAME_FONTS = [(font) => font, () => 'Georgia, "DejaVu Serif", serif', () => '"Arial Black", Verdana, "DejaVu Sans", sans-serif'];
+/** px: the size they have now; letters: those on their way, each with its place x on the screen, see sendName(). */
+const nameWalk = { text: '', px: 0, letters: [] };
+
+/** As people count letters: an emoji or an accent of its own belongs to one. */
+const lettersOf = (text) => (Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment) : [...text]);
+
+/** How tall the little flower is on the screen. */
+const heroTall = () => hero.footY - hero.headY + hero.head;
+
+/** How large the letters are, before each gets a size of its own. */
+const nameSize = () => Math.max(NAME_LEAST, heroTall() * NAME_SIZE);
+
+/** What a letter looks like and how it moves: by chance, but each leans to the other side than the one before it. */
+function nameFlower(place) {
+  const side = place % 2 ? 1 : -1;
+  return {
+    size: random(1.15, 0.9),
+    font: NAME_FONTS[Math.floor(random(NAME_FONTS.length))],
+    italic: Math.random() < 0.3,
+    kind: NAME_KINDS[Math.floor(random(NAME_KINDS.length))],
+    petals: Math.round(random(10, 5)),
+    squash: random(1, 0.82),
+    stem: random(0.4, 0.12),
+    lean: side * random(0.35, 0.05), // of the stem, and of the letter on it (radians)
+    tilt: side * random(0.5, 0.12),
+    sways: random(0.22, 0.06),
+    drifts: random(0.14), // how far it runs ahead and falls back, as a part of its size
+    pace: random(3.2, 1.4),
+    phase: random(TAU),
+    jumps: random(NAME_JUMP, 1.1),
+    spins: -side * random(1, 0.25), // turns in the jump
+  };
+}
+
+/** Sends the letters of a name on their way. Those that are in it already walk on, and those that no longer are fade out. */
+function sendName(text) {
+  const [before, now] = [lettersOf(nameWalk.text), lettersOf(text)];
+  let same = 0;
+  while (same < now.length && before[same] === now[same]) same++;
+  for (const each of nameWalk.letters) if (each.place >= same) each.leaves = true;
+  nameWalk.text = text;
+  const px = nameSize();
+  if (!nameWalk.letters.length) nameWalk.px = px;
+  // The end of the last one that stays, so that the next begins behind it.
+  let end = Math.max(-Infinity, ...nameWalk.letters.filter(({ leaves }) => !leaves).map(({ x, apart }) => x + (apart * px) / 2));
+  now.slice(same).forEach((letter, i) => {
+    const look = nameFlower(same + i);
+    const apart = NAME_HEAD * 2 * look.size * random(1.1, 0.9);
+    const x = Math.max(width + apart * px, end + (apart * px) / 2);
+    end = x + (apart * px) / 2;
+    if (letter.trim()) nameWalk.letters.push({ letter, look, apart, place: same + i, x, stride: random(1), light: 1, leaves: false, written: null });
+  });
+}
+
+/** Writes the letters into the hearts of their flowers, where drawName() has put them. */
+function writeName(ctx) {
+  ctx.save();
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  for (const { letter, look, written } of nameWalk.letters) {
+    if (!written) continue;
+    const { x, y, px, angle, light } = written;
+    ctx.save();
+    ctx.globalAlpha = clamp(light * NAME_SEEN);
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.font = `${look.italic ? 'italic ' : ''}700 ${px}px ${look.font(pageFont)}`;
+    ctx.fillText(letter, 0, px * NAME_MIDDLE);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawName(dt) {
+  if (!nameWalk.letters.length || film) return;
+  nameWalk.px = ease(nameWalk.px, nameSize(), 6, dt);
+  const speed = clamp(width / NAME_CROSSES, ...NAME_SPEED);
+  const [middle, beside] = [project(width / 2, 0, 0), project(width / 2 + 1, 0, 0)];
+  const high = heroTall();
+  // They stay below the buttons, also in the jump.
+  const room = middle.y - $('ways').getBoundingClientRect().bottom - 10;
+  for (const each of nameWalk.letters) {
+    const { look } = each;
+    each.x -= speed * dt;
+    // Also those that are not in the picture yet, or they would still come.
+    if (each.leaves) each.light -= dt * 2.5;
+    if (each.x > width + nameWalk.px * 2) continue;
+    const tall = NAME_LEG + look.stem + NAME_HEAD * 2;
+    const px = Math.max(NAME_LEAST, Math.min(nameWalk.px * look.size, (room - look.jumps * high) / tall));
+    // The jump is as long as it has to be to get over the head of the little flower with all of the letter. It has faded
+    // out before it lands.
+    const off = (each.x - hero.headX) / ((hero.head + (each.apart * nameWalk.px) / 2) * 1.6);
+    const jumped = clamp((1 - off) / 2);
+    const left = each.light * (1 - smooth((jumped - 0.1) / 0.75));
+    if (left <= 0) {
+      each.light = 0;
+      continue;
+    }
+    const calm = REDUCED.matches;
+    const air = calm ? 0 : Math.max(0, 1 - off * off);
+    const swing = calm ? 0 : Math.sin(clock * look.pace + look.phase);
+    const x = each.x + swing * look.drifts * px;
+    const light = left * (1 + (calm ? 0 : NAME_FLICKER * Math.sin(clock * look.pace * 1.7 + look.phase * 3)));
+    const leg = px * NAME_LEG;
+    const reach = leg * 0.75;
+    // Its feet stay where they stand on the ground, so its steps are as fast as it is.
+    if (!air) each.stride += (speed * dt) / (4 * reach);
+    const up = leg + (air ? air * high * look.jumps : Math.abs(Math.sin(each.stride * TAU)) * NAME_BOB * px);
+    const lean = look.lean + swing * look.sways * 0.5 + air * look.spins * 0.4;
+    const angle = lean + look.tilt + swing * look.sways + (calm ? 0 : smooth(jumped) * look.spins * TAU);
+    const hip = middle.y - up;
+    const toMiddle = (look.stem + NAME_HEAD) * px;
+    const [midX, midY] = [x + Math.sin(lean) * toMiddle, hip - Math.cos(lean) * toMiddle];
+    const body = light * NAME_BODY;
+    // From here on as in drawOthers(): legs, a stem that bends, two leaves that swing like arms, and the head.
+    drawLegs({
+      x: width / 2 + (x - middle.x) / (beside.x - middle.x), z: 0, up: up / middle.s, leg: leg / middle.s, order: 0, dir: -1,
+      stride: each.stride, air, crouch: 0, reach, small: clamp(px / (90 * size), 0.3, 1),
+    }, 1, 1, 1, body);
+    screen.curve(x, hip, x, mix(hip, midY, 0.5), midX, midY, 1, 1, 1, body);
+    for (const side of [-1, 1]) {
+      const at = (side < 0 ? 0.3 : 0.5) * (look.stem / (look.stem + NAME_HEAD)) * 1.4;
+      const arm = Math.sin(each.stride * TAU) * side * 0.3 * (1 - air) + air * 0.5;
+      const long = px * NAME_HEAD * 0.7;
+      screen.leaf(mix(x, midX, at * at), mix(hip, midY, at), side * long, -long * (0.3 + arm), 1, 1, 1, body);
+    }
+    screen.flower(look, midX, midY, px * NAME_HEAD, angle, look.squash, 1, 1, 1, body);
+    // The petals step back in the heart, for the letter.
+    const heart = NAME_HEART * px;
+    screen.picture(midX - heart, midY - heart, heart * 2, heart * 2, (across, down) => Float32Array.from({ length: across * down * 4 }, (_, k) => {
+      const [column, row] = [(k >> 2) % across, Math.floor((k >> 2) / across)];
+      return k % 4 === 3 && Math.hypot((column + 0.5) / across - 0.5, (row + 0.5) / down - 0.5) < 0.5 ? NAME_HIDES * left : 0;
+    }));
+    each.written = { x: midX, y: midY, px, angle, light };
+  }
+  nameWalk.letters = nameWalk.letters.filter(({ light }) => light > 0);
 }
 
 /** Sparks off the old year: some on every beat before the turn, all of it at the turn. */
@@ -3183,6 +3358,7 @@ function draw(dt, music) {
   drawWarp(dt);
   drawForest(music);
   drawCardYear();
+  drawName(dt);
   if (!gaze.depth) drawOthers(music); // after the song none are left
   drawWay(music);
   drawShots();
@@ -3285,8 +3461,7 @@ function frame(now) {
   document.body.classList.toggle('idle', !song.paused && clock - pointer.moved > CONTROLS_REST && !shell.isOpen());
 }
 
-/** The title as ASCII art, and the font of the page. */
-const titleArt = document.querySelector('#intro pre').textContent.replace(/^\n|\n$/g, '');
+/** The font of the page. */
 const pageFont = getComputedStyle(document.body).fontFamily;
 const openingCanvas = $('opening');
 const openingContext = openingCanvas.getContext('2d');
@@ -3297,21 +3472,23 @@ function showOpening() {
   if (greets() === $('card').hidden) showCard();
   const now = document.body.classList.contains('playing') ? time : Infinity;
   const on = now < OPENING_ENDS || (wish() && wishAt(now) > 0);
-  if (on || opening) {
+  const named = nameWalk.letters.length > 0;
+  if (on || named || opening) {
     const density = Math.min(devicePixelRatio || 1, 2);
     // A new size empties the canvas too.
     openingCanvas.width = Math.round(innerWidth * density);
     openingCanvas.height = Math.round(innerHeight * density);
     openingContext.scale(density, density);
     const size = { width: innerWidth, height: innerHeight };
-    const look = { font: pageFont, still: REDUCED.matches };
+    const look = { font: pageFont };
     if (on) {
-      drawOpening(openingContext, size, now, { title: titleArt, ...look });
-      // With a place for a name the page has it, see showCard().
+      drawOpening(openingContext, size, now, { title: TITLE, ...look });
+      // The wish to the player is on the page, see showCard().
       if (!greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
+    if (named) writeName(openingContext);
   }
-  opening = on;
+  opening = on || named;
   const seen = String(scoreAfter(now));
   for (const id of ['score', 'won']) if ($(id).style.opacity !== seen) $(id).style.opacity = seen;
 }
@@ -3323,15 +3500,15 @@ function layout() {
   showPosition();
 }
 
-// ---------------------------------------------------------------- a picture with a name
+// ---------------------------------------------------------------- a picture with the name of the player
 
-/** With the wish of the New Year's Edition, and after the song, the visitor can enter a name: then the new year stands
- *  in the sky, and the picture of that can be downloaded. The name stays in the page. since: when the name came; wanted: what the next frame is
- *  for, 'download' or 'share', or empty. */
-const card = { name: '', since: 0, wanted: '' };
+/** The wish of the New Year's Edition goes to the player: after the song the new year stands in the sky, and
+ *  the picture of that can be downloaded. The name stays in the page. name: empty while the wish is not there;
+ *  wanted: what the next frame is for, 'download' or 'share', or empty. */
+const card = { name: '', wanted: '' };
 const cardWords = () => `Happy New Year, ${card.name}!`;
 
-/** Whether the wish with the place for a name is on the page. film comes last: it is not there yet
+/** Whether the wish to the player is on the page. film comes last: it is not there yet
  *  when the page loads. */
 const greets = () => edition === 'newyear'
   && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
@@ -3345,24 +3522,20 @@ const SHARES_IMAGES = (() => {
   }
 })();
 
-/** Shows the wish with the place for a name where it belongs, and what comes with a name. */
+/** Shows the wish to the player where it belongs, and after the song what can be done with the picture. */
 function showCard() {
   const offered = greets();
-  const name = offered ? $('cardName').value.trim().replace(/\s+/g, ' ') : '';
-  if (name && !card.name) card.since = clock;
-  card.name = name;
+  card.name = offered ? playerName() : '';
+  if (offered) $('cardName').textContent = card.name;
   $('card').hidden = !offered;
+  // The name is for the start screen, the line about the song for the end screen. They change with the wish
+  // already, so that it stays in its place when the song is over.
+  const ends = offered || ended > 0;
+  $('player').hidden = ends;
+  $('gift').hidden = !ends;
   document.body.classList.toggle('greets', offered);
-  // As wide as what is in it. Not every letter is as wide as the others, such as Chinese ones.
-  const field = $('cardName');
-  ruler.font = `20px ${pageFont}`;
-  field.style.setProperty('--length', ruler.measureText(field.value || field.placeholder).width / ruler.measureText('0').width);
-  const link = $('cardLink');
-  link.toggleAttribute('href', Boolean(name));
-  link.setAttribute('aria-disabled', !name);
-  $('cardShare').disabled = !name;
-  link.hidden = !(offered && ended);
-  $('cardShare').hidden = link.hidden || !SHARES_IMAGES;
+  $('cardSave').hidden = !(offered && ended);
+  $('cardShare').hidden = $('cardSave').hidden || !SHARES_IMAGES;
   letThrough();
 }
 
@@ -3391,9 +3564,9 @@ function saveCard() {
   const ctx = picture.getContext('2d', { alpha: false });
   ctx.drawImage(stage, 0, 0, picture.width, picture.height);
   ctx.scale(density, density);
-  const box = $('greeting').getBoundingClientRect();
+  const box = $('card').getBoundingClientRect();
   drawWords(ctx, words, {
-    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('greeting')).fontSize), wide: width * 0.92, font: pageFont,
+    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('card')).fontSize), wide: width * 0.92, font: pageFont,
   });
   const file = `happy-new-year-${newYear.join('')}-${card.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card'}.png`;
   picture.toBlob((blob) => {
@@ -3415,17 +3588,8 @@ function saveCard() {
   }, 'image/png');
 }
 
-$('cardName').addEventListener('input', showCard);
-$('card').addEventListener('submit', (event) => {
-  event.preventDefault();
-  card.wanted = card.name && 'download';
-});
-$('cardLink').addEventListener('click', (event) => {
-  event.preventDefault();
-  card.wanted = card.name && 'download';
-});
-
-$('cardShare').addEventListener('click', () => { card.wanted = card.name && 'share'; });
+$('cardSave').addEventListener('click', () => { card.wanted = 'download'; });
+$('cardShare').addEventListener('click', () => { card.wanted = 'share'; });
 
 // ---------------------------------------------------------------- player
 
@@ -3472,6 +3636,8 @@ async function play() {
 
 let muted = false;
 let volume = 1;
+/** How many characters the bar of the volume has in the options. */
+const VOLUME_CELLS = 10;
 let over = false; // the song has ended, so the next start is a new game
 
 const toggle = () => (song.paused ? play() : song.pause());
@@ -3555,7 +3721,11 @@ function playWith(flags) {
   if (flags.full && !document.fullscreenEnabled) return 'migrate: --full: this browser has no full screen for pages.';
   const loud = flags.volume === undefined ? 1 : percentOf(flags.volume);
   if (loud === null) return `migrate: --volume ${flags.volume}: a number from 0 to 100 is needed, such as 50.`;
+  const player = cleanName(flags.for ?? '');
+  if (lettersOf(player).length > NAME_MOST) return `migrate: --for: a name can have ${NAME_MOST} characters.`;
   setEdition(Object.keys(EDITIONS).find((name) => flags[name]) ?? DEFAULT_EDITION);
+  setPlayer(player);
+  showCard(); // the wish may be there already, with the name before
   setGlow(Boolean(flags.glow));
   setMuted(Boolean(flags.mute));
   setVolume(loud);
@@ -3565,14 +3735,17 @@ function playWith(flags) {
   } else if (song.paused) {
     play();
   }
-  if (flags.full && !document.fullscreenElement) $('full').click();
+  if (Boolean(flags.full) !== Boolean(document.fullscreenElement)) $('full').click();
   return undefined;
 }
+/** Whether this is the installed app, which has no other way back to its menu than the prompt. */
+const INSTALLED = matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true;
 const shell = createShell({
   form: $('shell'),
   without: document.fullscreenEnabled ? [] : ['full'],
   play: playWith,
   pause: () => song.pause(),
+  options: () => $('optionsDialog').showModal(),
   info: () => $('infoDialog').showModal(),
   leave: () => { location.href = $('home').href; },
 });
@@ -3584,8 +3757,79 @@ $('start').addEventListener('click', () => {
   $('start').blur();
 });
 
+/** The name in the title of the start screen; without one it is the default. */
+const cleanName = (text) => text.trim().replace(/\s+/g, ' ') || DEFAULT_PLAYER;
+const playerName = () => cleanName($('playerName').value);
+/** Puts the blinking cursor behind the name. While the name is edited, the browser shows its own where that is. */
+function showCursor() {
+  const field = $('playerName');
+  const cursor = field.nextElementSibling;
+  const { value, selectionStart: from, selectionEnd: to } = field;
+  cursor.hidden = document.activeElement === field && !(value && from === 0 && to === value.length);
+  // Not every letter is as wide as the others, such as Chinese ones.
+  ruler.font = `100px ${pageFont}`;
+  cursor.style.setProperty('--at', `${ruler.measureText(value || field.placeholder).width / 100}em`);
+}
+/** After every change of the name: puts it into the prompt, where it has no spaces, as in other terminals, and
+ *  into the command line, and keeps it. */
+function showPlayer() {
+  const name = playerName();
+  showCursor();
+  $('user').textContent = name.replaceAll(' ', '-');
+  $('home').setAttribute('aria-label', `${$('home').textContent}, back to the ${INSTALLED ? 'start' : 'music'} page`);
+  shell.set('for', name !== DEFAULT_PLAYER, name === DEFAULT_PLAYER ? undefined : name);
+  try { localStorage.setItem(PLAYER_KEY, name); } catch { /* not kept */ }
+}
+function setPlayer(name) {
+  $('playerName').value = name;
+  showPlayer();
+}
+let keptPlayer = null;
+try { keptPlayer = localStorage.getItem(PLAYER_KEY); } catch { /* storage is switched off */ }
+setPlayer(lettersOf(keptPlayer || DEFAULT_PLAYER).slice(0, NAME_MOST).join(''));
+/** Takes back what was typed beyond the longest name. The field's own maxlength would count an accent or the parts of an emoji too. */
+function limitName() {
+  const field = $('playerName');
+  const { value, selectionStart: at } = field;
+  const over = lettersOf(value).length - NAME_MOST;
+  if (over <= 0) return;
+  const before = lettersOf(value.slice(0, at)).slice(0, -over).join('');
+  field.value = lettersOf(before + value.slice(at)).slice(0, NAME_MOST).join('');
+  field.setSelectionRange(before.length, before.length);
+}
+// While a letter is put together from several keys, the field must not be changed.
+$('playerName').addEventListener('compositionend', () => { limitName(); showPlayer(); });
+$('playerName').addEventListener('input', (event) => {
+  if (!event.isComposing) limitName();
+  showPlayer();
+  sendName($('playerName').value.trim());
+});
+/** Whether the name has lost the keys only because the window did: then it is still the active element. */
+let nameWaits = false;
+// Selected as a whole, so that typing replaces the name, but not when somebody comes back to the window in the middle of it.
+$('playerName').addEventListener('focus', () => {
+  if (!nameWaits) $('playerName').select();
+  nameWaits = false;
+  showCursor();
+});
+// A click puts the cursor into the name, but nobody wants to add to the default: it stays selected.
+$('playerName').addEventListener('mousedown', (event) => {
+  if (document.activeElement === event.target && event.target.value === DEFAULT_PLAYER) event.preventDefault();
+});
+$('playerName').addEventListener('click', () => { if ($('playerName').value === DEFAULT_PLAYER) $('playerName').select(); });
+// Not every browser tells the first of these for a field.
+for (const type of ['selectionchange', 'keyup', 'pointerup']) document.addEventListener(type, showCursor);
+$('playerName').addEventListener('blur', () => {
+  nameWaits = document.activeElement === $('playerName');
+  if (!nameWaits) setPlayer(playerName());
+});
+$('player').addEventListener('submit', (event) => {
+  event.preventDefault();
+  $('start').click();
+});
+
 /** The words above the buttons: none on the start screen, after the song its wish. What the edition is about
- *  stands below the choice of it. In the New Year's Edition that has a line of its own, with the place for a name. */
+ *  stands below the choice of it. In the New Year's Edition that has a line of its own, with the name of the player. */
 function showWords() {
   if (ended) $('message').textContent = edition === 'newyear' ? '' : wish();
   else $('message').textContent = '';
@@ -3598,6 +3842,34 @@ function say(text) {
 }
 $('toggle').addEventListener('click', toggle);
 $('info').addEventListener('click', () => $('infoDialog').showModal());
+$('options').addEventListener('click', () => $('optionsDialog').showModal());
+$('optionGlow').addEventListener('change', (event) => setGlow(event.target.checked));
+$('optionMute').addEventListener('change', (event) => setMuted(event.target.checked));
+$('optionVolume').addEventListener('input', (event) => setVolume(event.target.valueAsNumber / 100));
+// The bar takes the pointer itself, as the seek bar does: an iPhone moves a slider only by its thumb, which nobody sees here.
+// It has every volume that --volume can set; the arrow keys go from one character of the bar to the next.
+$('optionVolume').addEventListener('keydown', (event) => {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+  if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
+  event.preventDefault();
+  setVolume(clamp(Math.round(volume * 100 + step * (100 / VOLUME_CELLS)) / 100));
+});
+function slideVolume(event) {
+  const box = $('volumeBar').getBoundingClientRect();
+  const bracket = box.width / (VOLUME_CELLS + 2);
+  setVolume(Math.round(clamp((event.clientX - box.left - bracket) / (box.width - 2 * bracket)) * VOLUME_CELLS) / VOLUME_CELLS);
+}
+$('volume').addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  $('volume').setPointerCapture(event.pointerId);
+  slideVolume(event);
+});
+$('volume').addEventListener('pointermove', (event) => { if ($('volume').hasPointerCapture(event.pointerId)) slideVolume(event); });
+$('optionFull').addEventListener('change', () => $('full').click());
+$('optionVideo').addEventListener('click', () => {
+  $('optionsDialog').close();
+  openVideo();
+});
 
 $('return').addEventListener('click', (event) => {
   seekTo(0);
@@ -3607,7 +3879,7 @@ $('return').addEventListener('click', (event) => {
   if (!event.detail) $('start').focus();
 });
 
-/** The choice of the edition, in the dialog about it all. It is kept in the address, so it can be shared. */
+/** The choice of the edition, in the options. It is kept in the address, so it can be shared. */
 const choices = [...document.querySelectorAll('#editions input')];
 function showEdition() {
   for (const choice of choices) choice.checked = choice.value === edition;
@@ -3643,18 +3915,19 @@ for (const choice of choices) {
     } else if (event.key === 'Enter') {
       event.preventDefault(); // or it would press the button that gets the focus back
       choice.click();
-      $('infoDialog').close();
+      $('optionsDialog').close();
       $('start').click();
     }
   });
 }
 showEdition();
 
-/** Hard characters or soft ones with a glow, by the flag on the command line. The browser remembers it. */
+/** Hard characters or soft ones with a glow, by the options or the flag on the command line. The browser remembers it. */
 let glow = false;
 try { glow = localStorage.getItem(GLOW_KEY) === 'on'; } catch { /* storage is switched off */ }
 function showGlow() {
   screen.setGlow(glow);
+  $('optionGlow').checked = glow;
   shell.set('glow', glow);
 }
 function setGlow(on) {
@@ -3706,6 +3979,10 @@ function showVolume() {
 function setVolume(loud) {
   volume = loud;
   showVolume();
+  $('optionVolume').value = volume * 100;
+  const filled = Math.round(volume * VOLUME_CELLS);
+  $('volumeBar').textContent = `[${'#'.repeat(filled)}${'.'.repeat(VOLUME_CELLS - filled)}]`;
+  $('volumeNow').textContent = `${Math.round(volume * 100)}%`;
   shell.set('volume', volume !== 1, volume === 1 ? undefined : String(Math.round(volume * 100)));
 }
 function setMuted(on) {
@@ -3713,6 +3990,7 @@ function setMuted(on) {
   // Once the song goes through Web Audio, muting it there keeps it in the video.
   song.muted = muted && !sound.hasSong;
   sound.mute(muted);
+  $('optionMute').checked = muted;
   shell.set('mute', muted);
 }
 if (document.fullscreenEnabled) {
@@ -3720,9 +3998,17 @@ if (document.fullscreenEnabled) {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     change.catch(() => {});
   });
-  document.addEventListener('fullscreenchange', () => $('full').setAttribute('aria-pressed', Boolean(document.fullscreenElement)));
+  const showFull = () => {
+    const full = Boolean(document.fullscreenElement);
+    $('full').setAttribute('aria-pressed', full);
+    $('optionFull').checked = full;
+    shell.set('full', full);
+  };
+  document.addEventListener('fullscreenchange', showFull);
+  document.addEventListener('fullscreenerror', showFull); // the box goes back to what is so
 } else {
   $('full').hidden = true;
+  $('optionFull').parentElement.hidden = true;
   $('full').style.display = 'none';
 }
 
@@ -3730,6 +4016,7 @@ song.addEventListener('play', () => {
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
   over = false;
+  for (const each of nameWalk.letters) each.leaves = true; // the opening has the picture to itself
   // From the end screen without a fade, or what is on the start screen would show up in it.
   document.body.classList.toggle('again', ended > 0);
   ended = 0;
@@ -3751,16 +4038,18 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** After the song there is only a line of small links: again, back to the start screen with its editions,
+/** After the song there is only a line of small links: again, back to the start screen with its options,
  *  and what showCard() adds for the picture. */
 let menuTimer = 0;
 function showChoices() {
   clearTimeout(menuTimer);
+  document.body.classList.toggle('ended', ended > 0);
   document.body.classList.toggle('resting', ended > 0);
   if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
-  $('start').classList.toggle('key', ended > 0);
+  $('start').classList.toggle('first', !ended);
   $('return').hidden = !ended;
+  $('options').hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
@@ -3824,7 +4113,7 @@ addEventListener('keydown', (event) => {
     pointer.moved = clock; // the controls stay for a moment after Return
     return; // it has keys of its own
   }
-  if (event.target === $('cardName')) return; // letters, not shortcuts
+  if (event.target === $('playerName')) return; // letters, not shortcuts
   const control = event.target.closest?.('button, a, input');
   if (control?.tagName !== 'INPUT' && lookKey(event.key, true)) {
     event.preventDefault();
@@ -4095,7 +4384,7 @@ async function startFilm() {
   showVolume();
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
-    title: title.checked ? titleArt : '', wish: wish(),
+    title: title.checked ? TITLE : '', wish: wish(),
     start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));
@@ -4220,13 +4509,20 @@ addEventListener('resize', () => {
 pointer.x = pointer.tx = innerWidth / 2;
 pointer.y = pointer.ty = innerHeight / 3;
 layout();
-requestAnimationFrame((now) => { lastFrame = now; frame(now); });
-// The installed app has no other way back to its menu; elsewhere the prompt leads to the music page.
-if (matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches || navigator.standalone === true) {
-  $('home').href = 'start.html';
-  $('home').setAttribute('aria-label', 'human@the-flaky-*-monster:~$, back to the start page');
+requestAnimationFrame((now) => {
+  lastFrame = now;
+  frame(now);
+  // Now the little flower has its place. When a link starts the song by itself, the name would be in the way.
+  if (!new URLSearchParams(location.search).has('autoplay')) sendName(playerName());
+});
+// Elsewhere the prompt and the link in the options lead to the music page.
+if (INSTALLED) {
+  $('home').href = $('back').href = 'start.html';
+  $('back').textContent = 'menu';
+  $('back').removeAttribute('aria-label');
 }
-shell.focus();
+// Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('playerName').focus({ preventScroll: true });
 
 /**
  * What a link asks for besides the edition, such as ?newyear&autoplay&from=3:28: autoplay starts the song by
