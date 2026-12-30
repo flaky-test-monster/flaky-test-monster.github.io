@@ -445,7 +445,7 @@ const LOOP = { beats: 8, delay: 8, settle: 3.2, count: 5 };
 const REEL_PULSE = 0.6;
 /** Its size (px), wide and upright, and where the year and the words are, as parts of its height: above the daisy at its full size. */
 const GIF_SIZES = [{ width: 960, height: 540 }, { width: 540, height: 960 }];
-const GIF_WORDS = { year: 0.115, tall: 0.15, wide: 0.7, words: 0.245, alone: 0.15, px: 0.034, most: 0.9 };
+const GIF_WORDS = { year: 0.1, tall: 0.12, wide: 0.6, words: 0.24, alone: 0.15, px: 0.034, most: 0.9 };
 
 const MAX_SPARKS = 7000;
 /** Pointer left alone this long: its pull lets go, and the controls fade while playing (s). */
@@ -2772,15 +2772,17 @@ function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light, middle = [1, 1, 
   }
 }
 
+/** How large it is, and where its middle is, as parts of the place of the title, and of the width of the window. Below it is room before the wish. */
+const CARD_YEAR = { tall: 0.64, middle: 0.43, wide: 0.72 };
 /** The new year in the sky after the song: in the place of
  *  the title, which steps back for it. It jumps out digit by digit. */
 function drawCardYear() {
   // Not yet in the last seconds of the song.
   if (loop ? edition !== 'newyear' : !card.name || film || !ended) return;
   const box = document.querySelector('#intro h1').getBoundingClientRect();
-  const tall = loop ? yearTall(GIF_WORDS) : Math.min(box.height * 0.86, yearTall({ tall: 1, wide: 0.86 }));
+  const tall = loop ? yearTall(GIF_WORDS) : Math.min(box.height * CARD_YEAR.tall, yearTall({ tall: 1, wide: CARD_YEAR.wide }));
   // In a small window the words may be scrolled away, but not in the picture.
-  const middle = loop ? height * GIF_WORDS.year : box.top + box.height / 2 + (card.wanted ? $('intro').scrollTop : 0);
+  const middle = loop ? height * GIF_WORDS.year : box.top + box.height * CARD_YEAR.middle + (card.wanted ? $('intro').scrollTop : 0);
   yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
     // It comes with the links, but a picture always has all of it.
     const age = card.wanted || loop ? 10 : clock - (ended + MENU_WAIT) - i * 0.12;
