@@ -4747,11 +4747,14 @@ function showPart() {
 /** @param {number | null} from where the video is to start, if that was asked for (seconds)
  *  @param {boolean} shares whether it is opened over the dialog for sharing, where there is an endless one, too */
 async function openVideo(from = null, shares = false) {
+  const run = shareRun;
+  const left = () => shares && (!$('shareDialog').open || run !== shareRun); // while this was loading
   song.pause();
   try {
     exporter ??= await import('./bloom-export.js');
   } catch {
     const lost = 'The video export could not be loaded. Check the connection and try again.';
+    if (left()) return;
     if (shares) {
       sayShared('video', lost);
       return;
@@ -4761,6 +4764,7 @@ async function openVideo(from = null, shares = false) {
     document.body.classList.remove('playing');
     return;
   }
+  if (left()) return;
   if (!$('videoPart').length) {
     $('videoPart').append(...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own'));
     $('videoForm').elements.format.value = innerWidth > innerHeight && !shares ? 'landscape' : 'reel';
