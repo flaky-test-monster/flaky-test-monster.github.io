@@ -575,7 +575,7 @@ and needs no backend.
 
 ## ASCII garden (migrate elias2\*.mp3)
 
-`the-migration-v1.html` (`/the-migration-v1` with `npm start`; the old `bloom.html` leads there) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
+`the-migration-v1.html` (`/the-migration-v1` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.

@@ -354,11 +354,6 @@ async function serveMigration(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'the-migration-v1.html'), STATIC_TYPES['.html']);
 }
 
-/** GET /bloom.html or /bloom: the old address of the garden, a page that leads to the new one */
-async function serveBloom(req, res) {
-  await sendFile(res, path.join(PUBLIC_DIR, 'bloom.html'), STATIC_TYPES['.html']);
-}
-
 /** GET /public/* */
 async function serveStatic(req, res, url, [, relative]) {
   const filePath = path.resolve(PUBLIC_DIR, relative);
@@ -465,7 +460,6 @@ const ROUTES = [
   { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: redirectTo('/spaceship/') } },
   { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
   { pattern: /^\/the-migration-v1(\.html)?$/, handlers: { GET: serveMigration } },
-  { pattern: /^\/bloom(\.html)?$/, handlers: { GET: serveBloom } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },

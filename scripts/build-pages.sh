@@ -92,8 +92,6 @@ page rochuspark "$(project)$(site)"
 # until there is a new mix, and not only until the next deploy.
 SONG_VERSION=$(cksum < public/media/songs/elias2-1.mp3 | cut -d' ' -f1)
 page the-migration-v1 "$(project)$(site)s#elias2-1\.mp3\"#elias2-1.mp3?v=$SONG_VERSION\"#g;"
-# Its old address, which leads there.
-page bloom "$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
@@ -168,8 +166,6 @@ grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
 test -s _site/public/media/rochuspark-share.jpg
 test -s _site/public/js/rochuspark-llm.js
 test -s _site/public/js/rochuspark-export.js
-grep -q "location.replace('the-migration-v1.html'" _site/bloom.html
-grep -q "bloom.css?v=$VERSION" _site/bloom.html
 grep -q "bloom.js?v=$VERSION" _site/the-migration-v1.html
 grep -q "bloom.css?v=$VERSION" _site/the-migration-v1.html
 grep -q "${BUILD_URL}public/media/bloom-share.png" _site/the-migration-v1.html

@@ -84,7 +84,6 @@ public/
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
   the-migration-v1.html ASCII garden (its files are js/bloom*.js, css/bloom.css) that plays elias2-1.mp3: flowers walk, jump and become fireworks on the beat
-  bloom.html            its old address, leads there with all that is behind the "?"
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css, bloom.css,
                         start.css (terminal start page)
