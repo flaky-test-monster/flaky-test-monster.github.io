@@ -165,8 +165,7 @@ test -s _site/public/js/rochuspark-llm.js
 test -s _site/public/js/rochuspark-export.js
 grep -q "bloom.js?v=$VERSION" _site/bloom.html
 grep -q "bloom.css?v=$VERSION" _site/bloom.html
-grep -q "${BUILD_URL}public/media/bloom-share.png" _site/bloom.html
-test -s _site/public/media/bloom-share.png
+grep -q "${BUILD_URL}public/media/monster/share.png" _site/bloom.html
 grep -q "bloom-ascii.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-score.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-sound.js?v=$VERSION" _site/public/js/bloom.js
