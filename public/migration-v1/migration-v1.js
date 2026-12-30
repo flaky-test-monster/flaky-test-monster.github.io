@@ -3576,7 +3576,7 @@ function layout() {
 const card = { name: '', since: 0, wanted: null };
 /** A name as a part of the name of a file. */
 const fileWord = (name) => name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card';
-const cardWords = () => `Happy New Year, ${card.name}!`;
+const cardWords = (name = card.name) => `Happy New Year, ${name}!`;
 
 /** Whether the wish to the player is on the page. film comes last: it is not there yet
  *  when the page loads. */
@@ -4842,7 +4842,9 @@ async function startFilm() {
   showVolume();
   const picture = new exporter.Picture($('film'), stage, {
     format: format.value, score: score.checked, font: pageFont,
-    title: title.checked ? TITLE : '', wish: wish(),
+    title: title.checked ? TITLE : '',
+    // The card is not on the page while it records, so the name comes from its field.
+    wish: edition === 'newyear' ? cardWords(playerName()) : wish(),
     start, length: end - start,
   });
   seekTo(Math.max(0, start - LEAD));

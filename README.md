@@ -728,7 +728,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - **Save as video:** “Video” in the share dialog of the end screen, or the dialog that `--video` on the command line opens at any time, records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or, with `--video`, a part of it, with or without the opening (and the
-  wish at the end of an edition) and the score. A
+  wish at the end of an edition, in the New Year's Edition with the name of the player) and the score. A
   video from the middle of the song has a faster opening. It records in real time, so keep the tab
   in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and
   **stop and save** keeps what there is. Muting the page or its volume does not change the video. Chrome, Edge and Safari save an MP4, Firefox a WebM.
