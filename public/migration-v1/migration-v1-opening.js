@@ -1,6 +1,6 @@
 /**
  * The opening of the ASCII garden, as in a cinema trailer: who presents it, and the title. The
- * page draws it over the start of the song, and a video has it too (bloom-export.js). The wish
+ * page draws it over the start of the song, and a video has it too (migration-v1-export.js). The wish
  * in the last seconds of an edition looks the same.
  */
 
@@ -16,21 +16,21 @@ const WISH = [235, 242.4];
 /**
  * Where the middle of the words is, as a part of the height, and in a window as low as a phone on its side; and how large
  * they are: as a part of the width, at least and at most (px). The start and the end screen have
- * their heading in the same place and size, see --heading in bloom.css.
+ * their heading in the same place and size, see --heading in migration-v1.css.
  */
 const PLACE = { up: 0.38, low: 480, upLow: 0.44 };
 const LETTERS = { wide: 0.026, least: 24, most: 34 };
 /** The title and the command below it, as on the start screen. */
 export const TITLE = 'The Migration V1';
 const SUBTITLE = '$ migrate elias2*.mp3';
-/** The size of the letters of the command, and how far it is below the title (px): --command and --line in bloom.css. */
+/** The size of the letters of the command, and how far it is below the title (px): --command and --line in migration-v1.css. */
 const SMALLER = { px: 16, below: 44, belowLow: 32 };
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
 /** The star in the studio's name and in the command has the green of the monster (MONSTER_GREEN in monster-face.js). */
 const STAR = '#2fd12f';
-/** The dollar sign before the command, as in a shell, is quieter: --quiet in bloom.css. */
+/** The dollar sign before the command, as in a shell, is quieter: --quiet in migration-v1.css. */
 const PROMPT = '#a8a8a8';
 /** How dark it gets behind the words where there is a lot to see. */
 const SHADE = 0.6;

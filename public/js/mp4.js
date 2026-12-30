@@ -1,7 +1,7 @@
 /**
  * Writes MP4 files from a picture and a sound that are encoded already: H.264 frames from the browser's
  * VideoEncoder and AAC packets. MediaRecorder cannot do that so exactly: a video that is to repeat without a
- * seam (bloom-reel.js) has to end on the sample where it starts. No DOM; runs in the browser and in Node.
+ * seam (migration-v1-reel.js) has to end on the sample where it starts. No DOM; runs in the browser and in Node.
  */
 
 const text = (word) => Uint8Array.from(word, (letter) => letter.charCodeAt(0));

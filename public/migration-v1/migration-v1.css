@@ -1,14 +1,14 @@
-/* bloom.html: a black and white terminal around a full-window ASCII canvas. The only colors
+/* migration-v1/index.html: a black and white terminal around a full-window ASCII canvas. The only colors
    on the page are in the garden and the green star of the monster. */
 :root {
   color-scheme: dark;
   --ground: #000;
   --ink: #fff;
   --quiet: #a8a8a8;
-  --monster: #2fd12f; /* also STAR in bloom-opening.js */
+  --monster: #2fd12f; /* also STAR in migration-v1-opening.js */
   --gutter: clamp(12px, 2vw, 24px);
   /* The middle of the heading: the title at the start, the words of the opening and the wish at the end are all there, in
-     the same letters. PLACE and LETTERS in bloom-opening.js say the same. */
+     the same letters. PLACE and LETTERS in migration-v1-opening.js say the same. */
   --heading: 38dvh;
   --letters: clamp(24px, 2.6vw, 34px);
   --command: 16px; /* the line below the title; an iPhone zooms in on a field with smaller letters */
@@ -60,7 +60,7 @@ body {
 header.chrome { top: 0; }
 footer.chrome { bottom: 0; background: linear-gradient(transparent, var(--ground) 60%); padding-top: 20px; }
 
-/* ---- The command line (bloom-shell.js): as wide as its text, with the cursor behind it. ---- */
+/* ---- The command line (migration-v1-shell.js): as wide as its text, with the cursor behind it. ---- */
 #shell { flex: 1; min-width: 0; }
 .prompt { display: flex; align-items: center; min-height: 44px; white-space: nowrap; }
 #command {
@@ -359,7 +359,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 :is(#videoDialog, #shareDialog) :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 :is(#infoDialog, #optionsDialog, #shareDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
 :is(#infoDialog, #optionsDialog) :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
-#editionAbout { color: var(--quiet); }
+#editionAbout, #kept { color: var(--quiet); }
 #infoDialog table { margin: 0 0 12px; border-collapse: collapse; }
 #infoDialog :is(th, td) { padding: 2px clamp(1ch, 2vw, 3ch) 2px 0; text-align: left; font-weight: 400; }
 #infoDialog :is(thead th, tbody th) { color: var(--quiet); }

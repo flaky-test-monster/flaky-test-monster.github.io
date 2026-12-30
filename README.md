@@ -153,12 +153,12 @@ admin page (`admin/`, which asks for a sign-in) included, and the Flaky Test Mon
   Edge), an **install** button shows (or press I); elsewhere use the browser's own menu, *Add to
   Home Screen* on an iPhone or iPad, *Add to Dock* in Safari on a Mac. The app opens on this page
   and covers the whole site. No other page offers it, so visitors of those are not led here.
-  - **Offline:** on GitHub Pages, the first visit of the start page keeps every page with its
-    scripts and styles (`public/sw.js`), and photos are kept once seen. Online, pages always
-    come fresh from the network. Songs, videos, votes, the 3D viewer and models that load from
+  - **Offline:** on GitHub Pages, the first visit of the start page or the ASCII garden keeps every page with its
+    scripts and styles (`public/sw.js`), and photos are kept once seen. Online, pages
+    come fresh from the network, unless it takes longer than 3 seconds. The garden also keeps its song. Other songs, videos, votes, the 3D viewer and models that load from
     other servers need a connection. With `npm start`, the start page is
     kept and whatever else was opened before.
-  - **Files:** `public/start.webmanifest`, `public/js/install.js`, `public/sw.js` (served at
+  - **Files:** `public/start.webmanifest`, `public/js/install.js`, `public/js/offline.js`, `public/sw.js` (served at
     `/sw.js`) and the icons `public/media/monster/icon-*.png`, the filled-in ASCII monster.
 - **The model** is `public/media/monster/flaky.mesh`, about 15,000 triangles made from the
   500,000 of the printable STL (not in the repository) with
@@ -575,7 +575,7 @@ and needs no backend.
 
 ## ASCII garden (migrate elias2\*.mp3)
 
-`bloom.html` (`/bloom` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
+`migration-v1/` migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
@@ -640,7 +640,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   louder it is. They stay in place until the view turns, and then move to the left with it.
 - **Editions:** “options” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
-- **Links that start by themselves:** `bloom.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
+- **Links that start by themselves:** `migration-v1/?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
   song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute`, `volume=50` and `glow` are the flags of
   the command line. Browsers mostly allow sound only after a tap or a key; then the garden starts silent, and the first
   tap or key turns the sound on. Where a browser does not allow even that, such as in some power saving modes, it waits at that place for a tap or Return.
@@ -737,6 +737,9 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
 - **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu. On the start screen that link is in the options.
+- **Local first:** after the first visit the garden is on the device, with its song (10 MB): it opens and plays without a network, and
+  a network that takes longer than 3 seconds is not waited for. The options say when it is ready. The song is loaded once, and again only
+  for a new mix; with the browser's data saver on it is not kept. The best score, the name and the glow are only kept in the browser.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Nothing starts by itself: press play or Return.
 - **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen
@@ -744,8 +747,8 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance, and the notes that are sung are from the song's vocal MIDI (both in
-  `public/js/bloom-score.js`), so another song needs its own.
-- **Link preview:** `public/media/bloom-share.png` (1200 × 1200), the daisy in the garden's own characters.
+  `public/migration-v1/migration-v1-score.js`), so another song needs its own.
+- **Link preview:** `public/migration-v1/media/share.png` (1200 × 1200), the daisy in the garden's own characters.
 
 ## Notes
 

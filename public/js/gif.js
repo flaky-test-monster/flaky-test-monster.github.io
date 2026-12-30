@@ -1,6 +1,6 @@
 /**
  * Writes animated GIFs that repeat forever, for pictures with few colors on black such as the
- * ASCII garden (bloom.js). All frames share one palette, and each stores only what is different
+ * ASCII garden (migration-v1.js). All frames share one palette, and each stores only what is different
  * from the one before. No DOM; runs in the browser and in Node.
  */
 

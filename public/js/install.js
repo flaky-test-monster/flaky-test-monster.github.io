@@ -1,12 +1,11 @@
 /**
- * Makes start.html an app to install: registers the service worker (public/sw.js), which keeps
- * the pages for being offline, and offers the browser's install dialog where there is one.
+ * Makes start.html an app to install: has the pages kept for being offline (offline.js), and
+ * offers the browser's install dialog where there is one.
  * Only the start page has this, so the other pages do not advertise it; once installed, the
  * app and the service worker cover them all.
  */
 
-// The service worker answers only for its own folder and below, so it is at the site's root.
-const SERVICE_WORKER = new URL('../../sw.js', import.meta.url);
+import { keepPages } from './offline.js';
 
 /** What installApp() may answer; 'manual' is a browser without a dialog a page can open.
  * @typedef {'accepted' | 'dismissed' | 'installed' | 'manual'} InstallOutcome */
@@ -48,6 +47,5 @@ export function setUpApp(onChange) {
     setOffer(event);
   });
   addEventListener('appinstalled', () => setOffer(null));
-  // Missing in some private windows and on plain http. The page works without it.
-  navigator.serviceWorker?.register(SERVICE_WORKER).catch((err) => console.warn('No offline copy:', err));
+  keepPages();
 }

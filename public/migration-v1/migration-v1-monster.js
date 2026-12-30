@@ -5,7 +5,7 @@
  * light and color for the samples of the garden's screen, which picks the characters itself.
  */
 
-import { decodeMesh, rasterBuffers, rasterize } from './ascii-monster.js';
+import { decodeMesh, rasterBuffers, rasterize } from '../js/ascii-monster.js';
 
 const MESH_URL = new URL('../media/monster/flaky.mesh', import.meta.url);
 /** Size of the picture in the mesh's own units; the monster is about 1 wide and 0.93 high. */

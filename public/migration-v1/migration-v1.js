@@ -1,10 +1,10 @@
 /**
- * bloom.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
+ * migration-v1/index.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
  * to a song, by itself or steered with the keys, while fireworks go up in the background. The world
  * is black and white, and the little flower shoots color: nothing is destroyed, what is hit is filled
  * with it, and with every flower and with what stands at the end of the road the whole garden turns
- * into color (see worldColor()). Player and choreography; the characters come from bloom-ascii.js and the
- * timing from bloom-score.js.
+ * into color (see worldColor()). Player and choreography; the characters come from migration-v1-ascii.js and the
+ * timing from migration-v1-score.js.
  *
  * A rocket is a flower too and keeps its shape: a daisy bursts as a daisy of sparks. Rockets are
  * launched ahead of time, so they burst exactly on a beat.
@@ -22,12 +22,13 @@
  * lookAround()).
  */
 
-import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
-import { createScreen } from './bloom-ascii.js';
-import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
-import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, wishAt } from './bloom-opening.js';
-import { createShell } from './bloom-shell.js';
-import { createSound } from './bloom-sound.js';
+import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './migration-v1-score.js';
+import { createScreen } from './migration-v1-ascii.js';
+import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './migration-v1-monster.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, wishAt } from './migration-v1-opening.js';
+import { createShell } from './migration-v1-shell.js';
+import { createSound } from './migration-v1-sound.js';
+import { keepSong } from '../js/offline.js';
 
 const TAU = Math.PI * 2;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,7 +112,7 @@ const YEAR_NEARER = 8.3;
 /** How long the garden has the end to itself before the links of the end screen come (seconds). */
 const MENU_WAIT = 3;
 /** In the New Year's Edition the end comes in one go: the wish to the player at this time in the song, the year
- *  so much later, and the links so long after the song (seconds). A video has the wish earlier, see WISH in bloom-opening.js. */
+ *  so much later, and the links so long after the song (seconds). A video has the wish earlier, see WISH in migration-v1-opening.js. */
 const GREETING = { from: 240, year: 0.5, links: 0.2 };
 /**
  * The garden builds up with the song: it starts with the little flower on a line, every section
@@ -430,17 +431,18 @@ const MOST_TIMES = 5;
 /** The points that rise stay this far from the sides and from the top, where the score is (px). */
 const WON_EDGE = 50;
 const WON_TOP = 70;
+// The names in the browser's storage are from when the page was bloom.html, so that nobody loses a best score.
 const BEST_KEY = 'bloom-best';
 /** Whether the characters glow, in the browser's storage. */
 const GLOW_KEY = 'bloom-glow';
 /** Where the browser keeps the name of the player, and who plays without one. */
 const PLAYER_KEY = 'bloom-player';
 const DEFAULT_PLAYER = 'human';
-/** The most letters of a name, as people count them, see lettersOf(). The width of the field in bloom.css is the same. */
+/** The most letters of a name, as people count them, see lettersOf(). The width of the field in migration-v1.css is the same. */
 const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
-/** The GIF of the end screen, see also bloom-reel.js for the endless video. beats: how many steps the little flower takes until it starts again, a multiple of 8,
+/** The GIF of the end screen, see also migration-v1-reel.js for the endless video. beats: how many steps the little flower takes until it starts again, a multiple of 8,
  *  so that all legs and the sway are back in place; delay: of a frame (hundredths of a second); settle: seconds
  *  before the first one, until everything swings evenly; and every how many of those frames the colors are counted. */
 const LOOP = { beats: 8, delay: 8, settle: 3.2, count: 5 };
@@ -3627,7 +3629,7 @@ function takePicture() {
 // ---------------------------------------------------------------- the end screen as a GIF and as an endless video
 
 let gifMaker = null; // gif.js, once it is needed
-let reelMaker = null; // bloom-reel.js, the same
+let reelMaker = null; // migration-v1-reel.js, the same
 let loopStage = null; // { canvas, screen }: the loop is not drawn on the page, which stands still meanwhile
 let leaveLoop = null; // gives the garden back to the page
 const LOOP_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Close this and try again.';
@@ -3769,7 +3771,7 @@ async function walkOn(kind, goesOn, show, take) {
 /** Makes a GIF of the end screen. For goesOn and show see walkOn(). @returns {Promise<File | null>} null if it is no longer wanted */
 async function makeGif(goesOn, show) {
   const file = sharedFile('gif');
-  gifMaker ??= await import('./gif.js');
+  gifMaker ??= await import('../js/gif.js');
   const colors = gifMaker.createColorCount();
   let gif = null;
   const seconds = LOOP.beats / STROLL;
@@ -3791,7 +3793,7 @@ async function makeGif(goesOn, show) {
 /** Makes an upright video of it in which they walk to the loop the song starts with. As makeGif(). */
 async function makeReel(goesOn, show, format) {
   const file = sharedFile('mp4').replace(/\.mp4$/, `-endless-${format}$&`);
-  reelMaker ??= await import('./bloom-reel.js');
+  reelMaker ??= await import('./migration-v1-reel.js');
   const reel = await reelMaker.createReel(format);
   try {
     const { FORMATS } = exporter; // it is there: the format was chosen in its dialog
@@ -4713,13 +4715,13 @@ stage.addEventListener('touchend', (event) => {
 
 /** The parts of the song to choose from, as [name, from, to] (seconds; none: to its end). */
 const PARTS = [['the whole song', 0], ['turn to 3D and warp', 106, 213.5], ['the warp', 147, 213.5], ['the finale', 180, 213.5], ['the last minute', 181.5]];
-/** The choice next to these, on the end screen: that one goes on forever, see bloom-reel.js. */
+/** The choice next to these, on the end screen: that one goes on forever, see migration-v1-reel.js. */
 const ENDLESS = 'endless';
 /** The song starts this much earlier (seconds), so that the garden is as it should be. */
 const LEAD = 3;
 
 let film = null; // while a video is made: { picture, start, end, format, recorder, rolling }
-let exporter = null; // bloom-export.js, once it is needed
+let exporter = null; // migration-v1-export.js, once it is needed
 let videoUrl = null;
 
 const seconds = (text) => {
@@ -4793,7 +4795,7 @@ async function askVideo() {
   const left = () => !$('shareDialog').open || run !== shareRun; // while this was loading
   if (!exporter) goods.video.why = 'Loading…';
   try {
-    exporter ??= await import('./bloom-export.js');
+    exporter ??= await import('./migration-v1-export.js');
   } catch {
     if (left()) return false;
     goods.video.why = EXPORT_LOST;
@@ -4811,7 +4813,7 @@ async function askVideo() {
 async function openVideo(from = null) {
   song.pause();
   try {
-    exporter ??= await import('./bloom-export.js');
+    exporter ??= await import('./migration-v1-export.js');
   } catch {
     say(EXPORT_LOST);
     // The message is on the start screen; play goes on from the same place.
@@ -4984,10 +4986,12 @@ requestAnimationFrame((now) => {
 });
 // Elsewhere the prompt and the link in the options lead to the music page.
 if (INSTALLED) {
-  $('home').href = $('back').href = 'start.html';
+  $('home').href = $('back').href = '../start.html';
   $('back').textContent = 'menu';
   $('back').removeAttribute('aria-label');
 }
+// From the second visit on, the garden and its song need no network. The best score and the name are only on the device anyway.
+keepSong(song.src, () => { $('kept').hidden = false; });
 // Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('playerName').focus({ preventScroll: true });
 

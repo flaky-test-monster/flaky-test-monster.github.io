@@ -2,14 +2,14 @@
  * Makes the endless video of the ASCII garden, with the loop the song starts with. Its end runs into its
  * start: picture and sound. MediaRecorder starts and stops a bit early or late, so every frame goes to
  * a VideoEncoder instead, and the sound, encoded once, is added as it is.
- * bloom.js loads this module when one is asked for.
+ * migration-v1.js loads this module when one is asked for.
  */
 
-import { FORMATS } from './bloom-export.js';
-import { readAac, writeMp4 } from './mp4.js';
+import { FORMATS } from './migration-v1-export.js';
+import { readAac, writeMp4 } from '../js/mp4.js';
 
-/** The first four bars of the song on their own, see media/songs/README.md: 370 packets and one before them. */
-const SOUND = new URL('../media/songs/elias2-loop.aac', import.meta.url);
+/** The first four bars of the song on their own, see media/README.md: 370 packets and one before them. */
+const SOUND = new URL('./media/elias2-loop.aac', import.meta.url);
 const RATE = 48_000;
 const LENGTH = 370 * 1024;
 /** How long the video is (seconds), and how many beats that are. */

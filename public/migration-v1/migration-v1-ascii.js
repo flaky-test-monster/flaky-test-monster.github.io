@@ -1,5 +1,5 @@
 /**
- * The ASCII screen of bloom.html. Things are drawn as light into a buffer with 2 x 3 samples
+ * The ASCII screen of migration-v1/index.html. Things are drawn as light into a buffer with 2 x 3 samples
  * per character; each character is then the one whose shape is closest to its six samples.
  * That is what makes slow movement look smooth: a line that crosses a cell goes through
  * several characters on its way instead of jumping from cell to cell. WebGL puts the
