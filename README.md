@@ -733,6 +733,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance, and the notes that are sung are from the song's vocal MIDI (both in
   `public/js/bloom-score.js`), so another song needs its own.
+- **Link preview:** `public/media/bloom-share.png` (1200 × 1200), the daisy in the garden's own characters.
 
 ## Notes
 
