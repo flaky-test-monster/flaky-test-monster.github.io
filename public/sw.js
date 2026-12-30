@@ -41,7 +41,7 @@ const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 const VISITED_CACHE = `${CACHE_PREFIX}visited`;
 /** Never answered here: the API, and PR previews, which are sites of their own below this one. */
 const SKIPPED_PATHS = ['api/', 'pr-preview/'].map((path) => SCOPE.pathname + path);
-const SKIPPED_FILES = /\.(mp3|mp4)$/;
+const SKIPPED_FILES = /\.(mp3|mp4|aac)$/;
 /** The song of the garden. The Pages build links it with a ?v= of its content, so a copy is good until there is a new mix. */
 const KEPT_SONG = `${SCOPE.pathname}public/migration-v1/media/elias2-1.mp3`;
 // Without the version of the deploy: 10 MB are not loaded again for a change elsewhere.

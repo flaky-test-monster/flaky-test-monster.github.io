@@ -180,6 +180,11 @@ grep -q "migration-v1-monster.js?v=$VERSION" _site/public/migration-v1/migration
 grep -q "ascii-monster.js?v=$VERSION" _site/public/migration-v1/migration-v1-monster.js
 grep -q "migration-v1-export.js?v=$VERSION" _site/public/migration-v1/migration-v1.js
 grep -q "migration-v1-opening.js?v=$VERSION" _site/public/migration-v1/migration-v1.js
+grep -q "gif.js?v=$VERSION" _site/public/migration-v1/migration-v1.js
+grep -q "migration-v1-reel.js?v=$VERSION" _site/public/migration-v1/migration-v1.js
+grep -q "mp4.js?v=$VERSION" _site/public/migration-v1/migration-v1-reel.js
+grep -q "migration-v1-export.js?v=$VERSION" _site/public/migration-v1/migration-v1-reel.js
+test -s _site/public/migration-v1/media/elias2-loop.aac
 grep -q "migration-v1-shell.js?v=$VERSION" _site/public/migration-v1/migration-v1.js
 grep -q "migration-v1-opening.js?v=$VERSION" _site/public/migration-v1/migration-v1-export.js
 grep -q "video-recorder.js?v=$VERSION" _site/public/migration-v1/migration-v1-export.js

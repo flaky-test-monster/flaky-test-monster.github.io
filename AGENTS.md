@@ -90,8 +90,9 @@ public/
                         (the Flaky Test Monster in it, as a starship and walking along; mesh: ../media/monster/),
                         -sound.js (its shots and hits as notes, with Web Audio), -opening.js (the opening as in a
                         trailer, on the page and in the video), -export.js (records the garden, as it is played, as
-                        MP4/WebM), -score.js (beats, sung notes, chords and loudness of the song, measured once; a new
-                        mix needs a new one); media/ (the song, the link preview's picture)
+                        MP4/WebM), -reel.js (its endless loop as a video with sound, encoded frame by frame with
+                        WebCodecs), -score.js (beats, sung notes, chords and loudness of the song, measured once; a new
+                        mix needs a new one); media/ (the song, its loop for the endless video, the link preview's picture)
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css,
                         start.css (terminal start page)
@@ -107,6 +108,8 @@ public/
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
     rochuspark-export.js  draws the Rochuspark deck on a canvas for the video export
     video-recorder.js   records a canvas with a sound track as MP4/WebM (Rochuspark, spaceship; the garden takes its settings)
+    gif.js              animated GIF encoder (no DOM), for the garden's end screen; the loop itself is walkOn() in migration-v1.js
+    mp4.js              MP4 writer (no DOM), for the garden's endless video
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score

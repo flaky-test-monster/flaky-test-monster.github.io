@@ -13,8 +13,6 @@ const OPENING = { studio: [0.6, 3.7], presents: [4.1, 6.6], title: [8.1, 13.6] }
 export const OPENING_ENDS = OPENING.title[1];
 /** The wish an edition ends with, such as for the new year, as [from, to] in the song; the picture of a video goes dark right after it. */
 const WISH = [235, 242.4];
-/** When it starts to show. */
-export const WISH_STARTS = WISH[0];
 /**
  * Where the middle of the words is, as a part of the height, and in a window as low as a phone on its side; and how large
  * they are: as a part of the width, at least and at most (px). The start and the end screen have

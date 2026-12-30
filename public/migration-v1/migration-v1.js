@@ -25,7 +25,7 @@
 import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './migration-v1-score.js';
 import { createScreen } from './migration-v1-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './migration-v1-monster.js';
-import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './migration-v1-opening.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, wishAt } from './migration-v1-opening.js';
 import { createShell } from './migration-v1-shell.js';
 import { createSound } from './migration-v1-sound.js';
 import { keepSong } from '../js/offline.js';
@@ -111,6 +111,9 @@ const YEAR_WAY = { from: 2600, behind: 5800, speed: 1100 };
 const YEAR_NEARER = 8.3;
 /** How long the garden has the end to itself before the links of the end screen come (seconds). */
 const MENU_WAIT = 3;
+/** In the New Year's Edition the end comes in one go: the wish to the player at this time in the song, the year
+ *  so much later, and the links so long after the song (seconds). A video has the wish earlier, see WISH in migration-v1-opening.js. */
+const GREETING = { from: 240, year: 0.5, links: 0.2 };
 /**
  * The garden builds up with the song: it starts with the little flower on a line, every section
  * adds something, the bridge and the quiet bars before the finale take most of it away, and at
@@ -439,6 +442,15 @@ const DEFAULT_PLAYER = 'human';
 const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
+/** The GIF of the end screen, see also migration-v1-reel.js for the endless video. beats: how many steps the little flower takes until it starts again, a multiple of 8,
+ *  so that all legs and the sway are back in place; delay: of a frame (hundredths of a second); settle: seconds
+ *  before the first one, until everything swings evenly; and every how many of those frames the colors are counted. */
+const LOOP = { beats: 8, delay: 8, settle: 3.2, count: 5 };
+/** How much of the beat is seen in the endless video: the loop is quieter than the song. */
+const REEL_PULSE = 0.6;
+/** Its size (px), wide and upright, and where the year and the words are, as parts of its height: above the daisy at its full size. */
+const GIF_SIZES = [{ width: 960, height: 540 }, { width: 540, height: 960 }];
+const GIF_WORDS = { year: 0.1, tall: 0.12, wide: 0.6, words: 0.24, alone: 0.15, px: 0.034, most: 0.9 };
 
 const MAX_SPARKS = 7000;
 /** Pointer left alone this long: its pull lets go, and the controls fade while playing (s). */
@@ -460,7 +472,7 @@ const song = (() => {
   return video;
 })();
 const stage = $('stage');
-const screen = createScreen(stage);
+let screen = createScreen(stage); // while a GIF or an endless video is made, another one: see walkOn()
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -569,6 +581,13 @@ const taken = new Map(); // coins and pollen that have their color, by cell and 
 const squashed = new Map(); // obstacles it landed on, and when
 const game = { score: 0, food: 0, streak: 0, best: 0, filled: 0 }; // filled: how many flowers
 let hueDrift = Math.random();
+/** While a GIF or an endless video of the end screen is made: { part, beats, seconds, pulses, … }, see walkOn(). part is
+ *  where it is in the loop, 0 to 1. All that moves has to be back where it was at the end of the loop, so what goes by the clock goes by part instead. */
+let loop = null;
+/** The angle of something that swings by the clock, so many radians a second. In a loop it is a whole number of turns. */
+const swingAt = (rate) => (loop ? TAU * Math.max(1, Math.round((rate * loop.seconds) / TAU)) * loop.part : clock * rate);
+/** How far the ground goes by in a loop, on the screen. */
+const loopWay = () => (loop.beats / 2) * cellWidth;
 
 const pointer = { x: 0, y: 0, tx: 0, ty: 0, wind: 0, pull: 0, moved: -99, trail: 0 };
 
@@ -901,7 +920,7 @@ function advance(dt, music) {
   dance = { ...danced, on: ease(dance.on, danced.on, 12, dt) };
   warp = REDUCED.matches || song.paused ? ease(warp, 0, 3, dt) : ease(warp, along(WARP, time), 6, dt);
   if ((!song.paused && !waiting) || time === 0) {
-    const onward = dt * (song.paused ? STROLL : 1 / BEAT_SECONDS);
+    const onward = dt * (loop ? loop.beats / loop.seconds : song.paused ? STROLL : 1 / BEAT_SECONDS);
     walk += onward;
     if (!song.paused) {
       // After a pause it can be a beat or two off. It catches up without a lurch, or stands
@@ -924,7 +943,7 @@ function advance(dt, music) {
   rush = warp * clamp((pace - RUSH[0]) / (RUSH[1] - RUSH[0]));
   cellWidth = CELL * size * pace;
   distance += (moved * cellWidth) / 2;
-  farDistance += ((moved * cellWidth) / 2) * (1 - gaze.depth);
+  if (!loop) farDistance += ((moved * cellWidth) / 2) * (1 - gaze.depth); // there loop.part says how far
   const setsOff = waited && !waiting && !song.paused; // on the beat of the warp
 
   const now = Math.floor(walk);
@@ -1755,20 +1774,25 @@ function beatAt(t) {
   return low + (t - BEATS[low]) / (BEATS[high] - BEATS[low]);
 }
 
+/** How strong the beat is felt, 0 to 1, and more on the first one of a bar. */
+function pulseAt(beat) {
+  const part = beat - Math.floor(beat);
+  // Swells just before the beat and rings out after it, so nothing ever jumps.
+  const pulse = Math.exp(-part * 4) + smooth((part - 0.85) / 0.15) * (1 - Math.exp(-4 * part));
+  return pulse * (Math.round(beat) % 4 === 0 ? 1 : 0.72) * (REDUCED.matches ? 0.35 : 1);
+}
+
 /** What the frame needs to know about the music. Paused, the garden breathes on its own. */
 function listen() {
+  if (loop) return { beat: loop.part * loop.beats, pulse: loop.pulses * pulseAt(loop.part * loop.beats), low: 0.25, mid: 0.3, high: 0.3 };
   if (song.paused) {
     return { beat: clock * 0.8, pulse: 0, low: 0.25, mid: 0.3, high: 0.3 };
   }
   const beat = beatAt(time);
-  const part = beat - Math.floor(beat);
-  // Swells just before the beat and rings out after it, so nothing ever jumps.
-  const pulse = Math.exp(-part * 4) + smooth((part - 0.85) / 0.15) * (1 - Math.exp(-4 * part));
-  const weight = Math.round(beat) % 4 === 0 ? 1 : 0.72;
   const low = level(LOW, time);
   return {
     beat, low, mid: level(MID, time), high: level(HIGH, time),
-    pulse: pulse * weight * mix(0.45, 1, low) * (REDUCED.matches ? 0.35 : 1),
+    pulse: pulseAt(beat) * mix(0.45, 1, low),
   };
 }
 
@@ -1956,7 +1980,7 @@ function onBeat(index) {
 
 function move(dt, music) {
   const calm = REDUCED.matches ? 0.4 : 1;
-  hueDrift = (hueDrift + dt * 0.012) % 1; // from WHITE on, a hue has another meaning
+  if (!loop) hueDrift = (hueDrift + dt * 0.012) % 1; // from WHITE on, a hue has another meaning
 
   // Pointer: a soft follower, and the wind it makes.
   const rested = clock - pointer.moved > POINTER_REST;
@@ -2131,11 +2155,19 @@ function drawWay(music) {
   // At warp speed only what shows the speed is left: the road, the streaks and who is on it.
   const calm = 1 - warp;
   const hills = calm * amountOf(BUILD.hills);
+  const farHill = (x) => 70 + 34 * Math.sin(x * 0.006) + 16 * Math.sin(x * 0.017);
+  const nearHill = (x) => 34 + 20 * Math.sin(x * 0.009 + 2) + 8 * Math.sin(x * 0.023);
+  /** The height of a hill that goes by at a part of the speed of the ground. */
+  const passing = (hill, x, speed) => {
+    const at = x + farDistance * speed * (1 - swung);
+    if (!loop) return hill(at);
+    // They would take minutes to come round. So on their way they slowly turn into those one loop further back.
+    const goes = loopWay() * speed * (1 - gaze.depth);
+    return mix(hill(at + goes * loop.part), hill(at + goes * (loop.part - 1)), smooth(loop.part));
+  };
   for (let x = 0; x < width && hills > 0.02; x += 2.5) {
-    const far = x + slide + round + farDistance * 0.25 * (1 - swung);
-    const near = x + slide * 1.4 + round + farDistance * 0.5 * (1 - swung);
-    screen.dot(x, foot - (70 + 34 * Math.sin(far * 0.006) + 16 * Math.sin(far * 0.017)) * size, r, g, b, 0.17 * hills);
-    screen.dot(x, foot - (34 + 20 * Math.sin(near * 0.009 + 2) + 8 * Math.sin(near * 0.023)) * size, r, g, b, 0.24 * hills);
+    screen.dot(x, foot - passing(farHill, x + slide + round, 0.25) * size, r, g, b, 0.17 * hills);
+    screen.dot(x, foot - passing(nearHill, x + slide * 1.4 + round, 0.5) * size, r, g, b, 0.24 * hills);
   }
 
   /** A straight line in the world. */
@@ -2183,7 +2215,9 @@ function drawWay(music) {
     }
     // Pebbles in the earth show how fast the way goes by.
     for (let i = 0; i < 7 && depth < 1; i++) {
-      screen.dot(cellX(cell + (i + chance(cell, i)) / 7), ground + 10 + chance(cell, i + 9) * 40, r, g, b, 0.35 * (1 - depth) * hills);
+      const every = loop?.beats / 2;
+      const own = loop ? ((cell % every) + every) % every : cell; // in a loop the same ones come again, also before cell 0
+      screen.dot(cellX(cell + (i + chance(own, i)) / 7), ground + 10 + chance(own, i + 9) * 40, r, g, b, 0.35 * (1 - depth) * hills);
     }
     if (!isObstacle(cell)) {
       for (let lane = 0; lane < LANES; lane++) {
@@ -2389,7 +2423,7 @@ function drawNova(music) {
   };
   for (let i = 0; i < NOVA_RAYS; i++) {
     // Up and down through the bands, so that it is as round as the sound is full.
-    const a = Math.PI / 2 + ((i + 0.5) / NOVA_RAYS) * TAU + clock * 0.03;
+    const a = Math.PI / 2 + ((i + 0.5) / NOVA_RAYS) * TAU + (loop ? 0 : clock * 0.03);
     const place = i % (bands * 2);
     const band = place < bands ? place : bands * 2 - 1 - place;
     const loud = skyLevels[band];
@@ -2743,18 +2777,19 @@ function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light, middle = [1, 1, 
   }
 }
 
-/** The new year in the sky after the song: in the place of
+/** How large it is, and where its middle is, as parts of the place of the title, and of the width of the window. Below it is room before the wish. */
+const CARD_YEAR = { tall: 0.64, middle: 0.43, wide: 0.72 };
+/** The new year in the sky, right after the wish: in the place of
  *  the title, which steps back for it. It jumps out digit by digit. */
 function drawCardYear() {
-  // Not yet in the last seconds of the song.
-  if (!card.name || film || !ended) return;
+  if (loop ? edition !== 'newyear' : !card.name || film) return;
   const box = document.querySelector('#intro h1').getBoundingClientRect();
-  const tall = Math.min(box.height * 0.86, yearTall({ tall: 1, wide: 0.86 }));
+  const tall = loop ? yearTall(GIF_WORDS) : Math.min(box.height * CARD_YEAR.tall, yearTall({ tall: 1, wide: CARD_YEAR.wide }));
   // In a small window the words may be scrolled away, but not in the picture.
-  const middle = box.top + box.height / 2 + (card.wanted ? $('intro').scrollTop : 0);
+  const middle = loop ? height * GIF_WORDS.year : box.top + box.height * CARD_YEAR.middle + (card.wanted ? $('intro').scrollTop : 0);
   yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
-    // It comes with the links, but a picture always has all of it.
-    const age = card.wanted ? 10 : clock - (ended + MENU_WAIT) - i * 0.12;
+    // A picture always has all of it.
+    const age = card.wanted || loop ? 10 : clock - (card.since + GREETING.year) - i * 0.12;
     if (age < 0) return;
     const grown = REDUCED.matches ? 1 : smooth(age * 6) * (1 + 0.35 * Math.exp(-age * 4) * Math.cos(age * 9));
     const [across, down] = [wide * grown, tall * grown];
@@ -2872,7 +2907,7 @@ function writeName(ctx) {
 }
 
 function drawName(dt) {
-  if (!nameWalk.letters.length || film) return;
+  if (!nameWalk.letters.length || film || loop) return;
   nameWalk.px = ease(nameWalk.px, nameSize(), 6, dt);
   const speed = clamp(width / NAME_CROSSES, ...NAME_SPEED);
   const [middle, beside] = [project(width / 2, 0, 0), project(width / 2 + 1, 0, 0)];
@@ -3041,9 +3076,13 @@ function drawTrees(now, foot, music, deer) {
   };
   // Looking down the road, what stands at its end is not behind trees.
   const clearing = Math.min(width * NOVA_SIZE[0], height * NOVA_SIZE[1]) * (edition === 'newyear' ? 2.2 : 1.1);
-  const count = Math.round(clamp(width / 75, 7, 18));
   const edge = 90 * size;
   const round = width + edge * 2;
+  if (loop && !gaze.depth) {
+    drawPassingTrees(foot, edge, music, branch);
+    return;
+  }
+  const count = Math.round(clamp(width / 75, 7, 18));
   for (let i = 0; i < count; i++) {
     // They come up one after the other in no order: the golden ratio spreads any number of them.
     const start = mix(...FOREST.trees, (i * 0.618) % 1);
@@ -3053,35 +3092,57 @@ function drawTrees(now, foot, music, deer) {
     const x = ((((i + chance(i, 91) * 0.7) / count) * round - swung * width * SKY_TURN - gazeShift(round) - farDistance * mix(0.2, 0.55, near)) % round + round) % round - edge;
     const base = foot - mix(20, 2, near) * size * (1 - view);
     const tall = height * mix(0.16, 0.36, near) * mix(0.8, 1.15, chance(i, 92)) * grown;
-    const band = i % SPECTRUM.length;
-    const wide = tall * 0.3 * mix(0.8, 1.15, skyLevels[band]);
-    const sway = Math.sin((music.beat * Math.PI) / 2 + i) * tall * 0.012;
     const open = gaze.depth ? smooth((Math.abs(x - novaX) / clearing - 1) / 0.4) : 1;
-    const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]) * open;
-    if (light < 0.01) continue;
-    const green = edition === 'newyear' ? WARM_TREE : [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
-    branch(x, base, x, base - tall * 0.08, x, base - tall * 0.16, [0.7, 0.5, 0.3], light);
-    const tiers = near > 0.4 ? 5 : 4;
-    for (let tier = 0; tier < tiers; tier++) {
-      const low = base - tall * (0.12 + (0.8 * tier) / tiers);
-      const high = base - tall * Math.min(1, 0.12 + (0.8 * (tier + 1.6)) / tiers);
-      const out = wide * (1 - tier / (tiers + 0.6));
-      const lean = sway * tier;
-      for (const side of [-1, 1]) {
-        for (const part of [0.35, 0.7, 1]) {
-          branch(x + lean, high, x + lean + side * out * part * 0.4, mix(high, low, 0.6), x + lean + side * out * part, low, green, light * mix(0.5, 1, part));
-        }
-        if (edition === 'christmas' && near > 0.3) {
-          const lit = (tier + i + (side > 0 ? 1 : 0) + Math.floor(music.beat)) % 2 ? 0.5 : 0.8 + 0.5 * music.pulse;
-          branch(x + lean + side * out - 2, low + 2, x + lean + side * out, low + 2, x + lean + side * out + 2, low + 2, BAUBLES[(tier + i) % BAUBLES.length], lit * grown);
-        }
+    drawTreeAt({ i, x, base, tall, near, grown, light: open }, music, branch);
+  }
+}
+
+/**
+ * The trees in a loop. After it each stands where another one of its row was, so it has to look like that by then:
+ * how tall a tree is, and how far off its place in the row, goes by where it is on the screen.
+ */
+function drawPassingTrees(foot, edge, music, branch) {
+  for (const [row, near] of [0.45, 0.95].entries()) {
+    // As far as in the GIF, so in a longer loop each goes on to the one after the next.
+    const apart = (LOOP.beats / 2) * cellWidth * mix(0.2, 0.55, near);
+    for (let at = apart * (1 - ((loop.part * loop.beats) / LOOP.beats) % 1) - edge - apart * chance(row, 91); at < width + edge; at += apart) {
+      const wave = Math.sin((at / width) * 17 + row * 2.1) + Math.sin((at / width) * 29 + row);
+      const x = at + wave * apart * 0.12;
+      const tall = height * mix(0.16, 0.36, near) * (1 + 0.1 * Math.sin((at / width) * 23 + row * 1.3) + 0.06 * wave);
+      drawTreeAt({ i: row * 5, x, base: foot - mix(20, 2, near) * size * (1 - view), tall, near, grown: 1, light: 1 }, music, branch);
+    }
+  }
+}
+
+/** One tree. i is which one it is, near from 0 (far) to 1, grown how much of it is there; light dims it. */
+function drawTreeAt({ i, x, base, tall, near, grown, light: dimmed }, music, branch) {
+  const band = i % SPECTRUM.length;
+  const wide = tall * 0.3 * mix(0.8, 1.15, skyLevels[band]);
+  const sway = Math.sin((music.beat * Math.PI) / 2 + i) * tall * 0.012;
+  const light = mix(0.22, 0.55, near) * mix(0.8, 1.2, skyLevels[band]) * dimmed;
+  if (light < 0.01) return;
+  const green = edition === 'newyear' ? WARM_TREE : [mix(0.6, 0.35, near), 0.9, mix(0.65, 0.45, near)];
+  branch(x, base, x, base - tall * 0.08, x, base - tall * 0.16, [0.7, 0.5, 0.3], light);
+  const tiers = near > 0.4 ? 5 : 4;
+  for (let tier = 0; tier < tiers; tier++) {
+    const low = base - tall * (0.12 + (0.8 * tier) / tiers);
+    const high = base - tall * Math.min(1, 0.12 + (0.8 * (tier + 1.6)) / tiers);
+    const out = wide * (1 - tier / (tiers + 0.6));
+    const lean = sway * tier;
+    for (const side of [-1, 1]) {
+      for (const part of [0.35, 0.7, 1]) {
+        branch(x + lean, high, x + lean + side * out * part * 0.4, mix(high, low, 0.6), x + lean + side * out * part, low, green, light * mix(0.5, 1, part));
+      }
+      if (edition === 'christmas' && near > 0.3) {
+        const lit = (tier + i + (side > 0 ? 1 : 0) + Math.floor(music.beat)) % 2 ? 0.5 : 0.8 + 0.5 * music.pulse;
+        branch(x + lean + side * out - 2, low + 2, x + lean + side * out, low + 2, x + lean + side * out + 2, low + 2, BAUBLES[(tier + i) % BAUBLES.length], lit * grown);
       }
     }
-    if (edition === 'christmas' && near > 0.3) {
-      for (const [dx, dy] of [[1, 0], [0, 1]]) {
-        const long = tall * 0.035 * (1 + 0.5 * music.pulse);
-        branch(x + sway * tiers - dx * long, base - tall - dy * long, x + sway * tiers, base - tall, x + sway * tiers + dx * long, base - tall + dy * long, YELLOW, 0.9 * grown);
-      }
+  }
+  if (edition === 'christmas' && near > 0.3) {
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const long = tall * 0.035 * (1 + 0.5 * music.pulse);
+      branch(x + sway * tiers - dx * long, base - tall - dy * long, x + sway * tiers, base - tall, x + sway * tiers + dx * long, base - tall + dy * long, YELLOW, 0.9 * grown);
     }
   }
 }
@@ -3172,19 +3233,22 @@ function drawDeer(deer, music) {
   }
 }
 
-let monsterAsked = false;
+let monsterAsked = null; // the promise of it, while it loads and after
+
+/** Loads the monster, once. @returns {Promise<void>} over when it is there, or has failed to load */
+function askMonster() {
+  // Without it, there is a supernova in place of the starship, and the others walk on alone.
+  monsterAsked ??= loadMonster().then((loaded) => { monster = loaded; }, (error) => {
+    console.warn(error);
+    setTimeout(() => { monsterAsked = null; }, MONSTER.retry * 1000);
+  });
+  return monsterAsked;
+}
 
 /** The Flaky Test Monster walks in from the left and goes along with them, in step with the deer. */
 function drawFlaky() {
   const now = sceneTime();
-  if (now > MONSTER.loads && !monsterAsked) {
-    monsterAsked = true;
-    // Without it, there is a supernova in place of the starship, and the others walk on alone.
-    loadMonster().then((loaded) => { monster = loaded; }, (error) => {
-      console.warn(error);
-      setTimeout(() => { monsterAsked = false; }, MONSTER.retry * 1000);
-    });
-  }
+  if (now > MONSTER.loads && !loop) askMonster(); // it must not come in halfway through a GIF
   const come = clamp((now - FOREST.monster) / FOREST.walksIn);
   if (!come || !monster) return;
   const tall = Math.min(height * MONSTER.tall[0], width * MONSTER.tall[1]);
@@ -3209,7 +3273,7 @@ function drawBirds(now) {
   const come = now - FOREST.birds;
   if (come < 0) return;
   // Behind the wish and the words of the end screen they are only faint.
-  const light = ended ? 0.25 : mix(0.8, 0.2, wish() ? wishAt(time) : 0);
+  const light = ended ? 0.25 : mix(0.8, 0.2, shownWish(time));
   // After the song the clock goes on, so they fly on.
   const flown = (come + (ended ? clock - ended : 0)) * 46 * size;
   const round = width * 1.5;
@@ -3220,7 +3284,7 @@ function drawBirds(now) {
     if (gaze.depth) along = ((along - gazeShift(round)) % round) + round;
     const x = (along % round) - 40 * size;
     if (x < -40 * size) continue;
-    const y = height * (i < 7 ? 0.2 : 0.32) + wing * 21 * size + Math.sin(clock * 0.9 + i) * 7 * size;
+    const y = height * (i < 7 ? 0.2 : 0.32) + wing * 21 * size + Math.sin(swingAt(0.9) + i) * 7 * size;
     const span = mix(15, 21, chance(i, 96)) * size;
     const flap = Math.sin(strides.others * TAU + i * 0.7);
     for (const side of [-1, 1]) stroke(x, y, x + side * span * 0.45, y - span * (0.35 + 0.4 * flap), x + side * span, y - span * 0.45 * flap, [1, 1, 1], light);
@@ -3231,7 +3295,7 @@ function drawBirds(now) {
 /** The stars: each a round equalizer, bass on one end, treble on the other. */
 function drawStars(dt, music) {
   SPECTRUM.forEach((curve, band) => {
-    const heard = song.paused ? 0.3 + 0.2 * Math.sin(clock * 1.1 + band * 0.8) : level(curve, time) ** 1.4 * (0.85 + 0.45 * music.pulse);
+    const heard = song.paused ? 0.3 + 0.2 * Math.sin(swingAt(1.1) + band * 0.8) : level(curve, time) ** 1.4 * (0.85 + 0.45 * music.pulse);
     const wanted = REDUCED.matches ? mix(0.4, heard, 0.4) : heard;
     skyLevels[band] = ease(skyLevels[band], wanted, wanted > skyLevels[band] ? SKY_RISE : SKY_SINK, dt);
   });
@@ -3240,7 +3304,7 @@ function drawStars(dt, music) {
   // In the whirlwind the small ones are drawn out along the way they go.
   const smear = spin * FOCUS * 1.5;
   for (const speck of dust) {
-    const [x, light] = [skyX(speck.x), seen * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(clock * 1.3 + speck.phase))];
+    const [x, light] = [skyX(speck.x), seen * amountOf(BUILD.dust) * speck.shade * (0.7 + 0.3 * Math.sin(swingAt(1.3) + speck.phase))];
     if (smear < 8) screen.dot(x, speck.y, 1, 1, 1, light);
     else screen.curve(x, speck.y, x + smear / 2, speck.y, x + smear, speck.y, 1, 1, 1, light);
   }
@@ -3307,7 +3371,7 @@ function drawWarp(dt) {
 /** Grass on both sides of the way and all around, for looking around. It goes by with the ground. */
 function drawMeadow(music) {
   const [r, g, b] = tintAt(width / 2, ground, hueDrift + 0.3);
-  const field = MEADOW_REACH * 2;
+  const field = loop ? loopWay() * Math.ceil((MEADOW_REACH * 2) / loopWay()) : MEADOW_REACH * 2;
   const thin = Math.min(1, camera.zoom); // from further away the blades are closer together
   for (const blade of meadow) {
     const x = ((((blade.x - distance) % field) + field) % field) - MEADOW_REACH;
@@ -3368,7 +3432,8 @@ function draw(dt, music) {
 
   // Grass, in waves that travel across the window once a bar.
   const shift = distance;
-  const field = blades.length * 5;
+  // In a loop the same grass comes again every time.
+  const field = loop ? loopWay() * Math.ceil((width + 40) / loopWay()) : blades.length * 5;
   const grass = amountOf(BUILD.grass);
   for (const blade of blades) {
     const x = (((blade.x - shift) % field) + field) % field;
@@ -3433,6 +3498,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const elapsed = (now - lastFrame) / 1000;
   lastFrame = now;
+  if (loop) return; // the garden belongs to the GIF or the video, see walkOn()
   const dt = clamp(elapsed, 0.001, 0.05);
   clock += dt;
   if (!song.paused) {
@@ -3456,7 +3522,7 @@ function frame(now) {
   const music = listen();
   move(dt, music);
   draw(dt, music);
-  if (card.wanted) saveCard();
+  if (card.wanted) takePicture();
   if (film) filmFrame(dt);
   else showOpening();
   if (screen.adapt(elapsed)) layout();
@@ -3473,7 +3539,7 @@ let opening = false; // whether something may be on that canvas
 function showOpening() {
   if (greets() === $('card').hidden) showCard();
   const now = document.body.classList.contains('playing') ? time : Infinity;
-  const on = now < OPENING_ENDS || (wish() && wishAt(now) > 0);
+  const on = now < OPENING_ENDS || shownWish(now) > 0;
   const named = nameWalk.letters.length > 0;
   if (on || named || opening) {
     const density = Math.min(devicePixelRatio || 1, 2);
@@ -3486,7 +3552,7 @@ function showOpening() {
     if (on) {
       drawOpening(openingContext, size, now, { title: TITLE, ...look });
       // The wish to the player is on the page, see showCard().
-      if (!greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
+      if (shownWish(now) > 0 && !greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
     if (named) writeName(openingContext);
   }
@@ -3505,59 +3571,45 @@ function layout() {
 // ---------------------------------------------------------------- a picture with the name of the player
 
 /** The wish of the New Year's Edition goes to the player: after the song the new year stands in the sky, and
- *  the picture of that can be downloaded. The name stays in the page. name: empty while the wish is not there;
- *  wanted: what the next frame is for, 'download' or 'share', or empty. */
-const card = { name: '', wanted: '' };
+ *  the picture of that can be shared. The name stays in the page. name: empty while the wish is not there;
+ *  since: the clock when the wish came; wanted: gets the picture of the next frame, see takePicture(). */
+const card = { name: '', since: 0, wanted: null };
+/** A name as a part of the name of a file. */
+const fileWord = (name) => name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card';
 const cardWords = () => `Happy New Year, ${card.name}!`;
 
 /** Whether the wish to the player is on the page. film comes last: it is not there yet
  *  when the page loads. */
 const greets = () => edition === 'newyear'
-  && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
+  && (ended > 0 || (time >= GREETING.from && document.body.classList.contains('playing'))) && !film;
 
-/** Whether the browser can hand an image to other apps; not all can, and none without https. */
-const SHARES_IMAGES = (() => {
-  try {
-    return navigator.canShare({ files: [new File([''], 'card.png', { type: 'image/png' })] });
-  } catch {
-    return false;
-  }
-})();
+/** How much of the wish is seen at this time in the song, 0 to 1: that to the player is on the page only from
+ *  GREETING.from on. */
+const shownWish = (at) => (!wish() || (edition === 'newyear' && !film && at < GREETING.from) ? 0 : wishAt(at));
 
-/** Shows the wish to the player where it belongs, and after the song what can be done with the picture. */
+/** Shows the wish to the player where it belongs, and hides the field for the name there. */
 function showCard() {
   const offered = greets();
+  if (offered && !card.name) card.since = clock;
   card.name = offered ? playerName() : '';
   if (offered) $('cardName').textContent = card.name;
   $('card').hidden = !offered;
-  // The name is for the start screen, the line about the song for the end screen. They change with the wish
-  // already, so that it stays in its place when the song is over.
-  const ends = offered || ended > 0;
-  $('player').hidden = ends;
-  $('gift').hidden = !ends;
+  // The name is for the start screen. It goes with the wish already, so that that stays in its place when the song is over.
+  $('player').hidden = offered || ended > 0;
   document.body.classList.toggle('greets', offered);
-  $('cardSave').hidden = !(offered && ended);
-  $('cardShare').hidden = $('cardSave').hidden || !SHARES_IMAGES;
   letThrough();
 }
 
-/** Opens the share menu of the device with the picture. */
-async function shareCard(blob, file, words) {
-  try {
-    await navigator.share({ files: [new File([blob], file, { type: 'image/png' })], text: words });
-  } catch (error) {
-    // Closing the menu again is no failure.
-    if (error.name !== 'AbortError') $('message').textContent = $('news').textContent = 'The image could not be shared. Download it instead.';
-  }
-}
+/** The words in what is shared. */
+const sharedWords = () => (card.name ? cardWords() : wish() || document.title);
+/** The name of a file that is shared. */
+const sharedFile = (type) => `${edition === 'newyear' ? `happy-new-year-${newYear.join('')}` : `migrate-elias2-1-${edition}`}${card.name && `-${fileWord(card.name)}`}.${type}`;
 
-/** Downloads or shares the garden with the words over it. It has to come right after the garden was drawn: its
+/** Makes an image of the garden with the words over it. It has to come right after the garden was drawn: its
  *  canvas is empty later on. */
-function saveCard() {
-  const { wanted } = card;
-  card.wanted = '';
-  if (!card.name) return;
-  const words = cardWords();
+function takePicture() {
+  const { wanted: done } = card;
+  card.wanted = null;
   const picture = document.createElement('canvas');
   // At least as sharp as twice the window, for the words.
   const density = Math.max(2, stage.width / width);
@@ -3566,32 +3618,389 @@ function saveCard() {
   const ctx = picture.getContext('2d', { alpha: false });
   ctx.drawImage(stage, 0, 0, picture.width, picture.height);
   ctx.scale(density, density);
-  const box = $('card').getBoundingClientRect();
-  drawWords(ctx, words, {
-    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle($('card')).fontSize), wide: width * 0.92, font: pageFont,
+  const words = card.name ? $('card') : document.querySelector('#intro h1');
+  const box = words.getBoundingClientRect();
+  drawWords(ctx, sharedWords(), {
+    x: width / 2, y: box.top + box.height / 2 + $('intro').scrollTop, px: parseFloat(getComputedStyle(words).fontSize), wide: width * 0.92, font: pageFont,
   });
-  const file = `happy-new-year-${newYear.join('')}-${card.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card'}.png`;
-  picture.toBlob((blob) => {
-    if (!blob) {
-      $('news').textContent = 'The image could not be saved. Try again.';
-      return;
-    }
-    if (wanted === 'share') {
-      shareCard(blob, file, words);
-      return;
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = file;
-    link.click();
-    // Not at once: some browsers only begin to read it after the click.
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    $('news').textContent = `${file} is in your downloads.`;
-  }, 'image/png');
+  picture.toBlob((blob) => done(blob && new File([blob], sharedFile('png'), { type: 'image/png' })), 'image/png');
 }
 
-$('cardSave').addEventListener('click', () => { card.wanted = 'download'; });
-$('cardShare').addEventListener('click', () => { card.wanted = 'share'; });
+// ---------------------------------------------------------------- the end screen as a GIF and as an endless video
+
+let gifMaker = null; // gif.js, once it is needed
+let reelMaker = null; // migration-v1-reel.js, the same
+let loopStage = null; // { canvas, screen }: the loop is not drawn on the page, which stands still meanwhile
+let leaveLoop = null; // gives the garden back to the page
+const LOOP_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Close this and try again.';
+
+/** Keeps all that the frames of a loop change in the garden. @returns {() => void} puts it back, so that the page goes on where it stood */
+function keepGarden() {
+  const kept = {
+    screen, width, height, blades, meadow, dust, stars, warpStars, flowers, friends, rockets, blossoms, lights, way, resized, size, ground, cellWidth, camera,
+    walk, walked, step, going, pace, distance, cadence, running, run, dance, warp, rush, swung, view, orbit, orbiting, spin, sky, novaX, colorful,
+  };
+  // These are changed in place, so they are copied.
+  const copies = [hero, gaze, pointer, strides].map((all) => [all, { ...all }]);
+  const levels = [...skyLevels];
+  const sparks = Object.entries(spark).map(([key, values]) => [key, values.slice()]);
+  return () => {
+    ({
+      screen, width, height, blades, meadow, dust, stars, warpStars, flowers, friends, rockets, blossoms, lights, way, resized, size, ground, cellWidth, camera,
+      walk, walked, step, going, pace, distance, cadence, running, run, dance, warp, rush, swung, view, orbit, orbiting, spin, sky, novaX, colorful,
+    } = kept);
+    for (const [all, copy] of copies) Object.assign(all, copy);
+    Object.assign(skyLevels, levels);
+    for (const [key, values] of sparks) spark[key].set(values);
+  };
+}
+
+/** Lays the garden out for a loop, on a canvas of its own, with everything gone that does not repeat. For its options see walkOn(). */
+function enterLoop({ size: asked, glow = false, reads = false, ...options }) {
+  if (!loopStage) {
+    const canvas = document.createElement('canvas');
+    loopStage = { canvas, screen: createScreen(canvas) };
+  }
+  const restore = keepGarden();
+  const window = `${innerWidth} ${innerHeight}`;
+  // Before anything is changed, so that the garden also comes back when a step below fails.
+  leaveLoop = () => {
+    leaveLoop = loop = null;
+    restore();
+    if (window === `${innerWidth} ${innerHeight}`) return;
+    // The page did not follow the new size meanwhile.
+    layout();
+    resized = true;
+    letThrough();
+  };
+  screen = loopStage.screen;
+  ({ width, height } = asked);
+  const { density = 1 } = asked;
+  const picture = document.createElement('canvas');
+  Object.assign(picture, { width: width * density, height: height * density });
+  screen.setGlow(glow);
+  screen.resize(width, height, density);
+  loop = { part: 0, density, ctx: picture.getContext('2d', { alpha: false, willReadFrequently: reads }), ...options };
+  // The loop begins on a step.
+  walk = Math.round(walk / 2) * 2 - ((loop.settle + 1) * loop.beats) / loop.frames;
+  [pace, run, running, swung, warp, rush] = [1, 0, 0, 0, 0, 0];
+  plant();
+  resized = true;
+  // The same grass again and again, over the whole field.
+  const again = (all, from, reach) => {
+    const way = loopWay();
+    const own = all.slice(0, Math.round((all.length * way) / reach)).map((blade) => ({ ...blade, x: from + random(way) }));
+    return Array.from({ length: Math.ceil(reach / way) }, (_, i) => own.map((blade) => ({ ...blade, x: blade.x + i * way }))).flat();
+  };
+  blades = again(blades, 0, width + 40);
+  meadow = again(meadow, -MEADOW_REACH, MEADOW_REACH * 2);
+  friends = []; // that were still on their way out
+  rockets = [];
+  blossoms = [];
+  lights = [];
+  spark.age.set(spark.life);
+  // It walks by itself, in the middle, and the view stays as the visitor has turned it.
+  Object.assign(hero, { steered: false, offset: 0, grown: game.food / FULL, stumble: 0, leap: null });
+  Object.assign(gaze, { depth: gaze.on ? 1 : 0, toYaw: gaze.yaw, toZoom: gaze.zoom });
+}
+
+/** Draws a frame of the loop, with the words over it. */
+function drawLoop(part, words) {
+  loop.part = part;
+  // Nobody steers, turns or blows meanwhile.
+  keys.last = -Infinity;
+  lookKeys.clear();
+  blossoms = [];
+  Object.assign(pointer, { x: width / 2, tx: width / 2, y: height / 3, ty: height / 3, wind: 0, pull: 0, moved: -Infinity });
+  const music = listen();
+  const dt = loop.seconds / loop.frames;
+  move(dt, music);
+  draw(dt, music);
+  // Then the frames would be empty. Next time it gets a new canvas. Without WebGL there is no such context.
+  if (loopStage.canvas.getContext('webgl2')?.isContextLost()) {
+    loopStage = null;
+    throw new Error(LOOP_LOST);
+  }
+  const { ctx, density } = loop;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(loopStage.canvas, 0, 0);
+  ctx.scale(density, density);
+  drawWords(ctx, words, {
+    x: width / 2, y: height * (edition === 'newyear' ? GIF_WORDS.words : GIF_WORDS.alone), px: Math.max(width, height) * GIF_WORDS.px, wide: width * GIF_WORDS.most, font: pageFont,
+  });
+}
+
+/**
+ * Lets them walk once round the loop, so that it can go on forever.
+ * @param {object} kind
+ * @param {{ width: number, height: number, density?: number }} kind.size
+ * @param {number} kind.beats how many steps they take, a multiple of 8, and kind.seconds: how long that is
+ * @param {number} kind.frames of the loop, and kind.settle: before it, until everything swings evenly
+ * @param {number} kind.pulses how much of the beat is seen, 0 to 1
+ * @param {boolean} [kind.glow] soft characters @param {boolean} [kind.reads] whether the pixels are read
+ * @param {() => boolean} goesOn whether it is still wanted
+ * @param {(done: number) => void} show gets how far it is, 0 to 1
+ * @param {(i: number, ctx: CanvasRenderingContext2D) => void | Promise<void>} take gets every frame; i: which one,
+ *   from 0, and below that those before the loop
+ * @returns {Promise<boolean>} false if it is no longer wanted
+ */
+async function walkOn(kind, goesOn, show, take) {
+  const words = sharedWords();
+  // It must not come in while they walk already.
+  if (!monster) await askMonster();
+  if (!goesOn()) return false;
+  leaveLoop?.(); // the one before, if it has not noticed yet
+  enterLoop(kind);
+  const own = loop; // closed and opened again, there is another one
+  const { frames, settle } = kind;
+  for (let i = -settle; i < frames; i++) {
+    drawLoop(((i + frames) % frames) / frames, words);
+    await take(i, own.ctx);
+    show((i + settle + 1) / (frames + settle));
+    await new Promise((resolve) => { setTimeout(resolve); }); // for the page to show how far it is
+    if (loop !== own) return false;
+    if (!goesOn()) {
+      leaveLoop();
+      return false;
+    }
+  }
+  leaveLoop();
+  return true;
+}
+
+/** Makes a GIF of the end screen. For goesOn and show see walkOn(). @returns {Promise<File | null>} null if it is no longer wanted */
+async function makeGif(goesOn, show) {
+  const file = sharedFile('gif');
+  gifMaker ??= await import('../js/gif.js');
+  const colors = gifMaker.createColorCount();
+  let gif = null;
+  const seconds = LOOP.beats / STROLL;
+  const size = GIF_SIZES[innerWidth > innerHeight ? 0 : 1];
+  const kind = { size, beats: LOOP.beats, seconds, frames: Math.round((seconds * 100) / LOOP.delay), settle: Math.round((LOOP.settle * 100) / LOOP.delay), pulses: 0, reads: true };
+  const whole = await walkOn(kind, goesOn, show, (i, ctx) => {
+    if (i < 0 && i % LOOP.count) return;
+    const pixels = ctx.getImageData(0, 0, size.width, size.height).data;
+    if (i < 0) {
+      colors.count(pixels);
+    } else {
+      gif ??= gifMaker.createGif({ ...size, palette: colors.palette(), delay: LOOP.delay });
+      gif.add(pixels);
+    }
+  });
+  return whole ? new File([gif.finish()], file, { type: 'image/gif' }) : null;
+}
+
+/** Makes an upright video of it in which they walk to the loop the song starts with. As makeGif(). */
+async function makeReel(goesOn, show, format) {
+  const file = sharedFile('mp4').replace(/\.mp4$/, `-endless-${format}$&`);
+  reelMaker ??= await import('./migration-v1-reel.js');
+  const reel = await reelMaker.createReel(format);
+  try {
+    const { FORMATS } = exporter; // it is there: the format was chosen in its dialog
+    const { REEL_BEATS: beats, REEL_SECONDS: seconds, REEL_FRAMES: frames } = reelMaker;
+    const kind = { size: FORMATS[format], beats, seconds, frames, settle: Math.round((LOOP.settle / seconds) * frames), pulses: REEL_PULSE, glow: $('optionGlow').checked };
+    const whole = await walkOn(kind, goesOn, show, (i, ctx) => (i < 0 ? undefined : reel.add(ctx.canvas)));
+    return whole ? new File([await reel.finish()], file, { type: 'video/mp4' }) : null;
+  } finally {
+    reel.close();
+  }
+}
+
+// ---------------------------------------------------------------- sharing the end screen
+
+/** The files that can be shared, and what an empty one of each is, to ask the browser about it. */
+const TYPES = { gif: 'image/gif', video: 'video/mp4', image: 'image/png' };
+const NAMES = { gif: 'GIF', video: 'video' };
+const MAKERS = { gif: makeGif, video: makeReel };
+/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; order: { format } of the endless video, once it was asked for, and asked: whether the GIF was; asks: whether the choices for one are shown, and why: what is said if they cannot be;
+ *  over: whether nothing is to be done for it any more;
+ *  address: of that file for the preview, or the link itself; done: how much of it is made, 0 to 1; says: the line below the preview. */
+let goods = {};
+let shareRun = 0; // counts how often the dialog was opened: only the last one goes on
+let makeGoods = null; // makes what is not there yet
+
+const chosen = () => document.querySelector('#shareWhat input:checked').value;
+
+/** What the browser hands to other apps; not all can take files, and none without https. */
+const packed = (what) => (what === 'link' ? { title: document.title, url: goods.link.address } : { files: [goods[what].file] });
+function canSend(what) {
+  if (what === 'video' && goods.video.asks) return false;
+  try {
+    // What is not made yet is asked about with an empty one.
+    const file = goods[what].file ?? new File([''], `it.${TYPES[what]?.split('/')[1]}`, { type: TYPES[what] });
+    return navigator.canShare(what === 'link' ? packed(what) : { files: [file] });
+  } catch {
+    return false;
+  }
+}
+/** Browsers copy images as PNG, but no GIF. */
+const canCopy = (what) => Boolean(what === 'link' ? navigator.clipboard?.writeText : what === 'image' && navigator.clipboard?.write && window.ClipboardItem);
+
+/** Shows what is chosen, and how it can be shared. */
+function showGoods() {
+  const what = chosen();
+  const { file, address, done = 0, words } = goods[what];
+  const asks = what === 'video' && goods.video.asks;
+  const says = asks ? goods.video.why : goods[what].says;
+  const cells = 28;
+  $('shareProgress').hidden = what === 'link' || asks || Boolean(address) || done === null;
+  $('shareProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
+  const moves = what === 'video';
+  $('sharePicture').hidden = !file || moves;
+  if (file && !moves && $('sharePicture').src !== address) $('sharePicture').src = address;
+  $('shareVideo').hidden = !file || !moves;
+  if (!file || !moves) $('shareVideo').pause();
+  else if ($('shareVideo').src !== address) $('shareVideo').src = address;
+  $('sharePicture').alt = words ?? '';
+  $('shareAddress').hidden = what !== 'link';
+  $('shareAddress').textContent = goods.link.address;
+  $('sharePreview').hidden = asks;
+  $('shareOptions').hidden = !asks;
+  $('shareOther').hidden = what !== 'video' || asks;
+  if ($('shareHow').contains($('videoStart'))) $('videoStart').hidden = !asks;
+  // Only a new line is read out.
+  if ($('shareStatus').textContent !== says) $('shareStatus').textContent = says;
+  $('shareStatus').hidden = asks && !says;
+  $('shareSend').hidden = !canSend(what);
+  $('shareCopy').hidden = !canCopy(what);
+  $('shareLoad').hidden = what === 'link' || asks;
+  for (const how of ['shareSend', 'shareCopy', 'shareLoad']) $(how).disabled = !address;
+}
+
+/** Opens the dialog and makes what can be shared: the image at once, the GIF once it is chosen, and an
+ *  endless video once its format is, before the GIF. Both go on while something else is chosen. Closing the dialog stops it. */
+async function openShare() {
+  const run = ++shareRun;
+  const goesOn = () => $('shareDialog').open && run === shareRun;
+  for (const { file, address } of Object.values(goods)) if (file) URL.revokeObjectURL(address);
+  const link = new URL(location.href);
+  link.search = edition;
+  link.hash = '';
+  const own = {
+    gif: { says: 'Making the GIF…' },
+    image: { says: 'Making the image…' },
+    video: { asks: true, why: '' },
+    link: { address: link.href, says: 'It opens this edition, without your name.' },
+  };
+  goods = own;
+  makeGoods = null; // first the image
+  document.querySelector('#shareWhat [value="image"]').checked = true;
+  showGoods();
+  $('shareDialog').showModal();
+  const words = sharedWords();
+  /** Offers what is made; done is null without it. */
+  const offer = (what, file, says, alt) => {
+    Object.assign(own[what], file ? { file, address: URL.createObjectURL(file), says, words: alt } : { done: null, says });
+    if (run === shareRun) showGoods();
+  };
+  const megabytes = (file) => `${(file.size / 1e6).toFixed(1)} MB`;
+  // The page stands still for the GIF, so the image comes first.
+  const image = await new Promise((resolve) => { card.wanted = resolve; });
+  if (!goesOn()) return;
+  offer('image', image, image ? `${megabytes(image)}.` : 'The image could not be made. Close this and try again.', words);
+  const alt = `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`;
+  /** What is to be made now. */
+  const next = () => (!goesOn() ? null : own.video.order && !own.video.over ? 'video' : own.gif.asked && !own.gif.over ? 'gif' : null);
+  let making = false;
+  makeGoods = async () => {
+    if (chosen() === 'gif') own.gif.asked = true;
+    if (making) return; // it looks for what is next by itself
+    making = true;
+    for (let what = next(); what; what = next()) {
+      const { order } = own[what];
+      const current = () => own[what].order === order; // another one may be asked for meanwhile, up to the end
+      try {
+        const file = await MAKERS[what](() => next() === what && current(), (done) => {
+          own[what].done = done;
+          if (goesOn() && chosen() === what) showGoods();
+        }, order?.format);
+        if (file && goesOn() && current()) {
+          own[what].over = true;
+          offer(what, file, `${megabytes(file)}.${what === 'video' ? ' Its end runs into its start.' : ''}`, alt);
+        } else {
+          own[what].done = 0; // something else came first
+        }
+      } catch (error) {
+        console.warn(error);
+        if (run !== shareRun) return;
+        leaveLoop?.();
+        if (!current()) continue; // it was for the one before
+        own[what].over = true;
+        offer(what, null, error.message === LOOP_LOST ? LOOP_LOST
+          : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make an endless video. Choose the whole video, or try Chrome, Edge or Safari.'
+            : `The ${NAMES[what]} could not be made. Check the connection, close this and try again.`);
+      }
+    }
+    making = false;
+  };
+  makeGoods();
+}
+
+/** Has the endless video made in a format, and shows in the dialog for sharing how far it is. */
+function orderVideo(format) {
+  const { address } = goods.video;
+  if (address) URL.revokeObjectURL(address);
+  Object.assign(goods.video, { order: { format }, asks: false, file: null, address: null, over: false, done: 0, says: 'Making the video…' });
+  showGoods();
+  $('shareOther').focus(); // the button that was pressed is gone
+  makeGoods?.();
+}
+
+/** Says below the preview how it went. */
+function sayShared(what, says) {
+  goods[what].says = says;
+  showGoods();
+}
+
+$('share').addEventListener('click', openShare);
+$('shareWhat').addEventListener('change', () => {
+  if (chosen() === 'video') {
+    goods.video.asks = !goods.video.order;
+    if (goods.video.asks) askVideo();
+  }
+  showGoods();
+  // Only now, so that it stays paused when somebody has paused it. The browser may not want to; there are controls.
+  if (!$('shareVideo').hidden) $('shareVideo').play().catch(() => {});
+  makeGoods?.();
+});
+$('shareDialog').addEventListener('close', () => {
+  leaveLoop?.();
+  $('shareVideo').pause();
+});
+$('shareSend').addEventListener('click', async () => {
+  const what = chosen();
+  try {
+    await navigator.share(packed(what));
+  } catch (error) {
+    // Closing the menu again is no failure.
+    if (error.name !== 'AbortError') sayShared(what, `That did not work. ${what === 'link' ? 'Copy' : 'Download'} it instead.`);
+  }
+});
+$('shareCopy').addEventListener('click', async () => {
+  const what = chosen();
+  const { file, address } = goods[what];
+  try {
+    if (file) await navigator.clipboard.write([new ClipboardItem({ [file.type]: file })]);
+    else await navigator.clipboard.writeText(address);
+    sayShared(what, 'Copied.');
+  } catch {
+    sayShared(what, `That did not work. ${file ? 'Download it instead.' : 'Select the link above and copy it.'}`);
+  }
+});
+$('shareOther').addEventListener('click', async () => {
+  goods.video.asks = true;
+  showGoods();
+  if (await askVideo()) $('videoForm').querySelector('[name="format"]:checked').focus();
+});
+$('shareLoad').addEventListener('click', () => {
+  const what = chosen();
+  const { file, address } = goods[what];
+  const link = document.createElement('a');
+  link.href = address;
+  link.download = file.name;
+  link.click();
+  sayShared(what, `${file.name} is in your downloads.`);
+});
 
 // ---------------------------------------------------------------- player
 
@@ -3868,10 +4277,6 @@ $('volume').addEventListener('pointerdown', (event) => {
 });
 $('volume').addEventListener('pointermove', (event) => { if ($('volume').hasPointerCapture(event.pointerId)) slideVolume(event); });
 $('optionFull').addEventListener('change', () => $('full').click());
-$('optionVideo').addEventListener('click', () => {
-  $('optionsDialog').close();
-  openVideo();
-});
 
 $('return').addEventListener('click', (event) => {
   seekTo(0);
@@ -4015,6 +4420,8 @@ if (document.fullscreenEnabled) {
 }
 
 song.addEventListener('play', () => {
+  $('shareDialog').close(); // such as with a media key
+  leaveLoop?.(); // its close event comes only after this, and would put the old flowers into the new game
   invited = false;
   if (over || placeInSong() < 0.5) newGame();
   over = false;
@@ -4040,18 +4447,18 @@ song.addEventListener('pause', () => {
   $('toggle').textContent = 'play';
   film?.recorder?.pause();
 });
-/** After the song there is only a line of small links: again, back to the start screen with its options,
- *  and what showCard() adds for the picture. */
+/** After the song there is only a line of small links: again, share (see openShare()), and back to the start screen,
+ *  which has the options and what it is about. */
 let menuTimer = 0;
 function showChoices() {
   clearTimeout(menuTimer);
   document.body.classList.toggle('ended', ended > 0);
   document.body.classList.toggle('resting', ended > 0);
-  if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
+  if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), (greets() ? GREETING.links : MENU_WAIT) * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('first', !ended);
-  $('return').hidden = !ended;
-  $('options').hidden = ended > 0;
+  $('return').hidden = $('share').hidden = !ended;
+  $('options').hidden = $('info').hidden = ended > 0;
   showCard();
 }
 /** The garden takes the pointer through the words of the start screen, to look around, unless they
@@ -4308,6 +4715,8 @@ stage.addEventListener('touchend', (event) => {
 
 /** The parts of the song to choose from, as [name, from, to] (seconds; none: to its end). */
 const PARTS = [['the whole song', 0], ['turn to 3D and warp', 106, 213.5], ['the warp', 147, 213.5], ['the finale', 180, 213.5], ['the last minute', 181.5]];
+/** The choice next to these, on the end screen: that one goes on forever, see migration-v1-reel.js. */
+const ENDLESS = 'endless';
 /** The song starts this much earlier (seconds), so that the garden is as it should be. */
 const LEAD = 3;
 
@@ -4329,6 +4738,14 @@ function videoRange() {
 }
 
 function showVideoHint() {
+  const endless = $('videoPart').value === ENDLESS;
+  $('videoRange').hidden = $('videoPicture').hidden = endless;
+  $('videoStart').textContent = endless ? 'make' : 'record';
+  if (endless) {
+    $('videoStart').disabled = false;
+    $('videoHint').textContent = 'They walk on forever to the loop the song starts with: 7.9 seconds, whose end runs into its start.';
+    return;
+  }
   const range = videoRange();
   const type = exporter.videoType();
   for (const id of ['videoFrom', 'videoTo']) $(id).setAttribute('aria-invalid', !range);
@@ -4345,32 +4762,71 @@ function showPart() {
   if (part) {
     $('videoFrom').value = clockText(part[1]);
     $('videoTo').value = clockText(part[2] ?? songLength());
+  } else if (!$('videoFrom').value) {
+    $('videoFrom').value = clockText(0);
+    $('videoTo').value = clockText(songLength());
   }
   showVideoHint();
 }
 
-/** @param {number | null} from where the video is to start, if that was asked for (seconds) */
+const EXPORT_LOST = 'The video export could not be loaded. Check the connection and try again.';
+
+/** Puts the choices for a video where they are needed: in the dialog of their own, or in the one for
+ *  sharing, where it is the whole video or an endless one. @param {boolean} shares */
+function placeVideoForm(shares) {
+  $(shares ? 'shareOptions' : 'videoDialog').append($('videoForm'));
+  $(shares ? 'shareHow' : 'videoActions').append($('videoStart'));
+  $('videoStart').hidden = false;
+  const part = $('videoPart');
+  if (!part.length) $('videoForm').elements.format.value = innerWidth > innerHeight && !shares ? 'landscape' : 'reel';
+  const { value } = part;
+  part.replaceChildren(...(shares ? [new Option('the whole video', 0), new Option('this screen, endless', ENDLESS)]
+    : [...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own')]));
+  // What was chosen before stays, where it is offered.
+  part.value = value;
+  if (!part.value) part.value = shares ? ENDLESS : '0';
+  $('videoStatus').textContent = '';
+  showPart();
+}
+
+/** Shows the choices in the dialog for sharing. @returns {Promise<boolean>} whether they are there */
+async function askVideo() {
+  const run = shareRun;
+  const left = () => !$('shareDialog').open || run !== shareRun; // while this was loading
+  if (!exporter) goods.video.why = 'Loading…';
+  try {
+    exporter ??= await import('./migration-v1-export.js');
+  } catch {
+    if (left()) return false;
+    goods.video.why = EXPORT_LOST;
+    showGoods();
+    return false;
+  }
+  if (left()) return false;
+  placeVideoForm(true);
+  goods.video.why = '';
+  showGoods();
+  return true;
+}
+
+/** Opens the dialog for videos. @param {number | null} from where the video is to start, if that was asked for (seconds) */
 async function openVideo(from = null) {
   song.pause();
   try {
     exporter ??= await import('./migration-v1-export.js');
   } catch {
-    say('The video export could not be loaded. Check the connection and try again.');
+    say(EXPORT_LOST);
     // The message is on the start screen; play goes on from the same place.
     document.body.classList.remove('playing');
     return;
   }
-  if (!$('videoPart').length) {
-    $('videoPart').append(...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own'));
-    $('videoForm').elements.format.value = innerWidth > innerHeight ? 'landscape' : 'reel';
-  }
-  $('videoStatus').textContent = '';
+  placeVideoForm(false);
   if (from !== null) {
     $('videoPart').value = 'own';
     $('videoFrom').value = clockText(from);
     $('videoTo').value = clockText(songLength());
+    showVideoHint();
   }
-  showPart();
   if (!$('videoDialog').open) $('videoDialog').showModal();
 }
 
@@ -4473,7 +4929,18 @@ for (const id of ['videoFrom', 'videoTo']) {
   $(id).addEventListener('input', () => { $('videoPart').value = 'own'; showVideoHint(); });
 }
 $('videoClose').addEventListener('click', () => $('videoDialog').close());
-$('videoForm').addEventListener('submit', (event) => { event.preventDefault(); startFilm(); });
+$('videoForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if ($('videoPart').value === ENDLESS) {
+    orderVideo($('videoForm').elements.format.value);
+    return;
+  }
+  if ($('shareDialog').open) {
+    $('shareDialog').close();
+    leaveLoop?.(); // the close event comes later, and the garden is needed now
+  }
+  startFilm();
+});
 $('recStop').addEventListener('click', () => finishFilm());
 // Hidden pages are not drawn, so the video waits until the tab is back.
 document.addEventListener('visibilitychange', () => {
@@ -4503,7 +4970,7 @@ for (const type of ['play', 'pause', 'ended']) song.addEventListener(type, keepA
 document.addEventListener('visibilitychange', keepAwake);
 
 addEventListener('resize', () => {
-  if (film) return;
+  if (film || loop) return; // both do it at their end
   layout();
   resized = true; // build() then puts everything in place again
   letThrough();
