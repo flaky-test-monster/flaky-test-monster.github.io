@@ -25,6 +25,8 @@ export const TITLE = 'The Migration V1';
 const SUBTITLE = '$ migrate elias2*.mp3';
 /** The size of the letters of the command, and how far it is below the title (px): --command and --line in migration-v1.css. */
 const SMALLER = { px: 16, below: 44, belowLow: 32 };
+/** The most of the width the wish takes: with a long name in it, its letters get smaller. */
+const WISH_WIDE = 0.92;
 const FADES = 0.7;
 const STUDIO = 'The Flaky * Monster';
 const PRESENTS = 'presents';
@@ -63,7 +65,7 @@ export const wishAt = (time) => shownAt(time, WISH);
 /** Draws a moment of the wish. time is that in the song, wish are the words, empty for none, and
  *  the rest is as in drawOpening(). */
 export function drawWish(ctx, size, time, { wish, ...look }) {
-  if (wish) drawCard(ctx, size, time, WISH, { words: wish, ...look });
+  if (wish) drawCard(ctx, size, time, WISH, { words: wish, whole: true, ...look });
 }
 
 /**
@@ -89,8 +91,9 @@ export function drawWords(ctx, words, { x, y, px, wide, font }) {
   ctx.restore();
 }
 
-/** Words that fade in and out, with a smaller line below them if there is one, in letters as on the start screen. The star is green. */
-function drawCard(ctx, { width, height }, at, span, { words, below = '', font, shade = false }) {
+/** Words that fade in and out, with a smaller line below them if there is one, in letters as on the start screen. The star is green.
+ *  whole: the words may have a name in any script in them, so they are drawn as one. */
+function drawCard(ctx, { width, height }, at, span, { words, below = '', font, shade = false, whole = false }) {
   const shown = words ? shownAt(at, span) : 0;
   if (!shown) return;
   ctx.save();
@@ -103,18 +106,24 @@ function drawCard(ctx, { width, height }, at, span, { words, below = '', font, s
   const low = height <= PLACE.low;
   const middle = height * (low ? PLACE.upLow : PLACE.up);
   const px = Math.min(LETTERS.most, Math.max(LETTERS.least, width * LETTERS.wide));
-  drawLine(ctx, words, { x: width / 2, y: middle, px, font });
+  drawLine(ctx, words, { x: width / 2, y: middle, px, font, wide: whole ? width * WISH_WIDE : 0 });
   if (below) drawLine(ctx, below, { x: width / 2, y: middle + (low ? SMALLER.belowLow : SMALLER.below), px: SMALLER.px, font });
   ctx.restore();
 }
 
-/** One line of a card. x and y are its middle. */
-function drawLine(ctx, words, { x, y, px, font }) {
+/** One line of a card. x and y are its middle. With wide it is drawn as a whole, and at most so wide (px). */
+function drawLine(ctx, words, { x, y, px, font, wide = 0 }) {
   ctx.font = `400 ${px}px ${font}`;
-  ctx.textAlign = 'left';
+  if (wide) ctx.font = `400 ${px * Math.min(1, wide / ctx.measureText(words).width)}px ${font}`;
+  ctx.textAlign = wide ? 'center' : 'left';
   ctx.textBaseline = 'alphabetic';
   // In the middle of the line, as the browser sets the lines of the page.
   const { fontBoundingBoxAscent: over, fontBoundingBoxDescent: under } = ctx.measureText(words);
+  if (wide) {
+    ctx.fillStyle = '#fff';
+    ctx.fillText(words, x, y + (over - under) / 2);
+    return;
+  }
   // Letter by letter, for the green of the star; every one has the same width.
   const step = ctx.measureText('x').width;
   [...words].forEach((character, i) => {
