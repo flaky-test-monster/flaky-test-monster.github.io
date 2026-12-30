@@ -14,6 +14,9 @@ The music page plays these files with its own player:
 | `the-flaky-test-monster-with-love-french.mp3`        | The French version               |
 | `the-flaky-test-monster-with-love-cat.mp3`           | The cat version                  |
 
+The DIY Spaceship song is not here: its page keeps everything of its own, its stems
+included, in `public/spaceship/` (see `public/spaceship/media/README.md`).
+
 The Christmas slides (`rochuspark.html`) play these, with their own player:
 
 | File                                                   | Song                                      |

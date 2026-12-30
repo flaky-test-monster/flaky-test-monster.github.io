@@ -1,0 +1,107 @@
+WEBVTT
+
+NOTE
+The lyrics of DIY Spaceship as they are sung, one cue per line, for the game on the
+spaceship page; the id is the stanza and the line in it (3.2: third stanza, second line).
+Every word has its own time: <mm:ss.mmm> is where the word after it starts and the one before
+it ends (two in a row would leave a pause between them). The times are measured in the lead vocal the page
+plays (diy-spaceship-vocals.mp3), by aligning the words to it with two speech recognition
+models, checked against its MIDI and the onsets in the audio: good to a few hundredths of a
+second. They fit this recording only; another take of the song needs its own.
+The words are the sung ones, not the lyrics as first written.
+
+1.1
+00:22.860 --> 00:25.260
+Got <00:23.100>an <00:23.280>idea, <00:24.320>no <00:24.580>plan,
+
+1.2
+00:25.260 --> 00:27.740
+Let’s <00:25.600>build <00:25.920>something <00:26.600>if <00:26.820>we <00:27.140>can!
+
+1.3
+00:27.740 --> 00:30.220
+Lasercutting, <00:28.940>printing <00:29.300>3D
+
+1.4
+00:30.220 --> 00:32.680
+Will <00:30.560>it <00:30.800>save <00:31.200>us? <00:31.460>We’ll <00:32.080>see!
+
+2.1
+00:32.680 --> 00:35.420
+Makerspace, <00:33.900>HappyLab!
+
+2.2
+00:35.420 --> 00:37.580
+Making <00:35.740>things <00:36.040>we <00:36.360>never <00:36.980>had!
+
+2.3
+00:37.580 --> 00:40.020
+HappyLab, <00:38.780>Makerspace!
+
+2.4
+00:40.020 --> 00:48.000
+DIY, <00:40.910>save <00:41.130>the <00:41.290>human <00:41.870>race!
+
+3.1
+00:52.310 --> 00:54.790
+Earth’s <00:52.590>defense <00:53.250>is <00:53.570>a <00:53.790>big <00:54.090>wreck,
+
+3.2
+00:54.790 --> 00:57.150
+Aliens, <00:55.610>they <00:55.970>do <00:56.330>attack!
+
+3.3
+00:57.150 --> 00:59.590
+But <00:57.450>my <00:57.790>DIY <00:58.630>spaceship
+
+3.4
+00:59.590 --> 01:01.910
+Gives <00:59.910>those <01:00.210>jerks <01:00.610>a <01:00.830>big, <01:01.130>big <01:01.450>hit!
+
+3.5
+01:01.910 --> 01:04.350
+A <01:02.030>triumph <01:02.750>and <01:03.070>a <01:03.270>big <01:03.590>defeat,
+
+3.6
+01:04.350 --> 01:06.930
+The <01:04.550>aliens <01:05.070>slowing <01:05.650>3-heart-beat.
+
+3.7
+01:06.930 --> 01:09.090
+Saved <01:07.270>the <01:07.430>world <01:07.850>with <01:08.150>DIY,
+
+3.8
+01:09.090 --> 01:11.870
+No <01:09.350>fancy-schmancy <01:10.610>new <01:10.930>AI
+
+4.1
+01:11.870 --> 01:14.610
+Makerspace, <01:13.070>HappyLab!
+
+4.2
+01:14.610 --> 01:16.750
+Making <01:14.910>things <01:15.250>we <01:15.550>never <01:16.150>had!
+
+4.3
+01:16.750 --> 01:19.200
+HappyLab, <01:17.950>Makerspace!
+
+4.4
+01:19.200 --> 01:21.620
+DIY, <01:20.100>save <01:20.300>the <01:20.460>human <01:21.020>race!
+
+5.1
+01:21.620 --> 01:24.120
+Print <01:21.900>it, <01:22.260>cut <01:22.540>it, <01:22.880>make <01:23.260>it <01:23.440>glow,
+
+5.2
+01:24.120 --> 01:26.520
+Build <01:24.480>a <01:24.660>spaceship <01:25.400>on <01:25.660>the <01:25.960>go!
+
+5.3
+01:26.520 --> 01:29.000
+Print <01:26.800>it, <01:27.160>cut <01:27.440>it, <01:27.800>make <01:28.160>it <01:28.340>glow,
+
+5.4
+01:29.000 --> 01:32.700
+Build <01:29.400>a <01:29.540>spaceship <01:30.320>on <01:30.560>the <01:30.880>go!
