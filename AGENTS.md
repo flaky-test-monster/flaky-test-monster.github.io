@@ -29,7 +29,7 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     `public/js/qr-track.js`, on every public page but `start.html`, calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
   - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `start.html`, `flakifier.html`, `music.html`, `about.html`,
-    `spooky.html`, `the-migration-v1.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
+    `spooky.html`, `migration-v1/` and `rochuspark.html` (there also an event per chat message sent, without its text).
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
   `await`, `process.loadEnvFile()`; no CommonJS.
@@ -83,9 +83,17 @@ public/
                         Audio), spaceship-export.js (the video export's dialog); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
-  the-migration-v1.html ASCII garden (its files are js/bloom*.js, css/bloom.css) that plays elias2-1.mp3: flowers walk, jump and become fireworks on the beat
+  migration-v1/         “The Migration V1”, the ASCII garden, served at /migration-v1/; all its files are here: index.html,
+                        flowers that walk, jump and become fireworks on the beat of elias2-1.mp3; migration-v1.css;
+                        migration-v1.js (player and choreography), -ascii.js (its screen: light buffer to characters,
+                        drawn with WebGL), -shell.js (its command line: flags typed or tapped, and Return), -monster.js
+                        (the Flaky Test Monster in it, as a starship and walking along; mesh: ../media/monster/),
+                        -sound.js (its shots and hits as notes, with Web Audio), -opening.js (the opening as in a
+                        trailer, on the page and in the video), -export.js (records the garden, as it is played, as
+                        MP4/WebM), -score.js (beats, sung notes, chords and loudness of the song, measured once; a new
+                        mix needs a new one); media/ (the song, the link preview's picture)
   css/                  header.css (the header all pages share), style.css (app), music.css
-                        (music page), about.css (about page), spooky.css, bloom.css,
+                        (music page), about.css (about page), spooky.css,
                         start.css (terminal start page)
   js/                   ES modules, imported with relative './x.js' paths
     app.js              main UI controller
@@ -99,14 +107,6 @@ public/
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
     rochuspark-export.js  draws the Rochuspark deck on a canvas for the video export
     video-recorder.js   records a canvas with a sound track as MP4/WebM (Rochuspark, spaceship; the garden takes its settings)
-    bloom.js            the ASCII garden: player and choreography
-    bloom-ascii.js      its screen: light buffer to characters, drawn with WebGL
-    bloom-shell.js      its command line: flags typed or tapped, and Return
-    bloom-monster.js    the Flaky Test Monster in it, as a starship and walking along (mesh: media/monster/)
-    bloom-sound.js      its shots and hits as notes, with Web Audio
-    bloom-opening.js    the opening as in a trailer, on the page and in the video
-    bloom-export.js     records the garden, as it is played, as MP4/WebM
-    bloom-score.js      beats, sung notes, chords and loudness of elias2-1.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)
     caricature.js       face warp and monster parts for the relief
     monster-*.js        live face tracking and the monster score

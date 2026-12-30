@@ -2,11 +2,11 @@
  * Records the ASCII garden as a video file. While it records, the garden is drawn at the size
  * of the chosen format; every frame is copied to a second canvas together with an opening
  * and the score, and MediaRecorder records that canvas with the song and the shots, in real time.
- * bloom.js loads this module when its video dialog opens.
+ * migration-v1.js loads this module when its video dialog opens.
  */
 
-import { drawOpening, drawWish, OPENING_ENDS, scoreAfter } from './bloom-opening.js';
-import { FPS, videoType } from './video-recorder.js';
+import { drawOpening, drawWish, OPENING_ENDS, scoreAfter } from './migration-v1-opening.js';
+import { FPS, videoType } from '../js/video-recorder.js';
 
 export { videoType };
 
@@ -32,7 +32,7 @@ const OPENING_PART = 0.5;
 /** How long a "+50" is seen (seconds), and how far it rises. */
 const WORD_LIFE = 1.2;
 const WORD_RISE = 48;
-/** The black edge that keeps it readable on a burst (px), as in bloom.css. */
+/** The black edge that keeps it readable on a burst (px), as in migration-v1.css. */
 const WORD_EDGE = 4;
 /** How far the score is from the right edge, as on the page. */
 const SCORE_EDGE = 24;

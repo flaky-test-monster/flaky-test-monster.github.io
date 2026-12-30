@@ -8,7 +8,7 @@
 
 /**
  * @typedef {{ tone: number | null, held: number, chord: number[], beat: number }} Notes what the
- *   song sings then, as MIDI numbers, and the length of its beat: see notesAt() in bloom-score.js
+ *   song sings then, as MIDI numbers, and the length of its beat: see notesAt() in migration-v1-score.js
  */
 
 /** Without a voice, shots go up and down through the chord, so that a series of them becomes a melody. */

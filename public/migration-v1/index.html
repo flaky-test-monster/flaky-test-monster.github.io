@@ -10,16 +10,16 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Migration V1">
   <meta property="og:description" content="A 25-year-old MP3 migrated to an HTML Jump'n'Run: a little ASCII flower walks and jumps to the beat, and shoots color into a black and white world. Steer it, or just watch.">
-  <meta property="og:url" content="https://kertal.github.io/flakifier/the-migration-v1.html">
-  <meta property="og:image" content="https://kertal.github.io/flakifier/public/media/bloom-share.png">
+  <meta property="og:url" content="https://kertal.github.io/flakifier/migration-v1/">
+  <meta property="og:image" content="https://kertal.github.io/flakifier/public/migration-v1/media/share.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="1200">
   <meta property="og:image:alt" content="A daisy with legs, drawn in ASCII characters on black: white petals, a yellow heart, and shoes for a walk">
   <!-- The small card: the large one would crop the square picture. -->
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/jpeg" href="public/monster.jpg">
-  <link rel="stylesheet" href="public/css/bloom.css">
+  <link rel="icon" type="image/jpeg" href="../public/monster.jpg">
+  <link rel="stylesheet" href="../public/migration-v1/migration-v1.css">
   <!-- Page-view counts (GoatCounter: no cookies, no personal data). -->
   <script data-goatcounter="https://kertal.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
@@ -27,8 +27,8 @@
   <meta name="flaky-supabase-url" content="">
   <meta name="flaky-supabase-key" content="">
   <!-- Counts a scan when the page was opened from a QR code made on the admin page. -->
-  <script type="module" src="public/js/qr-track.js"></script>
-  <script type="module" src="public/js/bloom.js"></script>
+  <script type="module" src="../public/js/qr-track.js"></script>
+  <script type="module" src="../public/migration-v1/migration-v1.js"></script>
 </head>
 <body class="fresh">
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -38,7 +38,7 @@
   <header class="chrome">
     <form id="shell">
       <div class="prompt">
-        <a id="home" class="user" href="music.html" aria-label="human@the-flaky-*-monster:~$, back to the music page"><span id="user">human</span>@the-flaky-<span class="star">*</span>-monster:~$</a>
+        <a id="home" class="user" href="../music.html" aria-label="human@the-flaky-*-monster:~$, back to the music page"><span id="user">human</span>@the-flaky-<span class="star">*</span>-monster:~$</a>
         <input id="command" type="text" value="migrate elias2*.mp3" aria-label="Command line" enterkeyhint="go"
                autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <span class="cursor" aria-hidden="true"></span>
@@ -122,7 +122,7 @@
   <!-- What can be set before the song starts. All of it takes effect at once, and is a flag on the command line too. -->
   <dialog id="optionsDialog" class="panel" aria-labelledby="optionsTitle">
     <h2 id="optionsTitle" tabindex="-1" autofocus>Options</h2>
-    <!-- Each has a name of its own, so that Tab stops at every one; bloom.js keeps it a choice of one. -->
+    <!-- Each has a name of its own, so that Tab stops at every one; migration-v1.js keeps it a choice of one. -->
     <fieldset id="editions" class="choices" role="radiogroup">
       <legend>Edition</legend>
       <label><input type="radio" name="edition-standard" value="standard" aria-posinset="1" aria-setsize="4" autocomplete="off"> Standard Edition</label>
@@ -143,7 +143,7 @@
     </fieldset>
     <p id="kept" role="status" hidden>Kept on this device: the garden and its song also play without a network.</p>
     <form method="dialog" class="actions">
-      <a id="back" class="key" href="music.html" aria-label="music page">music</a>
+      <a id="back" class="key" href="../music.html" aria-label="music page">music</a>
       <button id="optionVideo" class="key" type="button" aria-haspopup="dialog">save video</button>
       <button class="key">close</button>
     </form>
@@ -182,7 +182,7 @@
     </form>
   </dialog>
 
-  <audio id="song" src="public/media/songs/elias2-1.mp3" preload="auto"></audio>
-  <noscript><p class="hint">The garden needs JavaScript. The song is <a href="public/media/songs/elias2-1.mp3">here</a>.</p></noscript>
+  <audio id="song" src="../public/migration-v1/media/elias2-1.mp3" preload="auto"></audio>
+  <noscript><p class="hint">The garden needs JavaScript. The song is <a href="../public/migration-v1/media/elias2-1.mp3">here</a>.</p></noscript>
 </body>
 </html>

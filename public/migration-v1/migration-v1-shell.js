@@ -1,7 +1,7 @@
 /**
- * The command line at the top of the ASCII garden (the-migration-v1.html). The line always says how the
+ * The command line at the top of the ASCII garden (migration-v1/index.html). The line always says how the
  * garden plays right now, such as `migrate elias2*.mp3 --christmas --glow`. Flags are typed, or
- * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
+ * tapped in the list below it, and Return runs the line. What the flags do is up to migration-v1.js.
  */
 
 const SONG = 'elias2*.mp3';

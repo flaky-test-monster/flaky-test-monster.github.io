@@ -304,7 +304,7 @@ async function serveMusicAdmin(req, res) {
 }
 
 /**
- * A handler that sends the browser on to a page in a folder (/admin/, /spaceship/,
+ * A handler that sends the browser on to a page in a folder (/admin/, /spaceship/, /migration-v1/,
  * /sudo-bad-agents/), from the
  * folder without its slash or the page's old address. Such a page links its assets
  * relatively, so it only works with the trailing slash.
@@ -349,9 +349,9 @@ async function serveRochuspark(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
 }
 
-/** GET /the-migration-v1.html or /the-migration-v1: the ASCII garden that plays elias2-1 */
+/** GET /migration-v1/ or /migration-v1/index.html: the ASCII garden that plays elias2-1 */
 async function serveMigration(req, res) {
-  await sendFile(res, path.join(PUBLIC_DIR, 'the-migration-v1.html'), STATIC_TYPES['.html']);
+  await sendFile(res, path.join(PUBLIC_DIR, 'migration-v1', 'index.html'), STATIC_TYPES['.html']);
 }
 
 /** GET /public/* */
@@ -442,7 +442,7 @@ async function jobFileRoute(req, res, url, [, id, name]) {
 }
 
 // Pages also answer without .html, as GitHub Pages does. No trailing slash: the pages
-// link their assets relatively, which only resolves from the site root. The admin, spaceship
+// link their assets relatively, which only resolves from the site root. The admin, spaceship, garden
 // and Sudo Bad Agents pages are in folders, and so only answer with the slash; without it (or at
 // an old address) they redirect, as Pages does.
 const ROUTES = [
@@ -459,7 +459,8 @@ const ROUTES = [
   { pattern: /^\/spaceship\/(index\.html)?$/, handlers: { GET: serveSpaceship } },
   { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: redirectTo('/spaceship/') } },
   { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
-  { pattern: /^\/the-migration-v1(\.html)?$/, handlers: { GET: serveMigration } },
+  { pattern: /^\/migration-v1\/(index\.html)?$/, handlers: { GET: serveMigration } },
+  { pattern: /^\/migration-v1$/, handlers: { GET: redirectTo('/migration-v1/') } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },
   { pattern: /^\/api\/pipelines$/, handlers: { GET: listPipelinesRoute } },

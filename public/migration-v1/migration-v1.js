@@ -1,10 +1,10 @@
 /**
- * the-migration-v1.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
+ * migration-v1/index.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
  * to a song, by itself or steered with the keys, while fireworks go up in the background. The world
  * is black and white, and the little flower shoots color: nothing is destroyed, what is hit is filled
  * with it, and with every flower and with what stands at the end of the road the whole garden turns
- * into color (see worldColor()). Player and choreography; the characters come from bloom-ascii.js and the
- * timing from bloom-score.js.
+ * into color (see worldColor()). Player and choreography; the characters come from migration-v1-ascii.js and the
+ * timing from migration-v1-score.js.
  *
  * A rocket is a flower too and keeps its shape: a daisy bursts as a daisy of sparks. Rockets are
  * launched ahead of time, so they burst exactly on a beat.
@@ -22,13 +22,13 @@
  * lookAround()).
  */
 
-import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
-import { createScreen } from './bloom-ascii.js';
-import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
-import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './bloom-opening.js';
-import { createShell } from './bloom-shell.js';
-import { createSound } from './bloom-sound.js';
-import { keepSong } from './offline.js';
+import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './migration-v1-score.js';
+import { createScreen } from './migration-v1-ascii.js';
+import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './migration-v1-monster.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './migration-v1-opening.js';
+import { createShell } from './migration-v1-shell.js';
+import { createSound } from './migration-v1-sound.js';
+import { keepSong } from '../js/offline.js';
 
 const TAU = Math.PI * 2;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
@@ -428,13 +428,14 @@ const MOST_TIMES = 5;
 /** The points that rise stay this far from the sides and from the top, where the score is (px). */
 const WON_EDGE = 50;
 const WON_TOP = 70;
+// The names in the browser's storage are from when the page was bloom.html, so that nobody loses a best score.
 const BEST_KEY = 'bloom-best';
 /** Whether the characters glow, in the browser's storage. */
 const GLOW_KEY = 'bloom-glow';
 /** Where the browser keeps the name of the player, and who plays without one. */
 const PLAYER_KEY = 'bloom-player';
 const DEFAULT_PLAYER = 'human';
-/** The most letters of a name, as people count them, see lettersOf(). The width of the field in bloom.css is the same. */
+/** The most letters of a name, as people count them, see lettersOf(). The width of the field in migration-v1.css is the same. */
 const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
@@ -4311,7 +4312,7 @@ const PARTS = [['the whole song', 0], ['turn to 3D and warp', 106, 213.5], ['the
 const LEAD = 3;
 
 let film = null; // while a video is made: { picture, start, end, format, recorder, rolling }
-let exporter = null; // bloom-export.js, once it is needed
+let exporter = null; // migration-v1-export.js, once it is needed
 let videoUrl = null;
 
 const seconds = (text) => {
@@ -4352,7 +4353,7 @@ function showPart() {
 async function openVideo(from = null) {
   song.pause();
   try {
-    exporter ??= await import('./bloom-export.js');
+    exporter ??= await import('./migration-v1-export.js');
   } catch {
     say('The video export could not be loaded. Check the connection and try again.');
     // The message is on the start screen; play goes on from the same place.
@@ -4518,7 +4519,7 @@ requestAnimationFrame((now) => {
 });
 // Elsewhere the prompt and the link in the options lead to the music page.
 if (INSTALLED) {
-  $('home').href = $('back').href = 'start.html';
+  $('home').href = $('back').href = '../start.html';
   $('back').textContent = 'menu';
   $('back').removeAttribute('aria-label');
 }

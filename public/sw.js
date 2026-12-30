@@ -43,7 +43,7 @@ const VISITED_CACHE = `${CACHE_PREFIX}visited`;
 const SKIPPED_PATHS = ['api/', 'pr-preview/'].map((path) => SCOPE.pathname + path);
 const SKIPPED_FILES = /\.(mp3|mp4)$/;
 /** The song of the garden. The Pages build links it with a ?v= of its content, so a copy is good until there is a new mix. */
-const KEPT_SONG = `${SCOPE.pathname}public/media/songs/elias2-1.mp3`;
+const KEPT_SONG = `${SCOPE.pathname}public/migration-v1/media/elias2-1.mp3`;
 // Without the version of the deploy: 10 MB are not loaded again for a change elsewhere.
 const SONG_CACHE = `${CACHE_PREFIX}songs`;
 /** How long the network may take to answer before a copy does (ms). */

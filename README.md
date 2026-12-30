@@ -575,7 +575,7 @@ and needs no backend.
 
 ## ASCII garden (migrate elias2\*.mp3)
 
-`the-migration-v1.html` (`/the-migration-v1` with `npm start`) migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
+`migration-v1/` migrates a 25-year-old MP3, as a gift to old friends, in a black and white terminal.
 The song (`elias2-1.mp3`) starts with a loop of the first four bars of the original recording, brought from 99 to the
 121 beats per minute of the new version at its old pitch. The new version fades in from 0:04 on, beat on beat, and the
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
@@ -640,7 +640,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   louder it is. They stay in place until the view turns, and then move to the left with it.
 - **Editions:** “options” has four to choose from, the Standard Edition, the Supernova Edition, the Christmas Edition and the New Year's
   Edition, which is chosen at first. The address keeps the choice (`?standard`, `?supernova`, `?christmas`, `?newyear`), so a link opens it.
-- **Links that start by themselves:** `the-migration-v1.html?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
+- **Links that start by themselves:** `migration-v1/?newyear&autoplay&from=3:28` plays from 3:28 on. `autoplay` starts the
   song, `from` is the place in it (`3:28` or seconds; without `autoplay` the play button starts there), and `mute`, `volume=50` and `glow` are the flags of
   the command line. Browsers mostly allow sound only after a tap or a key; then the garden starts silent, and the first
   tap or key turns the sound on. Where a browser does not allow even that, such as in some power saving modes, it waits at that place for a tap or Return.
@@ -735,8 +735,8 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
 - With reduced motion set in the system, the movement is calmer and the fireworks fewer. On a
   slow computer the characters get larger, to stay smooth.
 - The beats are measured in advance, and the notes that are sung are from the song's vocal MIDI (both in
-  `public/js/bloom-score.js`), so another song needs its own.
-- **Link preview:** `public/media/bloom-share.png` (1200 × 1200), the daisy in the garden's own characters.
+  `public/migration-v1/migration-v1-score.js`), so another song needs its own.
+- **Link preview:** `public/migration-v1/media/share.png` (1200 × 1200), the daisy in the garden's own characters.
 
 ## Notes
 
