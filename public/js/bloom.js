@@ -3892,13 +3892,14 @@ async function openShare() {
     if (making) return; // it looks for what is next by itself
     making = true;
     for (let what = next(); what; what = next()) {
-      const { order } = own[what]; // another one may be asked for meanwhile
+      const { order } = own[what];
+      const current = () => own[what].order === order; // another one may be asked for meanwhile, up to the end
       try {
-        const file = await MAKERS[what](() => next() === what && own[what].order === order, (done) => {
+        const file = await MAKERS[what](() => next() === what && current(), (done) => {
           own[what].done = done;
           if (goesOn() && chosen() === what) showGoods();
         }, order?.format);
-        if (file && goesOn()) {
+        if (file && goesOn() && current()) {
           own[what].over = true;
           offer(what, file, `${megabytes(file)}.${what === 'video' ? ' Its end runs into its start.' : ''}`, alt);
         } else {
@@ -3908,6 +3909,7 @@ async function openShare() {
         console.warn(error);
         if (run !== shareRun) return;
         leaveLoop?.();
+        if (!current()) continue; // it was for the one before
         own[what].over = true;
         offer(what, null, error.message === LOOP_LOST ? LOOP_LOST
           : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make an endless video. Choose a part of the song, or try Chrome, Edge or Safari.'
