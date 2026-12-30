@@ -437,10 +437,12 @@ const DEFAULT_PLAYER = 'human';
 const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
-/** The GIF of the end screen. beats: how many steps the little flower takes until it starts again, a multiple of 8,
- *  so that all legs and the sway are back in place; delay: of a frame (hundredths of a second); settle: frames
- *  before the first one, until everything swings evenly, and every how many of them the colors are counted. */
-const LOOP = { beats: 8, delay: 8, settle: 40, count: 5 };
+/** The GIF of the end screen, see also bloom-reel.js for the reel. beats: how many steps the little flower takes until it starts again, a multiple of 8,
+ *  so that all legs and the sway are back in place; delay: of a frame (hundredths of a second); settle: seconds
+ *  before the first one, until everything swings evenly; and every how many of those frames the colors are counted. */
+const LOOP = { beats: 8, delay: 8, settle: 3.2, count: 5 };
+/** How much of the beat is seen in the reel: the loop is quieter than the song. */
+const REEL_PULSE = 0.6;
 /** Its size (px), wide and upright, and where the year and the words are, as parts of its height: above the daisy at its full size. */
 const GIF_SIZES = [{ width: 960, height: 540 }, { width: 540, height: 960 }];
 const GIF_WORDS = { year: 0.115, tall: 0.15, wide: 0.7, words: 0.245, alone: 0.15, px: 0.034, most: 0.9 };
@@ -465,7 +467,7 @@ const song = (() => {
   return video;
 })();
 const stage = $('stage');
-let screen = createScreen(stage); // while a GIF is made, another one: see makeGif()
+let screen = createScreen(stage); // while a GIF or a reel is made, another one: see walkOn()
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -574,13 +576,13 @@ const taken = new Map(); // coins and pollen that have their color, by cell and 
 const squashed = new Map(); // obstacles it landed on, and when
 const game = { score: 0, food: 0, streak: 0, best: 0, filled: 0 }; // filled: how many flowers
 let hueDrift = Math.random();
-/** While a GIF of the end screen is made: { part }, which is where it is in the loop, 0 to 1. All that
- *  moves has to be back where it was at the end of the loop, so what goes by the clock goes by part instead. */
+/** While a GIF or a reel of the end screen is made: { part, beats, seconds, pulses, … }, see walkOn(). part is
+ *  where it is in the loop, 0 to 1. All that moves has to be back where it was at the end of the loop, so what goes by the clock goes by part instead. */
 let loop = null;
 /** The angle of something that swings by the clock, so many radians a second. In a loop it is a whole number of turns. */
-const swingAt = (rate) => (loop ? TAU * Math.max(1, Math.round((rate * LOOP.beats) / STROLL / TAU)) * loop.part : clock * rate);
+const swingAt = (rate) => (loop ? TAU * Math.max(1, Math.round((rate * loop.seconds) / TAU)) * loop.part : clock * rate);
 /** How far the ground goes by in a loop, on the screen. */
-const loopWay = () => (LOOP.beats / 2) * cellWidth;
+const loopWay = () => (loop.beats / 2) * cellWidth;
 
 const pointer = { x: 0, y: 0, tx: 0, ty: 0, wind: 0, pull: 0, moved: -99, trail: 0 };
 
@@ -913,7 +915,7 @@ function advance(dt, music) {
   dance = { ...danced, on: ease(dance.on, danced.on, 12, dt) };
   warp = REDUCED.matches || song.paused ? ease(warp, 0, 3, dt) : ease(warp, along(WARP, time), 6, dt);
   if ((!song.paused && !waiting) || time === 0) {
-    const onward = dt * (song.paused ? STROLL : 1 / BEAT_SECONDS);
+    const onward = dt * (loop ? loop.beats / loop.seconds : song.paused ? STROLL : 1 / BEAT_SECONDS);
     walk += onward;
     if (!song.paused) {
       // After a pause it can be a beat or two off. It catches up without a lurch, or stands
@@ -1767,21 +1769,25 @@ function beatAt(t) {
   return low + (t - BEATS[low]) / (BEATS[high] - BEATS[low]);
 }
 
+/** How strong the beat is felt, 0 to 1, and more on the first one of a bar. */
+function pulseAt(beat) {
+  const part = beat - Math.floor(beat);
+  // Swells just before the beat and rings out after it, so nothing ever jumps.
+  const pulse = Math.exp(-part * 4) + smooth((part - 0.85) / 0.15) * (1 - Math.exp(-4 * part));
+  return pulse * (Math.round(beat) % 4 === 0 ? 1 : 0.72) * (REDUCED.matches ? 0.35 : 1);
+}
+
 /** What the frame needs to know about the music. Paused, the garden breathes on its own. */
 function listen() {
-  if (loop) return { beat: loop.part * LOOP.beats, pulse: 0, low: 0.25, mid: 0.3, high: 0.3 };
+  if (loop) return { beat: loop.part * loop.beats, pulse: loop.pulses * pulseAt(loop.part * loop.beats), low: 0.25, mid: 0.3, high: 0.3 };
   if (song.paused) {
     return { beat: clock * 0.8, pulse: 0, low: 0.25, mid: 0.3, high: 0.3 };
   }
   const beat = beatAt(time);
-  const part = beat - Math.floor(beat);
-  // Swells just before the beat and rings out after it, so nothing ever jumps.
-  const pulse = Math.exp(-part * 4) + smooth((part - 0.85) / 0.15) * (1 - Math.exp(-4 * part));
-  const weight = Math.round(beat) % 4 === 0 ? 1 : 0.72;
   const low = level(LOW, time);
   return {
     beat, low, mid: level(MID, time), high: level(HIGH, time),
-    pulse: pulse * weight * mix(0.45, 1, low) * (REDUCED.matches ? 0.35 : 1),
+    pulse: pulseAt(beat) * mix(0.45, 1, low),
   };
 }
 
@@ -2204,7 +2210,7 @@ function drawWay(music) {
     }
     // Pebbles in the earth show how fast the way goes by.
     for (let i = 0; i < 7 && depth < 1; i++) {
-      const every = LOOP.beats / 2;
+      const every = loop?.beats / 2;
       const own = loop ? ((cell % every) + every) % every : cell; // in a loop the same ones come again, also before cell 0
       screen.dot(cellX(cell + (i + chance(own, i)) / 7), ground + 10 + chance(own, i + 9) * 40, r, g, b, 0.35 * (1 - depth) * hills);
     }
@@ -3086,13 +3092,14 @@ function drawTrees(now, foot, music, deer) {
 }
 
 /**
- * The trees in a loop. After it each stands where the next one of its row was, so it has to look like that by then:
+ * The trees in a loop. After it each stands where another one of its row was, so it has to look like that by then:
  * how tall a tree is, and how far off its place in the row, goes by where it is on the screen.
  */
 function drawPassingTrees(foot, edge, music, branch) {
   for (const [row, near] of [0.45, 0.95].entries()) {
-    const apart = loopWay() * mix(0.2, 0.55, near);
-    for (let at = apart * (1 - loop.part) - edge - apart * chance(row, 91); at < width + edge; at += apart) {
+    // As far as in the GIF, so in a longer loop each goes on to the one after the next.
+    const apart = (LOOP.beats / 2) * cellWidth * mix(0.2, 0.55, near);
+    for (let at = apart * (1 - ((loop.part * loop.beats) / LOOP.beats) % 1) - edge - apart * chance(row, 91); at < width + edge; at += apart) {
       const wave = Math.sin((at / width) * 17 + row * 2.1) + Math.sin((at / width) * 29 + row);
       const x = at + wave * apart * 0.12;
       const tall = height * mix(0.16, 0.36, near) * (1 + 0.1 * Math.sin((at / width) * 23 + row * 1.3) + 0.06 * wave);
@@ -3485,7 +3492,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const elapsed = (now - lastFrame) / 1000;
   lastFrame = now;
-  if (loop) return; // the garden belongs to the GIF, see makeGif()
+  if (loop) return; // the garden belongs to the GIF or the reel, see walkOn()
   const dt = clamp(elapsed, 0.001, 0.05);
   clock += dt;
   if (!song.paused) {
@@ -3608,14 +3615,15 @@ function takePicture() {
   picture.toBlob((blob) => done(blob && new File([blob], sharedFile('png'), { type: 'image/png' })), 'image/png');
 }
 
-// ---------------------------------------------------------------- a GIF of the end screen
+// ---------------------------------------------------------------- the end screen as a GIF and as a reel
 
 let gifMaker = null; // gif.js, once it is needed
-let gifStage = null; // { canvas, screen, picture }: the GIF is not drawn on the page, which stands still meanwhile
+let reelMaker = null; // bloom-reel.js, the same
+let loopStage = null; // { canvas, screen }: the loop is not drawn on the page, which stands still meanwhile
 let leaveLoop = null; // gives the garden back to the page
-const GIF_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Close this and try again.';
+const LOOP_LOST = 'The browser has stopped drawing, as it can when you switch to another app. Close this and try again.';
 
-/** Keeps all that the frames of a GIF change in the garden. @returns {() => void} puts it back, so that the page goes on where it stood */
+/** Keeps all that the frames of a loop change in the garden. @returns {() => void} puts it back, so that the page goes on where it stood */
 function keepGarden() {
   const kept = {
     screen, width, height, blades, meadow, dust, stars, warpStars, flowers, friends, rockets, blossoms, lights, way, resized, size, ground, cellWidth, camera,
@@ -3636,11 +3644,11 @@ function keepGarden() {
   };
 }
 
-/** Lays the garden out for the GIF, on a canvas of its own, with everything gone that does not repeat. */
-function enterLoop() {
-  if (!gifStage) {
+/** Lays the garden out for a loop, on a canvas of its own, with everything gone that does not repeat. For its options see walkOn(). */
+function enterLoop({ size: asked, glow = false, reads = false, ...options }) {
+  if (!loopStage) {
     const canvas = document.createElement('canvas');
-    gifStage = { canvas, screen: createScreen(canvas), picture: document.createElement('canvas') };
+    loopStage = { canvas, screen: createScreen(canvas) };
   }
   const restore = keepGarden();
   const window = `${innerWidth} ${innerHeight}`;
@@ -3654,11 +3662,16 @@ function enterLoop() {
     resized = true;
     letThrough();
   };
-  screen = gifStage.screen;
-  ({ width, height } = GIF_SIZES[innerWidth > innerHeight ? 0 : 1]);
-  Object.assign(gifStage.picture, { width, height });
-  screen.resize(width, height, 1);
-  loop = { part: 0 };
+  screen = loopStage.screen;
+  ({ width, height } = asked);
+  const { density = 1 } = asked;
+  const picture = document.createElement('canvas');
+  Object.assign(picture, { width: width * density, height: height * density });
+  screen.setGlow(glow);
+  screen.resize(width, height, density);
+  loop = { part: 0, density, ctx: picture.getContext('2d', { alpha: false, willReadFrequently: reads }), ...options };
+  // The loop begins on a step.
+  walk = Math.round(walk / 2) * 2 - ((loop.settle + 1) * loop.beats) / loop.frames;
   [pace, run, running, swung, warp, rush] = [1, 0, 0, 0, 0, 0];
   plant();
   resized = true;
@@ -3680,7 +3693,7 @@ function enterLoop() {
   Object.assign(gaze, { depth: gaze.on ? 1 : 0, toYaw: gaze.yaw, toZoom: gaze.zoom });
 }
 
-/** Draws a frame of the loop. @returns {Uint8ClampedArray} its pixels */
+/** Draws a frame of the loop, with the words over it. */
 function drawLoop(part, words) {
   loop.part = part;
   // Nobody steers, turns or blows meanwhile.
@@ -3689,63 +3702,109 @@ function drawLoop(part, words) {
   blossoms = [];
   Object.assign(pointer, { x: width / 2, tx: width / 2, y: height / 3, ty: height / 3, wind: 0, pull: 0, moved: -Infinity });
   const music = listen();
-  const dt = LOOP.beats / STROLL / loopFrames();
+  const dt = loop.seconds / loop.frames;
   move(dt, music);
   draw(dt, music);
   // Then the frames would be empty. Next time it gets a new canvas. Without WebGL there is no such context.
-  if (gifStage.canvas.getContext('webgl2')?.isContextLost()) {
-    gifStage = null;
-    throw new Error(GIF_LOST);
+  if (loopStage.canvas.getContext('webgl2')?.isContextLost()) {
+    loopStage = null;
+    throw new Error(LOOP_LOST);
   }
-  const ctx = gifStage.picture.getContext('2d', { alpha: false, willReadFrequently: true });
-  ctx.drawImage(gifStage.canvas, 0, 0);
+  const { ctx, density } = loop;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(loopStage.canvas, 0, 0);
+  ctx.scale(density, density);
   drawWords(ctx, words, {
     x: width / 2, y: height * (edition === 'newyear' ? GIF_WORDS.words : GIF_WORDS.alone), px: Math.max(width, height) * GIF_WORDS.px, wide: width * GIF_WORDS.most, font: pageFont,
   });
-  return ctx.getImageData(0, 0, width, height).data;
 }
-const loopFrames = () => Math.round((LOOP.beats / STROLL) * (100 / LOOP.delay));
 
-/** Makes a GIF of the end screen, in which they walk on forever.
- *  @param {() => boolean} goesOn whether it is still wanted
- *  @param {(done: number) => void} show gets how far it is, 0 to 1
- *  @returns {Promise<File | null>} null if it is no longer wanted */
-async function makeGif(goesOn, show) {
+/**
+ * Lets them walk once round the loop, so that it can go on forever.
+ * @param {object} kind
+ * @param {{ width: number, height: number, density?: number }} kind.size
+ * @param {number} kind.beats how many steps they take, a multiple of 8, and kind.seconds: how long that is
+ * @param {number} kind.frames of the loop, and kind.settle: before it, until everything swings evenly
+ * @param {number} kind.pulses how much of the beat is seen, 0 to 1
+ * @param {boolean} [kind.glow] soft characters @param {boolean} [kind.reads] whether the pixels are read
+ * @param {() => boolean} goesOn whether it is still wanted
+ * @param {(done: number) => void} show gets how far it is, 0 to 1
+ * @param {(i: number, ctx: CanvasRenderingContext2D) => void | Promise<void>} take gets every frame; i: which one,
+ *   from 0, and below that those before the loop
+ * @returns {Promise<boolean>} false if it is no longer wanted
+ */
+async function walkOn(kind, goesOn, show, take) {
   const words = sharedWords();
-  const file = sharedFile('gif');
-  gifMaker ??= await import('./gif.js');
   // It must not come in while they walk already.
   if (!monster) await askMonster();
-  if (!goesOn()) return null;
+  if (!goesOn()) return false;
   leaveLoop?.(); // the one before, if it has not noticed yet
-  enterLoop();
+  enterLoop(kind);
   const own = loop; // closed and opened again, there is another one
-  const breath = () => new Promise((resolve) => { setTimeout(resolve); }); // for the page to show how far it is
-  const frames = loopFrames();
-  const colors = gifMaker.createColorCount();
-  let gif = null;
-  for (let i = -LOOP.settle; i < frames; i++) {
-    const pixels = drawLoop(((i + frames) % frames) / frames, words);
-    if (i >= 0) {
-      gif ??= gifMaker.createGif({ width, height, palette: colors.palette(), delay: LOOP.delay });
-      gif.add(pixels);
-    } else if (i % LOOP.count === 0) {
-      colors.count(pixels);
+  const { frames, settle } = kind;
+  for (let i = -settle; i < frames; i++) {
+    drawLoop(((i + frames) % frames) / frames, words);
+    await take(i, own.ctx);
+    show((i + settle + 1) / (frames + settle));
+    await new Promise((resolve) => { setTimeout(resolve); }); // for the page to show how far it is
+    if (loop !== own) return false;
+    if (!goesOn()) {
+      leaveLoop();
+      return false;
     }
-    show((i + LOOP.settle + 1) / (frames + LOOP.settle));
-    await breath();
-    if (loop !== own) return null;
   }
   leaveLoop();
-  return new File([gif.finish()], file, { type: 'image/gif' });
+  return true;
+}
+
+/** Makes a GIF of the end screen. For goesOn and show see walkOn(). @returns {Promise<File | null>} null if it is no longer wanted */
+async function makeGif(goesOn, show) {
+  const file = sharedFile('gif');
+  gifMaker ??= await import('./gif.js');
+  const colors = gifMaker.createColorCount();
+  let gif = null;
+  const seconds = LOOP.beats / STROLL;
+  const size = GIF_SIZES[innerWidth > innerHeight ? 0 : 1];
+  const kind = { size, beats: LOOP.beats, seconds, frames: Math.round((seconds * 100) / LOOP.delay), settle: Math.round((LOOP.settle * 100) / LOOP.delay), pulses: 0, reads: true };
+  const whole = await walkOn(kind, goesOn, show, (i, ctx) => {
+    if (i < 0 && i % LOOP.count) return;
+    const pixels = ctx.getImageData(0, 0, size.width, size.height).data;
+    if (i < 0) {
+      colors.count(pixels);
+    } else {
+      gif ??= gifMaker.createGif({ ...size, palette: colors.palette(), delay: LOOP.delay });
+      gif.add(pixels);
+    }
+  });
+  return whole ? new File([gif.finish()], file, { type: 'image/gif' }) : null;
+}
+
+/** Makes an upright video of it in which they walk to the loop the song starts with. As makeGif(). */
+async function makeReel(goesOn, show) {
+  const file = sharedFile('mp4').replace(/^migrate-elias2-1|^happy-new-year/, '$&-reel');
+  reelMaker ??= await import('./bloom-reel.js');
+  const reel = await reelMaker.createReel();
+  try {
+    const { REEL_SIZE: size, REEL_BEATS: beats, REEL_SECONDS: seconds, REEL_FRAMES: frames } = reelMaker;
+    const kind = { size, beats, seconds, frames, settle: Math.round((LOOP.settle / seconds) * frames), pulses: REEL_PULSE, glow: $('optionGlow').checked };
+    const whole = await walkOn(kind, goesOn, show, (i, ctx) => (i < 0 ? undefined : reel.add(ctx.canvas)));
+    return whole ? new File([await reel.finish()], file, { type: 'video/mp4' }) : null;
+  } finally {
+    reel.close();
+  }
 }
 
 // ---------------------------------------------------------------- sharing the end screen
 
-/** What can be shared, by the values of the choice in the dialog. file: for the GIF and the image, once it is made;
+/** The files that can be shared, and what an empty one of each is, to ask the browser about it. */
+const TYPES = { gif: 'image/gif', reel: 'video/mp4', image: 'image/png' };
+const NAMES = { gif: 'GIF', reel: 'reel' };
+const MAKERS = { gif: makeGif, reel: makeReel };
+/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; over: whether nothing is to be done for it any more;
  *  address: of that file for the preview, or the link itself; done: how much of it is made, 0 to 1; says: the line below the preview. */
 let goods = {};
 let shareRun = 0; // counts how often the dialog was opened: only the last one goes on
+let makeGoods = null; // makes what is not there yet
 
 const chosen = () => document.querySelector('#shareWhat input:checked').value;
 
@@ -3755,7 +3814,7 @@ function canSend(what) {
   if (what === 'video') return false; // it is not made yet
   try {
     // What is not made yet is asked about with an empty one.
-    const file = goods[what].file ?? new File([''], `image.${what === 'gif' ? 'gif' : 'png'}`, { type: what === 'gif' ? 'image/gif' : 'image/png' });
+    const file = goods[what].file ?? new File([''], `it.${TYPES[what]?.split('/')[1]}`, { type: TYPES[what] });
     return navigator.canShare(what === 'link' ? packed(what) : { files: [file] });
   } catch {
     return false;
@@ -3771,8 +3830,13 @@ function showGoods() {
   const cells = 28;
   $('shareProgress').hidden = what === 'link' || what === 'video' || Boolean(address) || done === null;
   $('shareProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
-  $('sharePicture').hidden = !file;
-  if (file && $('sharePicture').src !== address) $('sharePicture').src = address;
+  const moves = what === 'reel';
+  $('sharePicture').hidden = !file || moves;
+  if (file && !moves && $('sharePicture').src !== address) $('sharePicture').src = address;
+  $('shareReel').hidden = !file || !moves;
+  if (!file || !moves) $('shareReel').pause();
+  else if ($('shareReel').src !== address) $('shareReel').src = address;
+  else $('shareReel').play().catch(() => {}); // the browser may not want to; there are controls
   $('sharePicture').alt = words ?? '';
   $('shareAddress').hidden = what !== 'link';
   $('shareAddress').textContent = goods.link.address;
@@ -3786,7 +3850,7 @@ function showGoods() {
 }
 
 /** Opens the dialog and makes what can be shared: the image at once, then the GIF, also while something else is chosen.
- *  Closing the dialog stops it. */
+ *  The reel takes longer, so it is made once it is chosen, and before the GIF. Closing the dialog stops it. */
 async function openShare() {
   const run = ++shareRun;
   const goesOn = () => $('shareDialog').open && run === shareRun;
@@ -3796,11 +3860,13 @@ async function openShare() {
   link.hash = '';
   const own = {
     gif: { says: 'Making the GIF…' },
+    reel: { says: 'Making the reel…' },
     image: { says: 'Making the image…' },
     video: { says: 'It is saved as a file.' },
     link: { address: link.href, says: 'It opens this edition, without your name.' },
   };
   goods = own;
+  makeGoods = null; // first the image
   document.querySelector('#shareWhat [value="gif"]').checked = true;
   showGoods();
   $('shareDialog').showModal();
@@ -3815,18 +3881,39 @@ async function openShare() {
   const image = await new Promise((resolve) => { card.wanted = resolve; });
   if (!goesOn()) return;
   offer('image', image, image ? `${megabytes(image)}.` : 'The image could not be made. Close this and try again.', words);
-  try {
-    const gif = await makeGif(goesOn, (done) => {
-      own.gif.done = done;
-      if (goesOn() && chosen() === 'gif') showGoods();
-    });
-    if (gif && goesOn()) offer('gif', gif, `${megabytes(gif)}.`, `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`);
-  } catch (error) {
-    console.warn(error);
-    if (run !== shareRun) return;
-    leaveLoop?.();
-    offer('gif', null, error.message === GIF_LOST ? GIF_LOST : 'The GIF could not be made. Check the connection, close this and try again.');
-  }
+  const alt = `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`;
+  /** What is to be made now. */
+  const next = () => (!goesOn() ? null : own.reel.asked && !own.reel.over ? 'reel' : !own.gif.over ? 'gif' : null);
+  let making = false;
+  makeGoods = async () => {
+    if (chosen() === 'reel') own.reel.asked = true;
+    if (making) return; // it looks for what is next by itself
+    making = true;
+    for (let what = next(); what; what = next()) {
+      try {
+        const file = await MAKERS[what](() => next() === what, (done) => {
+          own[what].done = done;
+          if (goesOn() && chosen() === what) showGoods();
+        });
+        if (file && goesOn()) {
+          own[what].over = true;
+          offer(what, file, `${megabytes(file)}.${what === 'reel' ? ' Its end runs into its start.' : ''}`, alt);
+        } else {
+          own[what].done = 0; // something else came first
+        }
+      } catch (error) {
+        console.warn(error);
+        if (run !== shareRun) return;
+        leaveLoop?.();
+        own[what].over = true;
+        offer(what, null, error.message === LOOP_LOST ? LOOP_LOST
+          : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make the reel. Try Chrome, Edge or Safari.'
+            : `The ${NAMES[what]} could not be made. Check the connection, close this and try again.`);
+      }
+    }
+    making = false;
+  };
+  makeGoods();
 }
 
 /** Says below the preview how it went. */
@@ -3836,8 +3923,11 @@ function sayShared(what, says) {
 }
 
 $('share').addEventListener('click', openShare);
-$('shareWhat').addEventListener('change', showGoods);
-$('shareDialog').addEventListener('close', () => leaveLoop?.());
+$('shareWhat').addEventListener('change', () => { showGoods(); makeGoods?.(); });
+$('shareDialog').addEventListener('close', () => {
+  leaveLoop?.();
+  $('shareReel').pause();
+});
 $('shareSend').addEventListener('click', async () => {
   const what = chosen();
   try {

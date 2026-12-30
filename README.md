@@ -671,15 +671,19 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
 - **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has only three small links: “play again”,
   “share”, and “return to start”, where the options and “about” are.
-- **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, an image, a video or a link to this edition, then how, with
+- **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, an endless reel, an image, a video or a link to this edition, then how, with
   a preview in between. “Send to an app” opens the share menu of the device, where the browser has one; an image and the link can be copied, and
-  the GIF and the image downloaded. For a video it leads to the dialog for recording one, see “Save as video”. The image is as large as the window (PNG).
+  the GIF, the reel and the image downloaded. For a video it leads to the dialog for recording one, see “Save as video”. The image is as large as the window (PNG).
 - **Animated GIF:** in it the daisy, the deer and the Flaky Test Monster walk on
   forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds; an image or
   the link can be shared meanwhile. It is 960 × 540, or
   540 × 960 in an upright window, about 2 to 3 MB, always with hard characters, and keeps the view as you have turned it. The words
   are those of the edition; in the New Year's Edition the year is in the sky, and the wish has the name of the player. It is made in the browser and
   sent nowhere unless you share it.
+- **Endless reel:** the same scene as an upright video (1080 × 1920, MP4, about 12 MB) with sound, for apps that repeat videos. They walk on the beat
+  to the loop the song starts with, four bars or 7.9 seconds, and the end of picture and sound runs into the start. Some players
+  still stop for a moment before they repeat a video. It is made once it is chosen, faster or slower than it plays, and needs a browser that encodes H.264 frame by frame
+  (WebCodecs), such as Chrome, Edge or Safari; others say so. It glows if the garden does.
 - **Looking around:** after the song the end scene can be turned all the way round the daisy: with
   the left and right arrow keys, or by dragging with a finger or the mouse. Pinching, the mouse
   wheel or the up and down arrow keys (or `+` and `-`) zoom. The supernova or the Christmas tree

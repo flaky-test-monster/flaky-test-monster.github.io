@@ -138,6 +138,7 @@
     <fieldset id="shareWhat">
       <legend>What</legend>
       <label><input type="radio" name="what" value="gif" autocomplete="off" checked> <span>Animated GIF <small>they walk on forever</small></span></label>
+      <label><input type="radio" name="what" value="reel" autocomplete="off"> <span>Endless reel <small>upright, with sound</small></span></label>
       <label><input type="radio" name="what" value="image" autocomplete="off"> <span>Image <small>as large as your window</small></span></label>
       <label><input type="radio" name="what" value="video" autocomplete="off"> <span>Video <small>with the song, to record</small></span></label>
       <label><input type="radio" name="what" value="link" autocomplete="off"> <span>Link <small>to play it</small></span></label>
@@ -145,6 +146,7 @@
     <div id="sharePreview">
       <p id="shareProgress" aria-hidden="true"></p>
       <img id="sharePicture" alt="" hidden>
+      <video id="shareReel" aria-label="The reel" loop muted autoplay playsinline controls hidden></video>
       <p id="shareAddress" hidden></p>
       <p id="shareFilm" hidden>The song plays again while the garden is recorded. Watch, or play it yourself.</p>
     </div>

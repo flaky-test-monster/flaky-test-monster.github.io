@@ -39,7 +39,7 @@ const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 const VISITED_CACHE = `${CACHE_PREFIX}visited`;
 /** Never answered here: the API, and PR previews, which are sites of their own below this one. */
 const SKIPPED_PATHS = ['api/', 'pr-preview/'].map((path) => SCOPE.pathname + path);
-const SKIPPED_FILES = /\.(mp3|mp4)$/;
+const SKIPPED_FILES = /\.(mp3|mp4|aac)$/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
