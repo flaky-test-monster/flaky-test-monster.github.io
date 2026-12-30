@@ -106,7 +106,7 @@ public/
     bloom-opening.js    the opening as in a trailer, on the page and in the video
     bloom-export.js     records the garden, as it is played, as MP4/WebM
     gif.js              animated GIF encoder (no DOM), for the garden's end screen; the loop itself is walkOn() in bloom.js
-    bloom-reel.js       the same loop as an upright video with sound, encoded frame by frame with WebCodecs
+    bloom-reel.js       the same loop as a video with sound, encoded frame by frame with WebCodecs
     mp4.js              MP4 writer for it (no DOM)
     bloom-score.js      beats, sung notes, chords and loudness of elias2-1.mp3, measured once; a new mix needs a new one
     relief.js           mask + depth → watertight relief STL; runs in browser and Node (no DOM)

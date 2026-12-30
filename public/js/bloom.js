@@ -437,11 +437,11 @@ const DEFAULT_PLAYER = 'human';
 const NAME_MOST = 15;
 /** Beats per second of the stroll before the song has started. */
 const STROLL = 1.1;
-/** The GIF of the end screen, see also bloom-reel.js for the reel. beats: how many steps the little flower takes until it starts again, a multiple of 8,
+/** The GIF of the end screen, see also bloom-reel.js for the endless video. beats: how many steps the little flower takes until it starts again, a multiple of 8,
  *  so that all legs and the sway are back in place; delay: of a frame (hundredths of a second); settle: seconds
  *  before the first one, until everything swings evenly; and every how many of those frames the colors are counted. */
 const LOOP = { beats: 8, delay: 8, settle: 3.2, count: 5 };
-/** How much of the beat is seen in the reel: the loop is quieter than the song. */
+/** How much of the beat is seen in the endless video: the loop is quieter than the song. */
 const REEL_PULSE = 0.6;
 /** Its size (px), wide and upright, and where the year and the words are, as parts of its height: above the daisy at its full size. */
 const GIF_SIZES = [{ width: 960, height: 540 }, { width: 540, height: 960 }];
@@ -467,7 +467,7 @@ const song = (() => {
   return video;
 })();
 const stage = $('stage');
-let screen = createScreen(stage); // while a GIF or a reel is made, another one: see walkOn()
+let screen = createScreen(stage); // while a GIF or an endless video is made, another one: see walkOn()
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -576,7 +576,7 @@ const taken = new Map(); // coins and pollen that have their color, by cell and 
 const squashed = new Map(); // obstacles it landed on, and when
 const game = { score: 0, food: 0, streak: 0, best: 0, filled: 0 }; // filled: how many flowers
 let hueDrift = Math.random();
-/** While a GIF or a reel of the end screen is made: { part, beats, seconds, pulses, … }, see walkOn(). part is
+/** While a GIF or an endless video of the end screen is made: { part, beats, seconds, pulses, … }, see walkOn(). part is
  *  where it is in the loop, 0 to 1. All that moves has to be back where it was at the end of the loop, so what goes by the clock goes by part instead. */
 let loop = null;
 /** The angle of something that swings by the clock, so many radians a second. In a loop it is a whole number of turns. */
@@ -3492,7 +3492,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const elapsed = (now - lastFrame) / 1000;
   lastFrame = now;
-  if (loop) return; // the garden belongs to the GIF or the reel, see walkOn()
+  if (loop) return; // the garden belongs to the GIF or the video, see walkOn()
   const dt = clamp(elapsed, 0.001, 0.05);
   clock += dt;
   if (!song.paused) {
@@ -3615,7 +3615,7 @@ function takePicture() {
   picture.toBlob((blob) => done(blob && new File([blob], sharedFile('png'), { type: 'image/png' })), 'image/png');
 }
 
-// ---------------------------------------------------------------- the end screen as a GIF and as a reel
+// ---------------------------------------------------------------- the end screen as a GIF and as an endless video
 
 let gifMaker = null; // gif.js, once it is needed
 let reelMaker = null; // bloom-reel.js, the same
@@ -3780,13 +3780,14 @@ async function makeGif(goesOn, show) {
 }
 
 /** Makes an upright video of it in which they walk to the loop the song starts with. As makeGif(). */
-async function makeReel(goesOn, show) {
-  const file = sharedFile('mp4').replace(/^migrate-elias2-1|^happy-new-year/, '$&-reel');
+async function makeReel(goesOn, show, format) {
+  const file = sharedFile('mp4').replace(/\.mp4$/, `-endless-${format}$&`);
   reelMaker ??= await import('./bloom-reel.js');
-  const reel = await reelMaker.createReel();
+  const reel = await reelMaker.createReel(format);
   try {
-    const { REEL_SIZE: size, REEL_BEATS: beats, REEL_SECONDS: seconds, REEL_FRAMES: frames } = reelMaker;
-    const kind = { size, beats, seconds, frames, settle: Math.round((LOOP.settle / seconds) * frames), pulses: REEL_PULSE, glow: $('optionGlow').checked };
+    const { FORMATS } = exporter; // it is there: the format was chosen in its dialog
+    const { REEL_BEATS: beats, REEL_SECONDS: seconds, REEL_FRAMES: frames } = reelMaker;
+    const kind = { size: FORMATS[format], beats, seconds, frames, settle: Math.round((LOOP.settle / seconds) * frames), pulses: REEL_PULSE, glow: $('optionGlow').checked };
     const whole = await walkOn(kind, goesOn, show, (i, ctx) => (i < 0 ? undefined : reel.add(ctx.canvas)));
     return whole ? new File([await reel.finish()], file, { type: 'video/mp4' }) : null;
   } finally {
@@ -3797,10 +3798,11 @@ async function makeReel(goesOn, show) {
 // ---------------------------------------------------------------- sharing the end screen
 
 /** The files that can be shared, and what an empty one of each is, to ask the browser about it. */
-const TYPES = { gif: 'image/gif', reel: 'video/mp4', image: 'image/png' };
-const NAMES = { gif: 'GIF', reel: 'reel' };
-const MAKERS = { gif: makeGif, reel: makeReel };
-/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; over: whether nothing is to be done for it any more;
+const TYPES = { gif: 'image/gif', video: 'video/mp4', image: 'image/png' };
+const NAMES = { gif: 'GIF', video: 'video' };
+const MAKERS = { gif: makeGif, video: makeReel };
+/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; order: { format } of the endless video, once it was asked for;
+ *  over: whether nothing is to be done for it any more;
  *  address: of that file for the preview, or the link itself; done: how much of it is made, 0 to 1; says: the line below the preview. */
 let goods = {};
 let shareRun = 0; // counts how often the dialog was opened: only the last one goes on
@@ -3811,7 +3813,7 @@ const chosen = () => document.querySelector('#shareWhat input:checked').value;
 /** What the browser hands to other apps; not all can take files, and none without https. */
 const packed = (what) => (what === 'link' ? { title: document.title, url: goods.link.address } : { files: [goods[what].file] });
 function canSend(what) {
-  if (what === 'video') return false; // it is not made yet
+  if (what === 'video' && !goods.video.order) return false;
   try {
     // What is not made yet is asked about with an empty one.
     const file = goods[what].file ?? new File([''], `it.${TYPES[what]?.split('/')[1]}`, { type: TYPES[what] });
@@ -3827,29 +3829,32 @@ const canCopy = (what) => Boolean(what === 'link' ? navigator.clipboard?.writeTe
 function showGoods() {
   const what = chosen();
   const { file, address, done = 0, says, words } = goods[what];
+  const asks = what === 'video' && !goods.video.order; // which one it is to be
   const cells = 28;
-  $('shareProgress').hidden = what === 'link' || what === 'video' || Boolean(address) || done === null;
+  $('shareProgress').hidden = what === 'link' || asks || Boolean(address) || done === null;
   $('shareProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
-  const moves = what === 'reel';
+  const moves = what === 'video';
   $('sharePicture').hidden = !file || moves;
   if (file && !moves && $('sharePicture').src !== address) $('sharePicture').src = address;
-  $('shareReel').hidden = !file || !moves;
-  if (!file || !moves) $('shareReel').pause();
-  else if ($('shareReel').src !== address) $('shareReel').src = address;
+  $('shareVideo').hidden = !file || !moves;
+  if (!file || !moves) $('shareVideo').pause();
+  else if ($('shareVideo').src !== address) $('shareVideo').src = address;
   $('sharePicture').alt = words ?? '';
   $('shareAddress').hidden = what !== 'link';
   $('shareAddress').textContent = goods.link.address;
-  $('shareFilm').hidden = $('shareRecord').hidden = what !== 'video';
+  $('shareFilm').hidden = !asks;
+  $('shareRecord').hidden = what !== 'video';
+  $('shareRecord').textContent = asks ? 'choose format and part' : 'choose another';
   // Only a new line is read out.
   if ($('shareStatus').textContent !== says) $('shareStatus').textContent = says;
   $('shareSend').hidden = !canSend(what);
   $('shareCopy').hidden = !canCopy(what);
-  $('shareLoad').hidden = what === 'link' || what === 'video';
+  $('shareLoad').hidden = what === 'link' || asks;
   for (const how of ['shareSend', 'shareCopy', 'shareLoad']) $(how).disabled = !address;
 }
 
 /** Opens the dialog and makes what can be shared: the image at once, then the GIF, also while something else is chosen.
- *  The reel takes longer, so it is made once it is chosen, and before the GIF. Closing the dialog stops it. */
+ *  An endless video is made once its format is chosen, and before the GIF. Closing the dialog stops it. */
 async function openShare() {
   const run = ++shareRun;
   const goesOn = () => $('shareDialog').open && run === shareRun;
@@ -3859,9 +3864,8 @@ async function openShare() {
   link.hash = '';
   const own = {
     gif: { says: 'Making the GIF…' },
-    reel: { says: 'Making the reel…' },
     image: { says: 'Making the image…' },
-    video: { says: 'It is saved as a file.' },
+    video: { says: '' },
     link: { address: link.href, says: 'It opens this edition, without your name.' },
   };
   goods = own;
@@ -3882,21 +3886,21 @@ async function openShare() {
   offer('image', image, image ? `${megabytes(image)}.` : 'The image could not be made. Close this and try again.', words);
   const alt = `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`;
   /** What is to be made now. */
-  const next = () => (!goesOn() ? null : own.reel.asked && !own.reel.over ? 'reel' : !own.gif.over ? 'gif' : null);
+  const next = () => (!goesOn() ? null : own.video.order && !own.video.over ? 'video' : !own.gif.over ? 'gif' : null);
   let making = false;
   makeGoods = async () => {
-    if (chosen() === 'reel') own.reel.asked = true;
     if (making) return; // it looks for what is next by itself
     making = true;
     for (let what = next(); what; what = next()) {
+      const { order } = own[what]; // another one may be asked for meanwhile
       try {
-        const file = await MAKERS[what](() => next() === what, (done) => {
+        const file = await MAKERS[what](() => next() === what && own[what].order === order, (done) => {
           own[what].done = done;
           if (goesOn() && chosen() === what) showGoods();
-        });
+        }, order?.format);
         if (file && goesOn()) {
           own[what].over = true;
-          offer(what, file, `${megabytes(file)}.${what === 'reel' ? ' Its end runs into its start.' : ''}`, alt);
+          offer(what, file, `${megabytes(file)}.${what === 'video' ? ' Its end runs into its start.' : ''}`, alt);
         } else {
           own[what].done = 0; // something else came first
         }
@@ -3906,13 +3910,22 @@ async function openShare() {
         leaveLoop?.();
         own[what].over = true;
         offer(what, null, error.message === LOOP_LOST ? LOOP_LOST
-          : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make the reel. Try Chrome, Edge or Safari.'
+          : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make an endless video. Choose a part of the song, or try Chrome, Edge or Safari.'
             : `The ${NAMES[what]} could not be made. Check the connection, close this and try again.`);
       }
     }
     making = false;
   };
   makeGoods();
+}
+
+/** Has the endless video made in a format, and shows in the dialog for sharing how far it is. */
+function orderVideo(format) {
+  const { address } = goods.video;
+  if (address) URL.revokeObjectURL(address);
+  Object.assign(goods.video, { order: { format }, file: null, address: null, over: false, done: 0, says: 'Making the video…' });
+  showGoods();
+  makeGoods?.();
 }
 
 /** Says below the preview how it went. */
@@ -3925,12 +3938,12 @@ $('share').addEventListener('click', openShare);
 $('shareWhat').addEventListener('change', () => {
   showGoods();
   // Only now, so that it stays paused when somebody has paused it. The browser may not want to; there are controls.
-  if (!$('shareReel').hidden) $('shareReel').play().catch(() => {});
+  if (!$('shareVideo').hidden) $('shareVideo').play().catch(() => {});
   makeGoods?.();
 });
 $('shareDialog').addEventListener('close', () => {
   leaveLoop?.();
-  $('shareReel').pause();
+  $('shareVideo').pause();
 });
 $('shareSend').addEventListener('click', async () => {
   const what = chosen();
@@ -3953,9 +3966,7 @@ $('shareCopy').addEventListener('click', async () => {
   }
 });
 $('shareRecord').addEventListener('click', () => {
-  $('shareDialog').close();
-  leaveLoop?.(); // the close event comes later, and the garden is needed now
-  openVideo();
+  openVideo(null, true);
 });
 $('shareLoad').addEventListener('click', () => {
   const what = chosen();
@@ -4680,6 +4691,8 @@ stage.addEventListener('touchend', (event) => {
 
 /** The parts of the song to choose from, as [name, from, to] (seconds; none: to its end). */
 const PARTS = [['the whole song', 0], ['turn to 3D and warp', 106, 213.5], ['the warp', 147, 213.5], ['the finale', 180, 213.5], ['the last minute', 181.5]];
+/** The choice next to these, on the end screen: that one goes on forever, see bloom-reel.js. */
+const ENDLESS = 'endless';
 /** The song starts this much earlier (seconds), so that the garden is as it should be. */
 const LEAD = 3;
 
@@ -4701,6 +4714,14 @@ function videoRange() {
 }
 
 function showVideoHint() {
+  const endless = $('videoPart').value === ENDLESS;
+  $('videoRange').hidden = $('videoPicture').hidden = endless;
+  $('videoStart').textContent = endless ? 'make' : 'record';
+  if (endless) {
+    $('videoStart').disabled = false;
+    $('videoHint').textContent = 'They walk on forever to the loop the song starts with: 7.9 seconds, whose end runs into its start.';
+    return;
+  }
   const range = videoRange();
   const type = exporter.videoType();
   for (const id of ['videoFrom', 'videoTo']) $(id).setAttribute('aria-invalid', !range);
@@ -4721,20 +4742,34 @@ function showPart() {
   showVideoHint();
 }
 
-/** @param {number | null} from where the video is to start, if that was asked for (seconds) */
-async function openVideo(from = null) {
+/** @param {number | null} from where the video is to start, if that was asked for (seconds)
+ *  @param {boolean} shares whether it is opened over the dialog for sharing, where there is an endless one, too */
+async function openVideo(from = null, shares = false) {
   song.pause();
   try {
     exporter ??= await import('./bloom-export.js');
   } catch {
-    say('The video export could not be loaded. Check the connection and try again.');
+    const lost = 'The video export could not be loaded. Check the connection and try again.';
+    if (shares) {
+      sayShared('video', lost);
+      return;
+    }
+    say(lost);
     // The message is on the start screen; play goes on from the same place.
     document.body.classList.remove('playing');
     return;
   }
   if (!$('videoPart').length) {
     $('videoPart').append(...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own'));
-    $('videoForm').elements.format.value = innerWidth > innerHeight ? 'landscape' : 'reel';
+    $('videoForm').elements.format.value = innerWidth > innerHeight && !shares ? 'landscape' : 'reel';
+  }
+  const endless = $('videoPart').querySelector(`[value="${ENDLESS}"]`);
+  if (shares && !endless) {
+    $('videoPart').prepend(new Option('endless, this screen', ENDLESS));
+    $('videoPart').value = ENDLESS;
+  } else if (!shares) {
+    endless?.remove();
+    if (!$('videoPart').value) $('videoPart').value = '0';
   }
   $('videoStatus').textContent = '';
   if (from !== null) {
@@ -4845,7 +4880,19 @@ for (const id of ['videoFrom', 'videoTo']) {
   $(id).addEventListener('input', () => { $('videoPart').value = 'own'; showVideoHint(); });
 }
 $('videoClose').addEventListener('click', () => $('videoDialog').close());
-$('videoForm').addEventListener('submit', (event) => { event.preventDefault(); startFilm(); });
+$('videoForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if ($('videoPart').value === ENDLESS) {
+    $('videoDialog').close();
+    orderVideo($('videoForm').elements.format.value);
+    return;
+  }
+  if ($('shareDialog').open) {
+    $('shareDialog').close();
+    leaveLoop?.(); // the close event comes later, and the garden is needed now
+  }
+  startFilm();
+});
 $('recStop').addEventListener('click', () => finishFilm());
 // Hidden pages are not drawn, so the video waits until the tab is back.
 document.addEventListener('visibilitychange', () => {

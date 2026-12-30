@@ -175,6 +175,7 @@ grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "gif.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-reel.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "mp4.js?v=$VERSION" _site/public/js/bloom-reel.js
+grep -q "bloom-export.js?v=$VERSION" _site/public/js/bloom-reel.js
 test -s _site/public/media/songs/elias2-loop.aac
 grep -q "bloom-shell.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js

@@ -1,27 +1,26 @@
 /**
- * Makes the endless reel of the ASCII garden: an upright video with the loop the song starts with, whose end
- * runs into its start: picture and sound. MediaRecorder starts and stops a bit early or late, so every frame goes to
+ * Makes the endless video of the ASCII garden, with the loop the song starts with. Its end runs into its
+ * start: picture and sound. MediaRecorder starts and stops a bit early or late, so every frame goes to
  * a VideoEncoder instead, and the sound, encoded once, is added as it is.
- * bloom.js loads this module when a reel is asked for.
+ * bloom.js loads this module when one is asked for.
  */
 
+import { FORMATS } from './bloom-export.js';
 import { readAac, writeMp4 } from './mp4.js';
 
 /** The first four bars of the song on their own, see media/songs/README.md: 370 packets and one before them. */
 const SOUND = new URL('../media/songs/elias2-loop.aac', import.meta.url);
 const RATE = 48_000;
 const LENGTH = 370 * 1024;
-/** How long the reel is (seconds), and how many beats that are. */
+/** How long the video is (seconds), and how many beats that are. */
 export const REEL_SECONDS = LENGTH / RATE;
 export const REEL_BEATS = 16;
 /** As close to 30 a second as whole frames allow. */
 export const REEL_FRAMES = Math.round(REEL_SECONDS * 30);
 /** How long a frame is seen, in microseconds. */
 const FRAME_US = (REEL_SECONDS * 1e6) / REEL_FRAMES;
-/** The size the garden is laid out for, and how many pixels of the video each of its pixels gets: 1080 × 1920. */
-export const REEL_SIZE = { width: 540, height: 960, density: 2 };
-/** Bits per second of the picture: hundreds of small edges change in every frame. */
-const BITRATE = 12_000_000;
+/** The most bits per second of the picture. This scene is calmer than the song. */
+const MOST_BITS = 12_000_000;
 /** H.264, level 4: High, Main and Baseline. All apps take these. */
 const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028'];
 /** So many frames may wait for the encoder. */
@@ -31,15 +30,17 @@ const MOST_WAITING = 4;
 export class NoEncoder extends Error {}
 
 /**
+ * @param {keyof FORMATS} format
  * @returns {Promise<{ add: (canvas: HTMLCanvasElement) => Promise<void>, finish: () => Promise<Blob>, close: () => void }>}
  *   add: takes the next frame; close: stops it, at any time
  */
-export async function createReel() {
-  const width = REEL_SIZE.width * REEL_SIZE.density;
-  const height = REEL_SIZE.height * REEL_SIZE.density;
+export async function createReel(format) {
+  const { density, bitrate } = FORMATS[format];
+  const width = FORMATS[format].width * density;
+  const height = FORMATS[format].height * density;
   let config = null;
   for (const codec of globalThis.VideoEncoder ? CODECS : []) {
-    const wanted = { codec, width, height, bitrate: BITRATE, framerate: 30, avc: { format: 'avc' } };
+    const wanted = { codec, width, height, bitrate: Math.min(bitrate, MOST_BITS), framerate: 30, avc: { format: 'avc' } };
     const { supported } = await VideoEncoder.isConfigSupported(wanted).catch(() => ({}));
     if (supported) {
       config = wanted;

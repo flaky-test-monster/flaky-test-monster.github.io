@@ -138,17 +138,16 @@
     <fieldset id="shareWhat">
       <legend>What</legend>
       <label><input type="radio" name="what" value="gif" autocomplete="off" checked> <span>Animated GIF <small>they walk on forever</small></span></label>
-      <label><input type="radio" name="what" value="reel" autocomplete="off"> <span>Endless reel <small>upright, with sound</small></span></label>
+      <label><input type="radio" name="what" value="video" autocomplete="off"> <span>Video <small>with sound, four formats</small></span></label>
       <label><input type="radio" name="what" value="image" autocomplete="off"> <span>Image <small>as large as your window</small></span></label>
-      <label><input type="radio" name="what" value="video" autocomplete="off"> <span>Video <small>with the song, to record</small></span></label>
       <label><input type="radio" name="what" value="link" autocomplete="off"> <span>Link <small>to play it</small></span></label>
     </fieldset>
     <div id="sharePreview">
       <p id="shareProgress" aria-hidden="true"></p>
       <img id="sharePicture" alt="" hidden>
-      <video id="shareReel" aria-label="The reel" loop muted autoplay playsinline controls hidden></video>
+      <video id="shareVideo" aria-label="The video" loop muted autoplay playsinline controls hidden></video>
       <p id="shareAddress" hidden></p>
-      <p id="shareFilm" hidden>The song plays again while the garden is recorded. Watch, or play it yourself.</p>
+      <p id="shareFilm" hidden>An endless one of this screen, the whole song or a part of it, in four formats.</p>
     </div>
     <p id="shareStatus" role="status"></p>
     <fieldset id="shareHow">
@@ -172,14 +171,14 @@
         <label><input type="radio" name="format" value="square"> <span>Square 1:1 <small>1080 × 1080, anywhere</small></span></label>
       </fieldset>
       <fieldset>
-        <legend>Part of the song</legend>
+        <legend>What it shows</legend>
         <label>Part <select id="videoPart"></select></label>
-        <p class="range">
+        <p id="videoRange" class="range">
           <label>From <input id="videoFrom" type="text" aria-describedby="videoHint" inputmode="numeric" size="5" autocomplete="off"></label>
           <label>to <input id="videoTo" type="text" aria-describedby="videoHint" inputmode="numeric" size="5" autocomplete="off"></label>
         </p>
       </fieldset>
-      <fieldset>
+      <fieldset id="videoPicture">
         <legend>In the picture</legend>
         <label><input type="checkbox" name="title" checked> <span>The opening, and the wish at the end of an edition</span></label>
         <label><input type="checkbox" name="score" checked> <span>The score</span></label>
