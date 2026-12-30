@@ -3836,7 +3836,6 @@ function showGoods() {
   $('shareReel').hidden = !file || !moves;
   if (!file || !moves) $('shareReel').pause();
   else if ($('shareReel').src !== address) $('shareReel').src = address;
-  else $('shareReel').play().catch(() => {}); // the browser may not want to; there are controls
   $('sharePicture').alt = words ?? '';
   $('shareAddress').hidden = what !== 'link';
   $('shareAddress').textContent = goods.link.address;
@@ -3923,7 +3922,12 @@ function sayShared(what, says) {
 }
 
 $('share').addEventListener('click', openShare);
-$('shareWhat').addEventListener('change', () => { showGoods(); makeGoods?.(); });
+$('shareWhat').addEventListener('change', () => {
+  showGoods();
+  // Only now, so that it stays paused when somebody has paused it. The browser may not want to; there are controls.
+  if (!$('shareReel').hidden) $('shareReel').play().catch(() => {});
+  makeGoods?.();
+});
 $('shareDialog').addEventListener('close', () => {
   leaveLoop?.();
   $('shareReel').pause();
