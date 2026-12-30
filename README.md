@@ -581,7 +581,7 @@ The song (`elias2-1.mp3`) starts with a loop of the first four bars of the origi
 loop fades out slowly below it until 0:51; its bass is gone at 0:20, when the new one sets in.
 The start screen has only the title, below it the command with the name of the player (`--for=human`), play, “options” and “about”; the command line at the top and the bar at the bottom come with the song. “About” (or `info`
 on the command line) tells that story and how to play. “Options” (or `options` on the command line) has the edition,
-the glow, full screen, the sound and its volume, saving as a video, and the way back to the music page.
+the glow, full screen, the sound and its volume, and the way back to the music page.
 The player is called `human` until another name is typed, right into that command, at the blinking cursor over the dotted green line, or with `--for=` on the command line, up to 15 characters. The name shows in the prompt at the top, and only the browser remembers it.
 When the page opens and while the name is typed, its letters come walking from the other direction in the hearts of flowers that are transparent like ghosts and as small as the daisy, each of its own shape and slant, and fade out as they jump over the daisy.
 With a keyboard the name has the keys when the page loads: type it, and Return plays.
@@ -671,9 +671,9 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
 - **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has only three small links: “play again”,
   “share”, and “return to start”, where the options and “about” are.
-- **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, an image or a link to this edition, then how, with
+- **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, an image, a video or a link to this edition, then how, with
   a preview in between. “Send to an app” opens the share menu of the device, where the browser has one; an image and the link can be copied, and
-  the GIF and the image downloaded. The image is as large as the window (PNG).
+  the GIF and the image downloaded. For a video it leads to the dialog for recording one, see “Save as video”. The image is as large as the window (PNG).
 - **Animated GIF:** in it the daisy, the deer and the Flaky Test Monster walk on
   forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds; an image or
   the link can be shared meanwhile. It is 960 × 540, or
@@ -715,13 +715,13 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   after the song, where that zooms, and while the name has the keys), and the list of flags opens. Type flags or tap them in the list, and press Return:
   `migrate elias2*.mp3 --christmas --glow --from 2:31`. `--standard`, `--supernova`, `--christmas`
   and `--newyear` are the editions, `--for=` the name of the player (with spaces, if it has some, and in quotes if a word of it starts with a hyphen), `--glow` and `--mute` the switches, `--volume` how loud it is (0 to 100), `--from` a time in the song,
-  `--full` full screen and `--video` opens the video dialog. All but `--from` and the name are in the options too;
+  `--full` full screen and `--video` opens the video dialog. All but `--from`, `--video` and the name are in the options too;
   the `m` key mutes too. The line always shows what is on, also when it was chosen elsewhere; a switch that is
   taken out goes off, without the flag of an edition it is the New Year's Edition, which the line does not name, and the last one typed counts. Without `--from`, a song that plays
   goes on. `play` does the same as `migrate`; `pause`, `options`, `info` and `help` work too, and `cd ..` leads where the name in the prompt does. Tab
   completes, up and down go through earlier lines, Escape leaves. On the start screen, Return alone
   plays.
-- **Save as video:** “save video” in the options, or `--video` on the command line, opens a dialog that records the garden with the song and the
+- **Save as video:** “Video” in the share dialog of the end screen, or `--video` on the command line at any time, opens a dialog that records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
   1080 × 1080, the whole song or a part of it, with or without the opening (and the
   wish at the end of an edition) and the score. A

@@ -368,7 +368,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 .panel .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; }
 #shareDialog legend { color: var(--ink); font-weight: 700; }
 /* As high for all that can be shared, so that nothing moves when another is chosen. */
-#sharePreview { display: grid; place-items: center; height: clamp(110px, 100dvh - 400px, 300px); margin-bottom: 8px; border: 1px solid var(--quiet); }
+#sharePreview { display: grid; place-items: center; height: clamp(110px, 100dvh - 432px, 300px); margin-bottom: 8px; border: 1px solid var(--quiet); }
 #sharePreview p { max-width: 100%; margin: 0; padding: 0 8px; }
 #shareProgress { overflow: hidden; white-space: pre; }
 #sharePicture { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }

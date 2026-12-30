@@ -128,7 +128,6 @@
     </fieldset>
     <form method="dialog" class="actions">
       <a id="back" class="key" href="music.html" aria-label="music page">music</a>
-      <button id="optionVideo" class="key" type="button" aria-haspopup="dialog">save video</button>
       <button class="key">close</button>
     </form>
   </dialog>
@@ -140,12 +139,14 @@
       <legend>What</legend>
       <label><input type="radio" name="what" value="gif" autocomplete="off" checked> <span>Animated GIF <small>they walk on forever</small></span></label>
       <label><input type="radio" name="what" value="image" autocomplete="off"> <span>Image <small>as large as your window</small></span></label>
+      <label><input type="radio" name="what" value="video" autocomplete="off"> <span>Video <small>with the song, to record</small></span></label>
       <label><input type="radio" name="what" value="link" autocomplete="off"> <span>Link <small>to play it</small></span></label>
     </fieldset>
     <div id="sharePreview">
       <p id="shareProgress" aria-hidden="true"></p>
       <img id="sharePicture" alt="" hidden>
       <p id="shareAddress" hidden></p>
+      <p id="shareFilm" hidden>The song plays again while the garden is recorded. Watch, or play it yourself.</p>
     </div>
     <p id="shareStatus" role="status"></p>
     <fieldset id="shareHow">
@@ -153,6 +154,7 @@
       <button id="shareSend" class="key" type="button">send to an app</button>
       <button id="shareCopy" class="key" type="button">copy</button>
       <button id="shareLoad" class="key" type="button">download</button>
+      <button id="shareRecord" class="key" type="button" aria-haspopup="dialog">choose format and part</button>
     </fieldset>
     <form method="dialog" class="actions"><button class="key">close</button></form>
   </dialog>

@@ -3752,6 +3752,7 @@ const chosen = () => document.querySelector('#shareWhat input:checked').value;
 /** What the browser hands to other apps; not all can take files, and none without https. */
 const packed = (what) => (what === 'link' ? { title: document.title, url: goods.link.address } : { files: [goods[what].file] });
 function canSend(what) {
+  if (what === 'video') return false; // it is not made yet
   try {
     // What is not made yet is asked about with an empty one.
     const file = goods[what].file ?? new File([''], `image.${what === 'gif' ? 'gif' : 'png'}`, { type: what === 'gif' ? 'image/gif' : 'image/png' });
@@ -3768,18 +3769,19 @@ function showGoods() {
   const what = chosen();
   const { file, address, done = 0, says, words } = goods[what];
   const cells = 28;
-  $('shareProgress').hidden = what === 'link' || Boolean(address) || done === null;
+  $('shareProgress').hidden = what === 'link' || what === 'video' || Boolean(address) || done === null;
   $('shareProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
   $('sharePicture').hidden = !file;
   if (file && $('sharePicture').src !== address) $('sharePicture').src = address;
   $('sharePicture').alt = words ?? '';
   $('shareAddress').hidden = what !== 'link';
   $('shareAddress').textContent = goods.link.address;
+  $('shareFilm').hidden = $('shareRecord').hidden = what !== 'video';
   // Only a new line is read out.
   if ($('shareStatus').textContent !== says) $('shareStatus').textContent = says;
   $('shareSend').hidden = !canSend(what);
   $('shareCopy').hidden = !canCopy(what);
-  $('shareLoad').hidden = what === 'link';
+  $('shareLoad').hidden = what === 'link' || what === 'video';
   for (const how of ['shareSend', 'shareCopy', 'shareLoad']) $(how).disabled = !address;
 }
 
@@ -3795,6 +3797,7 @@ async function openShare() {
   const own = {
     gif: { says: 'Making the GIF…' },
     image: { says: 'Making the image…' },
+    video: { says: 'It is saved as a file.' },
     link: { address: link.href, says: 'It opens this edition, without your name.' },
   };
   goods = own;
@@ -3854,6 +3857,11 @@ $('shareCopy').addEventListener('click', async () => {
   } catch {
     sayShared(what, `That did not work. ${file ? 'Download it instead.' : 'Select the link above and copy it.'}`);
   }
+});
+$('shareRecord').addEventListener('click', () => {
+  $('shareDialog').close();
+  leaveLoop?.(); // the close event comes later, and the garden is needed now
+  openVideo();
 });
 $('shareLoad').addEventListener('click', () => {
   const what = chosen();
@@ -4140,10 +4148,6 @@ $('volume').addEventListener('pointerdown', (event) => {
 });
 $('volume').addEventListener('pointermove', (event) => { if ($('volume').hasPointerCapture(event.pointerId)) slideVolume(event); });
 $('optionFull').addEventListener('change', () => $('full').click());
-$('optionVideo').addEventListener('click', () => {
-  $('optionsDialog').close();
-  openVideo();
-});
 
 $('return').addEventListener('click', (event) => {
   seekTo(0);
