@@ -28,6 +28,7 @@ import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } fro
 import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './bloom-opening.js';
 import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
+import { keepSong } from './offline.js';
 
 const TAU = Math.PI * 2;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
@@ -4521,6 +4522,8 @@ if (INSTALLED) {
   $('back').textContent = 'menu';
   $('back').removeAttribute('aria-label');
 }
+// From the second visit on, the garden and its song need no network. The best score and the name are only on the device anyway.
+keepSong(song.src).then((kept) => { $('kept').hidden = !kept; });
 // Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('playerName').focus({ preventScroll: true });
 

@@ -363,7 +363,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 #videoDialog :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 :is(#infoDialog, #optionsDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
 :is(#infoDialog, #optionsDialog) :is(h3, legend) { margin: 16px 0 4px; padding: 0; font-size: 14px; font-weight: 700; }
-#editionAbout { color: var(--quiet); }
+#editionAbout, #kept { color: var(--quiet); }
 #infoDialog table { margin: 0 0 12px; border-collapse: collapse; }
 #infoDialog :is(th, td) { padding: 2px clamp(1ch, 2vw, 3ch) 2px 0; text-align: left; font-weight: 400; }
 #infoDialog :is(thead th, tbody th) { color: var(--quiet); }

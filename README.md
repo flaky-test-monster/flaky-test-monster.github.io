@@ -153,12 +153,12 @@ admin page (`admin/`, which asks for a sign-in) included, and the Flaky Test Mon
   Edge), an **install** button shows (or press I); elsewhere use the browser's own menu, *Add to
   Home Screen* on an iPhone or iPad, *Add to Dock* in Safari on a Mac. The app opens on this page
   and covers the whole site. No other page offers it, so visitors of those are not led here.
-  - **Offline:** on GitHub Pages, the first visit of the start page keeps every page with its
-    scripts and styles (`public/sw.js`), and photos are kept once seen. Online, pages always
-    come fresh from the network. Songs, videos, votes, the 3D viewer and models that load from
+  - **Offline:** on GitHub Pages, the first visit of the start page or the ASCII garden keeps every page with its
+    scripts and styles (`public/sw.js`), and photos are kept once seen. Online, pages
+    come fresh from the network, unless it takes longer than 3 seconds. The garden also keeps its song. Other songs, videos, votes, the 3D viewer and models that load from
     other servers need a connection. With `npm start`, the start page is
     kept and whatever else was opened before.
-  - **Files:** `public/start.webmanifest`, `public/js/install.js`, `public/sw.js` (served at
+  - **Files:** `public/start.webmanifest`, `public/js/install.js`, `public/js/offline.js`, `public/sw.js` (served at
     `/sw.js`) and the icons `public/media/monster/icon-*.png`, the filled-in ASCII monster.
 - **The model** is `public/media/monster/flaky.mesh`, about 15,000 triangles made from the
   500,000 of the printable STL (not in the repository) with
@@ -725,6 +725,9 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   ducks. One finger can drag while another taps. A tap also goes on with a paused song. The
   screen stays on while the song plays, where the browser allows it.
 - **Way back:** the name in the prompt at the top left links to the music page, in the installed app to its menu. On the start screen that link is in the options.
+- **Local first:** after the first visit the garden is on the device, with its song (10 MB): it opens and plays without a network, and
+  a network that takes longer than 3 seconds is not waited for. The options say when it is ready. The song is loaded once, and again only
+  for a new mix; with the browser's data saver on it is not kept. The best score, the name and the glow are only kept in the browser.
 - **Other keys:** `p` plays and pauses, `j` and `l` skip 5 seconds, `m` mutes, `f` is full screen.
 - Nothing starts by itself: press play or Return.
 - **Without a mouse:** Tab goes to every control, also to each edition: space chooses it, Enter starts it. Screen

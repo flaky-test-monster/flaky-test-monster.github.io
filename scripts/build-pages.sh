@@ -88,7 +88,10 @@ page spaceship/index "$(project)$(site)"
 # Their link preview points at this build too.
 page rochuspark "$(project)$(site)"
 # The ASCII garden: no backend either; its song is in public/media/songs/ too.
-page the-upgrade-v1 "$(project)$(site)"
+# The song is linked with a version of its own, from its content: sw.js keeps it on the device
+# until there is a new mix, and not only until the next deploy.
+SONG_VERSION=$(cksum < public/media/songs/elias2-1.mp3 | cut -d' ' -f1)
+page the-upgrade-v1 "$(project)$(site)s#elias2-1\.mp3\"#elias2-1.mp3?v=$SONG_VERSION\"#g;"
 # Its old address, which leads there.
 page bloom "$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
@@ -181,6 +184,10 @@ grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-shell.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js
 grep -q "video-recorder.js?v=$VERSION" _site/public/js/bloom-export.js
+grep -q "offline.js?v=$VERSION" _site/public/js/bloom.js
+grep -q "offline.js?v=$VERSION" _site/public/js/install.js
+grep -q "elias2-1.mp3?v=$SONG_VERSION\"" _site/the-upgrade-v1.html
+grep -q "public/media/songs/elias2-1.mp3" _site/sw.js
 test -s _site/public/media/songs/elias2-1.mp3
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js
 grep -q "\"\.\./public/admin/admin.js?v=$VERSION\"" _site/admin/index.html

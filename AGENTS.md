@@ -63,7 +63,7 @@ public/
                         js/install.js), the monster in ASCII 3D (start.css, js/start.js,
                         js/ascii-monster.js, media/monster/) and, behind Escape, a command line
                         that searches the pages (js/terminal.js)
-  sw.js                 service worker of the installed app, served at /sw.js: offline copies of
+  sw.js                 service worker of the installed app and the garden, served at /sw.js: offline copies of
                         the pages; the Pages build fills in its version and file list
   sudo-bad-agents/      private page, linked from start.html only, served at /sudo-bad-agents/: self-contained
                         (index.html, sudo.css, sudo.js, media/); see its README.md
@@ -93,7 +93,8 @@ public/
     start.js            start.html: menu keys, turning the monster; terminal.js is its command
                         line, site-search.js searches the text of the pages for it (and reads
                         SLIDES in rochuspark.html)
-    install.js          start.html as an app: registers sw.js, opens the install dialog
+    install.js          start.html as an app: opens the install dialog
+    offline.js          registers sw.js (start.html and the garden), has it keep the garden's song
     ascii-monster.js    low-poly mesh → ASCII text; runs in browser and Node (no DOM)
     browser-worker.js   in-browser pipeline worker (Transformers.js models)
     rochuspark-llm.js   worker for the Rochuspark chat's optional local language model
