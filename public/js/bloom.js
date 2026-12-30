@@ -3801,7 +3801,7 @@ async function makeReel(goesOn, show, format) {
 const TYPES = { gif: 'image/gif', video: 'video/mp4', image: 'image/png' };
 const NAMES = { gif: 'GIF', video: 'video' };
 const MAKERS = { gif: makeGif, video: makeReel };
-/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; order: { format } of the endless video, once it was asked for;
+/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; order: { format } of the endless video, once it was asked for, asks: whether the choices for one are shown, and why: what is said if they cannot be;
  *  over: whether nothing is to be done for it any more;
  *  address: of that file for the preview, or the link itself; done: how much of it is made, 0 to 1; says: the line below the preview. */
 let goods = {};
@@ -3813,7 +3813,7 @@ const chosen = () => document.querySelector('#shareWhat input:checked').value;
 /** What the browser hands to other apps; not all can take files, and none without https. */
 const packed = (what) => (what === 'link' ? { title: document.title, url: goods.link.address } : { files: [goods[what].file] });
 function canSend(what) {
-  if (what === 'video' && !goods.video.order) return false;
+  if (what === 'video' && goods.video.asks) return false;
   try {
     // What is not made yet is asked about with an empty one.
     const file = goods[what].file ?? new File([''], `it.${TYPES[what]?.split('/')[1]}`, { type: TYPES[what] });
@@ -3828,8 +3828,9 @@ const canCopy = (what) => Boolean(what === 'link' ? navigator.clipboard?.writeTe
 /** Shows what is chosen, and how it can be shared. */
 function showGoods() {
   const what = chosen();
-  const { file, address, done = 0, says, words } = goods[what];
-  const asks = what === 'video' && !goods.video.order; // which one it is to be
+  const { file, address, done = 0, words } = goods[what];
+  const asks = what === 'video' && goods.video.asks;
+  const says = asks ? goods.video.why : goods[what].says;
   const cells = 28;
   $('shareProgress').hidden = what === 'link' || asks || Boolean(address) || done === null;
   $('shareProgress').textContent = `[${'#'.repeat(Math.round(done * cells)).padEnd(cells, '.')}] ${Math.floor(done * 100)}%`;
@@ -3842,11 +3843,13 @@ function showGoods() {
   $('sharePicture').alt = words ?? '';
   $('shareAddress').hidden = what !== 'link';
   $('shareAddress').textContent = goods.link.address;
-  $('shareFilm').hidden = !asks;
-  $('shareRecord').hidden = what !== 'video';
-  $('shareRecord').textContent = asks ? 'choose format and part' : 'choose another';
+  $('sharePreview').hidden = asks;
+  $('shareOptions').hidden = !asks;
+  $('shareOther').hidden = what !== 'video' || asks;
+  if ($('shareHow').contains($('videoStart'))) $('videoStart').hidden = !asks;
   // Only a new line is read out.
   if ($('shareStatus').textContent !== says) $('shareStatus').textContent = says;
+  $('shareStatus').hidden = asks && !says;
   $('shareSend').hidden = !canSend(what);
   $('shareCopy').hidden = !canCopy(what);
   $('shareLoad').hidden = what === 'link' || asks;
@@ -3865,7 +3868,7 @@ async function openShare() {
   const own = {
     gif: { says: 'Making the GIF…' },
     image: { says: 'Making the image…' },
-    video: { says: '' },
+    video: { asks: true, why: '' },
     link: { address: link.href, says: 'It opens this edition, without your name.' },
   };
   goods = own;
@@ -3925,8 +3928,9 @@ async function openShare() {
 function orderVideo(format) {
   const { address } = goods.video;
   if (address) URL.revokeObjectURL(address);
-  Object.assign(goods.video, { order: { format }, file: null, address: null, over: false, done: 0, says: 'Making the video…' });
+  Object.assign(goods.video, { order: { format }, asks: false, file: null, address: null, over: false, done: 0, says: 'Making the video…' });
   showGoods();
+  $('shareOther').focus(); // the button that was pressed is gone
   makeGoods?.();
 }
 
@@ -3938,6 +3942,10 @@ function sayShared(what, says) {
 
 $('share').addEventListener('click', openShare);
 $('shareWhat').addEventListener('change', () => {
+  if (chosen() === 'video') {
+    goods.video.asks = !goods.video.order;
+    if (goods.video.asks) askVideo();
+  }
   showGoods();
   // Only now, so that it stays paused when somebody has paused it. The browser may not want to; there are controls.
   if (!$('shareVideo').hidden) $('shareVideo').play().catch(() => {});
@@ -3967,8 +3975,10 @@ $('shareCopy').addEventListener('click', async () => {
     sayShared(what, `That did not work. ${file ? 'Download it instead.' : 'Select the link above and copy it.'}`);
   }
 });
-$('shareRecord').addEventListener('click', () => {
-  openVideo(null, true);
+$('shareOther').addEventListener('click', async () => {
+  goods.video.asks = true;
+  showGoods();
+  if (await askVideo()) $('videoForm').querySelector('[name="format"]:checked').focus();
 });
 $('shareLoad').addEventListener('click', () => {
   const what = chosen();
@@ -4740,31 +4750,21 @@ function showPart() {
   if (part) {
     $('videoFrom').value = clockText(part[1]);
     $('videoTo').value = clockText(part[2] ?? songLength());
+  } else if (!$('videoFrom').value) {
+    $('videoFrom').value = clockText(0);
+    $('videoTo').value = clockText(songLength());
   }
   showVideoHint();
 }
 
-/** @param {number | null} from where the video is to start, if that was asked for (seconds)
- *  @param {boolean} shares whether it is opened over the dialog for sharing, where there is an endless one, too */
-async function openVideo(from = null, shares = false) {
-  const run = shareRun;
-  const left = () => shares && (!$('shareDialog').open || run !== shareRun); // while this was loading
-  song.pause();
-  try {
-    exporter ??= await import('./bloom-export.js');
-  } catch {
-    const lost = 'The video export could not be loaded. Check the connection and try again.';
-    if (left()) return;
-    if (shares) {
-      sayShared('video', lost);
-      return;
-    }
-    say(lost);
-    // The message is on the start screen; play goes on from the same place.
-    document.body.classList.remove('playing');
-    return;
-  }
-  if (left()) return;
+const EXPORT_LOST = 'The video export could not be loaded. Check the connection and try again.';
+
+/** Puts the choices for a video where they are needed: in the dialog of their own, or in the one for
+ *  sharing, where there is an endless one, too. @param {boolean} shares */
+function placeVideoForm(shares) {
+  $(shares ? 'shareOptions' : 'videoDialog').append($('videoForm'));
+  $(shares ? 'shareHow' : 'videoActions').append($('videoStart'));
+  $('videoStart').hidden = false;
   if (!$('videoPart').length) {
     $('videoPart').append(...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own'));
     $('videoForm').elements.format.value = innerWidth > innerHeight && !shares ? 'landscape' : 'reel';
@@ -4778,12 +4778,47 @@ async function openVideo(from = null, shares = false) {
     if (!$('videoPart').value) $('videoPart').value = '0';
   }
   $('videoStatus').textContent = '';
+  showPart();
+}
+
+/** Shows the choices in the dialog for sharing. @returns {Promise<boolean>} whether they are there */
+async function askVideo() {
+  const run = shareRun;
+  const left = () => !$('shareDialog').open || run !== shareRun; // while this was loading
+  if (!exporter) goods.video.why = 'Loading…';
+  try {
+    exporter ??= await import('./bloom-export.js');
+  } catch {
+    if (left()) return false;
+    goods.video.why = EXPORT_LOST;
+    showGoods();
+    return false;
+  }
+  if (left()) return false;
+  placeVideoForm(true);
+  goods.video.why = '';
+  showGoods();
+  return true;
+}
+
+/** Opens the dialog for videos. @param {number | null} from where the video is to start, if that was asked for (seconds) */
+async function openVideo(from = null) {
+  song.pause();
+  try {
+    exporter ??= await import('./bloom-export.js');
+  } catch {
+    say(EXPORT_LOST);
+    // The message is on the start screen; play goes on from the same place.
+    document.body.classList.remove('playing');
+    return;
+  }
+  placeVideoForm(false);
   if (from !== null) {
     $('videoPart').value = 'own';
     $('videoFrom').value = clockText(from);
     $('videoTo').value = clockText(songLength());
+    showVideoHint();
   }
-  showPart();
   if (!$('videoDialog').open) $('videoDialog').showModal();
 }
 
@@ -4889,7 +4924,6 @@ $('videoClose').addEventListener('click', () => $('videoDialog').close());
 $('videoForm').addEventListener('submit', (event) => {
   event.preventDefault();
   if ($('videoPart').value === ENDLESS) {
-    $('videoDialog').close();
     orderVideo($('videoForm').elements.format.value);
     return;
   }

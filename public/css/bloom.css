@@ -343,7 +343,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 :is(#videoDialog, #shareDialog) fieldset > label { display: flex; align-items: center; gap: 1ch; min-height: 32px; cursor: pointer; }
 :is(#videoDialog, #shareDialog) small { font-size: 13px; color: var(--quiet); }
 .panel p { margin: 0 0 8px; }
-#videoDialog :is(select, input[type='text']) {
+#videoForm :is(select, input[type='text']) {
   min-height: 36px;
   padding: 0 8px;
   border: 1px solid var(--quiet);
@@ -353,8 +353,8 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
   -webkit-user-select: text;
   user-select: text;
 }
-#videoDialog select { min-width: 0; max-width: 100%; }
-#videoDialog [aria-invalid='true'] { border-color: #ff5a5a; }
+#videoForm select { min-width: 0; max-width: 100%; }
+#videoForm [aria-invalid='true'] { border-color: #ff5a5a; }
 :is(#videoDialog, #shareDialog) input { accent-color: var(--ink); }
 :is(#videoDialog, #shareDialog) :is(input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 :is(#infoDialog, #optionsDialog, #shareDialog) h2 { outline: 0; } /* it has the focus only so that the dialog opens at its top */
@@ -372,6 +372,12 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 #sharePreview p { max-width: 100%; margin: 0; padding: 0 8px; }
 #shareProgress { overflow: hidden; white-space: pre; }
 #sharePicture, #shareVideo { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+/* The choices for a video take the place of the preview and of the line below it, and need no more room than these. */
+#shareOptions { min-height: calc(clamp(110px, 100dvh - 434px, 300px) + 8px + 1.5em); }
+#shareOptions :is(h2, #videoActions, #videoStatus, small) { display: none; }
+#shareOptions legend { color: var(--quiet); font-weight: 400; }
+#shareOptions fieldset { margin-bottom: 8px; }
+#shareOptions fieldset:first-of-type { display: grid; grid-template-columns: 1fr 1fr; }
 #shareAddress { overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 #shareStatus { min-height: 1.5em; color: var(--quiet); }
 #shareHow { display: flex; flex-wrap: wrap; gap: 0 12px; }
@@ -462,6 +468,7 @@ body:not(.playing, .ended) header:not(.open) { visibility: hidden; opacity: 0; }
   #shareDialog { padding-block: 8px; }
   #shareDialog fieldset { margin-bottom: 4px; }
   #sharePreview { height: 90px; }
+  #shareOptions { min-height: 0; }
   /* The words lie over the garden here. */
   /* But not over the new year, which the garden draws where the title was. */
   .ended:not(.greets) #title :is(h1, #subtitle > span) { width: fit-content; margin-inline: auto; background: var(--ground); }

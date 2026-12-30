@@ -147,19 +147,20 @@
       <img id="sharePicture" alt="" hidden>
       <video id="shareVideo" aria-label="The video" loop muted autoplay playsinline controls hidden></video>
       <p id="shareAddress" hidden></p>
-      <p id="shareFilm" hidden>An endless one of this screen, the whole song or a part of it, in four formats.</p>
     </div>
+    <div id="shareOptions" hidden></div>
     <p id="shareStatus" role="status"></p>
     <fieldset id="shareHow">
       <legend>How</legend>
       <button id="shareSend" class="key" type="button">send to an app</button>
       <button id="shareCopy" class="key" type="button">copy</button>
       <button id="shareLoad" class="key" type="button">download</button>
-      <button id="shareRecord" class="key" type="button" aria-haspopup="dialog">choose format and part</button>
+      <button id="shareOther" class="key" type="button">choose another</button>
     </fieldset>
     <form method="dialog" class="actions"><button class="key">close</button></form>
   </dialog>
 
+  <!-- Its form is in the dialog for sharing instead while a video is chosen there. -->
   <dialog id="videoDialog" class="panel" aria-labelledby="videoTitle">
     <form id="videoForm">
       <h2 id="videoTitle">Save as video</h2>
@@ -185,10 +186,10 @@
       </fieldset>
       <p id="videoHint"></p>
       <p id="videoStatus" role="status"></p>
-      <p class="actions">
+      <p id="videoActions" class="actions">
         <a id="videoLink" class="key" hidden>download again</a>
         <button id="videoClose" class="key" type="button">close</button>
-        <button id="videoStart" class="key" type="submit">record</button>
+        <button id="videoStart" class="key" type="submit" form="videoForm">record</button>
       </p>
     </form>
   </dialog>
