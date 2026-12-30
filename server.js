@@ -36,6 +36,7 @@ const STATIC_TYPES = {
   '.gif': 'image/gif',
   '.ico': 'image/x-icon',
   '.mp4': 'video/mp4',
+  '.aac': 'audio/aac',
   '.mp3': 'audio/mpeg',
   '.vtt': 'text/vtt; charset=utf-8',
   '.woff2': 'font/woff2',
