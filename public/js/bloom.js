@@ -4523,7 +4523,7 @@ if (INSTALLED) {
   $('back').removeAttribute('aria-label');
 }
 // From the second visit on, the garden and its song need no network. The best score and the name are only on the device anyway.
-keepSong(song.src).then((kept) => { $('kept').hidden = !kept; });
+keepSong(song.src, () => { $('kept').hidden = false; });
 // Whoever has a keyboard can type a name at once, and Return plays. On a touch screen it waits for a tap.
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('playerName').focus({ preventScroll: true });
 

@@ -112,14 +112,16 @@ async function answer(event, url) {
   });
   // Also when a copy has answered before the network does.
   event.waitUntil(fromNetwork.then(({ kept }) => kept, () => {}));
-  const late = new Promise((resolve) => { setTimeout(resolve, PATIENCE); });
-  const first = await Promise.race([fromNetwork, late]).catch(() => null);
+  const first = await inTime(fromNetwork);
   if (first) return first.response;
   // A page is the same page whatever is after the "?" (?filled, ?qr=).
   const options = { ignoreSearch: request.mode === 'navigate' };
   const kept = await shell.match(request, options) ?? await (await caches.open(VISITED_CACHE)).match(request, options);
   return kept ?? (await fromNetwork).response;
 }
+
+/** What the network answers, or nothing when it fails or takes too long. */
+const inTime = (fromNetwork) => Promise.race([fromNetwork, new Promise((resolve) => { setTimeout(resolve, PATIENCE); })]).catch(() => undefined);
 
 /** The song from the copy, or from the network while there is none. */
 async function answerSong(request, url) {
@@ -128,14 +130,12 @@ async function answerSong(request, url) {
     const kept = await songs.match(url.href);
     if (kept) return partOf(kept, request.headers.get('range'));
   }
-  try {
-    return await fetch(request);
-  } catch (err) {
-    // The page may be a copy from before the last mix; that one is better than silence.
-    const kept = await songs.match(url.href, { ignoreSearch: true });
-    if (kept) return partOf(kept, request.headers.get('range'));
-    throw err;
-  }
+  const fromNetwork = fetch(request);
+  const first = await inTime(fromNetwork);
+  if (first) return first;
+  // The page may be a copy from before the last mix; that one is better than silence.
+  const kept = await songs.match(url.href, { ignoreSearch: true });
+  return kept ? partOf(kept, request.headers.get('range')) : fromNetwork;
 }
 
 /** The bytes a player asks for. A cache only holds whole files, and Safari plays nothing without ranges. */
@@ -157,15 +157,27 @@ async function partOf(response, range) {
   });
 }
 
-// keepSong() in js/offline.js asks for the song, and hears whether it is here.
+/** Songs are kept one after the other, or two tabs with different mixes could each delete that of the other. */
+let keeping = Promise.resolve();
+
+// keepSong() in js/offline.js asks for the song, and hears whether it is here, and its page as well: with
+// `npm start` a page is only kept from its second visit on.
 self.addEventListener('message', (event) => {
   const { keep: address, download: allowed } = event.data ?? {};
   if (!address || new URL(address, SCOPE).pathname !== KEPT_SONG) return;
-  event.waitUntil(keepSong(new URL(address, SCOPE).href, allowed).catch((err) => {
-    console.warn('Could not keep the song:', err);
-    return false;
-  }).then((kept) => event.ports[0]?.postMessage(kept)));
+  keeping = keeping.then(async () => {
+    const kept = await keepSong(new URL(address, SCOPE).href, allowed) && await hasPage(event.source.url);
+    event.ports[0]?.postMessage(kept);
+  }).catch((err) => console.warn('Could not keep the song:', err));
+  event.waitUntil(keeping);
 });
+
+/** Whether there is a copy of a page. */
+async function hasPage(address) {
+  const page = new URL(address);
+  const caught = await Promise.all([SHELL_CACHE, VISITED_CACHE].map(async (name) => (await caches.open(name)).match(page.origin + page.pathname)));
+  return caught.some(Boolean);
+}
 
 /** @returns {Promise<boolean>} whether the song is kept */
 async function keepSong(address, allowed) {
