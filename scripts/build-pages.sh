@@ -91,7 +91,7 @@ page rochuspark "$(project)$(site)"
 # The song is linked with a version of its own, from its content: sw.js keeps it on the device
 # until there is a new mix, and not only until the next deploy.
 SONG_VERSION=$(cksum < public/media/songs/elias2-1.mp3 | cut -d' ' -f1)
-page the-upgrade-v1 "$(project)$(site)s#elias2-1\.mp3\"#elias2-1.mp3?v=$SONG_VERSION\"#g;"
+page the-migration-v1 "$(project)$(site)s#elias2-1\.mp3\"#elias2-1.mp3?v=$SONG_VERSION\"#g;"
 # Its old address, which leads there.
 page bloom "$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
@@ -168,11 +168,11 @@ grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
 test -s _site/public/media/rochuspark-share.jpg
 test -s _site/public/js/rochuspark-llm.js
 test -s _site/public/js/rochuspark-export.js
-grep -q "location.replace('the-upgrade-v1.html'" _site/bloom.html
+grep -q "location.replace('the-migration-v1.html'" _site/bloom.html
 grep -q "bloom.css?v=$VERSION" _site/bloom.html
-grep -q "bloom.js?v=$VERSION" _site/the-upgrade-v1.html
-grep -q "bloom.css?v=$VERSION" _site/the-upgrade-v1.html
-grep -q "${BUILD_URL}public/media/bloom-share.png" _site/the-upgrade-v1.html
+grep -q "bloom.js?v=$VERSION" _site/the-migration-v1.html
+grep -q "bloom.css?v=$VERSION" _site/the-migration-v1.html
+grep -q "${BUILD_URL}public/media/bloom-share.png" _site/the-migration-v1.html
 test -s _site/public/media/bloom-share.png
 grep -q "bloom-ascii.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-score.js?v=$VERSION" _site/public/js/bloom.js
@@ -186,7 +186,7 @@ grep -q "bloom-opening.js?v=$VERSION" _site/public/js/bloom-export.js
 grep -q "video-recorder.js?v=$VERSION" _site/public/js/bloom-export.js
 grep -q "offline.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "offline.js?v=$VERSION" _site/public/js/install.js
-grep -q "elias2-1.mp3?v=$SONG_VERSION\"" _site/the-upgrade-v1.html
+grep -q "elias2-1.mp3?v=$SONG_VERSION\"" _site/the-migration-v1.html
 grep -q "public/media/songs/elias2-1.mp3" _site/sw.js
 test -s _site/public/media/songs/elias2-1.mp3
 grep -q "\"\.\./js/qr.js?v=$VERSION\"" _site/public/admin/admin-qr.js

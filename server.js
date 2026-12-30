@@ -349,9 +349,9 @@ async function serveRochuspark(req, res) {
   await sendFile(res, path.join(PUBLIC_DIR, 'rochuspark.html'), STATIC_TYPES['.html']);
 }
 
-/** GET /the-upgrade-v1.html or /the-upgrade-v1: the ASCII garden that plays elias2-1 */
-async function serveUpgrade(req, res) {
-  await sendFile(res, path.join(PUBLIC_DIR, 'the-upgrade-v1.html'), STATIC_TYPES['.html']);
+/** GET /the-migration-v1.html or /the-migration-v1: the ASCII garden that plays elias2-1 */
+async function serveMigration(req, res) {
+  await sendFile(res, path.join(PUBLIC_DIR, 'the-migration-v1.html'), STATIC_TYPES['.html']);
 }
 
 /** GET /bloom.html or /bloom: the old address of the garden, a page that leads to the new one */
@@ -464,7 +464,7 @@ const ROUTES = [
   { pattern: /^\/spaceship\/(index\.html)?$/, handlers: { GET: serveSpaceship } },
   { pattern: /^\/spaceship(\.html)?$/, handlers: { GET: redirectTo('/spaceship/') } },
   { pattern: /^\/rochuspark(\.html)?$/, handlers: { GET: serveRochuspark } },
-  { pattern: /^\/the-upgrade-v1(\.html)?$/, handlers: { GET: serveUpgrade } },
+  { pattern: /^\/the-migration-v1(\.html)?$/, handlers: { GET: serveMigration } },
   { pattern: /^\/bloom(\.html)?$/, handlers: { GET: serveBloom } },
   { pattern: /^\/public\/(.+)$/, handlers: { GET: serveStatic } },
   { pattern: /^\/api\/figures$/, handlers: { GET: listFiguresRoute } },

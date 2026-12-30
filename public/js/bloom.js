@@ -1,5 +1,5 @@
 /**
- * the-upgrade-v1.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
+ * the-migration-v1.html: a little ASCII flower walks, runs and flies at warp speed through a side-scroller
  * to a song, by itself or steered with the keys, while fireworks go up in the background. The world
  * is black and white, and the little flower shoots color: nothing is destroyed, what is hit is filled
  * with it, and with every flower and with what stands at the end of the road the whole garden turns
