@@ -669,7 +669,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   then like a whirlwind, five times in all. It is behind it again on the bar
   where the beat is back (3:02) and the warp goes on. At 3:34 the view turns back and they slow down to a walk. With
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
-- **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has only three small links: “play again”,
+- **The end screen:** it comes three seconds after the song, so that the garden has the end to itself. In the New Year's Edition it comes at once: the wish and the year are there in the last seconds of the song already. Below the title or the wish it has only three small links: “play again”,
   “share”, and “return to start”, where the options and “about” are.
 - **Sharing:** “share” on the end screen opens a dialog: first choose what, an image, an animated GIF, a video or a link to this edition, then how, with
   a preview in between. “Send to an app” opens the share menu of the device, where the browser has one; an image and the link can be copied, and

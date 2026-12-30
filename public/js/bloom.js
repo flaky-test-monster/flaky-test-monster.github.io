@@ -25,7 +25,7 @@
 import { BEATS, HIGH, LEVEL_RATE, LOW, MID, notesAt, SPECTRUM } from './bloom-score.js';
 import { createScreen } from './bloom-ascii.js';
 import { loadMonster, MONSTER_FEET, MONSTER_HIGH, MONSTER_WIDE, SHIP_SHAPE } from './bloom-monster.js';
-import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, WISH_STARTS, wishAt } from './bloom-opening.js';
+import { drawOpening, drawWish, drawWords, OPENING_ENDS, scoreAfter, TITLE, wishAt } from './bloom-opening.js';
 import { createShell } from './bloom-shell.js';
 import { createSound } from './bloom-sound.js';
 
@@ -110,6 +110,9 @@ const YEAR_WAY = { from: 2600, behind: 5800, speed: 1100 };
 const YEAR_NEARER = 8.3;
 /** How long the garden has the end to itself before the links of the end screen come (seconds). */
 const MENU_WAIT = 3;
+/** In the New Year's Edition the end comes in one go: the wish to the player at this time in the song, the year
+ *  so much later, and the links so long after the song (seconds). A video has the wish earlier, see WISH in bloom-opening.js. */
+const GREETING = { from: 240, year: 0.5, links: 0.2 };
 /**
  * The garden builds up with the song: it starts with the little flower on a line, every section
  * adds something, the bridge and the quiet bars before the finale take most of it away, and at
@@ -2774,18 +2777,17 @@ function drawBold([x0, y0, x1, y1, x2, y2], thick, tint, light, middle = [1, 1, 
 
 /** How large it is, and where its middle is, as parts of the place of the title, and of the width of the window. Below it is room before the wish. */
 const CARD_YEAR = { tall: 0.64, middle: 0.43, wide: 0.72 };
-/** The new year in the sky after the song: in the place of
+/** The new year in the sky, right after the wish: in the place of
  *  the title, which steps back for it. It jumps out digit by digit. */
 function drawCardYear() {
-  // Not yet in the last seconds of the song.
-  if (loop ? edition !== 'newyear' : !card.name || film || !ended) return;
+  if (loop ? edition !== 'newyear' : !card.name || film) return;
   const box = document.querySelector('#intro h1').getBoundingClientRect();
   const tall = loop ? yearTall(GIF_WORDS) : Math.min(box.height * CARD_YEAR.tall, yearTall({ tall: 1, wide: CARD_YEAR.wide }));
   // In a small window the words may be scrolled away, but not in the picture.
   const middle = loop ? height * GIF_WORDS.year : box.top + box.height * CARD_YEAR.middle + (card.wanted ? $('intro').scrollTop : 0);
   yearPlaces(width / 2, tall).forEach(({ digit, wide, left }, i) => {
-    // It comes with the links, but a picture always has all of it.
-    const age = card.wanted || loop ? 10 : clock - (ended + MENU_WAIT) - i * 0.12;
+    // A picture always has all of it.
+    const age = card.wanted || loop ? 10 : clock - (card.since + GREETING.year) - i * 0.12;
     if (age < 0) return;
     const grown = REDUCED.matches ? 1 : smooth(age * 6) * (1 + 0.35 * Math.exp(-age * 4) * Math.cos(age * 9));
     const [across, down] = [wide * grown, tall * grown];
@@ -3269,7 +3271,7 @@ function drawBirds(now) {
   const come = now - FOREST.birds;
   if (come < 0) return;
   // Behind the wish and the words of the end screen they are only faint.
-  const light = ended ? 0.25 : mix(0.8, 0.2, wish() ? wishAt(time) : 0);
+  const light = ended ? 0.25 : mix(0.8, 0.2, shownWish(time));
   // After the song the clock goes on, so they fly on.
   const flown = (come + (ended ? clock - ended : 0)) * 46 * size;
   const round = width * 1.5;
@@ -3535,7 +3537,7 @@ let opening = false; // whether something may be on that canvas
 function showOpening() {
   if (greets() === $('card').hidden) showCard();
   const now = document.body.classList.contains('playing') ? time : Infinity;
-  const on = now < OPENING_ENDS || (wish() && wishAt(now) > 0);
+  const on = now < OPENING_ENDS || shownWish(now) > 0;
   const named = nameWalk.letters.length > 0;
   if (on || named || opening) {
     const density = Math.min(devicePixelRatio || 1, 2);
@@ -3548,7 +3550,7 @@ function showOpening() {
     if (on) {
       drawOpening(openingContext, size, now, { title: TITLE, ...look });
       // The wish to the player is on the page, see showCard().
-      if (!greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
+      if (shownWish(now) > 0 && !greets()) drawWish(openingContext, size, now, { wish: wish(), ...look });
     }
     if (named) writeName(openingContext);
   }
@@ -3568,8 +3570,8 @@ function layout() {
 
 /** The wish of the New Year's Edition goes to the player: after the song the new year stands in the sky, and
  *  the picture of that can be shared. The name stays in the page. name: empty while the wish is not there;
- *  wanted: gets the picture of the next frame, see takePicture(). */
-const card = { name: '', wanted: null };
+ *  since: the clock when the wish came; wanted: gets the picture of the next frame, see takePicture(). */
+const card = { name: '', since: 0, wanted: null };
 /** A name as a part of the name of a file. */
 const fileWord = (name) => name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'card';
 const cardWords = () => `Happy New Year, ${card.name}!`;
@@ -3577,11 +3579,16 @@ const cardWords = () => `Happy New Year, ${card.name}!`;
 /** Whether the wish to the player is on the page. film comes last: it is not there yet
  *  when the page loads. */
 const greets = () => edition === 'newyear'
-  && (ended > 0 || (time >= WISH_STARTS && document.body.classList.contains('playing'))) && !film;
+  && (ended > 0 || (time >= GREETING.from && document.body.classList.contains('playing'))) && !film;
+
+/** How much of the wish is seen at this time in the song, 0 to 1: that to the player is on the page only from
+ *  GREETING.from on. */
+const shownWish = (at) => (!wish() || (edition === 'newyear' && !film && at < GREETING.from) ? 0 : wishAt(at));
 
 /** Shows the wish to the player where it belongs, and hides the field for the name there. */
 function showCard() {
   const offered = greets();
+  if (offered && !card.name) card.since = clock;
   card.name = offered ? playerName() : '';
   if (offered) $('cardName').textContent = card.name;
   $('card').hidden = !offered;
@@ -4445,7 +4452,7 @@ function showChoices() {
   clearTimeout(menuTimer);
   document.body.classList.toggle('ended', ended > 0);
   document.body.classList.toggle('resting', ended > 0);
-  if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), MENU_WAIT * 1000);
+  if (ended) menuTimer = setTimeout(() => document.body.classList.remove('resting'), (greets() ? GREETING.links : MENU_WAIT) * 1000);
   $('start').textContent = ended ? 'play again' : 'play';
   $('start').classList.toggle('first', !ended);
   $('return').hidden = $('share').hidden = !ended;
