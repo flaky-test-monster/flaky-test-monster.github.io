@@ -374,7 +374,7 @@ body:not(.greets) #title { margin-top: calc(var(--heading) - var(--intro) - var(
 #sharePicture, #shareVideo { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
 /* The choices for a video take the place of the preview and of the line below it, and need no more room than these. */
 #shareOptions { min-height: calc(clamp(110px, 100dvh - 412px, 300px) + 8px + 1.5em); }
-#shareOptions :is(h2, #videoActions, #videoStatus, small) { display: none; }
+#shareOptions :is(h2, #videoActions, #videoStatus, #videoRange, small) { display: none; }
 #shareOptions legend { color: var(--quiet); font-weight: 400; }
 #shareOptions fieldset { margin-bottom: 8px; }
 #shareOptions fieldset:first-of-type { display: grid; grid-template-columns: 1fr 1fr; }

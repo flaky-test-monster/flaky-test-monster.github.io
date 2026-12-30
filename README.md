@@ -673,7 +673,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   “share”, and “return to start”, where the options and “about” are.
 - **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, a video, an image or a link to this edition, then how, with
   a preview in between. “Send to an app” opens the share menu of the device, where the browser has one; an image and the link can be copied, and
-  the GIF, the video and the image downloaded. For a video, the choices come first, in the place of the preview: the format, and whether it is to be an endless one or the song or a part of it, see “Endless video” and “Save as video”. The image is as large as the window (PNG).
+  the GIF, the video and the image downloaded. For a video, the choices come first, in the place of the preview: the format, and whether it is to be the whole video or this screen, endless, see “Endless video” and “Save as video”. The image is as large as the window (PNG).
 - **Animated GIF:** in it the daisy, the deer and the Flaky Test Monster walk on
   forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds; an image or
   the link can be shared meanwhile. It is 960 × 540, or
@@ -727,7 +727,7 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   plays.
 - **Save as video:** “Video” in the share dialog of the end screen, or the dialog that `--video` on the command line opens at any time, records the garden with the song and the
   shots as a video file: landscape 1920 × 1080, upright 1080 × 1920, portrait 1080 × 1350 or square
-  1080 × 1080, the whole song or a part of it, with or without the opening (and the
+  1080 × 1080, the whole song or, with `--video`, a part of it, with or without the opening (and the
   wish at the end of an edition) and the score. A
   video from the middle of the song has a faster opening. It records in real time, so keep the tab
   in front; watch it, or play it yourself meanwhile. A pause is left out of the video, and

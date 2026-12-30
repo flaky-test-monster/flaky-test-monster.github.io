@@ -3915,7 +3915,7 @@ async function openShare() {
         if (!current()) continue; // it was for the one before
         own[what].over = true;
         offer(what, null, error.message === LOOP_LOST ? LOOP_LOST
-          : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make an endless video. Choose a part of the song, or try Chrome, Edge or Safari.'
+          : reelMaker && error instanceof reelMaker.NoEncoder ? 'This browser cannot make an endless video. Choose the whole video, or try Chrome, Edge or Safari.'
             : `The ${NAMES[what]} could not be made. Check the connection, close this and try again.`);
       }
     }
@@ -4760,23 +4760,19 @@ function showPart() {
 const EXPORT_LOST = 'The video export could not be loaded. Check the connection and try again.';
 
 /** Puts the choices for a video where they are needed: in the dialog of their own, or in the one for
- *  sharing, where there is an endless one, too. @param {boolean} shares */
+ *  sharing, where it is the whole video or an endless one. @param {boolean} shares */
 function placeVideoForm(shares) {
   $(shares ? 'shareOptions' : 'videoDialog').append($('videoForm'));
   $(shares ? 'shareHow' : 'videoActions').append($('videoStart'));
   $('videoStart').hidden = false;
-  if (!$('videoPart').length) {
-    $('videoPart').append(...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own'));
-    $('videoForm').elements.format.value = innerWidth > innerHeight && !shares ? 'landscape' : 'reel';
-  }
-  const endless = $('videoPart').querySelector(`[value="${ENDLESS}"]`);
-  if (shares && !endless) {
-    $('videoPart').prepend(new Option('endless, this screen', ENDLESS));
-    $('videoPart').value = ENDLESS;
-  } else if (!shares) {
-    endless?.remove();
-    if (!$('videoPart').value) $('videoPart').value = '0';
-  }
+  const part = $('videoPart');
+  if (!part.length) $('videoForm').elements.format.value = innerWidth > innerHeight && !shares ? 'landscape' : 'reel';
+  const { value } = part;
+  part.replaceChildren(...(shares ? [new Option('the whole video', 0), new Option('this screen, endless', ENDLESS)]
+    : [...PARTS.map(([name], i) => new Option(name, i)), new Option('from … to …', 'own')]));
+  // What was chosen before stays, where it is offered.
+  part.value = value;
+  if (!part.value) part.value = shares ? ENDLESS : '0';
   $('videoStatus').textContent = '';
   showPart();
 }
