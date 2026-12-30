@@ -3801,7 +3801,7 @@ async function makeReel(goesOn, show, format) {
 const TYPES = { gif: 'image/gif', video: 'video/mp4', image: 'image/png' };
 const NAMES = { gif: 'GIF', video: 'video' };
 const MAKERS = { gif: makeGif, video: makeReel };
-/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; order: { format } of the endless video, once it was asked for, asks: whether the choices for one are shown, and why: what is said if they cannot be;
+/** What can be shared, by the values of the choice in the dialog. file: for one of TYPES, once it is made; order: { format } of the endless video, once it was asked for, and asked: whether the GIF was; asks: whether the choices for one are shown, and why: what is said if they cannot be;
  *  over: whether nothing is to be done for it any more;
  *  address: of that file for the preview, or the link itself; done: how much of it is made, 0 to 1; says: the line below the preview. */
 let goods = {};
@@ -3856,8 +3856,8 @@ function showGoods() {
   for (const how of ['shareSend', 'shareCopy', 'shareLoad']) $(how).disabled = !address;
 }
 
-/** Opens the dialog and makes what can be shared: the image at once, then the GIF, also while something else is chosen.
- *  An endless video is made once its format is chosen, and before the GIF. Closing the dialog stops it. */
+/** Opens the dialog and makes what can be shared: the image at once, the GIF once it is chosen, and an
+ *  endless video once its format is, before the GIF. Both go on while something else is chosen. Closing the dialog stops it. */
 async function openShare() {
   const run = ++shareRun;
   const goesOn = () => $('shareDialog').open && run === shareRun;
@@ -3873,7 +3873,7 @@ async function openShare() {
   };
   goods = own;
   makeGoods = null; // first the image
-  document.querySelector('#shareWhat [value="gif"]').checked = true;
+  document.querySelector('#shareWhat [value="image"]').checked = true;
   showGoods();
   $('shareDialog').showModal();
   const words = sharedWords();
@@ -3889,9 +3889,10 @@ async function openShare() {
   offer('image', image, image ? `${megabytes(image)}.` : 'The image could not be made. Close this and try again.', words);
   const alt = `${words} The daisy walks through the forest with the deer and the Flaky Test Monster.`;
   /** What is to be made now. */
-  const next = () => (!goesOn() ? null : own.video.order && !own.video.over ? 'video' : !own.gif.over ? 'gif' : null);
+  const next = () => (!goesOn() ? null : own.video.order && !own.video.over ? 'video' : own.gif.asked && !own.gif.over ? 'gif' : null);
   let making = false;
   makeGoods = async () => {
+    if (chosen() === 'gif') own.gif.asked = true;
     if (making) return; // it looks for what is next by itself
     making = true;
     for (let what = next(); what; what = next()) {

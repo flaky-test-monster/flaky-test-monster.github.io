@@ -671,11 +671,11 @@ background, on a beat; the big ones are at 2:31 and 3:01, marked `*` on the seek
   reduced motion there is no turn, no wait, no dance, no shot of the camera, no warp and no way round.
 - **The end screen:** it comes three seconds after the song, so that the garden has the end to itself; the wish of the New Year's Edition is there already. Below the title or the wish it has only three small links: “play again”,
   “share”, and “return to start”, where the options and “about” are.
-- **Sharing:** “share” on the end screen opens a dialog: first choose what, an animated GIF, a video, an image or a link to this edition, then how, with
+- **Sharing:** “share” on the end screen opens a dialog: first choose what, an image, an animated GIF, a video or a link to this edition, then how, with
   a preview in between. “Send to an app” opens the share menu of the device, where the browser has one; an image and the link can be copied, and
   the GIF, the video and the image downloaded. For a video, the choices come first, in the place of the preview: the format, and whether it is to be the whole video or this screen, endless, see “Endless video” and “Save as video”. The image is as large as the window (PNG).
 - **Animated GIF:** in it the daisy, the deer and the Flaky Test Monster walk on
-  forever: after 7 seconds everything is back in place, so the loop has no visible seam. It takes some seconds; an image or
+  forever: after 7 seconds everything is back in place, so the loop has no visible seam. It is made once it is chosen, which takes some seconds; an image or
   the link can be shared meanwhile. It is 960 × 540, or
   540 × 960 in an upright window, about 2 to 3 MB, always with hard characters, and keeps the view as you have turned it. The words
   are those of the edition; in the New Year's Edition the year is in the sky, and the wish has the name of the player. It is made in the browser and
