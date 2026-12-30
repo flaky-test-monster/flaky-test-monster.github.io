@@ -1,5 +1,5 @@
 /**
- * The command line at the top of the ASCII garden (bloom.html). The line always says how the
+ * The command line at the top of the ASCII garden (the-upgrade-v1.html). The line always says how the
  * garden plays right now, such as `migrate elias2*.mp3 --christmas --glow`. Flags are typed, or
  * tapped in the list below it, and Return runs the line. What the flags do is up to bloom.js.
  */

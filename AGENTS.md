@@ -29,7 +29,7 @@ backend of its own; its jury vote and scoreboard can optionally run on a Supabas
     `public/js/qr-track.js`, on every public page but `start.html`, calls `track_qr_scan` with a plain
     `fetch` (no library) and must never affect the page when it fails or is not set up.
   - GoatCounter page-view counting (`gc.zgo.at/count.js`) on `start.html`, `flakifier.html`, `music.html`, `about.html`,
-    `spooky.html`, `bloom.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
+    `spooky.html`, `the-upgrade-v1.html` and `rochuspark.html` (there also an event per chat message sent, without its text).
     It is optional by nature: nothing may depend on it loading.
 - **Node 22+, ES modules only** (`"type": "module"`). Use `import.meta.dirname`, top-level
   `await`, `process.loadEnvFile()`; no CommonJS.
@@ -83,7 +83,8 @@ public/
                         Audio), spaceship-export.js (the video export's dialog); media/ (stems, lyrics VTT, pixel monster SVG, fonts/)
   rochuspark.html       “Christmas at Rochuspark”, karaoke song deck; inline CSS/JS
                         (photos: media/rochuspark/; the chat's local AI: js/rochuspark-llm.js)
-  bloom.html            ASCII garden that plays elias2-1.mp3: flowers walk, jump and become fireworks on the beat
+  the-upgrade-v1.html   ASCII garden (its files are js/bloom*.js, css/bloom.css) that plays elias2-1.mp3: flowers walk, jump and become fireworks on the beat
+  bloom.html            its old address, leads there with all that is behind the "?"
   css/                  header.css (the header all pages share), style.css (app), music.css
                         (music page), about.css (about page), spooky.css, bloom.css,
                         start.css (terminal start page)

@@ -88,7 +88,9 @@ page spaceship/index "$(project)$(site)"
 # Their link preview points at this build too.
 page rochuspark "$(project)$(site)"
 # The ASCII garden: no backend either; its song is in public/media/songs/ too.
-page bloom "$(project)$(site)"
+page the-upgrade-v1 "$(project)$(site)"
+# Its old address, which leads there.
+page bloom "$(site)"
 # Every link to a script or stylesheet, in the pages and in the modules' imports, carries the
 # commit, so a new deploy never runs next to files the browser cached from the last one: Pages
 # lets browsers keep them for ten minutes, and an old module against a new page breaks it.
@@ -163,9 +165,11 @@ grep -q "${BUILD_URL}public/media/rochuspark-share.jpg" _site/rochuspark.html
 test -s _site/public/media/rochuspark-share.jpg
 test -s _site/public/js/rochuspark-llm.js
 test -s _site/public/js/rochuspark-export.js
-grep -q "bloom.js?v=$VERSION" _site/bloom.html
+grep -q "location.replace('the-upgrade-v1.html'" _site/bloom.html
 grep -q "bloom.css?v=$VERSION" _site/bloom.html
-grep -q "${BUILD_URL}public/media/bloom-share.png" _site/bloom.html
+grep -q "bloom.js?v=$VERSION" _site/the-upgrade-v1.html
+grep -q "bloom.css?v=$VERSION" _site/the-upgrade-v1.html
+grep -q "${BUILD_URL}public/media/bloom-share.png" _site/the-upgrade-v1.html
 test -s _site/public/media/bloom-share.png
 grep -q "bloom-ascii.js?v=$VERSION" _site/public/js/bloom.js
 grep -q "bloom-score.js?v=$VERSION" _site/public/js/bloom.js
